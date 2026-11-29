@@ -760,3 +760,29 @@ Everything needed to carry on from any conversation is in this repository and in
   each other and the chord names ("Phrygian dominant" runs into "Dorian" in alto and tenor; "Mixolydian" sits on the staff's chord
   line). Take that one next Saturday (in `gen_study.py`: the labels are TextScripts at the Section 2 text size; a smaller label or
   one bar per label line would clear it, and it changes the studies too, so rebuild a study to compare).
+
+## 2026-11-29 · Sound set v3, step 2: the electric bass (nightly builder)
+- Roadmap row 3.6, picked by rule 5 (Sunday is a booklet night, but two booklets wait at Ready for Alex, so no new booklet; the one
+  Player row In progress is 3.6). Built on 27 Nov and parked on the branch `builder/ebass-step2` (that night's one job was a failing
+  check); tonight it was put on top of main as one commit (cherry-picked: main had moved, so no fast-forward), both full checks and the
+  guard were run on it, and the branch was deleted. Nothing was rebuilt.
+- Checks on 29 Nov, on main plus this commit: `check_release.js` clear (593 tunes, 2894 views), `check_features.js` clear (222).
+  Main as found was NOT checked on its own: the as-found run and this one were started side by side, the machine ran out of memory
+  (pages crashed, 110 false problems), and both were stopped and run again one at a time on the changed copy only. A green run on main
+  plus this commit also covers main as found.
+- `sounds/v3/`: `manifest.json` (`version: 3`, `ebass: { notes, layers: 3, rr: 2 }`, its credit) and 84 files `e-<midi>-<layer>-<take>.mp3`
+  from Karoryfer Growlybass (CC0). `<midi>` is the sounding pitch, like the upright's `b-` files. `sounds/v2/` is unchanged.
+- `tools/build_sounds.py v3 <Growlybass folder>` builds it (no argument: v2 as before). It measures each sample's pitch first: the
+  library names its files an octave above the sound, and a wrong table would have put the whole bass an octave out.
+- Player (test copy): `sndFetch(file, json, set)` and `sndLoad(files, set)` take a second folder name; `sndNote("e", ...)` plays the
+  electric bass; `bs()` uses it when `wantsEbass()` (the style's BAND entry has `ebass: true`, or the test copy was opened with
+  `&bass=electric`) and it has arrived, else the upright. `ebassLoad()` fetches `v3/manifest.json`, then one take per note, then the
+  rest, once per page; its credit is added to the sounds credit. `SOUND_EBASS` is read at the top of the file because the address is
+  tidied before the tune opens. `EGAIN = 1.4` (+3 dB) is a guess.
+- To give a style the electric bass (row 3.7): add `ebass: true` to its BAND entry. Nothing else.
+- Checks: `style` group, five "electric bass" lines: the files the list names exist with a CC0 credit; a plain tune fetches nothing
+  from `sounds/v3`; a released copy ignores `&bass=electric`; the test copy with it fetches the folder, plays at least four bass notes
+  on it in nine seconds (counted as the one-channel sounds 3.5 s long, which only the electric bass has: keep that length unique) and
+  shows its credit. Broken on purpose (the "test copy only" condition removed): "a released copy ignores" fails.
+- NOT judged by ear. Next: step 3, percussion from the FreePats pack (conga, bongos, claves, shaker, tambourine) into `sounds/v3`
+  with a `perc` block, on the pattern of the drums.

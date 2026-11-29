@@ -187,6 +187,10 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-11-29 · Two check runs side by side (main as found in a worktree, the changed copy beside it) ran the machine out of memory:
+  pages crashed, 110 false problems, and the night lost 40 minutes. One check run at a time, always; each full check takes about 12
+  minutes alone now (593 tunes). Run the as-found checks first and wait for them, or, when the job is a ready-made commit, check main
+  plus that commit once: a green run covers both.
 - 2026-11-28 · A spacing change that fitted the alto Welcome Booklet made a third Blues page in tenor and flute. A layout change in a
   generator is tried in every edition before it is called done (flute is the tightest Welcome edition), and a Saturday pass builds one
   book at a time: two builds at once, beside the as-found checks, take longer than the night has.
