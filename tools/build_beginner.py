@@ -54,7 +54,7 @@ KIND = {"note": (AMBER, "#FBF1E1", "NEW NOTE"), "rhythm": ("#4A78B0", "#EAF1F8",
         "symbol": ("#7A5AA6", "#F0EBF7", "NEW SYMBOL"), "skill": ("#2E8C9E", "#E4F2F5", "FLUTE SKILL" if FLUTE else "SAX SKILL")}
 PILL = {"CLAP": "#4A78B0", "WRITE": "#B5533C", "DUET": "#7A5AA6", "SCALE": "#3E8E7E", "ROUND": "#7A5AA6"}
 CACHE = os.path.join(B.OUT, "beg"); os.makedirs(CACHE, exist_ok=True)
-EDITION = "Draft 1 · November 2026" if BK2 else "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
+EDITION = "Draft 2 · November 2026" if BK2 else "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
 STAFF = 18
 LINE_MM = 176.0
 HALF_MM = 85.0                                                      # two short lines share a row

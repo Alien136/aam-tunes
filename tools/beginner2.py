@@ -41,7 +41,6 @@ def units(L, CLAP, WRITE, EAR, DUET):
              ("word", "Tempo ladder", "Three metronome speeds for one piece: slow, medium, and performance. Climb one step only when the step below is clean three times.")],
       lines=[T("Long tones: the swell", "g'1\\pp\\< ~ | g'1\\ff\\> ~ | g'1\\pp | r1 | c''1\\pp\\< ~ | c''1\\ff\\> ~ | c''1\\pp | r1", "Eight slow beats louder, eight softer. Keep the pitch still.", bpl=8, tempo=60),
              T("The dynamic ladder", "c''4\\pp c'' c'' c'' | c''\\p c'' c'' c'' | c''\\mp c'' c'' c'' | c''\\mf c'' c'' c'' | c''\\f c'' c'' c'' | c''1\\ff", "Six clear steps. Tongue every note the same way.", bpl=6),
-             T("Echo", "g'8\\f a' b' c'' d''4 b' | c''8 b' a' g' a'2 | g'8\\p a' b' c'' d''4 b' | c''8 b' a' g' g'2", "The second half is the echo: same fingers, half the sound."),
              T("C major, two octaves", "c'8\\mf\\< d' e' f' g' a' b' c'' | d'' e'' f'' g'' a'' b'' c'''4\\f | c'''8\\> b'' a'' g'' f'' e'' d'' c'' | b' a' g' f' e' d' c'4\\p", "Louder going up, softer coming down.", pill="SCALE", bpl=4, tempo=72),
              T("G major", "g'8 a' b' c'' d'' e'' fis'' g'' | fis'' e'' d'' c'' b' a' g'4 | g'8 b' d'' g'' d'' b' g'4", key="g", pill="SCALE", bpl=3, tempo=72),
              T("F major", "f'8 g' a' bes' c'' d'' e'' f'' | e'' d'' c'' bes' a' g' f'4 | f'8 a' c'' f'' c'' a' f'4", key="f", pill="SCALE", bpl=3, tempo=72),
@@ -51,7 +50,6 @@ def units(L, CLAP, WRITE, EAR, DUET):
                "Tempo ladder: ♩ = 72, 96, 120. Every dynamic is part of the piece.", src=None, bpl=4, tempo=72, tempo_word="Allegro"),
              T("Duet: Two Voices", "f'4\\mf a' c''2 | d''4 c'' a'2 | bes'4 a' g' f' | g'2. r4 | f'4\\p a' c''2 | d''4 f'' e'' d'' | c''\\< a' bes' g' | f'1\\f",
                DUET, key="f", b="f'2 e'2 | f'4 e' f'2 | d'4 f' e' d' | e'2. r4 | a'2 g'2 | bes'4 a' g' f' | e' f' d' e' | f'1"),
-             create("Write four bars. Add p, f and one crescendo, then play what you wrote."),
              check("I can play six different dynamics on one note.", "My soft notes start cleanly and stay in tune.", "I can play Étude 1 at ♩ = 96 with every dynamic.")]))
 
     # ------------------------------------------------------------------ 2
@@ -74,7 +72,6 @@ def units(L, CLAP, WRITE, EAR, DUET):
                "g'8(\\mf bes' d'' g'') fis''4-- g''-- | ees''8( d'' c'' bes') a'4-- d''-- | g'8( bes' d'' g'') fis''-. g''-. a''-. fis''-. | g''2 r2 | "
                "f''8-.\\f d''-. bes'-. d''-. f''4 r | ees''8-. c''-. a'-. c''-. ees''4 r | d''8(\\> c'' bes' a') bes'-. g'-. f'-. a'-. | bes'2.\\p r4",
                "Tempo ladder: ♩ = 80, 104, 126. Slurs smooth, dots short.", key="bb", bpl=4, tempo=80, tempo_word="Allegretto"),
-             create("Write four bars in B♭ with at least two eighth rests and two staccato notes."),
              check("Low E♭ and E♭ speak at once, without a bump from D.", "I know when to use bis B♭ and when to use side B♭.", "I can play Étude 2 at ♩ = 104 with every dot and line.")]))
 
     # ------------------------------------------------------------------ 3
@@ -253,7 +250,91 @@ def units(L, CLAP, WRITE, EAR, DUET):
                "bes16\\< c' d' e' f' g' a' bes' c'' d'' e'' f'' g'' a'' bes'' c''' | d'''16\\f c''' bes'' a'' g'' f'' e'' d'' c'' bes' a' g' f' e' d' c' | f'16 a' c'' f'' e'' g'' bes'' e''' f'''8-^ c'''-^ a''-^ f''-^ | f'4-^ r4 f''2\\fermata",
                "Low B♭ to high F. Tempo ladder: ♩ = 54, 72, 92.", key="f", bpl=1, tempo=54, tempo_word="Allegro"),
              check("I can play one showpiece at its middle tempo without stopping.", "I have performed one piece from this book for another person.", "I can play every note from low B♭ to high F.")]))
+    def add(k, *lines):                                              # tunes go in before the unit's "Your turn" and Checkpoint
+        ls = U[k - 1]["lines"]; at = next(i for i, x in enumerate(ls) if x["type"] in ("create", "check"))
+        ls[at:at] = list(lines)
+    def tune(title, name, sub, src, shift=(0, 0), **kw):
+        key, unit, text = TUNES[name]
+        return L(title, abc(text, key, unit, shift), sub, src=src, **kw)
+    add(1, tune("Marching Through Georgia", "georgia", "Henry Clay Work, 1865. Tempo ladder: ♩ = 84, 104, 120.", TTA + " (\"Marching Through Georgia\", in D as there)", key="d", partial="4", bpl=6, tempo=84, tempo_word="Allegro"))
+    add(2, tune("The Ash Grove", "ash", "Welsh air. Smooth and singing. Tempo ladder: ♩ = 96, 120, 144.", TTA + " (\"The Ash Grove\"; moved from G to B♭; trills left out and one dotted pair written even)", shift=(2, 3), key="bb", time="3/4", bpl=8, tempo=96, tempo_word="Moderato"))
+    add(3, tune("Speed the Plough", "plough", "English and Scottish reel, 1799. Tempo ladder: ♩ = 84, 108, 132.", TTA + " (\"Speed the Plough [1]\", in A as there; the dotted pairs written as even eighth notes)", key="a", bpl=4, tempo=84, tempo_word="Allegro"))
+    add(4, tune("Staten Island Hornpipe", "staten", "In two. Down to low B♭. Tempo ladder: half note = 60, 80, 100.", TTA + " (\"Staten Island Hornpipe\"; moved from D to B♭)", shift=(-2, -4), key="bb", time="2/2", partial="4", bpl=4, tempo=120),
+           tune("Liberty", "liberty", "American reel, in two. Tempo ladder: half note = 60, 84, 104.", TTA + " (\"Liberty [1]\"; moved from D to E♭)", shift=(1, 1), key="eb", time="2/2", bpl=4, tempo=120),
+           tune("Soldier's Joy", "soldier", "From a 1770 English manuscript. Tempo ladder: half note = 60, 84, 108.", TTA + " (\"Soldier's Joy [1]\", William Clarke manuscript, Lincoln, 1770; in D as there)", key="d", time="2/2", partial="4", bpl=4, tempo=120))
+    add(5, tune("Off She Goes", "offshe", "English and Irish jig. Tempo ladder: dotted quarter = 60, 84, 108.", TTA + " (\"Off She Goes [1]\", in D as there; the ornaments left out and the two-note runs in the second strain written as one eighth note)", key="d", time="6/8", bpl=4, tempo=60, tempo_word="Allegro"),
+           tune("Haste to the Wedding", "haste", "From a 1770 English manuscript. Tempo ladder: dotted quarter = 66, 92, 116.", TTA + " (\"Come Haste to the Wedding [1]\", William Clark manuscript, Lincoln, 1770; in D as there)", key="d", time="6/8", partial="8", bpl=4, tempo=66, tempo_word="Vivace"))
+    add(6, tune("Fisher's Hornpipe", "fisher", "In two, with one triplet. Tempo ladder: half note = 60, 80, 100.", TTA + " (\"Fisher's Hornpipe\", in F as there)", key="f", time="2/2", partial="4", bpl=4, tempo=120, tempo_word="Allegro"))
+    add(6, tune("The Minstrel Boy", "minstrel", "Irish air (The Moreen). Up to high D. Tempo ladder: ♩ = 72, 88, 104.", TTA + " (\"The Minstrel Boy\"; moved from G to D)", shift=(4, 7), key="d", partial="8", bpl=4, tempo=72, tempo_word="Moderato"))
+    add(7, tune("Arkansas Traveler", "arkansas", "American, 1840s. Tempo ladder: ♩ = 60, 80, 100.", TTA + " (\"Arkansas Traveler [1]\"; moved from D to F; bar 10 ends on an eighth note as bar 14 does, where the page text had a note too long for the bar)", shift=(2, 3), key="f", time="2/4", bpl=4, tempo=60, tempo_word="Allegro"),
+           tune("The Sailor's Hornpipe", "sailor", "Low B♭ to high B♭. Tempo ladder: ♩ = 54, 72, 92.", TTA + " (\"Sailor's Hornpipe [1]\", in B♭ as there; the top note of each double stop; in bar 11 the page text had a C flat, written here as C)", key="bb", time="2/4", partial="8", bpl=4, tempo=54, tempo_word="Allegro"))
+    add(9, tune("Rickett's Hornpipe", "rickett", "English, 1780s. Tempo ladder: ♩ = 54, 72, 92.", TTA + " (\"Rickett's Hornpipe\", the setting titled \"Danced by Aldridge\"; in B♭ as there)", key="bb", time="2/4", partial="8.", bpl=4, tempo=54, tempo_word="Allegro"))
+    add(9, tune("Garryowen", "garry", "Irish quickstep. Every rhythm from Units 5, 7 and 8. Tempo ladder: dotted quarter = 66, 88, 112.", TTA + " (\"Garryowen\", in G as there)", key="g", time="6/8", partial="8", bpl=4, tempo=66, tempo_word="Vivace"))
     return U
+
+
+# ------------------------------------------------------------------ tunes kept as the ABC text they were read from
+_LILY_DUR = {4.0: "1", 3.0: "2.", 2.0: "2", 1.5: "4.", 1.0: "4", 0.75: "8.", 0.5: "8", 0.375: "16.", 0.25: "16"}
+_KEYSIG = {"C": {}, "G": {"F": 1}, "D": {"F": 1, "C": 1}, "A": {"F": 1, "C": 1, "G": 1}, "F": {"B": -1}, "Bb": {"B": -1, "E": -1}}
+_SEMI = [0, 2, 4, 5, 7, 9, 11]
+def abc(text, key, unit, shift=(0, 0)):
+    """ABC music (notes, lengths, | bars, > broken rhythm, - ties, (3 triplets, z rests, ^ = _ accidentals) to LilyPond.
+    `unit` is the L: value in quarter notes (L:1/8 = 0.5). `shift` = (letter steps, half steps) moves the tune to another key."""
+    sig, out, i, bar_acc, trip, pend = _KEYSIG[key], [], 0, {}, 0, None
+    toks = re.findall(r"\(3|[\^_=]*[A-Ga-gz][,']*\d*/*\d*|[|>\-]", text)
+    notes = []                                                    # [kind, letter, octave, alter, quarter length, tie, triplet]
+    for t in toks:
+        if t == "|": notes.append(["bar"]); bar_acc = {}; continue
+        if t == "(3": trip = 3; continue
+        if t == ">": notes[-1][4] *= 1.5; pend = 0.5; continue
+        if t == "-": notes[-1][5] = True; continue
+        m = re.match(r"([\^_=]*)([A-Ga-gz])([,']*)(\d*)(/*)(\d*)$", t)
+        acc, ch, octs, num, sl, den = m.groups()
+        ln = float(num or 1)
+        if sl: ln /= float(den) if den else 2.0 ** len(sl)
+        ql = ln * unit * (pend or 1.0); pend = None
+        if ch == "z": notes.append(["rest", None, 0, 0, ql, False, trip > 0])
+        else:
+            L = ch.upper(); octave = (5 if ch.islower() else 4) + octs.count("'") - octs.count(",")
+            if acc: bar_acc[(L, octave)] = {"^": 1, "_": -1, "=": 0}[acc[0]] * len(acc)
+            alter = bar_acc.get((L, octave), sig.get(L, 0))
+            notes.append(["note", L, octave, alter, ql, False, trip > 0])
+        if trip: trip -= 1
+    res, k = [], 0
+    while k < len(notes):
+        n = notes[k]
+        if n[0] == "bar": res.append("|"); k += 1; continue
+        def ly(n):
+            d = _LILY_DUR[n[4]]
+            if n[0] == "rest": return "r" + d
+            li = "CDEFGAB".index(n[1]); midi = 12 * (n[2] + 1) + _SEMI[li] + n[3]
+            nl = li + shift[0]; no = n[2] + nl // 7; nl %= 7
+            al = midi + shift[1] - (12 * (no + 1) + _SEMI[nl])
+            name = "cdefgab"[nl]
+            if al == 1 and name in "eb": name, al = ("f", 0) if name == "e" else ("c", 0); no += name == "c"   # E sharp, B sharp: plain F, C
+            assert -1 <= al <= 1, (n, al)
+            return name + {1: "is", -1: "es", 0: ""}[al] + ("'" * (no - 3) if no >= 3 else "," * (3 - no)) + d + ("~" if n[5] else "")
+        if n[6]:
+            res.append("\\tuplet 3/2 { " + " ".join(ly(x) for x in notes[k:k + 3]) + " }"); k += 3
+        else: res.append(ly(n)); k += 1
+    return " ".join(res).strip(" |")
+
+TUNES = dict(
+  ash=("G", 0.5, "G2B2d2|B2G2G2|ABc2A2|F2D2D2|GABAGF|E2C2C2|D2G2F2|G6|GABcde|d2c2B2|ABcdcd|c2B2A2|GABcBc|B2A2G2|F2d2^c2|d6|G2B2d2|B2G2G2|ABc2A2|F2D2D2|GABAGF|E2C2C2|D2G2F2|G6"),
+  georgia=("D", 1.0, "d/e/|f3/2e/ de|fA AA|Bd de|d4|F3/2G/ AA|BA Bd|e3/2d/ ef|e4|dd ef|gB B3/2B/|Ad de|f4|e2 ee|ef2e|d4-|de fg|a3f|a3f|d3/2d/ dB|d3f|a3f|a3f|e3/2e/ ef|e4|dd ef|gB B3/2B/|Ad de|f4|e2 ee|ef2e|d4-|d3"),
+  plough=("A", 0.5, "AAAc efec|eaec efec|dedB cdcA|FB-BA GBB2|AAAc efec|eaec efec|decd BcAB|FAGB AAA2|aaaA aAeA|aAgA fAeA|dddB cccA|FBBA GBB2|AAAc efec|eaec efec|decd BcAB|FAGB AAA2"),
+  minstrel=("G", 0.5, "D|G3A cBAD|B2d2g2fg|e2d2BcdB|A4G2zD|G3A cBAD|B2d2g2fg|e2d2BcdB|A4G2zd|g2f2e2fg|f2e2d3^d|e3BB2^d2|edefg3g|G3AcBAD|B2d2g2fg|e2d2BcdB|A4G2z"),
+  soldier=("D", 0.5, "FG|AFDF AFDF|A2d4cB|AFDF AFDF|G2E4FG|AFDF AFDF|A2d4fg|afdf gece|d2d2d2 ag|fdfd fagf|ecec egfe|fdfd fagf|edcBA2ag|fdfd fagf|ecec egfe|fagf egec|d2d2d2"),
+  staten=("D", 0.5, "AG|FDFG A2A2|defd c2Ac|B2GB A2FA|G2E2E2AG|FDFG A2A2|defd c2A2|d2d2 defe|f2d2d2 fg|a2fa g2eg|f2df e2A2|=c2c2 efge|=c2c2 efge|a2fa g2eg|f2df e2A2|d2d2 efge|f2d2d2"),
+  liberty=("D", 0.5, "f2A2 f2A2|fgfe d2ef|g2B2 g2B2|gagf e2de|f2A2 f2A2|fgfe d2ef|gfed cABc|d2f2 d4|A2AB AGFE|DFAd f2d2|A2AB AGF2|E3F E2FG|A2AB AGFE|DFAd f2ef|gfed cABc|d2f2 d4"),
+  haste=("D", 0.5, "A|AFG Aaf|ede fdB|AFA BdF|EEE E2A|AFG Aaf|ede fdB|AFA faf|ddd d2a|afa afa|bgb bgb|afa agf|eee e3|a3 f3|ede fdB|AFA faf|ddd d2"),
+  offshe=("D", 0.5, "F2A G2B|ABA d3|F2A G2B|AGF E3|F2A G2B|ABA d2e|f2d g2f|edc d3|faf d2f|ege c2e|faf d2f|edc d3|faf d2f|ege c2e|d2g a2f|gec d3"),
+  fisher=("F", 0.5, "c2|fcAc BdcB|AcAc BdcB|AcFc BdGd|AcFA G2 (3cde|fcAc BdcB|AcFc BdcB|ABcd efge|f2a2f2 ef|gece gebg|afcf afba|gece gaba|gfed c2Bc|dBFB dBfd|cAFA cAfc|dfed cBAG|F2A2F2"),
+  arkansas=("D", 0.5, "D/E/F/D/ B,B,/D/|A,A,/B,/ DD|EE FF|D/E/F/D/ B,D|D/E/F/D/ B,B,/D/|A,A,/B,/ DA|d/c/d/A/ B/d/A/G/|F/D/E/F/ D2|a/g/f/a/ g/f/e/g/|f/e/d/f/ e/c/A|d/d/d e/e/e|f/e/d/f/ e2|a/g/f/a/ g/f/e/g/|f/e/d/f/ e/c/A|d/c/d/A/ B/d/A/G/|F/D/E/F/ D2"),
+  sailor=("Bb", 0.5, "d/c/|B B,B, F/E/|D/B,/D/F/ B/d/c/B/|c CC c/B/|A/F/A/c/ fg/a/|b/a/g/f/ g/f/e/d/|e/d/c/B/ c/B/A/G/|F/B/A/c/ B/d/c/e/|d BB F/E/|D/F/B/F/ D/F/B/F/|G EE G/F/|=E/G/c/G/ =E/G/c/G/|A FF c/d/|eg/a/ g/f/e/d/|e/d/c/B/ c/B/A/G/|F/B/A/c/ B/d/c/e/|d BB"),
+  rickett=("Bb", 0.5, "F/G/A/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/e/f/d/ g/f/e/d/|c/B/A/G/ F/F/G/A/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/f/d/B/ c/e/c/A/|BBBz|f/d/d/B/ B/d/d/f/|g/e/e/c/ A/c/c/e/|f/d/d/B/ g/e/c/B/|A/B/G/A/ F/e/d/c/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/f/d/B/ c/e/c/A/|BBBz"),
+  garry=("G", 0.5, "g/f/|edc BAG|B>cB Bgf|edc BAG|A>BA Agf|edc BAG|B>cB B2d|def g2B|A>BA A2c|B/c/dB B/c/dB|B/c/dB d2g|c/d/ec c/d/ec|c/d/ec e2f|g2a b2a|g2e edB|def g2B|A>BA A2"),
+)
 
 
 SCALES = [("B♭ major", "bb", "bes'4 c'' d'' ees'' | f'' g'' a'' bes'' | bes'' a'' g'' f'' | ees'' d'' c'' bes' | bes'4 d'' f'' bes'' | f'' d'' bes'2"),
