@@ -155,12 +155,16 @@ if L["pattern_mode"]:
     secs.append(section("patterns", "Section 3 · Pattern Chorus", "1-2-3-5 on the two-beat chords, scales on the long ones", L["sc"], lh, bars))
 else:
     secs.append(section("scales", "Section 3 · Scale Chorus", "Each chord's scale from the root", L["sc"], lh, bars))
+if L.get("vl") and len(L["vl"]) == n:                        # the Voice-Leading Chorus (Alex, 28 Nov 2026)
+    s = section("voiceleading", "Section 4 · Voice-Leading Chorus", "Every chord starts on its 3rd and ends on its 7th (blue). The 7th falls a step to the next 3rd", L["vl"], lh, bars)
+    s["tab"] = "3 to 7"; secs.append(s)
+LN = L.get("lick_num") or "5"
 if L.get("lick_rh") and len(L["lick_bars"]) == n:          # a one-chorus Lick Chorus
-    secs.append(section("licks", "Section 5 · Lick Chorus", "The ii–V–I licks dropped into the form", L["lick_rh"], (L["lick_lh"] or lh) if PIANO else None, bars))
+    secs.append(section("licks", "Section %s · Lick Chorus" % LN, "The ii–V–I licks dropped into the form", L["lick_rh"], (L["lick_lh"] or lh) if PIANO else None, bars))
 elif L.get("lick_rh") and len(L["lick_rh"]) // n >= 2 and len(L["lick_rh"]) % n <= 1 and not PIANO:   # a 2-chorus (blues) Lick Chorus: one tab per chorus, each loops on its own
     LR = [b.strip() for x in L["lick_rh"] for b in re.sub(r'\\bar "[^"]*"|\\mark \\markup \\box \\bold "[^"]*"', "", x).split("|") if b.strip()]   # the final bar is joined to the last one
     for k in range(len(LR) // n):
-        s = section("licks" if k == 0 else "licks%d" % (k + 1), "Section 5 · Lick Chorus %d" % (k + 1), "The ii–V–I licks dropped into the form, chorus %d" % (k + 1), LR[k * n:(k + 1) * n], None, bars)
+        s = section("licks" if k == 0 else "licks%d" % (k + 1), "Section %s · Lick Chorus %d" % (LN, k + 1), "The ii–V–I licks dropped into the form, chorus %d" % (k + 1), LR[k * n:(k + 1) * n], None, bars)
         s["tab"] = "Licks %d" % (k + 1); secs.append(s)
 if L.get("solo") and len(L["solo"]) == n:                    # the Sample Solo takes the place of the blank "Your solo" page (Alex, 23 Nov 2026)
     s = section("samplesolo", "Section %s · Sample Solo" % L.get("solo_num", "4"), "Blue: the guide tones on beats 1 and 4. First half: arpeggio notes between them. Second half: scale notes", L["solo"], lh, bars)

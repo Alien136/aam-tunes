@@ -23,6 +23,8 @@ Spec keys:
     licks_after_your_chorus (default false: licks are Sections 4-5 and Your Chorus is 6; true: Your Chorus stays 4).
   practice_tip: optional replacement for the closing practice tip.
   fill_pages: true spreads every page's systems to the bottom margin (use with the lick pages).
+  voice_leading_chorus: true (default) adds Section 4, the Voice-Leading Chorus (3rd first, 7th last on every chord; first half 3-2-1-7,
+    second half mixed shapes); vl_split, vl_staff_size size it like s3_split / s3_staff_size. The licks and the solo move down one number.
   s3_mode: "auto" (default: pattern chorus when half or more of the bars hold two chords) | "scale" | "pattern".
 Chord qualities: maj7 6 7 9 13 7b9 m7 m9 m6 m7b5 (also M7 ^7 -7 ø, and m = minor 7th).
 """
@@ -486,6 +488,91 @@ def sample_solo(bars, seed=""):
     return out
 
 
+VL_CELLS = [                         # degree offsets (scale steps from the root; 2 = the 3rd, -1 = the 7th below the root)
+    ("3-2-1-7", [2, 1, 0, -1]),      # straight down the scale: the plain exercise
+    ("3-5-8-7", [2, 4, 7, 6]),       # up the arpeggio, the 7th under the top root
+    ("3-1-2-7", [2, 0, 1, -1]),      # down a third, up a step, down to the 7th
+    ("3-1-5-7", [2, 0, -3, -1]),     # down the arpeggio, back up to the 7th
+]
+
+
+def voice_leading_chorus(bars, seed=""):
+    """The Voice-Leading Chorus (Alex, 28 Nov 2026): every chord starts on its 3rd and ends on its 7th, and the 7th falls
+    a step to the next chord's 3rd (Gm7: Bb A G F, C7: E D C Bb, Fmaj7: A ...). Four notes per chord: eighth notes on a
+    two-beat chord, quarter notes on a one-bar chord. First half of the form: 3-2-1-7 straight down the scale. Second
+    half: the same 3rd and 7th in the same places with other notes between them (VL_CELLS). The octave of each chord is
+    chosen for the whole chorus at once so the line connects by step wherever the harmony allows and jumps only where
+    it has to (roots not moving up a 4th, or no room left). Returns (per-bar LilyPond, per-bar list of per-chord LilyPond)."""
+    import random
+    rnd = random.Random("vl:" + seed)
+    flat = [c for b in bars for c in b]
+    n_bars = len(bars); half_bar = (n_bars + 1) // 2
+    bar_of = [i for i, b in enumerate(bars) for _ in b]
+    LO, HI, MID = 59, 86, 72
+
+    def cell_notes(c, offs, octave):
+        alters, ct = SCALES[c["scale"]]
+        assert ct[1] == 3 and ct[3] in (6, 7), c["scale"]
+        out = []
+        for o in offs:
+            d, up = o % 7, o // 7
+            if ct[3] == 6 and d == 6: d = 5                      # a 6th chord: its 6th stands in for the 7th
+            x = spell_degree(c["root"], d + 1, alters[d])
+            out.append(Note(x.letter, x.acc, x.octave + up + octave))
+        return out
+
+    options = []                                                    # per chord: [(cost, name, notes)]
+    for k, c in enumerate(flat):
+        mixed = bar_of[k] >= half_bar
+        opts = []
+        for ci, (name, offs) in enumerate(VL_CELLS if mixed else VL_CELLS[:1]):
+            for octave in range(-2, 3):
+                ns = cell_notes(c, offs, octave)
+                ms = [x.midi for x in ns]
+                if min(ms) < LO or max(ms) > HI: continue
+                cost = 0.04 * abs(sum(ms) / 4 - MID) + (0.5 if min(ms) < 62 or max(ms) > 81 else 0)
+                if mixed: cost += rnd.random() * 0.5 + (0.15 if ci == 0 else 0)
+                opts.append((cost, name, ns))
+        assert opts, ("no room for the voice-leading cell", c["root"].name())
+        options.append(opts)
+
+    def step(a, b, na, nb):                                         # cost of moving from one chord's last note to the next 3rd
+        d = b - a
+        cost = 0.0 if d in (-1, -2) else 0.4 if d in (1, 2) else 2.5 if d == 0 else 1.2 + 0.04 * abs(d)
+        if na == nb and na != "3-2-1-7": cost += 0.6               # mixed half: do not repeat a shape back to back
+        return cost
+
+    best = [[(o[0], None) for o in options[0]]]
+    for k in range(1, len(flat)):
+        row = []
+        for o in options[k]:
+            cands = [(best[k - 1][j][0] + step(p[2][-1].midi, o[2][0].midi, p[1], o[1]) + o[0], j) for j, p in enumerate(options[k - 1])]
+            row.append(min(cands))
+        best.append(row)
+    j = min(range(len(best[-1])), key=lambda x: best[-1][x][0])
+    pick = [None] * len(flat)
+    for k in range(len(flat) - 1, -1, -1):
+        pick[k] = options[k][j]; j = best[k][j][1]
+
+    per_bar, per_chord, k = [], [], 0
+    for i, b in enumerate(bars):
+        cells = []
+        for c in b:
+            _, name, ns = pick[k]; k += 1
+            dur = {4: "4", 2: "8"}.get(c["beats"])
+            if dur is None: ns, dur = [ns[0], ns[-1]], "8"         # a one-beat chord: just the 3rd and the 7th
+            lab = i == 0
+            toks = ["\\guideOn " + ns[0].ly() + dur + (GUIDE_LAB("3") if lab else "") + " \\guideOff"]
+            toks += [x.ly() + dur for x in ns[1:-1]]
+            toks.append("\\guideOn " + ns[-1].ly() + dur + (GUIDE_LAB("6" if SCALES[c["scale"]][1][3] == 6 else "7") if lab else "") + " \\guideOff")
+            cells.append(" ".join(toks))
+        if i == 0: cells[0] = cells[0].replace(" \\guideOff", '_\\markup \\abs-fontsize #8 \\italic "3-2-1-7"' + " \\guideOff", 1)
+        if i == half_bar: cells[0] = cells[0].replace(" \\guideOff", '_\\markup \\abs-fontsize #8 \\italic "mixed"' + " \\guideOff", 1)
+        per_chord.append(cells); per_bar.append(" ".join(cells) + " |")
+    return per_bar, per_chord
+
+
+
 def build_licks(spec, bars, arp_c, sc_c, chord_ly, music, lines, marked, steps, semis, kroot, minor, section,
                 piano=True, lh=None, nums=("4", "5")):
     """ii-V-I licks in the tune's keys, then a Lick Chorus mixing arpeggios, scales/patterns and licks.
@@ -860,15 +947,31 @@ def build(spec):
         s3_title = "Scale & Pattern Chorus"
         s3_note = [("Right hand:" if piano else "Play:", "the full scale on one-bar chords, 1-2-3-5 on two-beat chords.")] + ([LH_SAME] if piano else [])
     spec["_pattern_mode"] = pattern_mode
-    lick_sections, lick_sections_after, yc_num = "", "", "4"
+    vl_on = spec.get("voice_leading_chorus", True)            # the Voice-Leading Chorus (Alex, 28 Nov 2026): Section 4, the later sections move down one
+    nx = 1 if vl_on else 0
+    vl, vl_block = None, ""
+    if vl_on:
+        vl, _vl_c = voice_leading_chorus(bars, title)
+        nb_, hb_ = len(bars), (len(bars) + 1) // 2
+        vl_note = [("The idea:", "start each chord on its 3rd and end on its 7th."),
+                   ("7 → 3:", "the 7th falls a step to the next chord's 3rd."),
+                   ("Blue notes:", "the 3rd (first note) and the 7th (last note) of each chord."),
+                   (f"Bars 1–{hb_}:", "3-2-1-7, straight down the scale."),
+                   (f"Bars {hb_ + 1}–{nb_}:", "the same blue notes, with other notes between them."),
+                   ("A jump:", "the roots did not move up a 4th, or the line ran out of room.")]
+        if piano: vl_note.append(LH_SAME)
+    lick_sections, lick_sections_after, yc_num = "", "", str(4 + nx)
+    lick_num = None
     if spec.get("licks"):
         after = spec.get("licks_after_your_chorus", False)
+        nums = (str(5 + nx), str(6 + nx)) if after else (str(4 + nx), str(5 + nx))
+        lick_num = nums[1]
         built = build_licks(spec, bars, arp_c, sc_c, chord_ly, music, lines, marked, steps, semis, kroot, minor, section,
-                            piano=piano, lh=lh if piano else None, nums=("5", "6") if after else ("4", "5"))
+                            piano=piano, lh=lh if piano else None, nums=nums)
         if after:
             lick_sections_after = built
         else:
-            lick_sections, yc_num = built, "6"
+            lick_sections, yc_num = built, str(6 + nx)
     solo = sample_solo(bars, title) if solo_on else None
     lh_midi = ("\\new Staff { \\clef bass " + " ".join(lh) + " " + " ".join(lh) + " }") if piano else ""
     long_form = len(bars) > 16
@@ -885,6 +988,15 @@ def build(spec):
     yc_size = f"#(layout-set-staff-size {spec['yc_staff_size']})" if spec.get("yc_staff_size") else ""   # Your Chorus staff, when it shares a page with the Lick Chorus
     s3_layout = f"\\layout {{ #(layout-set-staff-size {spec['s3_staff_size']}) }}" if spec.get("s3_staff_size") else ""
     s1_layout = f"\\layout {{ #(layout-set-staff-size {spec['s1_staff_size']}) }}" if spec.get("s1_staff_size") else ""
+    if vl_on:
+        vl_layout = f"\\layout {{ #(layout-set-staff-size {spec['vl_staff_size']}) }}" if spec.get("vl_staff_size") else ""
+        vl_block = f'''{brk}{section("4", "Voice-Leading Chorus", vl_note)}
+\\score {{
+  << \\new ChordNames \\changes
+     {music(vl, split=spec.get("vl_split"))} >>
+  {vl_layout}
+}}
+'''
     ly = f'''\\version "2.24.0"
 #(set-global-staff-size {staff_size})
 \\header {{
@@ -941,6 +1053,7 @@ changes = \\chordmode {{ {changes} }}
 }}
 {listen_block(spec) if spec.get("listen_after_s3") else ""}
 
+{vl_block}
 {lick_sections}
 {brk}{section(yc_num, "Sample Solo" if solo_on else "Your Chorus", s4_note)}
 \\score {{
@@ -956,7 +1069,7 @@ changes = \\chordmode {{ {changes} }}
   \\midi {{ \\tempo 4 = 112 }}
 }}
 '''
-    LAST.update(arp=arp, sc=sc, lh=lh if piano else None, bars=bars, pattern_mode=pattern_mode, solo=solo, solo_num=yc_num)
+    LAST.update(arp=arp, sc=sc, lh=lh if piano else None, bars=bars, pattern_mode=pattern_mode, solo=solo, solo_num=yc_num, vl=vl, lick_num=lick_num)
     return ly
 
 
