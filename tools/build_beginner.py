@@ -27,8 +27,10 @@ FLUTE = ED == "flute"                                                   # the fl
 NAME = "Flute" if FLUTE else "Saxophone"
 CODE = ARGS[ARGS.index("--code") + 1] if "--code" in ARGS else None
 REPO = ARGS[ARGS.index("--publish") + 1] if "--publish" in ARGS else None
+BK2 = "--book2" in ARGS                                              # Saxophone Book 2: the same generator, the curriculum in tools/beginner2.py
+BOOKNAME = "Book 2" if BK2 else "Beginner Booklet"
 STARTER = "--starter" in ARGS                                           # the free Starter Pack: the same book and the same player lines, its own code, a last page inviting the free first lesson
-BOOK_ID = ("flute-starter" if STARTER else "flute-beginner") if FLUTE else "sax-starter-" if STARTER else "sax-beginner-"                # the shelf in the player (the tunes themselves are always the Beginner Booklet's)
+BOOK_ID = ("flute-starter" if STARTER else "flute-beginner") if FLUTE else "sax-starter-" if STARTER else "sax-book2-" if BK2 else "sax-beginner-"                # the shelf in the player (the tunes themselves are always the Beginner Booklet's)
 sys.argv = [sys.argv[0], ED if ED in ("alto", "tenor") else "alto"]
 import build_book as B                                              # fonts, colours, key diagram, drawn saxophone
 import publish_exercise as PX                                       # ABC spelling for the player
@@ -52,7 +54,7 @@ KIND = {"note": (AMBER, "#FBF1E1", "NEW NOTE"), "rhythm": ("#4A78B0", "#EAF1F8",
         "symbol": ("#7A5AA6", "#F0EBF7", "NEW SYMBOL"), "skill": ("#2E8C9E", "#E4F2F5", "FLUTE SKILL" if FLUTE else "SAX SKILL")}
 PILL = {"CLAP": "#4A78B0", "WRITE": "#B5533C", "DUET": "#7A5AA6", "SCALE": "#3E8E7E", "ROUND": "#7A5AA6"}
 CACHE = os.path.join(B.OUT, "beg"); os.makedirs(CACHE, exist_ok=True)
-EDITION = "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
+EDITION = "Draft 1 · November 2026" if BK2 else "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
 STAFF = 18
 LINE_MM = 176.0
 HALF_MM = 85.0                                                      # two short lines share a row
@@ -428,7 +430,11 @@ def order_unit(u):
         else: seg.append([it])
     close(); u["lines"] = out
 if FLUTE: FL.patch(UNITS)
-for _u_ in UNITS: order_unit(_u_)
+if BK2:
+    import beginner2 as B2
+    UNITS = B2.units(L, CLAP, WRITE, EAR, DUET)
+if not BK2:                                                         # Book 2's order is set by hand: long tones, drills, scales, étude, tune
+    for _u_ in UNITS: order_unit(_u_)
 
 # ---------------------------------------------------------------- the finale: a solo with piano accompaniment
 # Sax part in written pitch; piano part written in the same frame (as if the sax were in C) and transposed for each edition.
@@ -454,6 +460,9 @@ SCALES = [("G major", "g", "g'4 a' b' c'' | d'' e'' fis'' g'' | g'' fis'' e'' d'
           ("F major", "f", "f'4 g' a' bes' | c'' d'' e'' f'' | f'' e'' d'' c'' | bes' a' g' f' | f'4 a' c'' f'' | c'' a' f'2"),
           ("C major", "c", "c'4 d' e' f' | g' a' b' c'' | c'' b' a' g' | f' e' d' c' | c'4 e' g' c'' | g' e' c'2"),
           ("D major", "d", "d'4 e' fis' g' | a' b' cis'' d'' | d'' cis'' b' a' | g' fis' e' d' | d'4 fis' a' d'' | a' fis' d'2")]
+if BK2:
+    SCALES = B2.SCALES
+    RHYTHM_GYM = [L(t, m, sub, time=tm, rhythm=True, badge="CLAP", bpl=6 if tm == "6/8" else 4) for t, m, sub, tm in B2.GYM]
 SCALE_LINES = [L(name + " scale and arpeggio", music, key=key, bpl=3, tempo=60) for name, key, music in SCALES]
 CHART = ["c'", "d'", "e'", "f'", "fis'", "g'", "a'", "bes'", "b'", "c''", "cis''", "d''", "e''", "f''", "fis''", "g''"]
 
@@ -502,7 +511,8 @@ def ly_line(it, blank=False):
     lyrics = ('\\new Lyrics \\lyricsto "m" { \\lyricmode { ' + " ".join('"%s"' % x for x in lyr) + " } }") if lyr else ""
     if it.get("lyr_free"): lyrics = "\\new Lyrics \\lyricmode { %s }" % it["lyr_free"]; lyr = True       # words with their own lengths: they can sit under rests
     partial = "\\partial %s " % it["partial"] if it.get("partial") else ""
-    key = it.get("key", "c"); kly = key[0] + ("es" if key.endswith("b") else "") + " \\major"
+    key = it.get("key", "c"); _minor = len(key) > 1 and key.endswith("m"); _k = key[:-1] if _minor else key
+    kly = _k[0] + ("es" if _k.endswith("b") and len(_k) > 1 else "") + (" \\minor" if _minor else " \\major")
     tempo = '\\tempo "%s" ' % it["tempo_word"] if it.get("tempo_word") else ""
     start = '\\bar ".|:" ' if it.get("repeat") else ""
     end = '\\bar ":|."' if it.get("repeat") else '\\bar "|."'
@@ -604,11 +614,11 @@ class Page:
 class Book:
     def __init__(self, path):
         self.c = canvas.Canvas(path, pagesize=letter); self.n = 1; self.line_no = 0; self.toc = []; self.fill = []
-        self.c.setTitle(NAME + " Beginner Booklet"); self.c.setAuthor("Alex Attard Music")
+        self.c.setTitle(NAME + " " + BOOKNAME); self.c.setAuthor("Alex Attard Music")
     def footer(self):
         c = self.c
         c.setStrokeColor(HexColor(RULE)); c.setLineWidth(0.6); c.line(M, 40, W - M, 40)
-        c.setFont("Pop-M", 8.5); c.setFillColor(HexColor(SLATE)); c.drawString(M, 28, "Alex Attard Music  ·  %s Beginner Booklet" % NAME); c.setFont("Pop", 7.5); c.setFillColor(HexColor(MUTED)); c.drawString(M + (203 if FLUTE else 232), 28, EDITION)
+        c.setFont("Pop-M", 8.5); c.setFillColor(HexColor(SLATE)); c.drawString(M, 28, "Alex Attard Music  ·  %s %s" % (NAME, BOOKNAME)); c.setFont("Pop", 7.5); c.setFillColor(HexColor(MUTED)); c.drawString(M + (203 if FLUTE else 178 if BK2 else 232), 28, EDITION)
         c.setFont("Pop-B", 9); c.setFillColor(HexColor(AMBER)); c.drawRightString(W - M, 28, str(self.n)); self.n += 1
 
 def note_card(c, x0, ytop, w, h, ly, name, tip, tint=TINT):
@@ -718,7 +728,7 @@ def build_unit(book, k, u):
             note_card(c, x, y, nw, nh, ly, name, tip, TINT); x += nw + gap
         yy = y
         for kind, title, text in beside: yy -= concept(c, x, yy, bw1, kind, title, text) + 8     # the room beside a single note card holds two idea boxes
-    pg.add(nh, draw_notes, gap=8, keep=True)
+    if notes: pg.add(nh, draw_notes, gap=8, keep=True)
     for r in range(0, len(below), 2):                        # the other idea boxes, two to a row
         row = below[r:r + 2]; bw = (CW - gap) / 2 if len(row) == 2 else CW; bh = max(concept_h(bw, b[2]) for b in row)
         pg.add(bh, lambda c, y, row=row, bw=bw: [concept(c, M + i * (bw + gap), y, bw, *b) for i, b in enumerate(row)])
@@ -766,7 +776,7 @@ PCS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 SLUGS = {}
 def slug_of(it):
     if id(it) not in SLUGS:
-        base = ("flute-beginner-" if FLUTE else "sax-beginner-%s-" % ED) + re.sub(r"[^a-z0-9]+", "-", (it.get("slug") or it["title"]).lower().replace("♯", " sharp").replace("♭", " flat").replace("è", "e")).strip("-")
+        base = ("flute-beginner-" if FLUTE else ("sax-book2-%s-" if BK2 else "sax-beginner-%s-") % ED) + re.sub(r"[^a-z0-9]+", "-", (it.get("slug") or it["title"]).lower().replace("♯", " sharp").replace("♭", " flat").replace("è", "e")).strip("-")
         s, k = base, 2
         while s in SLUGS.values(): s = "%s-%d" % (base, k); k += 1
         SLUGS[id(it)] = s
@@ -908,14 +918,15 @@ def cover(book):
     else: B.draw_sax(c, 345, H - band + 36, 1.95)
     c.setFillColor(HexColor(AMBER)); c.setFont("Pop-B", 11); c.drawString(M, H - 110, " ".join("ALEX ATTARD MUSIC") + ("     ·     " + " ".join("FREE STARTER PACK") if STARTER else ""))
     c.setFillColor(white); c.setFont("Pop-B", 50); c.drawString(M, H - 198, NAME)
-    c.setFont("Pop-L", 38); c.drawString(M, H - 244, "Beginner Booklet")
+    c.setFont("Pop-L", 38); c.drawString(M, H - 244, BOOKNAME)
     c.setFillColor(HexColor(AMBER)); c.setFont("Pop-M", 17); B.draw_mixed(c, M, H - 284, {"alto": "E♭ Alto Saxophone", "tenor": "B♭ Tenor Saxophone", "flute": "Flute in C", None: "Alto and Tenor Saxophone"}[ED], "Pop-M", 17)
     top, bot = H - band - 44, 92
     c.setFillColor(HexColor(TINT)); c.roundRect(M, bot, CW, top - bot, 10, fill=1, stroke=0)
     c.setFillColor(HexColor(AMBER)); c.rect(M, bot, 5, top - bot, fill=1, stroke=0)
     y = top - 46
-    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 20); c.drawString(M + 30, y, "Your first notes start here.")
-    p, ph = para_h("This book takes you from your very first sound to real tunes, one or two new notes at a time. Every unit starts with long tones, "
+    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 20); c.drawString(M + 30, y, "Faster, higher, lower, louder." if BK2 else "Your first notes start here.")
+    p, ph = para_h(("You can already play real tunes. This book takes you to the rest of the saxophone: every note from low B♭ to high F, sixteenth notes, triplets, 6/8 and cut time, "
+                    "ten keys, and the dynamics and signs that turn notes into music. Every unit ends with an étude or a fast piece. Learn them slowly, then climb the tempo ladder, and bring the book to every lesson.") if BK2 else "This book takes you from your very first sound to real tunes, one or two new notes at a time. Every unit starts with long tones, "
                    "adds a new idea, and ends with music you already know. Keep it on your stand and play a little every day" + (". When you want a teacher beside you, the last page has an invitation: your first lesson is free." if STARTER else ", and bring it to every lesson."),
                    CW - 60 - (150 if CODE else 0), ParagraphStyle("cv", parent=B.body, fontSize=11.8 if CODE else 13, leading=18 if CODE else 20)); p.drawOn(c, M + 30, y - 18 - ph)
     if CODE:
@@ -934,7 +945,7 @@ def cover(book):
 
 def how_page(book):
     c = book.c; y = B.header(c, "Start here", "How this book works")
-    p, ph = para_h("There are nine units and a finale. Each unit adds one, two or three notes and a few new ideas. Work through a unit in order, top to bottom, "
+    p, ph = para_h(("There are ten units. Each one adds new notes, a new rhythm or a new key, and ends with an étude or a fast piece. Work through a unit in order, top to bottom, " if BK2 else "There are nine units and a finale. Each unit adds one, two or three notes and a few new ideas. Work through a unit in order, top to bottom, ") +
                    "and don't move on until its Checkpoint is ticked. Everything new arrives in a colored box, and the color tells you what kind of thing it is.", CW, ParagraphStyle("hb", parent=B.body, fontSize=10.5, leading=15.5)); p.drawOn(c, M, y - ph); y -= ph + 14
     bw = (CW - 10) / 2
     demo = [("note", "A note you haven't played before", "Shows the note on the staff and which keys to press. Its first appearances in the music are printed in amber."),
@@ -972,7 +983,7 @@ def how_page(book):
                                                                "In a duet, switch off <b>Part A</b> or <b>Part B</b> and play that part yourself."]) - 18
     y = B.tip_box(c, M, y, CW, "For teachers and parents", ["Each unit works as two or three weekly lessons. The Checkpoint is the signal to move on.",
                                                              "Part B of every duet stays inside the notes the student already knows, so two students can swap parts.",
-                                                             "The finale has a piano accompaniment. The piano score is printed after the solo, in concert pitch for this edition."]) - 24
+                                                             "Every étude and tune has a tempo ladder: three metronome marks to reach in turn." if BK2 else "The finale has a piano accompaniment. The piano score is printed after the solo, in concert pitch for this edition."]) - 24
     c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 13); c.drawString(M, y, "My progress"); y -= 12
     cw = (CW - 16) / 2; rh = min(24, (y - 60) / 5)
     for i, (ku, title, pgn) in enumerate(book.toc):
@@ -1033,13 +1044,13 @@ def reading_page(book):
 
 def scales_page(book):
     c = book.c; pg = Page(c, book); pg.head("Finish", "Four scales, and what comes next", toc="Finish")
-    p, ph = para_h("You now know every note in four major scales. Play one each day as part of your warm-up: the scale up and down, then its <b>arpeggio</b> (notes 1, 3, 5 and 8). " +
-                   ("When all four are easy at ♩ = 80, you are ready for your next book: every key, faster fingers and your first jazz." if FLUTE else "When all four are easy at ♩ = 80, you are ready for the <b>Saxophone Welcome Booklet</b>: every key, faster fingers and your first jazz."), CW, ParagraphStyle("sb", parent=B.body, fontSize=10.4, leading=15))
+    p, ph = para_h(("Four more major scales to keep under your fingers. Play one each day, with its <b>arpeggio</b>, at ♩ = 100. " if BK2 else "You now know every note in four major scales. Play one each day as part of your warm-up: the scale up and down, then its <b>arpeggio</b> (notes 1, 3, 5 and 8). ") +
+                   ("You can now play the whole saxophone. Next comes the <b>Saxophone Welcome Booklet</b>: every key, thirds, arpeggios and your first jazz." if BK2 else "When all four are easy at ♩ = 80, you are ready for your next book: every key, faster fingers and your first jazz." if FLUTE else "When all four are easy at ♩ = 80, you are ready for the <b>Saxophone Welcome Booklet</b>: every key, faster fingers and your first jazz."), CW, ParagraphStyle("sb", parent=B.body, fontSize=10.4, leading=15))
     pg.add(ph, lambda c, y: p.drawOn(c, M, y - ph), gap=14)
     for it in SCALE_LINES: music_block(book, pg, it, render(ly_line(it), "line"))
     def cert(c, y):
         h = 96; c.setFillColor(HexColor(TINT)); c.roundRect(M, y - h, CW, h, 10, fill=1, stroke=0); c.setFillColor(HexColor(AMBER)); c.rect(M, y - h, 5, h, fill=1, stroke=0)
-        c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 16); c.drawString(M + 24, y - 30, "Beginner Booklet complete")
+        c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 16); c.drawString(M + 24, y - 30, BOOKNAME + " complete")
         c.setFont("DJ", 10); c.drawString(M + 24, y - 56, "Student: ______________________________      Date: ________________")
         c.drawString(M + 24, y - 78, "Teacher: ______________________________")
     pg.add(96, cert, gap=18)
@@ -1115,15 +1126,18 @@ def glossary_page(book):
     ents += [("Solo", "A piece for one player.", 0), ("Arpeggio", "The notes of a chord played one at a time: notes 1, 3, 5 and 8 of a scale.", 5), ("Duet", "A piece for two players.", 1),
              ("Transposing", "Playing the same tune starting on a different note.", 6), ("Embouchure", "The way your lips shape the air as it crosses the flute." if FLUTE else "The way your mouth holds the mouthpiece.", 0), ("Metronome", "A device that clicks a steady beat at the tempo you set.", 0)]
     seen = set(); ents = [e for e in sorted(ents, key=lambda e: e[0].lower()) if not (e[0] in seen or seen.add(e[0]))]
-    cols = 3; gw = (CW - 18 * (cols - 1)) / cols; st = ParagraphStyle("gl", parent=P_BODY, fontSize=7.5, leading=9.7)
-    paras = [para_h("<font name='Pop-B' size='8.8' color='%s'>%s</font>%s<br/>%s" % (SLATE, t.replace("♯", "<font name='DJ-B'>♯</font>").replace("♭", "<font name='DJ-B'>♭</font>"),
-                    ("  <font color='%s' size='7'>Unit %d</font>" % (AMBER, k)) if k else "", x), gw, st) for t, x, k in ents]
-    total = sum(ph + 6 for _, ph in paras); col, yy, acc = 0, y, 0
-    for pr, ph in paras:
-        if col < cols - 1 and acc >= total * (col + 1) / cols - ph / 2: col += 1; yy = y
-        pr.drawOn(c, M + col * (gw + 18), yy - ph); yy -= ph + 6; acc += ph + 6
-        assert yy > 50, "glossary overflows"
-    book.footer(); c.showPage()
+    _half = (len(ents) + 1) // 2; _parts = [ents[:_half], ents[_half:]] if BK2 else [ents]
+    for _pi, ents in enumerate(_parts):
+        if _pi: y = B.header(c, "Reference", "Glossary (continued)")
+        cols = 3; gw = (CW - 18 * (cols - 1)) / cols; st = ParagraphStyle("gl", parent=P_BODY, fontSize=7.5, leading=9.7)
+        paras = [para_h("<font name='Pop-B' size='8.8' color='%s'>%s</font>%s<br/>%s" % (SLATE, t.replace("♯", "<font name='DJ-B'>♯</font>").replace("♭", "<font name='DJ-B'>♭</font>"),
+                        ("  <font color='%s' size='7'>Unit %d</font>" % (AMBER, k)) if k else "", x), gw, st) for t, x, k in ents]
+        total = sum(ph + 6 for _, ph in paras); col, yy, acc = 0, y, 0
+        for pr, ph in paras:
+            if col < cols - 1 and acc >= total * (col + 1) / cols - ph / 2: col += 1; yy = y
+            pr.drawOn(c, M + col * (gw + 18), yy - ph); yy -= ph + 6; acc += ph + 6
+            assert yy > 50, "glossary overflows"
+        book.footer(); c.showPage()
 
 def chart_page(book):
     c = book.c; y = B.header(c, "Reference", "Fingering chart: the notes in this book"); book.toc.append(("Reference", "Fingering chart", book.n))
@@ -1151,7 +1165,7 @@ def full_chart(path, book):
     for pg in PdfReader(chart).pages:
         buf = io.BytesIO(); c = canvas.Canvas(buf, pagesize=letter); book.c = c; book.footer(); c.save(); buf.seek(0)
         pg.merge_page(PdfReader(buf).pages[0]); w.add_page(pg)
-    w.add_metadata({"/Title": NAME + " Beginner Booklet", "/Author": "Alex Attard Music"})
+    w.add_metadata({"/Title": NAME + " " + BOOKNAME, "/Author": "Alex Attard Music"})
     with open(path, "wb") as fh: w.write(fh)
 
 BOOKING = "https://alexattardmusic.com/contact/#book"
@@ -1200,16 +1214,18 @@ def main():
     items = [it for u in UNITS for it in u["lines"] if it["type"] == "line"]
     with ThreadPoolExecutor(8) as ex:
         for it, png in zip(items, ex.map(lambda it: render(ly_line(it), "line"), items)): PNGS[id(it)] = png
+    assert not (BK2 and REPO), "Book 2 is not in the player yet: the player export needs sixteenth notes, triplets and 6/8 first"
     assert not (CODE or REPO) or ED, "give the edition (alto or tenor) with --code or --publish"
-    out = os.path.join(B.OUT, ("Flute_Starter_Pack.pdf" if STARTER else "Flute_Beginner_Booklet.pdf") if FLUTE else ("Sax_Starter_Pack%s.pdf" if STARTER else "Sax_Beginner_Booklet%s.pdf") % ("_" + ED.capitalize() if ED else ""))
+    out = os.path.join(B.OUT, ("Flute_Starter_Pack.pdf" if STARTER else "Flute_Beginner_Booklet.pdf") if FLUTE else ("Sax_Starter_Pack%s.pdf" if STARTER else "Sax_Book_2%s.pdf" if BK2 else "Sax_Beginner_Booklet%s.pdf") % ("_" + ED.capitalize() if ED else ""))
     # two passes: the first finds the page numbers for the progress table
     toc = []
     for final in (False, True):
         book = Book(out if final else os.path.join(CACHE, "pass1.pdf")); cover(book)
         book.toc = list(toc); how_page(book); book.toc = []
-        start_page(book); reading_page(book)
+        if not BK2: start_page(book); reading_page(book)
         for k, u in enumerate(UNITS): build_unit(book, k, u)
-        finale_pages(book); scales_page(book); rhythm_page(book); glossary_page(book); book.c.save()
+        if not BK2: finale_pages(book)
+        scales_page(book); rhythm_page(book); glossary_page(book); book.c.save()
         if final:
             full_chart(out, book)
             if STARTER: invite_page(out, book)
