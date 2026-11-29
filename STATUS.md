@@ -765,7 +765,8 @@ Everything needed to carry on from any conversation is in this repository and in
 - Roadmap row 3.6, picked by rule 5 (Sunday is a booklet night, but two booklets wait at Ready for Alex, so no new booklet; the one
   Player row In progress is 3.6). Built on 27 Nov and parked on the branch `builder/ebass-step2` (that night's one job was a failing
   check); tonight it was put on top of main as one commit (cherry-picked: main had moved, so no fast-forward), both full checks and the
-  guard were run on it, and the branch was deleted. Nothing was rebuilt.
+  guard were run on it. Nothing was rebuilt. The branch `builder/ebass-step2` is still there: this run was not allowed to delete a
+  branch. Everything on it is on main; it can be deleted by hand and must not be merged again.
 - Checks on 29 Nov, on main plus this commit: `check_release.js` clear (593 tunes, 2894 views), `check_features.js` clear (222).
   Main as found was NOT checked on its own: the as-found run and this one were started side by side, the machine ran out of memory
   (pages crashed, 110 false problems), and both were stopped and run again one at a time on the changed copy only. A green run on main
