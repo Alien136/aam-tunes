@@ -24,6 +24,7 @@ def _m(s):
 
 TTA = "read from the ABC notation at the Traditional Tune Archive (tunearch.org), 28 Nov 2026"
 FTF = "read from the ABC notation at folktunefinder.com, 28 Nov 2026"
+MUT = "taken from the score at the Mutopia Project (public domain), by score_excerpt.py on 29 Nov 2026: "
 OURS = "Exercise"
 
 
@@ -192,13 +193,11 @@ def units(L, CLAP, WRITE, EAR, DUET):
       boxes=[("rhythm", "Dotted eighth and sixteenth", "One beat split <b>long-short</b>: three sixteenths, then one. Count \"1 . . a 2 . . a\". Keep the short note late and light, right before the next beat."),
              ("key", "The key of E", "Four sharps: <b>F♯</b>, <b>C♯</b>, <b>G♯</b> and <b>D♯</b>. D♯ is the E♭ fingering."),
              ("symbol", "Grace note", "A tiny note with a slash, played as fast as you can just before the main note. It takes no time of its own."),
-             ("symbol", "Trill", "<b>tr</b> over a note: switch quickly between that note and the next note above in the key, for the whole length of the note."),
-             ("word", "Changing meter", "When a new time signature appears in the middle of a piece, the beat stays the same and only the number of beats in a bar changes.")],
+             ("symbol", "Trill", "<b>tr</b> over a note: switch quickly between that note and the next note above in the key, for the whole length of the note.")],
       lines=[CLAP("c'8. c'16 c'8. c'16 c'4 c' | c'8. c'16 c'8 c' c'8. c'16 c'4 | c'4 c'8. c'16 c'8. c'16 c'8. c'16 | c'1", None),
              T("Long-short", "d''8. e''16 fis''8. g''16 a''4 a'' | b''8. a''16 g''8. fis''16 e''2 | fis''8. g''16 a''8. b''16 a''8. g''16 fis''8. e''16 | d''1", "Not a triplet: the short note is very late.", key="d", bpl=4),
              T("E major", "e'8 fis' gis' a' b' cis'' dis'' e'' | dis'' cis'' b' a' gis' fis' e'4 | e'8 gis' b' e'' b' gis' e'4", key="e", pill="SCALE", bpl=3, tempo=72),
              T("Grace notes and trills", "\\acciaccatura a'8 g'4 \\acciaccatura c''8 b'4 \\acciaccatura e''8 d''2 | b'2\\trill a'2\\trill | \\acciaccatura a'8 g'8 b' \\acciaccatura e''8 d''8 g'' fis''2\\trill | g''1", "Grace notes before the beat. Trills even and relaxed.", key="g", bpl=4),
-             T("Changing lanes", "c''4 d'' e'' f'' | \\time 3/4 g''4 e'' c'' | \\time 2/4 d''8 e'' f'' d'' | \\time 4/4 c''1", "Keep the quarter note steady through every change.", bpl=4),
              T("Étude 8: Hornpipe", "e''8.\\mf gis''16 b''8. gis''16 e''8. dis''16 e''4 | fis''8. a''16 cis'''8. a''16 fis''8. e''16 fis''4 | gis''8. b''16 a''8. gis''16 fis''8. e''16 dis''8. cis''16 | b'4 b''4 b'2 | "
                "e''8.\\f gis''16 b''8. gis''16 e''8. dis''16 e''4 | a''8. gis''16 fis''8. e''16 dis''8. e''16 fis''4 | gis''8.\\> fis''16 e''8. dis''16 cis''8. b'16 a'8. gis'16 | e'2.\\p r4",
                "Tempo ladder: ♩ = 66, 84, 104.", key="e", bpl=2, tempo=66, tempo_word="Allegretto"),
@@ -264,12 +263,46 @@ def units(L, CLAP, WRITE, EAR, DUET):
            tune("Soldier's Joy", "soldier", "From a 1770 English manuscript. Tempo ladder: half note = 60, 84, 108.", TTA + " (\"Soldier's Joy [1]\", William Clarke manuscript, Lincoln, 1770; in D as there)", key="d", time="2/2", partial="4", bpl=4, tempo=120))
     add(5, tune("Off She Goes", "offshe", "English and Irish jig. Tempo ladder: dotted quarter = 60, 84, 108.", TTA + " (\"Off She Goes [1]\", in D as there; the ornaments left out and the two-note runs in the second strain written as one eighth note)", key="d", time="6/8", bpl=4, tempo=60, tempo_word="Allegro"),
            tune("Haste to the Wedding", "haste", "From a 1770 English manuscript. Tempo ladder: dotted quarter = 66, 92, 116.", TTA + " (\"Come Haste to the Wedding [1]\", William Clark manuscript, Lincoln, 1770; in D as there)", key="d", time="6/8", partial="8", bpl=4, tempo=66, tempo_word="Vivace"))
+    add(5, tune("Morrison's Jig", "morrison", "Irish jig in E dorian: E minor with C sharp. Tempo ladder: dotted quarter = 60, 84, 108.", TTA + " (\"Morrison's Jig [1]\", in E dorian as there; the rolls left out; each strain played once)", key="em", time="6/8", bpl=4, tempo=60, tempo_word="Allegro"))
     add(6, tune("Fisher's Hornpipe", "fisher", "In two, with one triplet. Tempo ladder: half note = 60, 80, 100.", TTA + " (\"Fisher's Hornpipe\", in F as there)", key="f", time="2/2", partial="4", bpl=4, tempo=120, tempo_word="Allegro"))
     add(6, tune("The Minstrel Boy", "minstrel", "Irish air (The Moreen). Up to high D. Tempo ladder: ♩ = 72, 88, 104.", TTA + " (\"The Minstrel Boy\"; moved from G to D)", shift=(4, 7), key="d", partial="8", bpl=4, tempo=72, tempo_word="Moderato"))
     add(7, tune("Arkansas Traveler", "arkansas", "American, 1840s. Tempo ladder: ♩ = 60, 80, 100.", TTA + " (\"Arkansas Traveler [1]\"; moved from D to F; bar 10 ends on an eighth note as bar 14 does, where the page text had a note too long for the bar)", shift=(2, 3), key="f", time="2/4", bpl=4, tempo=60, tempo_word="Allegro"),
            tune("The Sailor's Hornpipe", "sailor", "Low B♭ to high B♭. Tempo ladder: ♩ = 54, 72, 92.", TTA + " (\"Sailor's Hornpipe [1]\", in B♭ as there; the top note of each double stop; in bar 11 the page text had a C flat, written here as C)", key="bb", time="2/4", partial="8", bpl=4, tempo=54, tempo_word="Allegro"))
     add(9, tune("Rickett's Hornpipe", "rickett", "English, 1780s. Tempo ladder: ♩ = 54, 72, 92.", TTA + " (\"Rickett's Hornpipe\", the setting titled \"Danced by Aldridge\"; in B♭ as there)", key="bb", time="2/4", partial="8.", bpl=4, tempo=54, tempo_word="Allegro"))
-    add(9, tune("Garryowen", "garry", "Irish quickstep. Every rhythm from Units 5, 7 and 8. Tempo ladder: dotted quarter = 66, 88, 112.", TTA + " (\"Garryowen\", in G as there)", key="g", time="6/8", partial="8", bpl=4, tempo=66, tempo_word="Vivace"))
+    add(8, tune("Garryowen", "garry", "Irish quickstep. Every rhythm from Units 5, 7 and 8. Tempo ladder: dotted quarter = 66, 88, 112.", TTA + " (\"Garryowen\", in G as there)", key="g", time="6/8", partial="8", bpl=4, tempo=66, tempo_word="Vivace"))
+    # ---- classical melodies (29 Nov 2026): each taken from a public-domain score by tools/score_excerpt.py, never from memory
+    add(4, T("Lullaby (Wiegenlied)", "d''8\\p d'' | f''4. d''8 d''4 | f''2 d''8 f'' | bes''4 a''4. g''8 | g''4 f''4 c''8 d'' | ees''4 c''4 c''8 d'' | ees''4 r4 c''8 ees'' | a''8 g'' f''4 a''4 | bes''4 r4 bes'8 bes' | "
+             "bes''2 g''8 ees'' | f''2 d''8 bes' | ees''4 f''4 g''4 | d''8 f''4. bes'8 bes' | bes''2\\< g''8 ees'' | f''2\\> d''8 bes' | ees''8 f'' d''4 c''4 | bes'2\\pp",
+             "Johannes Brahms, 1868. Sing it through the horn. Tempo ladder: ♩ = 76, 92, 108.", key="bb", time="3/4", partial="4", bpl=4, tempo=76, tempo_word="Andante",
+             src=MUT + "BrahmsJ/LullabyBrahms-C (the voice part), moved from C to B♭; the sixteenth-note turn in the next-to-last bar written as two eighth notes"))
+    add(3, T("In the Hall of the Mountain King", "a'8\\pp b' c'' d'' | e'' c'' e''4 ees''8 b' ees''4 | d''8 bes' d''4 a'8 b' c'' d'' | e'' c'' e'' a'' g'' e'' c'' e'' | g''2 e''8@accel fis'' gis'' a'' | "
+             "b''8\\< gis'' b''4 c'''8 gis'' c'''4 | b''8 gis'' b''4 e''8 fis'' gis'' a'' | b''8 gis'' b''4 c'''8 gis'' c'''4 | b''2\\f",
+             "Edvard Grieg, Peer Gynt, 1875. Start very soft and slow, then faster and louder. Tempo ladder: ♩ = 80, 104, 132.", key="am", partial="2", bpl=4, tempo=80, tempo_word="Alla marcia",
+             src=MUT + "GriegE/O46/Dans_l_antre_du_roi_de_la_montagne (the right hand, bars 2-6 and 10-14), moved from B minor to A minor and up two octaves"))
+    add(7, T("Old French Song", "d'8\\p | g' a' bes' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''8 ees''16 d'' c''8 bes' | a'4. ~ a'16 g' | g'4. d'8 | g' a' bes' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''8 ees''16 d'' c''8 bes' | a'4. ~ a'16 g' | g'2 | "
+             "g'4\\mf g'8 a' | bes'4. bes'8 | c''4 c''4 | a'4. a'8 | d''4.\\< d''8 | ees''8 f''16 ees'' d''8 c'' | bes'4\\> a'8 g' | a'4. d'8\\p | g' a' bes' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''4. d''8 | c'' d'' ees'' c'' | d''8 ees''16 d'' c''8 bes' | a'4. ~ a'16 g' | g'2",
+             "Pyotr Tchaikovsky, Album for the Young, 1878. Tempo ladder: ♩ = 60, 72, 84.", key="gm", time="2/4", partial="8", bpl=8, tempo=60, tempo_word="Moderato assai",
+             src=MUT + "TchaikovskyPI/O39/16OldFrenchSong (the melody), in G minor as there; the last bar of the inner voice left out"),
+           T("Waltz in A flat, Op. 39 No. 15", "g'4\\p ~ | g'8 ees' ees' g' g'4 ~ | g'8 ees' ees' g' aes' bes'16 aes' | g'4 f' g' ~ | g'8 ees' ees' bes' c''4 ~ | c''8 g' g' bes' c''4 ~ | c''8 g' g' bes' d'' c'' | bes'4 a' bes' ~ | "
+             "bes'8 d' d' g' g'4 ~ | g'8 ees' ees' g' g'4 ~ | g'8 ees' ees' g' aes' bes'16 aes' | g'4 f' g' ~ | g'8 ees' ees' bes' c''4 ~ | c''8 g' g' bes' c''4 ~ | c''8 g' g' bes' d'' c'' | bes'4 a' bes' ~ | bes'8 g' g' bes' bes'4",
+             "Johannes Brahms, 1865: the first strain. Lean into each tied note. Tempo ladder: ♩ = 88, 108, 126.", key="eb", time="3/4", partial="4", bpl=4, tempo=88, tempo_word="Moderato",
+             src=MUT + "BrahmsJ/O39/waltz-op39-15 (the top of the right hand), moved from A♭ to E♭"))
+    add(8, T("Largo, New World Symphony", "g'8.\\pp bes'16 bes'4 g'8. f'16 ees'4 | f'8. g'16 bes'8. g'16 f'2 | g'8. bes'16 bes'4 g'8. f'16 ees'4 | f'8 g' f'8. ees'16 ees'2 | c''8.\\p ees''16 ees''4 d''8 bes' c''4 | c''8 ees'' d'' bes' c''2 | "
+             "c''8. ees''16 ees''4 d''8 bes' c''4 | c''8 ees'' d'' bes' c''2 | g'8.\\pp bes'16 bes'4 g'8 f' ees'4 | f'8. g'16 bes'8. g'16 f'2 | g'8. bes'16 bes'4 ees''8.\\< f''16 g''4 | f''8.\\> ees''16 f''8 c'' ees''2\\pp",
+             "Antonín Dvořák, Symphony No. 9, 1893: the English horn solo. Tempo ladder: ♩ = 50, 60, 72.", key="eb", bpl=4, tempo=50, tempo_word="Largo",
+             src=MUT + "DvorakA/O95/Sym9 (oboe II and English horn part, second movement, bars 7-18), moved from D♭ to E♭"),
+           T("Theme from Sonata K. 331", "cis''8.\\p d''16 cis''8 e''4 e''8 | b'8. cis''16 b'8 d''4 d''8 | a'4 a'8 b'4 b'8 | cis''4 e''16 d'' cis''4 b'8 | cis''8. d''16 cis''8 e''4 e''8 | b'8. cis''16 b'8 d''4 d''8 | a'4 b'8 cis''4 d''8 | cis''4 b'8 a'4 r8",
+             "Wolfgang Amadeus Mozart, 1783. Graceful, in two. Tempo ladder: dotted quarter = 44, 52, 60.", key="a", time="6/8", bpl=4, tempo=44, tempo_word="Andante grazioso",
+             src=MUT + "MozartWA/KV331/KV331_1_1_tema (the top of the right hand, bars 1-8), in A as there;"),
+           T("March of the Wooden Soldiers", "d''8\\mf r8 d''8 r8 | b'8. ais'16 b'8 r16 cis''16 | d''8 r8 d''8 r8 | b'8. ais'16 b'8 r16 cis''16 | d''8 r8 e''8 r8 | fis''8 r8 fis''8 r8 | g''8 r16 fis''16 e''8 r16 d''16 | e''8 r4. | "
+             "d''8 r8 d''8 r8 | b'8. ais'16 b'8 r16 cis''16 | d''8 r8 d''8 r8 | b'8. ais'16 b'8 r16 cis''16 | d''8\\< r8 e''8 r8 | fis''8 r8 fis''8 r8 | e''8\\f r16 d''16 cis''8 r16 b'16 | a'8 r4.",
+             "Pyotr Tchaikovsky, Album for the Young, 1878. Crisp and light. Tempo ladder: ♩ = 72, 88, 104.", key="d", time="2/4", bpl=4, tempo=72, tempo_word="Tempo di marcia",
+             src=MUT + "TchaikovskyPI/O39/05MarchOfTheWoodenSoldiers (the top of the right hand, bars 1-16), in D as there"))
+    add(9, T("Rondo alla Turca", "b'16\\p a' gis' a' | c''8 r8 d''16 c'' b' c'' | e''8 r8 f''16 e'' dis'' e'' | b''16 a'' gis'' a'' b'' a'' gis'' a'' | c'''4 a''8 c''' | b''8 a'' g'' a'' | b''8 a'' g'' a'' | b''8 a'' g'' fis'' | e''4 e''8 f'' | "
+             "g''8 g'' a''16 g'' f'' e'' | d''4 e''8 f'' | g''8 g'' a''16 g'' f'' e'' | d''4 c''8 d'' | e''8 e'' f''16 e'' d'' c'' | b'4 c''8 d'' | e''8 e'' f''16 e'' d'' c'' | b'4 b'16 a' gis' a' | "
+             "c''8 r8 d''16 c'' b' c'' | e''8 r8 f''16 e'' dis'' e'' | b''16 a'' gis'' a'' b'' a'' gis'' a'' | c'''8 r8 a''8 b'' | c'''8 b'' a'' gis'' | a''8 e'' f'' d'' | c''4 b'4\\trill | a'4",
+             "Wolfgang Amadeus Mozart, Sonata K. 331, 1783. Tempo ladder: ♩ = 60, 80, 100.", key="am", time="2/4", partial="4", bpl=4, tempo=60, tempo_word="Allegretto",
+             src=MUT + "MozartWA/KV331/KV331_3_RondoAllaTurca (the top of the right hand, bars 1-24), in A minor as there; grace notes left out; the trill's two-note ending left out"))
     return U
 
 
@@ -332,6 +365,7 @@ TUNES = dict(
   fisher=("F", 0.5, "c2|fcAc BdcB|AcAc BdcB|AcFc BdGd|AcFA G2 (3cde|fcAc BdcB|AcFc BdcB|ABcd efge|f2a2f2 ef|gece gebg|afcf afba|gece gaba|gfed c2Bc|dBFB dBfd|cAFA cAfc|dfed cBAG|F2A2F2"),
   arkansas=("D", 0.5, "D/E/F/D/ B,B,/D/|A,A,/B,/ DD|EE FF|D/E/F/D/ B,D|D/E/F/D/ B,B,/D/|A,A,/B,/ DA|d/c/d/A/ B/d/A/G/|F/D/E/F/ D2|a/g/f/a/ g/f/e/g/|f/e/d/f/ e/c/A|d/d/d e/e/e|f/e/d/f/ e2|a/g/f/a/ g/f/e/g/|f/e/d/f/ e/c/A|d/c/d/A/ B/d/A/G/|F/D/E/F/ D2"),
   sailor=("Bb", 0.5, "d/c/|B B,B, F/E/|D/B,/D/F/ B/d/c/B/|c CC c/B/|A/F/A/c/ fg/a/|b/a/g/f/ g/f/e/d/|e/d/c/B/ c/B/A/G/|F/B/A/c/ B/d/c/e/|d BB F/E/|D/F/B/F/ D/F/B/F/|G EE G/F/|=E/G/c/G/ =E/G/c/G/|A FF c/d/|eg/a/ g/f/e/d/|e/d/c/B/ c/B/A/G/|F/B/A/c/ B/d/c/e/|d BB"),
+  morrison=("D", 0.5, "E3 BEB|EBE AFD|E3 BEB|dcB AFD|E3 BEB|EBE AFD|GBG FGA|dAG FED|Bee fee|bee fed|bee fee|fag fed|Bee fee|bee fed|gfe d2A|BAG FED|Bee fee|bee fed|Bee fee|faf def|g3 gfe|def g2d|edc d2A|BAG FED"),
   rickett=("Bb", 0.5, "F/G/A/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/e/f/d/ g/f/e/d/|c/B/A/G/ F/F/G/A/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/f/d/B/ c/e/c/A/|BBBz|f/d/d/B/ B/d/d/f/|g/e/e/c/ A/c/c/e/|f/d/d/B/ g/e/c/B/|A/B/G/A/ F/e/d/c/|B/A/B/F/ D/F/B/d/|c/B/A/G/ F/A/c/e/|d/f/d/B/ c/e/c/A/|BBBz"),
   garry=("G", 0.5, "g/f/|edc BAG|B>cB Bgf|edc BAG|A>BA Agf|edc BAG|B>cB B2d|def g2B|A>BA A2c|B/c/dB B/c/dB|B/c/dB d2g|c/d/ec c/d/ec|c/d/ec e2f|g2a b2a|g2e edB|def g2B|A>BA A2"),
 )

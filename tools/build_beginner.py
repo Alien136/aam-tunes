@@ -54,7 +54,7 @@ KIND = {"note": (AMBER, "#FBF1E1", "NEW NOTE"), "rhythm": ("#4A78B0", "#EAF1F8",
         "symbol": ("#7A5AA6", "#F0EBF7", "NEW SYMBOL"), "skill": ("#2E8C9E", "#E4F2F5", "FLUTE SKILL" if FLUTE else "SAX SKILL")}
 PILL = {"CLAP": "#4A78B0", "WRITE": "#B5533C", "DUET": "#7A5AA6", "SCALE": "#3E8E7E", "ROUND": "#7A5AA6"}
 CACHE = os.path.join(B.OUT, "beg"); os.makedirs(CACHE, exist_ok=True)
-EDITION = "Draft 2 · November 2026" if BK2 else "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
+EDITION = "Edition 1 · November 2026" if BK2 else "Edition 1 · November 2026" if FLUTE else "Edition 4 · November 2026"                               # printed in the footer and shown beside the download in the player
 STAFF = 18
 LINE_MM = 176.0
 HALF_MM = 85.0                                                      # two short lines share a row
@@ -624,19 +624,30 @@ class Book:
 def note_card(c, x0, ytop, w, h, ly, name, tip, tint=TINT):
     c.setFillColor(HexColor(tint)); c.roundRect(x0, ytop - h, w, h, 8, fill=1, stroke=0)
     c.setFillColor(HexColor(AMBER)); c.setFont("Pop-B", 6.8); c.drawString(x0 + 10, ytop - 14, " ".join("NEW NOTE"))
-    c.setFillColor(HexColor(SLATE)); B.draw_mixed(c, x0 + 10, ytop - 31, name, "Pop-B", 15)
-    top, bot = ytop - 10, ytop - h + (30 if tip else 10)
+    c.setFillColor(HexColor(SLATE)); B.draw_mixed(c, x0 + 10, ytop - (27 if BK2 else 31), name, "Pop-B", 13 if BK2 else 15)
+    tph = para_h(tip, w - 20, ParagraphStyle("tip", parent=P_BODY, fontSize=7.2, leading=9.2))[1] if (tip and BK2) else 0
+    top, bot = ytop - 8, ytop - h + ((max(24, tph + 8) if BK2 else 30) if tip else 10)
     u = (top - bot) / (K.KY_MAX - K.KY_MIN); dw = (K.KX_MAX - K.KX_MIN) * u
     right = x0 + w - 12
     K.draw_keys(c, right - dw - K.KX_MIN * u, top, u, FING[ly])
-    im = ImageReader(note_png(ly)); iw, ih = im.getSize(); tw = 58; th = tw * ih / iw; room = (ytop - 36) - (bot + 2)
+    im = ImageReader(note_png(ly)); iw, ih = im.getSize(); tw = 50 if BK2 else 58; th = tw * ih / iw; room = (ytop - (31 if BK2 else 36)) - (bot + 2)
     if th > room: th = room; tw = th * iw / ih
     c.drawImage(im, x0 + 8, bot + 2 + (room - th) / 2, tw, th, mask="auto")
     if tip:
-        p, ph = para_h(tip, w - 20, ParagraphStyle("tip", parent=P_BODY, fontSize=7.9, leading=10.2)); p.drawOn(c, x0 + 10, ytop - h + 7 + max(0, (20 - ph) / 2))
+        p, ph = para_h(tip, w - 20, ParagraphStyle("tip", parent=P_BODY, fontSize=7.2 if BK2 else 7.9, leading=9.2 if BK2 else 10.2)); p.drawOn(c, x0 + 10, ytop - h + (5 if BK2 else 7) + max(0, ((18 if BK2 else 20) - ph) / 2))
 
+P_CON2 = ParagraphStyle("con2", parent=P_BODY, fontSize=8.3, leading=10.9)   # Book 2: tighter idea boxes, so more music fits (Alex, 29 Nov)
 def concept(c, x0, ytop, w, kind, title, text):
     col, tint, label = KIND[kind]
+    if BK2:                                                          # label and title on one line when they fit, smaller text, less padding
+        p, ph = para_h(text, w - 22, P_CON2); two = _con2_two(w, kind, title); h = ph + 25 + (11 if two else 0)
+        c.setFillColor(HexColor(tint)); c.roundRect(x0, ytop - h, w, h, 6, fill=1, stroke=0)
+        c.setFillColor(HexColor(col)); c.roundRect(x0, ytop - h, 4, h, 2, fill=1, stroke=0)
+        c.setFont("Pop-B", 6.2); lab = " ".join(label); c.drawString(x0 + 13, ytop - 15, lab)
+        tx, ty = (x0 + 13, ytop - 26.5) if two else (x0 + 13 + pdfmetrics.stringWidth(lab, "Pop-B", 6.2) + 8, ytop - 15.5)
+        c.setFillColor(HexColor(SLATE)); B.draw_mixed(c, tx, ty, title, "Pop-B", 9.6)
+        p.drawOn(c, x0 + 13, ytop - h + 5)
+        return h
     p, ph = para_h(text, w - 26); h = ph + 36
     c.setFillColor(HexColor(tint)); c.roundRect(x0, ytop - h, w, h, 7, fill=1, stroke=0)
     c.setFillColor(HexColor(col)); c.roundRect(x0, ytop - h, 5, h, 2, fill=1, stroke=0)
@@ -644,7 +655,11 @@ def concept(c, x0, ytop, w, kind, title, text):
     c.setFillColor(HexColor(SLATE)); B.draw_mixed(c, x0 + 16, ytop - 28, title, "Pop-B", 10.6)
     p.drawOn(c, x0 + 16, ytop - h + 7)
     return h
-def concept_h(w, text): return para_h(text, w - 26)[1] + 36
+def _con2_two(w, kind, title):                                       # Book 2: does the title need its own line under the label?
+    return pdfmetrics.stringWidth(" ".join(KIND[kind][2]), "Pop-B", 6.2) + 8 + pdfmetrics.stringWidth(title, "Pop-B", 9.6) > w - 20
+def concept_h(w, text, kind=None, title=None):
+    if BK2: return para_h(text, w - 22, P_CON2)[1] + 25 + (11 if kind and _con2_two(w, kind, title) else 0)
+    return para_h(text, w - 26)[1] + 36
 
 def _pill(c, x, y, text, col):
     w = pdfmetrics.stringWidth(text, "Pop-B", 7.2) + 12
@@ -714,14 +729,14 @@ def ear_block(pg, it):
 def blank_staff_png():
     return render(ly_line(dict(music="", key="c", time="4/4"), blank=True), "blank")
 
-NOTE_H = 110
+NOTE_H = 80 if BK2 else 110
 def build_unit(book, k, u):
     c = book.c; pg = Page(c, book)
     first = next(it for it in u["lines"] if it["type"] == "line" and not it.get("badge"))
     pg.head("Unit %d" % (k + 1), u["title"], qr=(lambda c, y: unit_qr(c, first, y)) if CODE else None, toc="Unit %d" % (k + 1))
     notes = u["notes"]; gap = 10; nw = (CW - gap * (len(notes) - 1)) / len(notes) if len(notes) >= 2 else (CW - gap * 2) / 3
     one = len(notes) == 1; bw1 = CW - nw - gap; beside = u["boxes"][:2] if one else []; below = u["boxes"][2:] if one else u["boxes"]
-    nh = max(NOTE_H, sum(concept_h(bw1, b[2]) for b in beside) + 8 * (len(beside) - 1)) if one else NOTE_H
+    nh = max(NOTE_H, sum(concept_h(bw1, b[2], b[0], b[1]) for b in beside) + 8 * (len(beside) - 1)) if one else NOTE_H
     def draw_notes(c, y):
         x = M
         for i, (ly, name, tip) in enumerate(notes):
@@ -729,8 +744,9 @@ def build_unit(book, k, u):
         yy = y
         for kind, title, text in beside: yy -= concept(c, x, yy, bw1, kind, title, text) + 8     # the room beside a single note card holds two idea boxes
     if notes: pg.add(nh, draw_notes, gap=8, keep=True)
-    for r in range(0, len(below), 2):                        # the other idea boxes, two to a row
-        row = below[r:r + 2]; bw = (CW - gap) / 2 if len(row) == 2 else CW; bh = max(concept_h(bw, b[2]) for b in row)
+    per = 3 if BK2 and len(below) >= 3 and max(len(b[2]) for b in below) < 200 else 2     # Book 2: short idea boxes three to a row
+    for r in range(0, len(below), per):                      # the other idea boxes, two (or three) to a row
+        row = below[r:r + per]; bw = (CW - gap * (len(row) - 1)) / len(row); bh = max(concept_h(bw, b[2], b[0], b[1]) for b in row)
         pg.add(bh, lambda c, y, row=row, bw=bw: [concept(c, M + i * (bw + gap), y, bw, *b) for i, b in enumerate(row)])
     for it in u["lines"]:
         if it.get("_second"): continue
@@ -993,7 +1009,7 @@ def how_page(book):
             ("word", "A new word", "The musical terms you need, in plain English. They are all in the glossary at the back."),
             ("skill", "A %s skill" % NAME.lower(), "How to do something on the instrument: tonguing, low notes, high notes.")]
     for r in range(0, 6, 2):
-        hh = max(concept_h(bw, d[2]) for d in demo[r:r + 2])
+        hh = max(concept_h(bw, d[2], d[0], d[1]) for d in demo[r:r + 2])
         for i, d in enumerate(demo[r:r + 2]): concept(c, M + i * (bw + 10), y, bw, *d)
         y -= hh + 9
     y -= 8
@@ -1102,7 +1118,7 @@ def finale_pages(book):
     pg.add(ph, lambda c, y: p.drawOn(c, M, y - ph), gap=14)
     row = [("word", "Solo", "A piece for one player. Everyone else is there to support you, so play out."),
            ("word", "Andante maestoso", "A walking pace, played in a grand and stately way.")]
-    bw = (CW - 10) / 2; bh = max(concept_h(bw, b[2]) for b in row)
+    bw = (CW - 10) / 2; bh = max(concept_h(bw, b[2], b[0], b[1]) for b in row)
     pg.add(bh, lambda c, y: [concept(c, M + i * (bw + 10), y, bw, *b) for i, b in enumerate(row)], gap=14)
     music_block(book, pg, FINALE_LINE, render(ly_line(FINALE_LINE), "line"))
     items = ["I can count the piano introduction and come in on time.", "The second time through is louder and grander than the first.", "I hold the last note until the piano stops.", "I have performed it for an audience, even an audience of one."]
