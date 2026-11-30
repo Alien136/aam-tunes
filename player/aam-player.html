@@ -159,6 +159,10 @@
 #aam-play .chip[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .learn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 #aam-play .learn-bar[hidden] { display: none; }
+#aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
+#aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
+#aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
+#aam-play [data-r="pt-btn"][aria-pressed="true"] span { display: none; } #aam-play [data-r="pt-btn"][aria-pressed="true"]::after { content: "Stop"; }
 #aam-play .learn-bar { position: relative; } #aam-play .learn-bar:has(.learn-fing:not([hidden])) { padding-right: 96px; min-height: 178px; align-content: flex-start; }
 #aam-play .learn-fing { position: absolute; right: 10px; top: 8px; width: 74px; display: grid; justify-items: center; gap: 2px; } #aam-play .learn-fing[hidden] { display: none; }
 #aam-play .learn-fing small { font: 600 10px/1.2 var(--body); color: var(--muted); text-align: center; }
@@ -167,7 +171,7 @@
 #aam-play .fg-k.fg-main { stroke: var(--ink); stroke-width: 1.5; } #aam-play .fg-k.fg-main.on { fill: var(--ink); }
 #aam-play .learn-bar button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .t-face { position: relative; } #aam-play .t-fing { position: absolute; right: 4px; top: -6px; } #aam-play .t-fing .fg { height: 112px; }
-#aam-play .learn-bar b { font: 600 15px var(--body); color: var(--ink); flex: 1 1 220px; } #aam-play .learn-bar span { display: flex; gap: 6px; flex-wrap: wrap; }
+#aam-play .learn-bar b { font: 600 15px var(--body); color: var(--ink); flex: 1 1 220px; } #aam-play .learn-bar > span { display: flex; gap: 6px; flex-wrap: wrap; }
 #aam-play .learn-bar button { height: 36px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font: 600 13px var(--body); }
 #aam-play .t-face { display: grid; justify-items: center; gap: 2px; } #aam-play .t-note { font: 700 64px/1 var(--display); color: var(--ink); } #aam-play .t-sub { font: 500 12px var(--body); color: var(--muted); min-height: 16px; }
 #aam-play .t-meter { position: relative; height: 34px; border-radius: 12px; background: var(--tint); display: flex; justify-content: space-between; align-items: center; padding: 0 10px; font: 600 11px var(--body); color: var(--muted); }
@@ -592,8 +596,10 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <span class="lbl">Music</span>
         <div class="seg" role="group" aria-label="Music on screen" data-r="views"></div>
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
+        <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
+      <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i>In time</span><span><i class="a"></i>Early or late</span><span><i class="r"></i>Wrong or not heard</span><span>Tap a coloured note to see what happened.</span></div></div>
 
       <div class="row" data-r="row-loop" style="justify-content:space-between">
         <div class="row" style="gap:10px">
@@ -1402,7 +1408,7 @@ function aamBoot(TUNE) {
         var n = subs.length; subs = subs.filter(function (g) { return g !== f; });
         if (n && !subs.length) setTimeout(function () { if (!subs.length) self.stop(); }, 500);
       },
-      hz: hz, cal: function () { return cal; }, autoFloor: function () { return autoFloor; },
+      hz: hz, cal: function () { return cal; }, autoFloor: function () { return autoFloor; }, stream: function () { return stream; },
       setCal: function (c) { cal = c; try { localStorage.setItem("aam-ear", JSON.stringify(c)); } catch (e) {} },
       start: function () {
         if (stream) return Promise.resolve();
@@ -1628,6 +1634,7 @@ function aamBoot(TUNE) {
   function learnPaint() {                                 // colour the notes again (the music is redrawn when the window changes)
     var svg0 = score.querySelector("svg"); if (svg0) softFilter(svg0);
     $("learn-btn").hidden = !!window.AAM_DEMO || !learnAny(); learnLvlShow();
+    if (pt) ptPaint();                                    // Play it through: the marks go back on the redrawn music
     if (learn.on && learn.key !== keyState.key) { learnStop(); return; }                                         // the key was changed: start again in the new key
     if (!learn.on) return;
     var els = learnEls(); if (els.length !== learn.seq.length) return;
@@ -1738,6 +1745,7 @@ function aamBoot(TUNE) {
     }
     var seq = learnSeq(); if (!seq) return;
     if (state.playing) stop();
+    if (pt && pt.res) ptClear();
     var go = function () {
       ear.start().then(function () {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = true;
@@ -1774,6 +1782,163 @@ function aamBoot(TUNE) {
     fingOn = !fingOn; try { localStorage.setItem("aam-fing", fingOn ? "1" : "0"); } catch (e) {}
     if (fingOn) AAM_TRACK.event("aam_fingering", { tune: TUNE.slug, how: "button" });
     learnFing();
+  };
+  // ---- Play it through (29 Nov 2026): the whole line in time with the band, two bars of count-in, the melody silent. The microphone
+  // listens all the way through; at the end every note is marked green (right note, in time), amber (right note, early or late) or red
+  // (wrong note, or nothing heard), with a score. The student's playing is recorded, to hear again or send to the teacher.
+  var pt = { on: false, res: null, frames: [], rec: null, blob: null, url: null, keep: null, key: 0, view: null, lastTick: 0 };
+  var PT_LAT = 0.07;                                      // seconds: about half the microphone's listening window. A steady delay on top (Bluetooth, a slow phone) is measured from the take itself and taken off
+  function ptCan() { return !IS_PIANO && !window.AAM_DEMO && !!learnSeq(); }
+  function ptMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    return ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || "";
+  }
+  function ptHear(r) {
+    if (!pt.on || !state.playing || r.dead) return;
+    var T = Tone.Transport, now = Tone.getContext().currentTime;
+    pt.frames.push({ tick: T.getTicksAtTime(Math.max(0, now - PT_LAT)), ok: r.ok, midi: r.midi, heard: r.heard, rms: r.rms });
+  }
+  function ptClear() {
+    pt.res = null; $("pt-bar").hidden = true; $("pt-btn").setAttribute("aria-pressed", "false");
+    var svg = score.querySelector("svg"); if (svg) [].slice.call(svg.querySelectorAll(".pt-good, .pt-time, .pt-bad, .pt-miss")).forEach(function (e) { e.classList.remove("pt-good", "pt-time", "pt-bad", "pt-miss"); });
+    if (pt.audio) { pt.audio.pause(); ptHearLbl(false); }
+    perShown = 0; drawScore();
+  }
+  function ptStart() {
+    if (!ptCan() || !window.Tone) return;
+    learnStop(); if (state.playing) stop();
+    if (pt.res) ptClear();
+    pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps };
+    try { Tone.start(); } catch (e) {}
+    $("pt-bar").hidden = false; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");
+    $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
+    ear.start().then(function () {
+      pt.on = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
+      if (pt.url) { URL.revokeObjectURL(pt.url); pt.url = null; }
+      state.hear = false; syncDemo(); state.countin = true; state.reps = 1;          // just the student, once through, after two bars of count-in
+      ear.off(ptHear); ear.on(ptHear);
+      var s = ear.stream && ear.stream(), mime = ptMime(); pt.rec = null;
+      if (s && window.MediaRecorder) {
+        try {
+          var rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s), chunks = [];
+          rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+          rec.onstop = function () { if (!chunks.length) return; pt.blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }); pt.url = URL.createObjectURL(pt.blob); if (pt.res) ptButtons(true); };
+          rec.start(); pt.rec = rec;
+        } catch (e) { pt.rec = null; }
+      }
+      $("pt-msg").textContent = "Two bars of count-in, then play the whole line. Headphones help: the microphone also hears the band.";
+      $("play").onclick();
+      AAM_TRACK.event("aam_playthrough_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
+    }).catch(function (e) { $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); $("pt-again").hidden = false; });
+  }
+  function ptFinish() {
+    pt.on = false; ear.off(ptHear);
+    if (pt.rec && pt.rec.state !== "inactive") { try { pt.rec.stop(); } catch (e) {} }
+    if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; pt.keep = null; syncDemo(); }
+    pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
+    if (!pt.res) { $("pt-msg").textContent = "Nothing was marked. Play along from the count-in and keep going to the end."; ptButtons(false); $("pt-again").hidden = false; return; }
+    ptPaint(); ptSummary(); ptButtons(!!pt.url);
+  }
+  function ptGrade() {
+    var bm = beats(), seq = learnSeq(); if (!bm || !seq || !pt.frames.length) return null;
+    var flat = [];
+    Object.keys(bm.bars).forEach(function (k) { bm.bars[k].forEach(function (it) { flat.push(it); }); });
+    flat.sort(function (a, b) { return a.k - b.k || a.beat - b.beat; });
+    var tickOf = function (it) { return (it.k + LEAD) * BAR + Math.round(it.beat * PPQ); };
+    var tps = PPQ * Tone.Transport.bpm.value / 60, tol = Math.max(0.12 * tps, 0.22 * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
+    var c = ear.cal() || { off: 0 }, fr = pt.frames, last = fr[fr.length - 1].tick, r = rng();
+    var near = function (f, want) { if (!f || !f.ok) return false; var d = 100 * (f.midi - want) - (c.off || 0); d = ((d % 1200) + 1800) % 1200 - 600; return Math.abs(d) <= 60; };   // the right note in any octave, as the big practice apps do
+    var items = bm.notes.map(function (n, i) {
+      if (seq[i] < 0) return { tie: true };
+      if (n.k < r[0] || n.k > r[1]) return null;
+      var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : (n.k + LEAD + 1) * BAR;
+      if (s > last) return null;                          // stopped before this note
+      var want = seq[i] + pt.key, hit = -1, onset = null, played = {};
+      for (var q = 0; q < fr.length; q++) {
+        var f = fr[q]; if (f.tick < s - early) continue; if (f.tick >= e) break;
+        if (near(f, want)) {
+          if (hit < 0) hit = q;
+          var p = fr[q - 1];                              // a fresh start of the note: the frame before was silent, softer, or another note
+          if (onset === null && (!p || !near(p, want) || !p.heard || p.rms < 0.6 * f.rms)) onset = f.tick;
+        } else if (f.ok && f.tick >= s) { var g = Math.round(f.midi - (c.off || 0) / 100); played[g] = (played[g] || 0) + 1; }
+      }
+      if (hit < 0) {
+        var best = null; Object.keys(played).forEach(function (g) { if (best === null || played[g] > played[best]) best = g; });
+        return { s: s, e: e, want: want, got: best === null ? null : +best, res: best === null ? "miss" : "bad" };
+      }
+      return { s: s, e: e, want: want, on: onset === null ? s : onset, legato: onset === null, res: "good" };
+    });
+    var offs = items.filter(function (x) { return x && x.on != null && !x.legato; }).map(function (x) { return x.on - x.s; }).sort(function (a, b) { return a - b; });
+    var lag = offs.length >= 3 ? offs[Math.floor(offs.length / 2)] : 0; lag = Math.max(-0.1 * tps, Math.min(0.35 * tps, lag));   // a steady delay from the equipment is not the player's fault
+    var n = 0, good = 0, time = 0, bad = 0, miss = 0, lastIt = null;
+    items.forEach(function (x, i) {
+      if (!x) return;
+      if (x.tie) { if (lastIt) items[i] = { tie: true, res: lastIt.res }; return; }
+      if (x.on != null) { var d = x.on - x.s - lag; if (Math.abs(d) > tol) { x.res = "time"; x.late = d > 0; x.secs = Math.abs(d) / tps; } }
+      n++; if (x.res === "good") good++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
+      lastIt = x;
+    });
+    if (!n) return null;
+    var lastBar = Math.min(r[1], Math.floor(last / BAR) - LEAD);
+    return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null };
+  }
+  function ptPaint() {
+    $("pt-btn").hidden = !ptCan();
+    var res = pt.res, svg = score.querySelector("svg"); if (!res || !svg) return;
+    if (res.key !== keyState.key || res.view !== state.view) { pt.res = null; $("pt-bar").hidden = true; return; }      // another key or section: the marks no longer fit
+    var bm = beats(); if (!bm) return;
+    bm.notes.forEach(function (n, i) {
+      var x = res.items[i]; n.el.classList.remove("pt-good", "pt-time", "pt-bad", "pt-miss");
+      if (x && x.res) n.el.classList.add("pt-" + x.res);
+    });
+  }
+  function ptSummary() {
+    var r = pt.res, best = null, k = TUNE.slug + "|" + r.view + "|" + r.key;
+    try { var all = JSON.parse(localStorage.getItem("aam-pt") || "{}"); best = all[k] || null; if (!best || r.score > best.score) { all[k] = { score: r.score, at: Date.now() }; localStorage.setItem("aam-pt", JSON.stringify(all)); } } catch (e) {}
+    var right = r.good + r.time, msg = "Score " + r.score + "%  ·  " + right + " of " + r.n + " notes right  ·  " + r.good + " in time";
+    if (best && best.score > r.score) msg += "  ·  your best " + best.score + "%"; else if (best && r.score > best.score) msg += "  ·  a new best";
+    if (r.upTo !== null) msg += "  ·  marked up to bar " + (r.upTo + TUNE.first_bar);
+    $("pt-msg").textContent = msg; $("pt-key").hidden = false;
+    AAM_TRACK.event("aam_playthrough_done", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", score: r.score, notes: r.n, in_time: r.good, early_late: r.time, wrong: r.bad, missed: r.miss, content_type: "playthrough", content_id: TUNE.slug });
+  }
+  function ptButtons(take) {
+    $("pt-hear").hidden = !take; $("pt-save").hidden = !take; $("pt-again").hidden = !pt.res; $("pt-key").hidden = !pt.res;
+  }
+  function ptWhy(i) {                                     // a tap on a marked note says what happened there
+    var x = pt.res && pt.res.items[i]; if (!x) return;
+    if (x.tie) { x = null; for (var j = i - 1; j >= 0 && !x; j--) { var y = pt.res.items[j]; if (y && !y.tie) x = y; } if (!x) return; }
+    var name = noteName(x.want + EAR_SHIFT), t;
+    if (x.res === "good") t = name + ": right note, in time.";
+    else if (x.res === "time") t = name + ": right note, " + (x.late ? "late" : "early") + " by " + x.secs.toFixed(2) + " s.";
+    else if (x.res === "bad") t = name + ": you played " + noteName(x.got + EAR_SHIFT) + ".";
+    else t = name + ": no note was heard here.";
+    $("pt-msg").textContent = t;
+    clearTimeout(ptWhy.t); ptWhy.t = setTimeout(function () { if (pt.res) ptSummary(); }, 4000);
+  }
+  score.addEventListener("click", function (e) {
+    if (!pt.res || !e.target.closest) return;
+    var el = e.target.closest(".pt-good, .pt-time, .pt-bad, .pt-miss"), bm = el && beats(); if (!bm) return;
+    for (var i = 0; i < bm.notes.length; i++) if (bm.notes[i].el === el) { ptWhy(i); return; }
+  });
+  $("pt-btn").onclick = function () { if (pt.on) { stop(); return; } ptStart(); };
+  $("pt-again").onclick = ptStart;
+  $("pt-close").onclick = function () { if (pt.on) stop(); ptClear(); };
+  function ptHearLbl(on) { $("pt-hear").innerHTML = on ? "Stop" : '<span class="lg">Hear your take</span><span class="sm">Listen</span>'; }
+  $("pt-hear").onclick = function () {
+    if (!pt.url) return;
+    if (!pt.audio) { pt.audio = new Audio(); pt.audio.onended = function () { ptHearLbl(false); }; }
+    if (!pt.audio.paused) { pt.audio.pause(); ptHearLbl(false); return; }
+    if (state.playing) stop();
+    pt.audio.src = pt.url; pt.audio.currentTime = 0; pt.audio.play().catch(function () {}); ptHearLbl(true);
+  };
+  $("pt-save").onclick = function () {
+    if (!pt.blob) return;
+    var ext = /mp4/.test(pt.blob.type) ? "m4a" : /ogg/.test(pt.blob.type) ? "ogg" : "webm", d = new Date();
+    var nm = (TUNE.title || "Take").replace(/\s*·\s*/g, " - ").replace(/[^\w ,.'()-]+/g, " ").replace(/\s+/g, " ").trim() + " - take " + (pt.res ? pt.res.score + "% " : "") + d.toISOString().slice(0, 10) + "." + ext;
+    var file = null; try { file = new File([pt.blob], nm, { type: pt.blob.type }); } catch (e) {}
+    AAM_TRACK.event("aam_playthrough_save", { tune: TUNE.slug, score: pt.res ? pt.res.score : -1 });
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: TUNE.title }).catch(function () {}); return; }
+    var a = document.createElement("a"); a.href = pt.url; a.download = nm; document.body.appendChild(a); a.click(); a.remove();
   };
   function blankBar(bar) { return bar.map(function (c) { return '"' + c.sym + '"x' + c.beats * 2; }).join(" "); }
   // Chord names are drawn by hand above the staff, lined up with the note each chord starts on. Left to abcjs, a chord name's
@@ -2756,6 +2921,7 @@ function aamBoot(TUNE) {
     cells.forEach(function (c) { c.classList.remove("is-now"); }); curBar = -1; last = -1; markNow(-1); cloudOff(); $("chord-now").textContent = ""; $("now-where").textContent = "Stopped. Press play to start again."; $("p-reps").textContent = repsShort();
     $("p-chord").textContent = ""; $("p-where").textContent = ""; hideCount();
     applyRange(null);
+    if (pt && pt.on) ptFinish();                          // Play it through: the music has stopped, so mark the take
   }
   $("play").onclick = function () {
     if (!window.Tone) { $("now-where").textContent = "The sound engine didn't load. Check your connection and reload."; flash("The sound engine didn't load. Check your connection and reload.", 4500); return; }

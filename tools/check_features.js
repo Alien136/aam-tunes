@@ -752,6 +752,48 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(who === "piano|Piano", "under the title of a piano tune: the piano icon and \"Piano\"");
     await page.context().close();
   }
+  if (want("playthrough") && /data-r="pt-btn"/.test(fs.readFileSync(FILE_OF, "utf8"))) {   // Play it through (29 Nov): the whole line in time, every note marked, the take recorded
+    const HCB2 = "sax-beginner-alto-hot-cross-buns", T2 = tune(HCB2), ev = T2.sections[0].rh, beat = 60 / T2.chart_tempo;
+    const take = (change) => {                            // the student's sounding notes, lined up with the two bars of count-in
+      const parts = [sil(8 * beat + 0.15)]; let t = 0;
+      ev.forEach((e, i) => { const c = (change && change[i]) || {}; const st = e[0] * beat + (c.late || 0); if (st > t) parts.push(sil(st - t)); const len = e[2] * beat - 0.09 - (c.late || 0); parts.push(tone(c.midi || e[1], len)); t = st + len; });
+      parts.push(sil(5)); return parts;
+    };
+    const run = async (name, change, fn) => withMic(wav(name, take(change)), process.env.PT_PHONE ? { ...devices["iPhone 13"] } : {}, async page => {
+      await calibrated(page); await page.goto(URL_OF(HCB2)); await page.waitForTimeout(1800);
+      const hear0 = await page.evaluate(() => document.querySelector('[data-r="hear"]').getAttribute("aria-pressed"));
+      await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);   // the sounds are loaded first, so the take starts on time
+      expect(await page.isVisible('[data-r="pt-btn"]'), "Play it through: the button is on a one-line exercise");
+      await page.click('[data-r="pt-btn"]');
+      let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < 40000) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
+      const r = await page.evaluate(() => ({ msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length,
+        r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, hear: document.querySelector('[data-r="hear"]').getAttribute("aria-pressed"), take: !document.querySelector('[data-r="pt-hear"]').hidden }));
+      if (process.env.PT_SHOT) await page.screenshot({ path: path.join(process.env.PT_SHOT, name + (process.env.PT_PHONE ? "-phone" : "") + ".png") });
+      expect(done && r.hear === hear0, "Play it through (" + name + "): it marks the take, and the melody switch is put back as it was (" + r.msg.slice(0, 60) + ")");
+      await fn(page, r);
+    });
+    await run("pt-clean", null, async (page, r) => {
+      const sc = +(/Score (\d+)%/.exec(r.msg) || [0, 0])[1];
+      expect(sc >= 85 && r.r === 0 && r.g >= 11, "Play it through: a clean take scores 85% or more with no red notes (" + sc + "%, " + r.g + " green, " + r.a + " amber, " + r.r + " red)");
+      let t1 = Date.now(); while (!(await page.isVisible('[data-r="pt-save"]')) && Date.now() - t1 < 4000) await page.waitForTimeout(200);
+      expect(await page.isVisible('[data-r="pt-hear"]') && await page.isVisible('[data-r="pt-save"]'), "Play it through: Hear your take and Save take appear once the recording is ready");
+      const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 6000 }).catch(() => null), page.click('[data-r="pt-save"]')]);
+      const nm = dl ? dl.suggestedFilename() : "";
+      expect(/^5 - Hot Cross Buns - take \d+% \d{4}-\d\d-\d\d\.(webm|m4a|ogg)$/.test(nm) && (dl ? fs.statSync(await dl.path()).size > 3000 : false), "Play it through: Save take downloads the recording, named with the tune, score and date (" + nm + ")");
+      const best = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-pt") || "{}"));
+      expect(Object.keys(best).some(k => /^sax-beginner-alto-hot-cross-buns\|/.test(k)), "Play it through: the best score is kept on this device");
+    });
+    await run("pt-wrong", { 3: { midi: 65 }, 4: { midi: 67 } }, async (page, r) => {
+      expect(r.r === 2, "Play it through: two wrong notes are marked red, and only those (" + r.r + " red)");
+      await page.evaluate(() => document.querySelector(".score .pt-bad").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+      expect(/you played/.test(await txt(page, "pt-msg")), "Play it through: tapping a red note says which note was played (" + (await txt(page, "pt-msg")) + ")");
+    });
+    await run("pt-late", { 7: { late: 0.38 } }, async (page, r) => {
+      expect(r.a >= 1 && r.r === 0, "Play it through: a note played 0.38 s late is marked amber (" + r.a + " amber, " + r.r + " red)");
+      await page.evaluate(() => document.querySelector(".score .pt-time").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+      expect(/late by/.test(await txt(page, "pt-msg")), "Play it through: tapping an amber note says early or late, and by how much (" + (await txt(page, "pt-msg")) + ")");
+    });
+  }
   if (want("pulse") && fs.existsSync(path.join(ROOT, "tunes", "sax-book2-alto-the-irish-washerwoman.json"))) {   // Book 2 (29 Nov): 6/8 shows 6/8 and clicks the dotted quarter; cut time clicks the half note
     const html = fs.readFileSync(FILE_OF, "utf8"), hasPulse = /var PULSE = /.test(html);
     for (const [slug, sig, step] of [["sax-book2-alto-the-irish-washerwoman", "6/8", 288], ["sax-book2-alto-showpiece-2-devil-s-dream", "C|", 384], ["sax-book2-alto-the-rakes-of-mallow", "2/4", 192]]) {
