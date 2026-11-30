@@ -12,10 +12,12 @@ moves that block under the new version when Alex says "ship".
 ### Added
 - **Blues Études Vol. 2**, Étude 8 (Fast Company): the fast runs in bars 13, 16, 18, 20 and 23 now show jazz articulation (short slurs into the beat, accents on the top notes) in place of one long slur, as in the rebuilt PDF. Notes and rhythm are unchanged; three tunes republished (`be2-8-alto`, `be2-8-tenor`, `be2-8-flute`), still locked by each edition's code.
 - Beta (test copy only): the band has an **electric bass** on file (a Squier Jazz Bass, free to use, 14 notes in three loudness layers and two takes). No style uses it yet: it is there for the Pop, Funk, Salsa and Reggae styles to come, and the player fetches it only when a style asks, so nothing extra is downloaded by anyone today. To hear it, Alex adds `&bass=electric` to a band tune's link in the test copy: every style then plays its bass line on the electric bass. A released player ignores that.
+- Beta (test copy only): the band has **hand percussion** on file: congas (high, middle and low drum, open and muted), bongos, claves, an egg shaker and a tambourine, 59 small recordings, free to use. No style uses them yet: they are there for Salsa, Pop, Funk and Reggae. The player fetches them only when a style asks, so nobody downloads anything extra today. Nothing to hear in the player until the first such style is built; an audition recording of every sound went to Alex in the chat.
 
 ### Fixed
 
 ### Prevented
+- Sound build, 30 Nov (before any style used it): the percussion pack's own list has the high and low conga the wrong way round (its "Conga high" key plays the low drum). A Salsa bass-drum part written from that list would have had its two drums swapped. `tools/build_sounds.py` now measures the three congas and stops unless they come out high, middle, low; the names in `sounds/v3` follow the measured pitch.
 
 ## v1.6 · 2026-11-28
 

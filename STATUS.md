@@ -787,3 +787,30 @@ Everything needed to carry on from any conversation is in this repository and in
   shows its credit. Broken on purpose (the "test copy only" condition removed): "a released copy ignores" fails.
 - NOT judged by ear. Next: step 3, percussion from the FreePats pack (conga, bongos, claves, shaker, tambourine) into `sounds/v3`
   with a `perc` block, on the pattern of the drums.
+
+## 2026-11-30 · Sound set v3, step 3: hand percussion (nightly builder)
+- Roadmap row 3.6, picked by rule 5 (Monday is a booklet night, but two booklets wait at Ready for Alex, so no new booklet; the one
+  Player row In progress is 3.6). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- `sounds/v3/`: 59 files `k-<sound>-<layer>-<take>.mp3` from the FreePats World Percussion pack (CC0), and a `perc` block in
+  `manifest.json`: `{ "<sound>": { layers, rr } }`, the shape of `drums` in `sounds/v2`. Sounds: conga, congahi, congalo, congamute,
+  congahimute, congalomute, bongohi, bongolo, bongomute, clave, shaker, tamb, tambshort. One channel, each under 1.3 s (keep that:
+  the checks tell percussion from the basses by length). Each credit in the manifest now says which instrument it is `for`.
+- `tools/build_sounds.py v3 <Growlybass | -> [<World Percussion | ->]`: `-` keeps that instrument as the manifest in `sounds/v3` has
+  it, so the percussion is built without the 160 MB bass download. It measures the three congas (the pack's list has high and low
+  swapped) and the two claves takes, and stops if they are not what the table says.
+- Player (test copy): a style asks with `perc: true` in its BAND entry and names the sounds in its `drums` grid like any drum
+  (`["clave", 0, 0.7, null]`). `drm()` sends those names to `sndPerc()`; `percLoad()` fetches the v3 list (shared with the electric
+  bass through `v3List()`), one take of each sound's middle layer, then the rest, once per page; `v3Credit()` adds only that
+  instrument's credit. With the classic sounds, or before the files arrive, those hits are silent. Levels (`KGAIN`, default 0.36;
+  `KMID`, `KCUT` by number of layers) are guesses. There is no test-copy switch to hear it: nothing plays percussion until a style does.
+- Checks: `style` group, five "percussion" lines. The check builds a stand-in style in memory (Bossa Nova with `perc: true` and
+  claves for its rim clicks): the files the list names exist, are short and carry a CC0 credit; plain Bossa Nova fetches nothing
+  from `sounds/v3`; the stand-in fetches the list and the percussion but not the electric bass, plays at least four clave hits (it waits
+  up to 20 s more for them: in a full run the files arrive late), and shows the World Percussion credit without the bass's. Broken on purpose (the two `percLoad()` calls removed):
+  three of the five fail.
+- NOT judged by ear. An audition recording (every sound, soft then hard) was sent to Alex in the chat; it is not in the repository.
+- Next: step 4, the pop kit. First open the licence file of `sfzinstruments/WilkinsonAudio.NakedDrums` (CC BY 4.0: the exact
+  credit wording), then kick, snare, closed and open hi-hat, crash and ride into `sounds/v3` under `kit2` (or similar), on the same
+  pattern. Its 1.3 GB may not fit the night: fetch single files from the repository rather than the release. Row 3.7 could instead
+  start now with a style that needs only today's sounds plus percussion (Salsa without cowbell, guiro or timbales is thin: see
+  `sounds/v3-sources.md`, step 5).

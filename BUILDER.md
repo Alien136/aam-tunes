@@ -187,6 +187,11 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-11-30 · Two slips in one night. (1) A check was broken on purpose to prove it fails, then undone with `git checkout` on the
+  player, which threw away the whole night's edit to that file. Break a COPY (`--file <copy>`), never the working file. (2) A new
+  check that counted sounds in a fixed 9 seconds passed with `--only style` and failed in the full run, where the machine is busy
+  and sound files arrive late. A check that waits for sound polls until it has what it needs (with a limit), and a new check is
+  not called green until the full run is.
 - 2026-11-29 · Two check runs side by side (main as found in a worktree, the changed copy beside it) ran the machine out of memory:
   pages crashed, 110 false problems, and the night lost 40 minutes. One check run at a time, always; each full check takes about 12
   minutes alone now (593 tunes). Run the as-found checks first and wait for them, or, when the job is a ready-made commit, check main

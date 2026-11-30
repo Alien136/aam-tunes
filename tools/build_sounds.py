@@ -2,8 +2,11 @@
 """Build the player's sound sets from free libraries (see CREDITS in each manifest).
 
   python3 build_sounds.py                      v2 (piano, upright bass, jazz kit). Sources cloned under /home/claude/sfzinstruments.
-  python3 build_sounds.py v3 <Growlybass dir>  v3 (so far: the electric bass). The folder is the unzipped Growlybass release
-                                               (address and licence in sounds/v3-sources.md).
+  python3 build_sounds.py v3 <Growlybass dir> [<World Percussion dir>]
+                                               v3: the electric bass and the hand percussion. The folders are the unzipped Growlybass
+                                               release and the unpacked FreePats World Percussion pack (addresses and licences in
+                                               sounds/v3-sources.md). "-" in place of a folder leaves that instrument as it is in
+                                               sounds/v3/manifest.json: `v3 - <World Percussion dir>` builds the percussion only.
 
 Output: out/<set>/*.mp3 + manifest.json, relative to where it is run; copy the folder to sounds/<set>/. sounds/v2 is never rebuilt
 in place: a changed set gets a new folder."""
@@ -39,8 +42,13 @@ if V3:
     # sound (a2 is the open A string, 55 Hz = MIDI 33); db2 is the E string tuned down to C#. Layers p / f / ff of pp p f ff, takes 1 and 2
     # of 4, the sustained notes only (no staccato, release or scrape samples). 3.5 s where the upright has 3.0: it rings longer.
     G = sys.argv[2]; EN = {"c": 0, "db": 1, "eb": 3, "e": 4, "gb": 6, "a": 9}
-    man = {"version": 3, "ebass": {"notes": [], "layers": 3, "rr": 2}}
-    for nm, octv in [("db", 2), ("e", 2), ("gb", 2), ("a", 2), ("c", 3), ("eb", 3), ("gb", 3), ("a", 3), ("c", 4), ("eb", 4), ("gb", 4), ("a", 4), ("c", 5), ("eb", 5)]:
+    W = sys.argv[3] if len(sys.argv) > 3 else "-"
+    HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "v3", "manifest.json")
+    old = json.load(open(HERE)) if os.path.exists(HERE) else {}
+    man = {"version": 3, "ebass": old.get("ebass"), "perc": old.get("perc"), "credits": old.get("credits", [])}
+    def credit(c): man["credits"] = [x for x in man["credits"] if x.get("for", "ebass") != c["for"]] + [c]
+    if G != "-": man["ebass"] = {"notes": [], "layers": 3, "rr": 2}
+    for nm, octv in [] if G == "-" else [("db", 2), ("e", 2), ("gb", 2), ("a", 2), ("c", 3), ("eb", 3), ("gb", 3), ("a", 3), ("c", 4), ("eb", 4), ("gb", 4), ("a", 4), ("c", 5), ("eb", 5)]:
         midi = 12 * octv + EN[nm]                          # (octave + 1) * 12 for the name, minus the octave the names sit above the sound
         got = sounding_midi(f"{G}/sustain/{nm}{octv}_f_rr1.wav")
         if abs(got - midi) > 0.4: sys.exit(f"{nm}{octv} sounds at MIDI {got:.2f}, not {midi}: the note table is wrong, nothing written")
@@ -48,8 +56,51 @@ if V3:
         for li, v in enumerate(["p", "f", "ff"], 1):
             for rr in (1, 2):
                 enc([f"{G}/sustain/{nm}{octv}_{v}_rr{rr}.wav"], f"e-{midi}-{li}-{rr}.mp3", 3.5, 0.7, 1, "64k", thr=-50, gain=2)
-    man["credits"] = [{"what": "Electric bass", "name": "Growlybass", "by": "Karoryfer Samples", "licence": "CC0 1.0", "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
-                       "changes": "three of four layers, two of four takes, trimmed, MP3"}]
+    credit({"for": "ebass", "what": "Electric bass", "name": "Growlybass", "by": "Karoryfer Samples", "licence": "CC0 1.0", "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
+            "changes": "three of four layers, two of four takes, trimmed, MP3"})
+    if W != "-":
+        # ---- hand percussion: FreePats World Percussion 2020-09-05 (CC0 1.0). One-channel WAVs, every one set to full level by the
+        # pack, so a "layer" here is a softer or harder HIT, not a quieter file (the player sets the level). Congas and claves come
+        # from the Versilian Community Sample Library: v<n> in a file name is the hit's strength, the next number the hit, the last
+        # the microphone. Where the pack has one hit only, the second take is that hit's second microphone (marked "mic").
+        # The pack's own list calls key 63 "Conga high" and plays the LowConga folder on it (and the reverse on 64), so the three
+        # drums are measured and the build stops if the folders are not high / middle / low.
+        import numpy as np
+        S = W + "/samples/"
+        def thump(f):                                       # the strongest pitch in the first third of a second
+            x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", "44100", "-f", "f32le", "-"], capture_output=True, check=True).stdout, dtype=np.float32)
+            n = min(len(x), 16384); X = abs(np.fft.rfft(x[:n] * np.hanning(n))); return float(np.fft.rfftfreq(n, 1 / 44100)[5 + int(np.argmax(X[5:]))])
+        def secs(f): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True, check=True).stdout)
+        hi, mid, lo = thump(S + "HighConga/v3_01_01.wav"), thump(S + "Conga/v3_01_01.wav"), thump(S + "LowConga/v3_01_01.wav")
+        if not (hi > mid * 1.15 and mid > lo * 1.1): sys.exit(f"congas sound at {hi:.0f} / {mid:.0f} / {lo:.0f} Hz: not high / middle / low, nothing written")
+        c1, c2 = thump(S + "Claves/01.wav"), thump(S + "Claves/02.wav")
+        if abs(c1 - c2) > 0.03 * c1: sys.exit(f"the two claves takes sound at {c1:.0f} and {c2:.0f} Hz: not one pair of claves, nothing written")
+        PERC = {                                            # name: one list of takes per layer, softest layer first
+            "conga":       [["Conga/v2_01_01", "Conga/v2_02_01"], ["Conga/v3_01_01", "Conga/v3_02_01"]],                  # open tone, the middle drum
+            "congahi":     [["HighConga/v2_01_01", "HighConga/v2_02_01"], ["HighConga/v3_01_01", "HighConga/v3_02_01"]],
+            "congalo":     [["LowConga/v3_01_01", "LowConga/v3_02_01"], ["LowConga/v4_01_01", "LowConga/v4_01_02"]],      # v4: one hit, mic
+            "congamute":   [["MutedConga/v1_02_01", "MutedConga/v1_02_02"], ["MutedConga/v2_02_01", "MutedConga/v2_02_02"]],   # one hit each, mic
+            "congahimute": [["MutedConga/High_v2_01_01", "MutedConga/High_v2_02_01"]],
+            "congalomute": [["MutedLowConga/v3_01_01", "MutedLowConga/v3_02_01"], ["MutedLowConga/v4_01_01", "MutedLowConga/v4_02_01"]],
+            "bongohi":     [["Bongos/1_01", "Bongos/1_02", "Bongos/1_06", "Bongos/1_08"]],
+            "bongolo":     [["Bongos/2_06", "Bongos/2_01", "Bongos/2_07", "Bongos/2_20"], ["Bongos/2_10", "Bongos/2_11", "Bongos/2_12", "Bongos/2_16"]],   # the pack's own soft and loud sets
+            "bongomute":   [["Bongos/2_08", "Bongos/2_18", "Bongos/2_19"]],
+            "clave":       [["Claves/01", "Claves/02"]],
+            "shaker":      [["EggShaker/soft_01", "EggShaker/soft_02", "EggShaker/soft_03", "EggShaker/soft_04"], ["EggShaker/slow_01", "EggShaker/slow_02", "EggShaker/slow_03", "EggShaker/slow_04"],
+                            ["EggShaker/fast_03", "EggShaker/fast_04", "EggShaker/fast_05", "EggShaker/fast_07"]],       # soft, short, long: as recorded, 12 / 6 / 0 dB under full level
+            "tamb":        [["Tambourine/01_01", "Tambourine/03_01", "Tambourine/05", "Tambourine/10"]],                  # a struck tambourine, jingles ringing
+            "tambshort":   [["Tambourine/fast_03", "Tambourine/fast_04", "Tambourine/fast_06", "Tambourine/fast_08"]]}    # one short jingle tick, for running eighths
+        man["perc"] = {}
+        for name, layers in PERC.items():
+            if len(set(len(t) for t in layers)) != 1: sys.exit(name + ": every layer needs the same number of takes")
+            man["perc"][name] = {"layers": len(layers), "rr": len(layers[0])}
+            for li, takes in enumerate(layers, 1):
+                for ri, t in enumerate(takes, 1):
+                    d = min(secs(S + t + ".wav"), 1.25)     # under 1.3 s: the checks tell the percussion from the basses by length
+                    enc([S + t + ".wav"], f"k-{name}-{li}-{ri}.mp3", d, min(0.05, d / 4), 1, "96k", thr=-60, gain=-2)   # with the one-channel fold: 5.4 dB under the source
+        credit({"for": "perc", "what": "Hand percussion", "name": "World Percussion", "by": "FreePats (Xavimart, Gonzalo, Roberto; congas and claves from the Versilian Community Sample Library)",
+                "licence": "CC0 1.0", "url": "https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html", "changes": "59 of the pack's samples, level lowered 5 dB, MP3"})
+    man = {k: v for k, v in man.items() if v}
     json.dump(man, open(os.path.join(OUT, "manifest.json"), "w"), indent=1)
     print(len(os.listdir(OUT)), "files"); sys.exit()
 man = {"version": 2, "piano": {"notes": [], "layers": 3}, "bass": {"notes": [], "layers": 3, "rr": 2}, "drums": {}}

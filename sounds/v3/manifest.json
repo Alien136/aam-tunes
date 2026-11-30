@@ -20,14 +20,78 @@
   "layers": 3,
   "rr": 2
  },
+ "perc": {
+  "conga": {
+   "layers": 2,
+   "rr": 2
+  },
+  "congahi": {
+   "layers": 2,
+   "rr": 2
+  },
+  "congalo": {
+   "layers": 2,
+   "rr": 2
+  },
+  "congamute": {
+   "layers": 2,
+   "rr": 2
+  },
+  "congahimute": {
+   "layers": 1,
+   "rr": 2
+  },
+  "congalomute": {
+   "layers": 2,
+   "rr": 2
+  },
+  "bongohi": {
+   "layers": 1,
+   "rr": 4
+  },
+  "bongolo": {
+   "layers": 2,
+   "rr": 4
+  },
+  "bongomute": {
+   "layers": 1,
+   "rr": 3
+  },
+  "clave": {
+   "layers": 1,
+   "rr": 2
+  },
+  "shaker": {
+   "layers": 3,
+   "rr": 4
+  },
+  "tamb": {
+   "layers": 1,
+   "rr": 4
+  },
+  "tambshort": {
+   "layers": 1,
+   "rr": 4
+  }
+ },
  "credits": [
   {
+   "for": "ebass",
    "what": "Electric bass",
    "name": "Growlybass",
    "by": "Karoryfer Samples",
    "licence": "CC0 1.0",
    "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
    "changes": "three of four layers, two of four takes, trimmed, MP3"
+  },
+  {
+   "for": "perc",
+   "what": "Hand percussion",
+   "name": "World Percussion",
+   "by": "FreePats (Xavimart, Gonzalo, Roberto; congas and claves from the Versilian Community Sample Library)",
+   "licence": "CC0 1.0",
+   "url": "https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html",
+   "changes": "59 of the pack's samples, level lowered 5 dB, MP3"
   }
  ]
 }

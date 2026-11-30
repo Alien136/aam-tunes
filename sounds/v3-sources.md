@@ -51,9 +51,28 @@ avoided: our trimmed MP3s are modified samples and would have to carry the same 
 - Used: sustained notes only, layers p / f / ff, takes 1 and 2, 3.5 seconds each, mono, MP3: 84 files, 2.4 MB, in `sounds/v3/`.
 - Not judged by ear: its loudness against the upright (the player adds 3 dB, a guess) and whether p / f / ff are the right three layers.
 
+## Done: hand percussion (30 Nov 2026)
+
+- The World Percussion pack downloaded from the address above (8,749,854 bytes, SHA-256 `71a17639bd1884e9a1698de6f801770931e848e41b99a35aa6763f5a876663b2`).
+- Its `LICENSE.txt` is the full text of "CC0 1.0 Universal". Its `README.txt`: "Published under the terms of Creative Commons CC0
+  public domain dedication"; bongo, egg shaker, tambourine and maracas "Recorded on January 2019 by Xavimart, Gonzalo ... and
+  Roberto"; "Claves and conga: Made from samples of the Versilian Community Sample Library, a CC0 sample library". Only the
+  pack's `picture.jpg` is CC BY 4.0: it is not used.
+- What is in it: one-channel WAVs, every one set to full level, no loudness layers as such. Congas: open tones on three drums
+  (measured 215, 164 and 137 Hz) and muted strokes, `v<n>` in the name being the strength of the hit, then the hit, then the
+  microphone. Bongos: a high and a low drum (the low one in a soft and a loud set) and three muted strokes. Claves: four files, two
+  pitches; the two at the lower pitch are used. Egg shaker: soft, short ("slow") and long ("fast") shakes. Tambourine: struck, and
+  short jingle ticks. Also there and NOT taken: maracas, hand clap, cajón, castanets, darbuka.
+- The pack's list has "Conga high" and "Conga low" the wrong way round (key 63 plays the LowConga folder). The folder names are
+  right; the build measures the three drums and stops if they are not high / middle / low.
+- There is no conga slap and no heel or toe stroke: a tumbao can use open and muted tones only.
+- Used: 59 files, 0.5 MB, `k-<sound>-<layer>-<take>.mp3` in `sounds/v3/`, listed under `perc` in the manifest. Where the pack has
+  one hit only (the hardest low conga, the muted middle conga), the second take is the same hit's second microphone.
+- Not judged by ear: every level (`KGAIN`, `KMID`, `KCUT` in the player are guesses), and whether the muted conga is dry enough.
+
 ## Next steps, in order
 
-(Step 1 is done, see above. Next is step 2.)
+(Items 1 and 2 are done, see above. Next is item 3. The Build Desk counts the licence list as step 1, so item 3 here is its step 4.)
 
 1. Electric bass first, alone: it is small, CC0 and settled. Download the Growlybass zip, read its README and licence file, add a
    `v3` block to `tools/build_sounds.py` on the pattern of the upright bass (every third note, three layers, two takes), write

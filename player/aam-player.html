@@ -852,6 +852,8 @@ function aamBoot(TUNE) {
   //   bass   "walk" | "two" | "bossa" | "tumbao" | "boogie" | "soul" | "waltz" | "gospel"   (rules in bandParts)
   //                              comp   one list per bar for a chord that lasts the bar, cycled: [beat, length]
   //   half   the same for a chord that lasts half a bar   kit    extra drum sounds this style needs loaded
+  //   perc   true = this style uses the hand percussion in sounds/v3 (fetched only then): its drums grid may name conga, congahi,
+  //          congalo, congamute, congahimute, congalomute, bongohi, bongolo, bongomute, clave, shaker, tamb, tambshort
   //   beta   true = in the picker of the test copy only. Remove it when Alex has listened and said yes.
   //   m      beats in a bar this style is written for (3 = a waltz). Left out = 4. A tune is offered only the styles in its own meter.
   var BAND = {
@@ -2292,20 +2294,52 @@ function aamBoot(TUNE) {
   // cannot be reached. In the test copy only, ?bass=electric gives every style the electric bass, so Alex can hear it before those styles exist.
   var EBASS_TRY = PLAYER_VERSION === "test copy" && !!window.SOUND_EBASS, ebassAsked = false, EGAIN = 1.4;   // EGAIN: a guess (recorded direct, quieter after the pluck); to be set by ear
   function wantsEbass() { return !!SND && (EBASS_TRY || !!(BAND[band] && BAND[band].ebass)); }
+  var v3Man = null;
+  function v3List() { return v3Man || (v3Man = sndFetch("manifest.json", true, "v3")); }   // fetched once, whichever of the two asks first
+  function v3Credit(man, what) {                           // each v3 instrument adds its own credit when it arrives
+    var c = $("snd-credit"), mine = (man.credits || []).filter(function (x) { return (x.for || "ebass") === what; });
+    if (c && mine.length) c.textContent += " · " + mine.map(function (x) { return x.name + " (" + x.by + ", " + x.licence + ")"; }).join(" · ");
+  }
   function ebassLoad() {
     if (ebassAsked) return; ebassAsked = true;
-    sndFetch("manifest.json", true, "v3").then(function (man) {
+    v3List().then(function (man) {
       if (!man.ebass || !SND) return;
       var first = [], rest = [];
       man.ebass.notes.forEach(function (m) { first.push("e-" + m + "-2-1"); [[2, 2], [3, 1], [3, 2], [1, 1], [1, 2]].forEach(function (x) { rest.push("e-" + m + "-" + x[0] + "-" + x[1]); }); });
       return sndLoad(first, "v3").then(function () {
         if (!SND) return;
         SND.ebass = man.ebass;
-        var c = $("snd-credit");
-        if (c && man.credits) c.textContent += " · " + man.credits.map(function (x) { return x.name + " (" + x.by + ", " + x.licence + ")"; }).join(" · ");
+        v3Credit(man, "ebass");
         sndLoad(rest, "v3");
       });
     }).catch(function () {});
+  }
+  // Hand percussion (congas, bongos, claves, shaker, tambourine) lives in sounds/v3 too, under "perc" in its list. A style asks for
+  // it with perc: true in the BAND table (no style does yet) and then names the sounds in its drums grid like any drum: ["clave", 0, 0.7, null].
+  // Fetched the first time such a style plays, never before; until it has arrived, or with the classic sounds, those hits are silent.
+  var percAsked = false, KGAIN = { shaker: 0.3, tamb: 0.26, tambshort: 0.24 }, KMID = { 1: [0.6], 2: [0.42, 0.75], 3: [0.3, 0.55, 0.85] }, KCUT = { 1: [], 2: [0.58], 3: [0.42, 0.7] };   // every level here is a guess, to be set by ear
+  function wantsPerc() { return !!SND && !!(BAND[band] && BAND[band].perc); }
+  function percLoad() {
+    if (percAsked) return; percAsked = true;
+    v3List().then(function (man) {
+      if (!man.perc || !SND) return;
+      var first = [], rest = [];
+      Object.keys(man.perc).forEach(function (n) {
+        var P = man.perc[n], mid = Math.ceil(P.layers / 2);
+        for (var l = 1; l <= P.layers; l++) for (var r = 1; r <= P.rr; r++) (l === mid && r === 1 ? first : rest).push("k-" + n + "-" + l + "-" + r);
+      });
+      return sndLoad(first, "v3").then(function () {
+        if (!SND) return;
+        SND.perc = man.perc;
+        v3Credit(man, "perc");
+        sndLoad(rest, "v3");
+      });
+    }).catch(function () {});
+  }
+  function sndPerc(name, time, vel) {
+    var P = SND.perc[name], tk = sndTake("k-" + name, P.layers, P.rr, vel, KCUT[P.layers] || []);
+    if (!tk) return;
+    sndPlay(tk.buf, 1, time, 0, (KGAIN[name] || 0.36) * Math.max(0.4, Math.min(1.8, Math.pow(vel / (KMID[P.layers] || [0.6])[tk.layer - 1], 1.5))), 0.1, SND.dOut);
   }
   var DCUT = { ride: [0.45, 0.75], hh: [0.55], kick: [0.5], snare: [0.35, 0.6], stick: [0.4, 0.62, 0.85], hhc: [], bell: [] };
   var DMID = { ride: [0.3, 0.6, 0.9], hh: [0.4, 0.75], kick: [0.35, 0.65], snare: [0.25, 0.47, 0.7], stick: [0.3, 0.5, 0.73, 0.95], hhc: [0.42], bell: [0.48] };
@@ -2323,6 +2357,7 @@ function aamBoot(TUNE) {
     if (SND) sndNote("b", midi, dur, time, vel); else if (vel > 0.5) bass.triggerAttackRelease(midiToNote(midi), dur, time, 0.85);
   }
   function drm(name, time, vel, classicDb) {
+    if (SND && wantsPerc()) { percLoad(); if (SND.perc && SND.perc[name]) return sndPerc(name, time, vel); }
     if (SND) sndDrum(name, time, vel);
     else if (classicDb !== null && kit.has(name)) { var p = kit.player(name); p.volume.value = classicDb; p.start(time); }
   }
@@ -2352,6 +2387,7 @@ function aamBoot(TUNE) {
       if (c && man.credits) { c.hidden = false; c.textContent = "Sounds: " + man.credits.map(function (x) { return x.name + " (" + x.by + ", " + x.licence + ")"; }).join(" · "); }
       sndLoad(sndFiles(man, 2));                            // the softer and louder layers, in the background
       if (STYLE === "swing" && wantsEbass()) ebassLoad();
+      if (STYLE === "swing" && wantsPerc()) percLoad();
     });
   }
   // Mix: each instrument's level, in dB either side of the balance the band ships with. Remembered on this device.

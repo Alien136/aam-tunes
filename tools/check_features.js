@@ -372,6 +372,39 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
         expect(/Growlybass/.test(el.credit) && /Salamander/.test(el.credit), "electric bass: its credit joins the sounds credit (" + el.credit.slice(-60) + ")");
       }
     }
+    if (html.includes("percLoad")) {                          // hand percussion (30 Nov): in sounds/v3 beside the electric bass, fetched only for a style with perc: true
+      const V3 = path.join(ROOT, "sounds", "v3"), man = fs.existsSync(path.join(V3, "manifest.json")) ? JSON.parse(fs.readFileSync(path.join(V3, "manifest.json"), "utf8")) : null, miss = [], long = [];
+      const P = (man && man.perc) || {}, NEED = ["conga", "congalo", "congamute", "bongohi", "bongolo", "clave", "shaker", "tamb"];
+      for (const n of Object.keys(P)) for (let l = 1; l <= P[n].layers; l++) for (let r = 1; r <= P[n].rr; r++) {
+        const f = path.join(V3, "k-" + n + "-" + l + "-" + r + ".mp3");
+        if (!fs.existsSync(f)) miss.push(n + "-" + l + "-" + r); else if (fs.statSync(f).size > 16000) long.push(n);   // 96 kbit/s: 16 kB is 1.3 s, and the checks tell percussion from the basses by length
+      }
+      expect(NEED.every(n => P[n]) && !miss.length && !long.length && (man.credits || []).some(c => c.for === "perc" && /CC0/.test(c.licence)),
+        "percussion: every sound the v3 list names is in sounds/v3, short, with its credit (" + (man ? miss.length + " missing, " + long.length + " too long, " + Object.keys(P).length + " sounds" : "no list") + ")");
+      const src = fs.readFileSync(FILE_OF, "utf8"), i0 = src.indexOf('bossa:  { name: "Bossa Nova",'), i1 = src.indexOf("slow:   {", i0);
+      const withPerc = i0 < 0 || i1 < 0 ? null : src.slice(0, i0) + src.slice(i0, i1).replace('name: "Bossa Nova",', 'name: "Bossa Nova", perc: true,').split('["stick",').join('["clave",') + src.slice(i1);   // a stand-in style: Bossa Nova with claves for its rim clicks
+      expect(!!withPerc && withPerc !== src && /\["clave",/.test(withPerc), "percussion: the check can build its stand-in style (Bossa Nova with claves)");
+      const runP = async (body, need) => {                            // Bossa Nova on a band tune for a while: what came from sounds/v3, and how many short one-channel sounds (percussion only) were played
+        const c = await b.newContext({ ...devices["iPhone 13"] }); await wire(c);
+        if (body) await c.route(/release\/player\.html/, r => r.fulfill({ body, contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" } }));
+        const p = await c.newPage(), got = []; p.on("request", r => { if (/\/sounds\/v3\//.test(r.url())) got.push(r.url().replace(/.*\//, "")); }); p.on("pageerror", e => expect(false, "script error: " + e.message));
+        await p.addInitScript(() => { window.__pc = 0; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { const u = this.buffer; if (u && u.numberOfChannels === 1 && u.duration < 1.4) window.__pc++; return o.apply(this, arguments); }; });
+        await p.goto(URL_OF(TEN)); await p.waitForTimeout(2200);
+        await p.click('[data-r="style-btn"]'); await p.click('[data-r="st-list"] button[data-id="bossa"]'); await p.click('[data-r="st-close"]');
+        await p.click('[data-r="p-play"]'); await p.waitForTimeout(9000);
+        for (let i = 0; need && i < 40 && (await p.evaluate(() => window.__pc)) < need; i++) await p.waitForTimeout(500);   // on a busy machine the files arrive late: up to 20 s more
+        const out = { got, hits: await p.evaluate(() => window.__pc), credit: await p.evaluate(() => document.querySelector('[data-r="snd-credit"]').textContent) };
+        await c.close(); return out;
+      };
+      const none = await runP(null);
+      expect(none.got.length === 0, "percussion: a style that does not ask for it fetches nothing from sounds/v3 (" + none.got.length + " files)");   // none.hits: the count-in's short sounds, taken off below
+      if (withPerc) {
+        const pc = await runP(withPerc, none.hits + 4), k = pc.got.filter(f => /^k-[a-z]+-\d-\d\.mp3$/.test(f)).length;
+        expect(pc.got.includes("manifest.json") && k >= Object.keys(P).length && !pc.got.some(f => /^e-/.test(f)), "percussion: a style with perc: true fetches it from sounds/v3, and not the electric bass (" + k + " percussion files of " + pc.got.length + ")");
+        expect(pc.hits - none.hits >= 4, "percussion: a style with perc: true plays the percussion it names (" + (pc.hits - none.hits) + " clave hits)");
+        expect(/World Percussion/.test(pc.credit) && /Salamander/.test(pc.credit) && !/Growlybass/.test(pc.credit), "percussion: its credit, and only its credit, joins the sounds credit (" + pc.credit.slice(-70) + ")");
+      }
+    }
     if (html.includes('soul:')) {                             // "band_new": a tune moves to a new style only where that style is released (beta styles: the test copy)
       await page.goto(URL_OF("cold-duck-time-alto")); await page.waitForTimeout(2200);
       const want = TESTCOPY || !isBeta("soul") ? "Soul Jazz" : "Bossa Nova", got = await page.textContent('[data-r="style-btn"]');
