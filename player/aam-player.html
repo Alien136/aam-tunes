@@ -844,6 +844,7 @@ function aamBoot(TUNE) {
   // Time signature: quarter-note beats in a bar (2, 3 or 4). The band styles are 4/4 only; "solo" pieces, clicks and drones can be 2/4 or 3/4.
   var BPB = (TUNE.meter && [2, 3, 4].indexOf(+TUNE.meter[0]) >= 0 && +TUNE.meter[1] === 4 && (+TUNE.meter[0] !== 2 || (TUNE.style && TUNE.style !== "swing"))) ? +TUNE.meter[0] : 4;   // the band plays in 4 and in 3
   var NB = TUNE.bars.length, PPQ = 192, BAR = BPB * PPQ, LEAD = 2;      // music bar k starts at tick (k + LEAD) * BAR
+  var PULSE = TUNE.time === "6/8" && BPB === 3 ? [0, 1.5] : TUNE.time === "2/2" && BPB === 4 ? [0, 2] : null;   // where the click falls: the dotted quarter in 6/8, the half note in cut time (Book 2)
   // The band's styles. A style is DATA: how much the eighths swing, a drum grid, a bass rule and a bank of comping rhythms.
   // "swing" and "ballad" are the two the player was born with and keep their own hand-tuned code below; every other style is
   // played by the one generic scheduler (bandParts / the block after comping() in scheduleMusic). To add a style: add an entry here.
@@ -2565,9 +2566,10 @@ function aamBoot(TUNE) {
   }
   function scheduleMusic() {
     var secPerBeat = function () { return 60 / Tone.Transport.bpm.value; };
-    for (var mb = 0; mb < NB + LEAD; mb++) for (var mq = 0; mq < BPB; mq++) (function (first, tick) {   // the metronome, count-in bars included
+    var clicks = PULSE || Array.apply(null, Array(BPB)).map(function (_, q) { return q; });
+    for (var mb = 0; mb < NB + LEAD; mb++) clicks.forEach(function (q) { (function (first, tick) {   // the metronome, count-in bars included
       ids.push(Tone.Transport.schedule(function (time) { if (met.on) metTick(first, time); }, tick + "i"));
-    })(mq === 0, mb * BAR + mq * PPQ);
+    })(q === 0, mb * BAR + Math.round(q * PPQ)); });
     if (STYLE !== "swing") {                                   // a click on every beat (louder on beat 1), and for "drone" the root and fifth of each chord
       for (var kb = 0; kb < NB; kb++) {
         (function (b0, bar) {
@@ -2707,8 +2709,9 @@ function aamBoot(TUNE) {
     state.start = ls; state.pass = 1; armEnd(); keyAtStart = keyState.key; armCycle();
     var from = state.countin ? ls - LEAD * BAR : ls;
     if (state.countin) {   // side-stick count-in: two on bar 1, four on bar 2
-      var cin = BPB === 4 ? [0, 2] : [0]; for (var q = 0; q < BPB; q++) cin.push(BPB + q);   // one bar spread out, one bar on every beat
-      cin.forEach(function (bt) { oneShots.push(T.schedule(function (time) { if (!met.on) drm("stick", time, 0.8, 9); }, (from + bt * PPQ) + "i")); });
+      var cin = PULSE ? [0].concat(PULSE.map(function (q) { return BPB + q; })) : BPB === 4 ? [0, 2] : [0];   // one bar spread out, one bar on every beat (on every pulse in 6/8 and cut time)
+      if (!PULSE) for (var q = 0; q < BPB; q++) cin.push(BPB + q);
+      cin.forEach(function (bt) { oneShots.push(T.schedule(function (time) { if (!met.on) drm("stick", time, 0.8, 9); }, (from + Math.round(bt * PPQ)) + "i")); });
     }
     T.ticks = Math.max(0, from);
     if (from < 0) { state.start = 0; }

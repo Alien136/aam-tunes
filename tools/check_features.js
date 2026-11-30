@@ -752,6 +752,21 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(who === "piano|Piano", "under the title of a piano tune: the piano icon and \"Piano\"");
     await page.context().close();
   }
+  if (want("pulse") && fs.existsSync(path.join(ROOT, "tunes", "sax-book2-alto-the-irish-washerwoman.json"))) {   // Book 2 (29 Nov): 6/8 shows 6/8 and clicks the dotted quarter; cut time clicks the half note
+    const html = fs.readFileSync(FILE_OF, "utf8"), hasPulse = /var PULSE = /.test(html);
+    for (const [slug, sig, step] of [["sax-book2-alto-the-irish-washerwoman", "6/8", 288], ["sax-book2-alto-showpiece-2-devil-s-dream", "C|", 384], ["sax-book2-alto-the-rakes-of-mallow", "2/4", 192]]) {
+      const c = await b.newContext({ viewport: { width: 900, height: 1100 } }); await wire(c);
+      const p = await c.newPage();
+      await p.addInitScript(() => { window.__met = []; const iv = setInterval(() => { try { const T = window.Tone && window.Tone.Transport; if (!T || T.__w) return; const o = T.schedule.bind(T); T.schedule = (fn, t) => { if (/metTick/.test(fn.toString())) window.__met.push(parseInt(t)); return o(fn, t); }; T.__w = 1; clearInterval(iv); } catch (e) {} }, 10); });
+      await p.goto(URL_OF(slug)); await p.waitForTimeout(2500);
+      const abc = JSON.parse(fs.readFileSync(path.join(ROOT, "tunes", slug + ".json"), "utf8")).sections[0].abc.rh[0];
+      expect(sig === "2/4" || abc.startsWith("[M:" + sig + "]"), "Book 2: " + slug + " prints its time signature " + sig);
+      await p.click('[data-r="p-play"]'); await p.waitForTimeout(1200);
+      const m = await p.evaluate(() => window.__met.slice(0, 4)), want2 = hasPulse || sig === "2/4" ? step : 192;
+      expect(m.length === 4 && m.every((t, i) => t === i * want2), "Book 2: the click in " + sig + " falls every " + want2 + " ticks (" + m.join(", ") + ")");
+      await c.close();
+    }
+  }
   await b.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log(ok.length + " feature checks passed" + (problems.length ? ", " + problems.length + " FAILED" : "") + " in " + Math.round((Date.now() - t0) / 1000) + "s");

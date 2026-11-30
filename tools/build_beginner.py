@@ -774,9 +774,12 @@ PLAY = "https://alexattardmusic.com/play/"
 BELOW = {"alto": 9, "tenor": 14, "flute": 0}
 PCS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 SLUGS = {}
+def _plain(t):                                                       # Book 2: "Étude" -> "etude" in the address (Book 1 keeps its printed addresses, "fr-re-jacques" included)
+    import unicodedata
+    return unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode() if BK2 else t
 def slug_of(it):
     if id(it) not in SLUGS:
-        base = ("flute-beginner-" if FLUTE else ("sax-book2-%s-" if BK2 else "sax-beginner-%s-") % ED) + re.sub(r"[^a-z0-9]+", "-", (it.get("slug") or it["title"]).lower().replace("♯", " sharp").replace("♭", " flat").replace("è", "e")).strip("-")
+        base = ("flute-beginner-" if FLUTE else ("sax-book2-%s-" if BK2 else "sax-beginner-%s-") % ED) + re.sub(r"[^a-z0-9]+", "-", _plain(it.get("slug") or it["title"]).lower().replace("♯", " sharp").replace("♭", " flat").replace("è", "e")).strip("-")
         s, k = base, 2
         while s in SLUGS.values(): s = "%s-%d" % (base, k); k += 1
         SLUGS[id(it)] = s
@@ -792,48 +795,74 @@ def unit_qr(c, first, y=H - M):
     c.setFillColor(HexColor(AMBER)); c.setFont("Pop-B", 5.6); c.drawCentredString(qx + qs / 2, qy - 5, " ".join("PLAY ALONG") + "  ·  " + CODE)
 
 LTOK = re.compile(r"^([a-g])(is|es)?([',]*)(\d*\.*)([~()]*)$")
-BEATS = {"1": 4.0, "2": 2.0, "2.": 3.0, "4": 1.0, "4.": 1.5, "8": 0.5}
-def rest_abc(d):
+BEATS = {"1": 4.0, "2": 2.0, "2.": 3.0, "4": 1.0, "4.": 1.5, "8": 0.5, "8.": 0.75, "16": 0.25, "16.": 0.375}
+ALEN = dict(PX.LEN); ALEN.update({0.25: "/", 0.75: "3/2", 0.375: "3/4"})        # ABC lengths with L:1/8 (Book 2 adds sixteenths and dotted eighths)
+def rest_lengths(d):
     out = []
-    for step in (4.0, 3.0, 2.0, 1.0, 0.5):
-        while d >= step - 1e-9: out.append("z" + PX.LEN[step]); d -= step
+    for step in (4.0, 3.0, 2.0, 1.0, 0.5, 0.25):
+        while d >= step - 1e-9: out.append(step); d -= step
     return out
-STRIP = re.compile(r"\\(?:[a-zA-Z]+|[<>!])|-[.>]")
-def parse_part(it, music, bpb, wk, below):
-    """Written notes -> (events in sounding pitch, one ABC string per bar, marks, the first sounding pitch class of each bar)."""
+STRIP = re.compile(r"\\(?:[a-zA-Z]+|[<>!])|-[-.>^_!]")
+MARKUP = re.compile(r'[\^_]?\\markup\s+(?:\\[a-z-]+\s+)*"[^"]*"')
+def flatten(music):
+    """A printed line -> what the player plays: text above the notes dropped, repeats and endings written out, grace notes left out
+    (they take no time). None for a line that changes meter in the middle: the player keeps one meter for a whole tune."""
+    music = MARKUP.sub("", music)
+    if "\\time" in music: return None
+    music = re.sub(r"\\acciaccatura\s+\S+\s*", "", music)
+    def unroll(m):
+        parts = [m.group(1), m.group(2), m.group(1), m.group(3)] if m.group(2) is not None else [m.group(1), m.group(1)]
+        return " | ".join(p.strip().strip("|").strip() for p in parts) + " |"
+    music = re.sub(r"\\repeat volta 2 \{(.*?)\}\s*(?:\\alternative \{\s*\{(.*?)\}\s*\{(.*?)\}\s*\})?", unroll, music, flags=re.S)
+    return re.sub(r"\|\s*\|", "|", music)
+def key_of(k):
+    """A line's key ("c", "bb", "am", "e") -> (written key name, minor)."""
+    minor = len(k) > 1 and k.endswith("m"); r = k[:-1] if minor else k
+    return r[0].upper() + ("b" if r[1:] == "b" else ""), minor
+def parse_part(it, music, bpb, wk, below, minor=False, group=1.0):
+    """Written notes -> (events in sounding pitch, one ABC string per bar, marks, the first sounding pitch class of each bar).
+    bpb: quarter beats in a bar (6/8 = 3, cut time = 4). group: how far a beam reaches (one beat; a dotted quarter in 6/8)."""
     import gen_study as g
-    sp = PX.Abc(PX.keysig(wk, False)); ev, abc, marks, roots, held, dur = [], [], [], [], None, "4"; seq = []
+    sp = PX.Abc(PX.keysig(wk, minor)); ev, abc, marks, roots, held, dur = [], [], [], [], None, "4"; seq = []
     for bi, toks in enumerate([b.split() for b in music.split("|")]):
-        sp.bar(); t, parts, mk, prev8, root, notes = 0.0, [], "", None, None, []
+        sp.bar(); t, parts, mk, prev8, root, notes, trip = 0.0, [], "", None, None, [], 0
         for tok in toks:
             if tok == "~": notes[-1][2] = True; continue
+            if tok == "\\tuplet": trip = -1; continue                  # \tuplet 3/2 { three notes }: a triplet
+            if trip == -1 and tok in ("3/2", "{"): trip = 3 if tok == "{" else -1; continue
+            if tok == "}": continue
             tok = STRIP.sub("", tok)
             if not tok: continue
             m = re.match(r"^r(\d+\.?)?$", tok)
-            if m: dur = m.group(1) or dur; notes.append(["r", BEATS[dur], False, "", ""]); continue
+            if m: dur = m.group(1) or dur; notes.append(["r", BEATS[dur], False, "", "", 0]); continue
             m = LTOK.match(tok); assert m, (it["title"], tok)
             if m.group(4): dur = m.group(4)
             n = g.Note(m.group(1).upper(), {"is": 1, "es": -1, None: 0}[m.group(2)], 3 + m.group(3).count("'") - m.group(3).count(","))
-            notes.append([n, BEATS[dur], "~" in m.group(5), "(" if "(" in m.group(5) else "", ")" if ")" in m.group(5) else ""])
-        total = sum(x[1] for x in notes)
+            notes.append([n, BEATS[dur], "~" in m.group(5), "(" if "(" in m.group(5) else "", ")" if ")" in m.group(5) else "", trip])
+            if trip > 0: trip -= 1
+        real = lambda x: x[1] * (2.0 / 3 if x[5] else 1.0)
+        total = sum(real(x) for x in notes)
         if total < bpb - 1e-9:                                       # a pick-up bar gets rests in front, a short last bar gets them behind
-            pad = [["r", d, False, "", ""] for d in [{"z8": 4.0, "z6": 3.0, "z4": 2.0, "z2": 1.0, "z": 0.5}[z] for z in rest_abc(bpb - total)]]
+            pad = [["r", d, False, "", "", 0] for d in rest_lengths(bpb - total)]
             notes = pad + notes if bi == 0 else notes + pad
-        assert abs(sum(x[1] for x in notes) - bpb) < 1e-9, (it["title"], "bar %d" % (bi + 1))
-        for n, d, tie, so, sc in notes:
+        assert abs(sum(real(x) for x in notes) - bpb) < 1e-6, (it["title"], "bar %d" % (bi + 1))
+        for n, d, tie, so, sc, tr in notes:
+            rd = real([n, d, tie, so, sc, tr])
             if n == "r":
-                parts.append("z" + PX.LEN[d]); held = None; prev8 = None
+                parts.append("z" + ALEN[d]); held = None; prev8 = None
             else:
                 sounding = n.midi - below
                 if root is None: root = sounding % 12
-                txt = so + sp.note(n) + PX.LEN[d] + ("-" if tie else "") + sc; mk += "."
-                if d == 0.5 and prev8 is not None and int(prev8) == int(t): parts[-1] += txt       # two eighths in one beat share a beam
+                txt = so + sp.note(n) + ALEN[d] + ("-" if tie else "") + sc; mk += "."
+                if tr == 3: parts.append("(3" + txt)                               # the first note of a triplet
+                elif tr: parts[-1] += txt
+                elif d < 1 and prev8 is not None and int(prev8 / group + 1e-4) == int(t / group + 1e-4): parts[-1] += txt   # short notes in one beat share a beam
                 else: parts.append(txt)
-                prev8 = t if d == 0.5 else None
-                if held and held[1] == sounding: held[2] += d; seq.append(-1)             # tied on: nothing new to play
-                else: held = [bi * bpb + t, sounding, d, 90]; ev.append(held); seq.append(sounding)
+                prev8 = t if d < 1 and not tr else None
+                if held and held[1] == sounding: held[2] += rd; seq.append(-1)            # tied on: nothing new to play
+                else: held = [bi * bpb + t, sounding, rd, 90]; ev.append(held); seq.append(sounding)
                 if not tie: held = None
-            t = round(t + d, 6)
+            t = round((t + rd) * 48) / 48                                    # 48ths of a beat: a triplet adds up exactly
         abc.append(" ".join(parts)); marks.append(mk); roots.append(root)
     parse_part.seq = seq                                             # Learn mode: the sounding pitch of each written note, in order
     return ev, abc, marks, roots
@@ -856,41 +885,48 @@ def piano_events(bars, bpb, shift):
 def to_tune(it, chapter):
     """One numbered line as a player tune: the written notes on screen, a click (or a drone under long tones), and the notes played back."""
     import gen_study as g
-    bpb = int(it["time"][0]); wkey = it["key"].upper(); below = BELOW[ED]; wk = g.parse_note(wkey)
+    num, den = [int(x) for x in it["time"].split("/")]; bpb = num * 4 // den      # quarter beats in a bar: 6/8 has 3, cut time 4
+    group = 1.5 if it["time"] == "6/8" else 1.0
+    wkey, minor = key_of(it["key"]); below = BELOW[ED]; wk = g.parse_note(wkey)
     drone = it["title"].lower().startswith("long tone"); tune_like = bool(it.get("src")) or bool(it.get("b"))
-    music = it["music"] + (" | " + it["music"] if it.get("repeat") else "")
+    music = flatten(it["music"])
+    if music is None: return None                                    # a line that changes meter stays in the book only
+    music = music + (" | " + music if it.get("repeat") else "")
     if it.get("rep"): bs = music.split("|"); music = "|".join(bs[:it["rep"]] + bs)
-    ev, abc, marks, roots = parse_part(it, music, bpb, wk, below); seq = parse_part.seq
+    ev, abc, marks, roots = parse_part(it, music, bpb, wk, below, minor, group); seq = parse_part.seq
+    if it["time"] in ("6/8", "2/2"): abc[0] = "[M:%s] " % ("C|" if it["time"] == "2/2" else "6/8") + abc[0]   # the time signature as printed
     chords, last = [], (wk.pc - below) % 12
     for r in roots:
         if r is not None: last = r
         rr = last if drone else (wk.pc - below) % 12
         chords.append([dict(sym=PCS[rr], beats=bpb, root=rr, degs=[0, 2, 4, 5, 7, 9, 11], scale="Ionian (major)")])
-    T = it.get("tempo") or (60 if drone else (84 if bpb == 3 else 76) if tune_like else 66)   # the player opens at this tempo; the presets go up from it
+    T = round(it["tempo"] * 1.5) if it.get("tempo") and it["time"] == "6/8" else None   # a 6/8 tempo is printed for the dotted quarter; the player counts quarters
+    T = T or it.get("tempo") or (60 if drone else (84 if bpb == 3 else 76) if tune_like else 66)   # the player opens at this tempo; the presets go up from it
     sec = dict(id="notes", title="Notes", tab="Notes", desc=(it.get("about") or it.get("sub") or "").rstrip("."), rh=ev, lh=[], abc=dict(rh=abc, marks=marks), learn=seq)
-    tune = dict(format="aam-tune/1", slug=slug_of(it), title="%d · %s" % (it["_no"], it["title"]), subtitle=NAME + " Beginner Booklet · " + chapter,
-                instrument=ED, concert_key=PCS[(wk.pc - below) % 12], native=g.INSTRUMENTS[ED][1] % 12, style="drone" if drone else "click", keys="off",
+    tune = dict(format="aam-tune/1", slug=slug_of(it), title="%d · %s" % (it["_no"], it["title"]), subtitle=NAME + " " + BOOKNAME + " · " + chapter,
+                instrument=ED, concert_key=PCS[(wk.pc - below) % 12] + ("m" if minor else ""), native=g.INSTRUMENTS[ED][1] % 12, style="drone" if drone else "click", keys="off",
                 hide=["chords", "solo", "names"], hear=True, first_bar=1, chart_tempo=T, tempo_presets=[T, T + 20, T + 40], form=[], bars=chords, sections=[sec],
-                notation=dict(key=wkey, staves="treble"), page=it["_page"])
+                notation=dict(key=wkey + ("m" if minor else ""), staves="treble"), page=it["_page"])
     if it.get("b"):                                                  # a duet: part B on a second treble staff, with its own on/off button
-        evb, abcb, _, _ = parse_part(it, it["b"], bpb, wk, below)
+        evb, abcb, _, _ = parse_part(it, flatten(it["b"]), bpb, wk, below, minor, group)
         sec["lh"] = evb; sec["abc"]["lh"] = abcb; tune["notation"].update(lh=["z" + PX.LEN[float(bpb)]] * len(abc), lh_clef="treble"); tune["hand_labels"] = ["Part A", "Part B"]
     if it is FINALE_LINE:                                            # the solo: the piano accompaniment plays under the written saxophone part
         sh = {"alto": 3, "tenor": -2, "flute": 0}[ED]; sec["lh"] = piano_events(FINALE["rh"], bpb, sh) + piano_events(FINALE["lh"], bpb, sh)
         sec["lh"].sort(); tune["hand_labels"] = [NAME, "Piano"]
         sec["desc"] = "Switch off %s to play with the piano alone. The piano plays two bars first" % NAME
     if bpb != 4: tune["meter"] = [bpb, 4]
+    if it["time"] in ("6/8", "2/2"): tune["time"] = it["time"]       # the player clicks the dotted quarter in 6/8 and the half note in cut time
     if it.get("src"): tune["source"] = it["src"]
     return tune
 
 def publish(repo):
-    pdf_id = globals()["pdf_id"](); title = ("Free Flute Starter Pack" if STARTER else "Flute Beginner Booklet") if FLUTE else ("Free Saxophone Starter Pack · " if STARTER else "Saxophone Beginner Booklet · ") + {"alto": "Alto", "tenor": "Tenor"}[ED]
+    pdf_id = globals()["pdf_id"](); title = ("Free Flute Starter Pack" if STARTER else "Flute Beginner Booklet") if FLUTE else ("Free Saxophone Starter Pack · " if STARTER else "Saxophone Book 2 · " if BK2 else "Saxophone Beginner Booklet · ") + {"alto": "Alto", "tenor": "Tenor"}[ED]
     ip = os.path.join(repo, "index.json"); idx = json.load(open(ip))
     h = hashlib.sha256(("aam:" + re.sub(r"[^A-Z0-9]", "", CODE.upper())).encode()).hexdigest()
     clash = [p["id"] for p in idx["pdfs"] if p.get("hash") == h and p["id"] != pdf_id]; assert not clash, "that code is already used by " + clash[0]
     contents, slugs = [], []
     groups = [("Unit %d · %s" % (k + 1, u["title"]), [it for it in u["lines"] if it["type"] == "line" and not it.get("badge")]) for k, u in enumerate(UNITS)]
-    groups += [("Finale · A solo with piano", [FINALE_LINE]), ("Finish · Four scales", SCALE_LINES)]
+    groups += ([] if BK2 else [("Finale · A solo with piano", [FINALE_LINE])]) + [("Finish · Four scales", SCALE_LINES)]
     old = next((p for p in idx["pdfs"] if p["id"] == pdf_id), None)
     for ch, lines in groups:
         items = []
@@ -898,7 +934,9 @@ def publish(repo):
             if STARTER:                                         # the Starter Pack is a second shelf over the Beginner Booklet's own tunes: nothing is written twice
                 sl = slug_of(it); assert sl in idx["tunes"], "publish the Beginner Booklet first: %s is not in the player yet" % sl
                 items.append(sl); slugs.append(sl); continue
-            t = to_tune(it, ch); json.dump(t, open(os.path.join(repo, "tunes", t["slug"] + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
+            t = to_tune(it, ch)
+            if t is None: print("  not in the player (changes meter mid-line): %d %s" % (it["_no"], it["title"])); continue
+            json.dump(t, open(os.path.join(repo, "tunes", t["slug"] + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
             idx["tunes"][t["slug"]] = dict(title=t["title"], subtitle=t["subtitle"]); items.append(t["slug"]); slugs.append(t["slug"])
         contents.append(dict(title=ch, items=items))
     kept = [x for x in (old["tunes"] if old else []) if x not in slugs]      # lines dropped from the book stay playable: a student may hold an earlier printing
@@ -1214,7 +1252,6 @@ def main():
     items = [it for u in UNITS for it in u["lines"] if it["type"] == "line"]
     with ThreadPoolExecutor(8) as ex:
         for it, png in zip(items, ex.map(lambda it: render(ly_line(it), "line"), items)): PNGS[id(it)] = png
-    assert not (BK2 and REPO), "Book 2 is not in the player yet: the player export needs sixteenth notes, triplets and 6/8 first"
     assert not (CODE or REPO) or ED, "give the edition (alto or tenor) with --code or --publish"
     out = os.path.join(B.OUT, ("Flute_Starter_Pack.pdf" if STARTER else "Flute_Beginner_Booklet.pdf") if FLUTE else ("Sax_Starter_Pack%s.pdf" if STARTER else "Sax_Book_2%s.pdf" if BK2 else "Sax_Beginner_Booklet%s.pdf") % ("_" + ED.capitalize() if ED else ""))
     # two passes: the first finds the page numbers for the progress table
