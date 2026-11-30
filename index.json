@@ -3576,6 +3576,14 @@
      ]
     }
    ]
+  },
+  {
+   "id": "fly-me-to-the-moon-alto",
+   "title": "Fly Me to the Moon · Alto Sax",
+   "hash": "5eedf76183fd17ed0f06ea4999d737c94b4783065b2d4894c213ba168e684808",
+   "tunes": [
+    "fly-me-to-the-moon-alto"
+   ]
   }
  ],
  "tunes": {
@@ -6694,6 +6702,10 @@
   "sax-book2-tenor-rondo-alla-turca": {
    "title": "85 · Rondo alla Turca",
    "subtitle": "Saxophone Book 2 · Unit 9 · The chromatic scale"
+  },
+  "fly-me-to-the-moon-alto": {
+   "title": "Fly Me to the Moon",
+   "subtitle": "32 bars · Alto sax · arpeggios, scales, voice leading, licks and a sample solo"
   }
  }
 }
