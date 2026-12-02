@@ -822,3 +822,10 @@ Everything needed to carry on from any conversation is in this repository and in
 - Marking is the player's Play it through method (pitch every 40 ms, any octave, equipment delay measured from the take and taken off).
 - Release: `python3 tools/release_sight.py` (runs `node tools/check_sight.js`, about 3 minutes), then guard `--release`, commit, push. After its first release it also goes out with every player release.
 - Not built: clarinet and piano levels, slurs and articulation in the lines, hearing the take back, a per-student record.
+
+## 2026-12-02 · Score reader: from readings to a verified piece in the player
+- Three steps: `tools/read_score.py` (two engines read the PDF), then the bars are WRITTEN into `<out>/verified.json` (by Claude from each bar's picture, with `python3 tools/score_verify.py sheet <out> --bars a-b` as the aid), then `python3 tools/score_verify.py check <out>` tests them and writes `review.html` (`--inline` makes one self-contained file to send to Alex; `--apply corrections.json` takes his fixes from that page).
+- A bar is "verified" when every voice adds up and its pitches agree with the engines; "by eye" when the engines were overruled after a second look (the reason is kept in the bar's `eye` note); otherwise "doubt".
+- `python3 tools/score_verify.py publish <out> --repo . [--code XXX-0000]` writes the tune (style solo) and lists it on the shelf `score-reader` (code in the project doc "Score reader - verified bars in the player"). The player draws one line of rhythm per hand (two voices in one hand are merged in the order they start); playback keeps every note's real length.
+- Nutcracker Pas de deux (public domain): bars 1-10 of 75 are in the player as `score-nutcracker-pas-de-deux`. The writing file is `tools/out/scores/pas-de-deux/write_bars.py` (not committed). Pages 2-6 (bars 11-75) are still to write: thirty-second notes, octaves and passages that cross the hands.
+- Only public-domain pieces are published: this repository is public. A student's copyrighted PDF must not be published here.

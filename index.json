@@ -2936,20 +2936,6 @@
    }
   },
   {
-   "id": "demo",
-   "title": "Free demo",
-   "free": true,
-   "tunes": [
-    "demo-jingle-bells",
-    "demo-ode-to-joy",
-    "demo-when-the-saints",
-    "demo-twinkle",
-    "demo-auld-lang-syne",
-    "demo-major-scale",
-    "demo-blues-riff"
-   ]
-  },
-  {
    "id": "cold-duck-time-alto",
    "title": "Cold Duck Time · Alto Sax",
    "hash": "e1d6c248a9235951daa7df8fe41e3e62112d9eb833748f74e7472e96a14361b7",
@@ -3583,6 +3569,28 @@
    "hash": "5eedf76183fd17ed0f06ea4999d737c94b4783065b2d4894c213ba168e684808",
    "tunes": [
     "fly-me-to-the-moon-alto"
+   ]
+  },
+  {
+   "id": "score-reader",
+   "title": "Score reader · pieces read from PDF",
+   "hash": "f56962d70cb22228ff6d1bd6a96c8b3b2be36d72c3514a15b3eeb3790f136717",
+   "tunes": [
+    "score-nutcracker-pas-de-deux"
+   ]
+  },
+  {
+   "id": "demo",
+   "title": "Free demo",
+   "free": true,
+   "tunes": [
+    "demo-jingle-bells",
+    "demo-ode-to-joy",
+    "demo-when-the-saints",
+    "demo-twinkle",
+    "demo-auld-lang-syne",
+    "demo-major-scale",
+    "demo-blues-riff"
    ]
   }
  ],
@@ -6706,6 +6714,10 @@
   "fly-me-to-the-moon-alto": {
    "title": "Fly Me to the Moon",
    "subtitle": "32 bars · Alto sax · arpeggios, scales, voice leading, licks and a sample solo"
+  },
+  "score-nutcracker-pas-de-deux": {
+   "title": "Pas de deux: Andante maestoso (The Nutcracker)",
+   "subtitle": "Pyotr Tchaikovsky · read from the score"
   }
  }
 }
