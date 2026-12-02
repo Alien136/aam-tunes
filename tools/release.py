@@ -58,3 +58,5 @@ assert cards.count('var CARDS_VERSION = "test copy";') == 1, "CARDS_VERSION line
 cards = cards.replace('var CARDS_VERSION = "test copy";', 'var CARDS_VERSION = "%s";' % ver)
 open(os.path.join(ROOT, "release", "cards.html"), "w", encoding="utf-8").write(cards)
 print("Released:", ver, "-> release/player.html, release/demo.html and release/cards.html  (commit and push to make it live)")
+if os.path.exists(os.path.join(ROOT, "release", "sight.html")):                               # the sight-reading page, once it has had its own first release (tools/release_sight.py), goes out with every release
+    sys.path.insert(0, os.path.join(ROOT, "tools")); import release_sight; release_sight.release()

@@ -17,6 +17,7 @@ What it refuses
   5. A tune file that existed was deleted, or no longer parses.
   6. A real code written into the repository (any word whose fingerprint matches the master or a booklet).
   7. The test player lost its root element, its version line or the sounds credit; a sound file was deleted.
+     The sight-reading page lost its root element, its version line or its LEVELS block.
 """
 import hashlib, json, os, re, subprocess, sys
 
@@ -145,6 +146,11 @@ if len(re.findall(r'var PLAYER_VERSION = "test copy";', src)) != 1:
     bad("player/aam-player.html: the PLAYER_VERSION line must appear exactly once and read \"test copy\"")
 if 'data-r="snd-credit"' not in src or "man.credits" not in src:
     bad("player/aam-player.html no longer shows the sounds credit (the piano's licence requires it)")
+sp = os.path.join(ROOT, "sight", "sight.html")
+if os.path.exists(sp):
+    ss = open(sp, encoding="utf-8").read()
+    if 'id="aam-sight"' not in ss or ss.count('var SIGHT_VERSION = "test copy";') != 1 or "/* LEVELS: written by tools/build_sight.py */" not in ss:
+        bad("sight/sight.html lost its root element, its version line or its LEVELS block")
 for st, p in names:
     if p.startswith("sounds/") and st == "D":
         bad("%s was deleted: the live player loads it" % p)

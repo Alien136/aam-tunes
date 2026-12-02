@@ -1,0 +1,598 @@
+<!-- Alex Attard Music · SIGHT-READING. This is the TEST COPY (released copy: release/sight.html, written by tools/release.py).
+     A new line of music every time, made on the device from what each booklet unit has taught so far (the LEVELS block below is
+     written by tools/build_sight.py from the booklets themselves: never edit it by hand). The student plays the line once with the
+     click; the microphone listens and every note is marked green (right, in time), amber (right note, early or late) or red.
+     Free: no code screen. Nothing is recorded or uploaded; an anonymous count goes to the site's Analytics when it has one.
+     It is put on its own page by sight/loader.html (pasted once into an Elementor HTML widget). -->
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+#aam-sight { --bg: #e8f5fe; --surface: #ffffff; --ink: #14171a; --muted: #5b7083; --line: #d6e6f2; --accent: #1da1f2; --accent-text: #0c77ba; --now: #0c77ba;
+  --good: #12805c; --good-bg: #e2f5ec; --time: #b26a00; --time-bg: #fdf1dc; --bad: #b3261e; --bad-bg: #fdeceb; --display: "Poppins", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+  background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); max-width: 860px; margin: 0 auto; padding: 14px 14px 32px; display: grid; gap: 12px; box-sizing: border-box; text-align: left; }
+#aam-sight *, #aam-sight *::before, #aam-sight *::after { box-sizing: border-box; }
+#aam-sight button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#aam-sight [hidden] { display: none !important; }
+#aam-sight h1 { font: 700 26px/1.1 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-sight h2 { font: 600 17px/1.25 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-sight p { margin: 0; }
+#aam-sight .muted { color: var(--muted); font-size: 14px; }
+#aam-sight .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+#aam-sight .narrow { max-width: 560px; width: 100%; margin: 0 auto; }
+#aam-sight .grp { display: grid; gap: 5px; }
+#aam-sight .lbl { font: 600 13px var(--body); color: var(--muted); }
+#aam-sight .seg { display: grid; grid-template-columns: repeat(var(--k, 3), minmax(0, 1fr)); gap: 6px; }
+#aam-sight .seg button { min-height: 44px; padding: 2px 4px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: 600 14px/1.15 var(--body); color: var(--ink); display: flex; align-items: center; justify-content: center; text-align: center; }
+#aam-sight .seg button[aria-pressed="true"] { background: var(--now); border-color: var(--now); color: #fff; }
+#aam-sight button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-sight .step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
+#aam-sight .step > button { height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: 600 22px/1 var(--body); color: var(--now); display: grid; place-items: center; }
+#aam-sight .step > button[disabled] { color: #b7c6d2; cursor: default; }
+#aam-sight .step .mid { text-align: center; min-width: 0; }
+#aam-sight .step .mid b { display: block; font: 600 16px/1.25 var(--display); }
+#aam-sight .step .mid span { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+#aam-sight .go { min-height: 50px; padding: 0 22px; border-radius: 12px; background: var(--now); color: #fff; font: 600 16px/1 var(--display); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+#aam-sight .go:hover { background: #0a659e; }
+#aam-sight .alt { min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+#aam-sight .alt[aria-pressed="true"] { border-color: var(--now); color: var(--now); }
+#aam-sight .link { color: var(--accent-text); font: 600 14px/1.4 var(--body); text-decoration: underline; text-underline-offset: 2px; }
+#aam-sight .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#aam-sight .top .where { flex: 1 1 200px; min-width: 0; }
+#aam-sight .top .where b { display: block; font: 600 16px/1.25 var(--display); }
+#aam-sight .top .where span { display: block; font-size: 13.5px; color: var(--muted); }
+#aam-sight .score { position: relative; min-height: 120px; }
+#aam-sight .score svg { display: block; width: 100%; height: auto; }
+#aam-sight .score .sr-good, #aam-sight .score .sr-good path { fill: var(--good); stroke: var(--good); }
+#aam-sight .score .sr-time, #aam-sight .score .sr-time path { fill: #d98a00; stroke: #d98a00; }
+#aam-sight .score .sr-bad, #aam-sight .score .sr-bad path { fill: var(--bad); stroke: var(--bad); }
+#aam-sight .score .sr-miss, #aam-sight .score .sr-miss path { fill: #e39a95; stroke: #e39a95; }
+#aam-sight .score .sr-now, #aam-sight .score .sr-now path { fill: var(--accent); stroke: var(--accent); }
+#aam-sight .score.marked .abcjs-note { cursor: pointer; }
+#aam-sight .count { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .78); font: 700 84px/1 var(--display); color: var(--now); border-radius: 10px; }
+#aam-sight .meta { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); align-items: center; }
+#aam-sight .meta .sp { flex: 1; }
+#aam-sight .msg { font: 500 15px/1.45 var(--body); min-height: 44px; display: flex; align-items: center; }
+#aam-sight .msg.big { font: 600 17px/1.35 var(--display); }
+#aam-sight .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+#aam-sight .btns .go { flex: 2 1 180px; }
+#aam-sight .btns .alt { flex: 1 1 110px; }
+#aam-sight .key { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+#aam-sight .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+#aam-sight .mic { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+#aam-sight .mic i { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); flex: none; }
+#aam-sight .note { border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; background: var(--good-bg); color: #0b5c41; font: 500 15px/1.4 var(--body); }
+#aam-sight .note.warn { background: var(--time-bg); color: #6f4300; }
+#aam-sight .note span { flex: 1 1 220px; }
+#aam-sight .note button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: #fff; color: var(--ink); font: 600 14px/1 var(--body); border: 1px solid rgba(0, 0, 0, .12); }
+#aam-sight .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#aam-sight .stats div { background: #f4fafe; border-radius: 10px; padding: 9px 10px; }
+#aam-sight .stats b { display: block; font: 700 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+#aam-sight .stats span { font-size: 12.5px; color: var(--muted); line-height: 1.3; display: block; }
+#aam-sight .foot { text-align: center; font-size: 14px; color: var(--muted); }
+@media (max-width: 480px) { #aam-sight { padding: 10px 10px 28px; } #aam-sight h1 { font-size: 23px; } #aam-sight .panel { padding: 12px; } #aam-sight .count { font-size: 68px; } }
+@media (prefers-reduced-motion: no-preference) { #aam-sight .mic i { animation: aam-sr-pulse 1.6s ease-in-out infinite; } }
+@keyframes aam-sr-pulse { 50% { opacity: .35; } }
+</style>
+<div id="aam-sight">
+  <!-- ---- setup -->
+  <div data-r="setup" class="narrow" style="display:grid;gap:12px">
+    <div>
+      <h1>Sight-reading</h1>
+      <p class="muted" style="margin-top:6px">A new line of music every time, made from the notes and rhythms your book has taught so far. Play it once with the click and see how you did.</p>
+    </div>
+    <div class="panel">
+      <div class="grp"><span class="lbl">I play</span><div class="seg" data-r="inst" style="--k:3"></div></div>
+      <div class="grp"><span class="lbl">Level</span>
+        <div class="step"><button data-r="lv-down" aria-label="Level down">−</button><div class="mid"><b data-r="lv-name"></b><span data-r="lv-book"></span></div><button data-r="lv-up" aria-label="Level up">+</button></div>
+        <p class="muted" data-r="lv-what"></p>
+      </div>
+      <div class="grp"><span class="lbl">Length</span><div class="seg" data-r="bars" style="--k:2"><button data-v="4">4 bars</button><button data-v="8">8 bars</button></div></div>
+      <div class="grp"><span class="lbl">Speed</span><div class="seg" data-r="speed" style="--k:3"><button data-v="0.8">Slow</button><button data-v="1">Medium</button><button data-v="1.25">Fast</button></div></div>
+      <button class="go" data-r="start">Start reading</button>
+    </div>
+    <div class="panel" data-r="statbox" hidden>
+      <div class="stats"><div><b data-r="st-today">0</b><span>lines today</span></div><div><b data-r="st-avg">–</b><span>average at this level</span></div><div><b data-r="st-all">0</b><span>lines so far</span></div></div>
+    </div>
+    <p class="foot">Want a teacher to hear you play? <a class="link" data-r="cta" href="https://alexattardmusic.com/contact/">Book a free trial lesson</a></p>
+  </div>
+  <!-- ---- reading -->
+  <div data-r="read" hidden style="display:grid;gap:12px">
+    <div class="top">
+      <button class="alt" data-r="back" style="min-height:44px">‹ Settings</button>
+      <div class="where"><b data-r="rd-level"></b><span data-r="rd-sub"></span></div>
+    </div>
+    <div class="note" data-r="up" hidden><span data-r="up-msg"></span><button data-r="up-go"></button><button data-r="up-no">Stay here</button></div>
+    <div class="panel">
+      <div class="meta"><span data-r="rd-line"></span><span data-r="rd-tempo"></span><span class="sp"></span><button class="link" data-r="copy">Copy a link to this line</button></div>
+      <div class="score" data-r="score"><div data-r="score-in"></div><div class="count" data-r="count" hidden></div></div>
+      <div class="msg" data-r="msg" aria-live="polite"></div>
+      <div class="key" data-r="key" hidden><span><i style="background:#12805c"></i>right note, in time</span><span><i style="background:#d98a00"></i>right note, early or late</span><span><i style="background:#b3261e"></i>wrong note</span><span><i style="background:#e39a95"></i>not heard</span><span>Tap a note to see why.</span></div>
+      <div class="btns">
+        <button class="go" data-r="play">Play it</button>
+        <button class="alt" data-r="again" hidden>Try again</button>
+        <button class="alt" data-r="hear">Hear it</button>
+        <button class="alt" data-r="skip">New line</button>
+      </div>
+      <div class="mic" data-r="mic" hidden><i></i><span>The microphone is on. Nothing is recorded.</span><button class="link" data-r="mic-off">Turn it off</button></div>
+    </div>
+    <p class="foot" data-r="nomic-row"><button class="link" data-r="nomic"></button></p>
+  </div>
+</div>
+<script>
+(function () {
+  var SIGHT_VERSION = "test copy";
+  var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
+  var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
+  /* LEVELS: written by tools/build_sight.py */
+  var LEVELS = {"sax":[{"book":"Beginner Booklet","unit":1,"title":"Your first three notes","new":[71,69,67],"newNames":["B","A","G"],"newLens":[1.0,2.0,4.0],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[67,69,71],"lens":[1.0,2.0,4.0],"rests":[1.0,2.0],"dyn":[],"meters":["4/4"],"keys":["c"],"leap":4,"slur":false},{"book":"Beginner Booklet","unit":2,"title":"C and D: five notes","new":[72,74],"newNames":["C","D"],"newLens":[],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[67,69,71,72,74],"lens":[1.0,2.0,4.0],"rests":[1.0,2.0],"dyn":[],"meters":["4/4"],"keys":["c"],"leap":7,"slur":false},{"book":"Beginner Booklet","unit":3,"title":"The right hand: F, E and D","new":[65,64,62],"newNames":["F","E","Low D"],"newLens":[3.0],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[62,64,65,67,69,71,72,74],"lens":[1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c"],"leap":12,"slur":false},{"book":"Beginner Booklet","unit":4,"title":"F sharp and the key of G","new":[66],"newNames":["F♯"],"newLens":[],"nowKeys":["g","c"],"nowMeters":["4/4"],"pitches":[62,64,65,66,67,69,71,72,74],"lens":[1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c","g"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":5,"title":"Higher: E, F sharp and G","new":[76,78,79],"newNames":["Upper E","Upper F♯","Upper G"],"newLens":[0.5],"nowKeys":["g"],"nowMeters":["4/4"],"pitches":[62,64,65,66,67,69,71,72,74,76,78,79],"lens":[0.5,1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c","g"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":6,"title":"B flat and the key of F","new":[70,77],"newNames":["B♭","Upper F"],"newLens":[],"nowKeys":["f","g"],"nowMeters":["4/4","3/4"],"pitches":[62,64,65,66,67,69,70,71,72,74,76,77,78,79],"lens":[0.5,1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":7,"title":"Low C and the dotted quarter","new":[60],"newNames":["Low C"],"newLens":[1.5],"nowKeys":["c","g","f"],"nowMeters":["4/4","3/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,74,76,77,78,79],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":8,"title":"C sharp and the key of D","new":[73],"newNames":["C♯"],"newLens":[],"nowKeys":["g","d","f"],"nowMeters":["4/4","3/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,73,74,76,77,78,79],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f","d"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":9,"title":"The top of the staff: A, B and C","new":[81,83,84],"newNames":["Upper A","Upper B","Upper C"],"newLens":[],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,73,74,76,77,78,79,81,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f","d"],"leap":12,"slur":true},{"book":"Book 2","unit":1,"title":"Warm-up: loud and soft","new":[],"newNames":[],"newLens":[],"nowKeys":["c","f","d","g"],"nowMeters":["4/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,73,74,76,77,78,79,81,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4"],"keys":["c","g","f","d"],"leap":12,"slur":true},{"book":"Book 2","unit":2,"title":"E flat and the key of B flat","new":[63,75],"newNames":["Low E♭","E♭"],"newLens":[],"nowKeys":["bb","c"],"nowMeters":["4/4","3/4"],"pitches":[60,62,63,64,65,66,67,69,70,71,72,73,74,75,76,77,78,79,81,82,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4"],"keys":["c","g","f","d","bb"],"leap":12,"slur":true},{"book":"Book 2","unit":3,"title":"G sharp and the key of A","new":[68,80],"newNames":["G♯","Upper G♯"],"newLens":[],"nowKeys":["a","am","c"],"nowMeters":["4/4"],"pitches":[60,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4"],"keys":["c","g","f","d","bb","a","am"],"leap":12,"slur":true},{"book":"Book 2","unit":4,"title":"The bottom of the horn","new":[61,59,58],"newNames":["Low C♯","Low B","Low B♭"],"newLens":[],"nowKeys":["eb","bb","c","d"],"nowMeters":["2/2","4/4","3/4"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2"],"keys":["c","g","f","d","bb","a","am","eb"],"leap":12,"slur":true},{"book":"Book 2","unit":5,"title":"Six-eight time","new":[],"newNames":[],"newLens":[],"nowKeys":["g","em","dm","d"],"nowMeters":["6/8","4/4"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8"],"keys":["c","g","f","d","bb","a","am","eb","em","dm"],"leap":12,"slur":true},{"book":"Book 2","unit":6,"title":"The palm keys","new":[85,86,87],"newNames":["High C♯","High D","High E♭"],"newLens":[0.3333],"nowKeys":["d","c","eb","f"],"nowMeters":["4/4","2/2"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87],"lens":[0.3333,0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8"],"keys":["c","g","f","d","bb","a","am","eb","em","dm"],"leap":12,"slur":true},{"book":"Book 2","unit":7,"title":"High E and F, and sixteenths","new":[88,89],"newNames":["High E","High F"],"newLens":[0.25],"nowKeys":["gm","bb","c","g","f","eb"],"nowMeters":["4/4","2/4","3/4"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89],"lens":[0.25,0.3333,0.5,1.0,1.5,2.0,3.0,4.0],"rests":[0.5,1.0,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8","2/4"],"keys":["c","g","f","d","bb","a","am","eb","em","dm","gm"],"leap":19,"slur":true},{"book":"Book 2","unit":8,"title":"Dotted eighths and trills","new":[],"newNames":[],"newLens":[0.75],"nowKeys":["d","g","e","eb","a"],"nowMeters":["4/4","2/4","6/8"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89],"lens":[0.25,0.3333,0.5,0.75,1.0,1.5,2.0,3.0,4.0],"rests":[0.25,0.5,1.0,1.5,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8","2/4"],"keys":["c","g","f","d","bb","a","am","eb","em","dm","gm","e"],"leap":19,"slur":true},{"book":"Book 2","unit":9,"title":"The chromatic scale","new":[],"newNames":[],"newLens":[],"nowKeys":["c","am","bb"],"nowMeters":["4/4","2/4"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89],"lens":[0.25,0.3333,0.5,0.75,1.0,1.5,2.0,3.0,4.0],"rests":[0.25,0.5,1.0,1.5,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8","2/4"],"keys":["c","g","f","d","bb","a","am","eb","em","dm","gm","e"],"leap":19,"slur":true},{"book":"Book 2","unit":10,"title":"Showpieces","new":[],"newNames":[],"newLens":[],"nowKeys":["f","dm","a"],"nowMeters":["4/4","6/8","2/2"],"pitches":[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89],"lens":[0.25,0.3333,0.5,0.75,1.0,1.5,2.0,3.0,4.0],"rests":[0.25,0.5,1.0,1.5,2.0,3.0],"dyn":["f","ff","hairpin","mf","mp","p","pp"],"meters":["4/4","3/4","2/2","6/8","2/4"],"keys":["c","g","f","d","bb","a","am","eb","em","dm","gm","e"],"leap":19,"slur":true}],"flute":[{"book":"Beginner Booklet","unit":1,"title":"Your first three notes","new":[71,69,67],"newNames":["B","A","G"],"newLens":[1.0,2.0,4.0],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[67,69,71],"lens":[1.0,2.0,4.0],"rests":[1.0,2.0],"dyn":[],"meters":["4/4"],"keys":["c"],"leap":4,"slur":false},{"book":"Beginner Booklet","unit":2,"title":"C and D: five notes","new":[72,74],"newNames":["C","D"],"newLens":[],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[67,69,71,72,74],"lens":[1.0,2.0,4.0],"rests":[1.0,2.0],"dyn":[],"meters":["4/4"],"keys":["c"],"leap":7,"slur":false},{"book":"Beginner Booklet","unit":3,"title":"The right hand: F, E and D","new":[65,64,62],"newNames":["F","E","Low D"],"newLens":[3.0],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[62,64,65,67,69,71,72,74],"lens":[1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c"],"leap":12,"slur":false},{"book":"Beginner Booklet","unit":4,"title":"F sharp and the key of G","new":[66],"newNames":["F♯"],"newLens":[],"nowKeys":["g","c"],"nowMeters":["4/4"],"pitches":[62,64,65,66,67,69,71,72,74],"lens":[1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c","g"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":5,"title":"Higher: E, F sharp and G","new":[76,78,79],"newNames":["Upper E","Upper F♯","Upper G"],"newLens":[0.5],"nowKeys":["g"],"nowMeters":["4/4"],"pitches":[62,64,65,66,67,69,71,72,74,76,78,79],"lens":[0.5,1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","p"],"meters":["4/4"],"keys":["c","g"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":6,"title":"B flat and the key of F","new":[70,77],"newNames":["B♭","Upper F"],"newLens":[],"nowKeys":["f","g"],"nowMeters":["4/4","3/4"],"pitches":[62,64,65,66,67,69,70,71,72,74,76,77,78,79],"lens":[0.5,1.0,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":7,"title":"Low C and the dotted quarter","new":[60],"newNames":["Low C"],"newLens":[1.5],"nowKeys":["c","g","f"],"nowMeters":["4/4","3/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,74,76,77,78,79],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":8,"title":"C sharp and the key of D","new":[73],"newNames":["C♯"],"newLens":[],"nowKeys":["g","d","f"],"nowMeters":["4/4","3/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,73,74,76,77,78,79],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f","d"],"leap":12,"slur":true},{"book":"Beginner Booklet","unit":9,"title":"The top of the staff: A, B and C","new":[81,83,84],"newNames":["Upper A","Upper B","Upper C"],"newLens":[],"nowKeys":["c"],"nowMeters":["4/4"],"pitches":[60,62,64,65,66,67,69,70,71,72,73,74,76,77,78,79,81,83,84],"lens":[0.5,1.0,1.5,2.0,3.0,4.0],"rests":[1.0,2.0,3.0],"dyn":["f","hairpin","mf","p"],"meters":["4/4","3/4"],"keys":["c","g","f","d"],"leap":12,"slur":true}]};
+  /* END LEVELS */
+  var INST = { alto: { name: "Alto sax", set: "sax", below: 9 }, tenor: { name: "Tenor sax", set: "sax", below: 14 }, flute: { name: "Flute", set: "flute", below: 0 } };
+  var track = function (name, p) { try { if (window.gtag) window.gtag("event", name, p || {}); else if (window.dataLayer) window.dataLayer.push(Object.assign({ event: name }, p || {})); } catch (e) {} };
+
+  // ---------------------------------------------------------------- what is remembered on this device
+  var save = { inst: "alto", level: {}, bars: 4, speed: 1, mic: true, hist: {}, days: {}, total: 0 };
+  try { var sv = JSON.parse(localStorage.getItem("aam-sight") || "null"); if (sv && typeof sv === "object") Object.keys(sv).forEach(function (k) { save[k] = sv[k]; }); } catch (e) {}
+  var hadSave = !!sv;
+  function keep() { try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {} }
+  var today = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  var levels = function () { return LEVELS[INST[save.inst].set]; };
+  var lvIdx = function () { var n = levels().length, i = save.level[INST[save.inst].set] || 0; return Math.max(0, Math.min(n - 1, i)); };
+  var histKey = function () { return INST[save.inst].set + "|" + lvIdx(); };
+
+  // ---------------------------------------------------------------- a line of music from a level
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function pick(r, list) {                                // list of [weight, value]
+    var sum = 0, i; for (i = 0; i < list.length; i++) sum += list[i][0];
+    var x = r() * sum; for (i = 0; i < list.length; i++) { x -= list[i][0]; if (x <= 0) return list[i][1]; }
+    return list[list.length - 1][1];
+  }
+  var LET = "CDEFGAB", NAT = [0, 2, 4, 5, 7, 9, 11], SHARPS = "FCGDAEB", FLATS = "BEADGCF";
+  var KEYS = { c: [0, 0], g: [7, 1], d: [2, 2], a: [9, 3], e: [4, 4], f: [5, -1], bb: [10, -2], eb: [3, -3], ab: [8, -4] };      // tonic pitch class, sharps (+) or flats (-)
+  function keyOf(k) {
+    var minor = k.length > 1 && k.charAt(k.length - 1) === "m", r = minor ? k.slice(0, -1) : k, tl = LET.indexOf(r.charAt(0).toUpperCase());
+    var tonic = (NAT[tl] + (r.charAt(1) === "b" ? -1 : r.charAt(1) === "#" ? 1 : 0) + 12) % 12, sig;
+    if (minor) { var rel = (tonic + 3) % 12; sig = 0; Object.keys(KEYS).forEach(function (m) { if (KEYS[m][0] === rel) sig = KEYS[m][1]; }); } else sig = KEYS[r] ? KEYS[r][1] : 0;
+    var acc = {}; for (var i = 0; i < Math.abs(sig); i++) acc[(sig > 0 ? SHARPS : FLATS).charAt(i)] = sig > 0 ? 1 : -1;
+    return { id: k, minor: minor, tonic: tonic, tl: tl, sig: sig, acc: acc, scale: (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map(function (s) { return (tonic + s) % 12; }),
+             abc: r.charAt(0).toUpperCase() + r.slice(1) + (minor ? "m" : ""), name: r.charAt(0).toUpperCase() + (r.charAt(1) === "b" ? " flat" : "") + (minor ? " minor" : " major") };
+  }
+  function abcPitch(key, midi, raised) {                  // a written note of the key -> its ABC letter (the key signature supplies the sharp or flat)
+    var deg = key.scale.indexOf(((midi - (raised ? 1 : 0)) % 12 + 12) % 12), L = LET.charAt((key.tl + deg) % 7), nat = NAT[LET.indexOf(L)], sa = key.acc[L] || 0;
+    var oct = Math.round((midi - nat - sa - (raised ? 1 : 0)) / 12) - 1, s = oct >= 5 ? L.toLowerCase() : L, k;
+    for (k = 5; k < oct; k++) s += "'"; for (k = oct; k < 4; k++) s += ",";
+    return (raised ? (sa < 0 ? "=" : "^") : "") + s;
+  }
+  var has = function (set, v) { for (var i = 0; i < set.length; i++) if (Math.abs(set[i] - v) < 0.01) return true; return false; };
+  var METER = { "4/4": { q: 4, beat: 1, abc: "4/4", n: 4 }, "3/4": { q: 3, beat: 1, abc: "3/4", n: 3 }, "2/4": { q: 2, beat: 1, abc: "2/4", n: 2 }, "6/8": { q: 3, beat: 1.5, abc: "6/8", n: 2 }, "2/2": { q: 4, beat: 2, abc: "C|", n: 2 } };
+
+  function rhythmBar(r, lv, meter, last, first, mid) {    // -> [{ d: quarter beats, rest, trip, g: beam group }]
+    var L = lv.lens, R = lv.rests, fresh = lv.newLens || [], g = 0;
+    var ok = function (c) { if (c[0] === 0) return true; for (var i = 0; i < c.length; i++) { var d = Math.abs(c[i]); if (c[i] < 0 ? !has(R, d) : !has(L, d)) return false; } return true; };
+    var w = function (base, c) { if (!ok(c)) return 0; for (var i = 0; i < c.length; i++) if (c[i] > 0 && has(fresh, c[i])) return base * 2.4; return base; };
+    var T = 1 / 3, cut = meter === "2/2";
+    var cells = function (list) { var out = []; list.forEach(function (x) { var ww = w(x[0], x[1]); if (ww > 0) out.push([ww, x[1]]); }); return out; };
+    var beat = function (noRest) {
+      return pick(r, cells([[1.7, [1]], [cut ? 0.5 : 1.0, [0.5, 0.5]], [noRest ? 0 : 0.16, [-1]], [cut ? 0 : 0.35, [0.25, 0.25, 0.25, 0.25]], [cut ? 0 : 0.4, [0.5, 0.25, 0.25]], [cut ? 0 : 0.3, [0.25, 0.25, 0.5]],
+                            [cut ? 0 : 0.45, [0.75, 0.25]], [cut ? 0 : 0.28, [T, T, T]], [noRest || cut ? 0 : 0.12, [-0.5, 0.5]]]));
+    };
+    var two = function (noRest) {
+      var c = pick(r, cells([[0.85, [2]], [noRest ? 0 : 0.07, [-2]], [0.6, [1.5, 0.5]], [2.2, [0]]]));
+      return c[0] === 0 ? [beat(noRest), beat(false)] : [c];
+    };
+    var groups;
+    if (meter === "6/8") {
+      var grp = function () { return pick(r, cells([[0.7, [1.5]], [1.3, [1, 0.5]], [1.2, [0.5, 0.5, 0.5]], [0.2, [0.5, 1]], [0.5, [0.75, 0.25, 0.5]]])); };
+      groups = last ? pick(r, cells([[1, [3]], [0.8, [1.5, 1.5]], [0.8, [1, 0.5, 1.5]]])) : null;
+      groups = groups ? (groups.length === 1 ? [[3]] : groups.length === 2 ? [[1.5], [1.5]] : [[1, 0.5], [1.5]]) : mid ? [grp(), [1.5]] : [grp(), grp()];
+    } else if (meter === "3/4") {
+      if (last) groups = pick(r, cells([[1, [3]], [0.7, [1, 2]]])).map(function (d) { return [d]; });
+      else if (mid) groups = [beat(true), [2]];
+      else { var k3 = pick(r, cells([[0.06, [3]], [0.5, [2, 1]], [0.5, [1.5, 0.5]], [2, [0]]])); groups = k3[0] === 3 ? [[3]] : k3[0] === 2 ? [[2], beat(false)] : k3[0] === 1.5 ? [[1.5, 0.5], beat(false)] : [beat(first), beat(false), beat(false)]; }
+    } else if (meter === "2/4") {
+      groups = last ? [[2]] : mid ? [beat(true), [1]] : two(first);
+    } else {
+      if (last) groups = pick(r, [[1, [[4]]], [0.8, [[2], [2]]], [1, [[1], [1], [2]]]]);
+      else if (mid) groups = two(true).concat([[2]]);
+      else { var k4 = pick(r, cells([[0.04, [4]], [0.22, [3, 1]], [3, [0]]])); groups = k4[0] === 4 ? [[4]] : k4[0] === 3 ? [[3], beat(false)] : two(first).concat(two(false)); }
+    }
+    var out = [];
+    groups.forEach(function (c) { g++; c.forEach(function (d, i) { out.push({ d: Math.abs(d), rest: d < 0, trip: Math.abs(Math.abs(d) - T) < 0.01 ? i + 1 : 0, g: g }); }); });
+    if (first && out[0].rest) out[0].rest = false;
+    return out;
+  }
+
+  function makeLine(instId, li, nbars, n) {
+    var lv = LEVELS[INST[instId].set][li], attempt, best = null;
+    for (attempt = 0; attempt < 24; attempt++) {
+      var line = tryLine(lv, li, nbars, rng((n * 2654435761 + li * 97 + nbars * 13 + attempt * 7919 + (INST[instId].set === "flute" ? 5 : 0)) >>> 0));
+      if (!line) continue;
+      if (!best) best = line;
+      if (line.fresh) { best = line; break; }             // a line that uses what this unit has just taught
+    }
+    best.inst = instId; best.level = li; best.n = n; best.below = INST[instId].below;
+    return best;
+  }
+  function tryLine(lv, li, nbars, r) {
+    // key and meter: mostly the ones this unit practises, sometimes an earlier one (review)
+    var keys = [], i; lv.keys.forEach(function (k) { keys.push([lv.nowKeys.indexOf(k) >= 0 ? 4 : 1, k]); });
+    var meters = []; lv.meters.forEach(function (m) { if (METER[m]) meters.push([lv.nowMeters.indexOf(m) >= 0 ? (m === lv.nowMeters[0] ? 5 : 3) : 1, m]); });
+    var key = keyOf(pick(r, keys)), meter = pick(r, meters), M = METER[meter];
+    var all = lv.pitches.filter(function (p) { return key.scale.indexOf(p % 12) >= 0; });
+    if (all.length < 3) return null;
+    // a comfortable stretch of the instrument for one line, around a new note when the key has one
+    var span = Math.min(all.length, li < 2 ? 5 : Math.min(11, 6 + Math.floor(li / 3))), news = all.filter(function (p) { return lv.new.indexOf(p) >= 0; });
+    var centre = news.length ? all.indexOf(news[Math.floor(r() * news.length)]) : Math.floor(r() * all.length), lo = Math.max(0, Math.min(all.length - span, centre - Math.floor(r() * span)));
+    var pool = all.slice(lo, lo + span), maxLeap = Math.min(lv.leap || 4, li < 1 ? 4 : li < 2 ? 5 : li < 4 ? 7 : li < 7 ? 8 : li < 9 ? 9 : 12);
+    var degOf = function (p) { return key.scale.indexOf(p % 12); };
+    var nearest = function (from, degs) {                 // index in the pool of the nearest note with one of these scale degrees
+      var bi = -1, bd = 99; pool.forEach(function (p, j) { if (degs.indexOf(degOf(p)) >= 0 && Math.abs(j - from) < bd) { bd = Math.abs(j - from); bi = j; } }); return bi;
+    };
+    // rhythm: bar 1 comes back in bars 3, 5 and 7 more often than not, as real tunes do
+    var bars = [], b;
+    for (b = 0; b < nbars; b++) {
+      var last = b === nbars - 1, mid = nbars === 8 && b === 3;
+      if (!last && !mid && b >= 2 && b % 2 === 0 && r() < 0.6) bars.push(bars[0].map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; }));
+      else if (!last && !mid && b === 5 && r() < 0.4) bars.push(bars[1].map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; }));
+      else bars.push(rhythmBar(r, lv, meter, last, b === 0, mid));
+    }
+    // melody: mostly by step, a leap now and then (and a step back after it), home at the end
+    var seq = []; bars.forEach(function (bar, bi) { bar.forEach(function (x) { if (!x.rest) { x.bar = bi; seq.push(x); } }); });
+    var N = seq.length; if (N < 3) return null;
+    var cur = nearest(Math.floor(pool.length / 2), [0]); if (cur < 0) cur = nearest(Math.floor(pool.length / 2), [2, 4]); if (cur < 0) cur = Math.floor(pool.length / 2);
+    var midAt = -1; if (nbars === 8) for (i = 0; i < N; i++) if (seq[i].bar === 3) midAt = i;
+    var dir = r() < 0.5 ? 1 : -1, lastMove = 0, used = {};
+    for (i = 0; i < N; i++) {
+      var left = N - 1 - i, x = seq[i];
+      if (i > 0) {
+        var target = -1, goal = left <= 4 ? "end" : midAt >= 0 && midAt - i >= 0 && midAt - i <= 3 ? "mid" : "";
+        if (goal === "end") { target = nearest(cur, [0]); if (target < 0) target = nearest(cur, [2, 4]); if (target < 0) target = 0; }
+        if (goal === "mid") { target = nearest(cur, [4, 1]); }
+        var toGo = goal === "end" ? left : goal === "mid" ? midAt - i : 9, quick = x.d < 0.4 || seq[i - 1].d < 0.4, opts = [], m;
+        for (m = -4; m <= 4; m++) {
+          var j = cur + m; if (j < 0 || j >= pool.length) continue;
+          var semis = Math.abs(pool[j] - pool[cur]); if (semis > maxLeap) continue;
+          var a = Math.abs(m), wt = a === 0 ? (lastMove === 0 ? 0.02 : 0.14) : a === 1 ? 1 : a === 2 ? 0.32 : a === 3 ? 0.1 : 0.05;
+          if (a === 1 && semis > 2) wt = 0.3;                          // a gap in the notes taught so far: really a leap
+          if (quick && a > 1) wt = a === 2 ? 0.06 : 0;                 // fast notes move by step
+          if (quick && a === 0) wt = 0.03;
+          if (li < 2 && a > 2) wt = 0;
+          if (m * dir > 0) wt *= 1.5;
+          if (Math.abs(lastMove) >= 3) wt = m * lastMove < 0 && a === 1 ? 3 : wt * 0.05;      // after a leap, step back inside it
+          if (target >= 0) {
+            var dist = Math.abs(j - target);
+            if (toGo === 0) wt = dist === 0 ? 1 : 0;
+            else if (toGo === 1) wt = dist === 1 ? 4 : dist === 2 ? 0.5 : dist === 0 ? 0.01 : 0.02;
+            else wt *= Math.exp(-0.45 * Math.max(0, dist - toGo));
+          }
+          if (wt > 0) opts.push([wt, m]);
+        }
+        if (!opts.length) { if (target >= 0 && toGo === 0) opts.push([1, target - cur]); else opts.push([1, cur > 0 ? -1 : 1]); }
+        var mv = pick(r, opts); if (mv !== 0 && mv * dir < 0 && r() < 0.6) dir = -dir; if (cur + mv <= 0) dir = 1; if (cur + mv >= pool.length - 1) dir = -1;
+        cur += mv; lastMove = mv;
+      }
+      x.midi = pool[cur]; used[x.midi] = 1;
+    }
+    // minor keys: the note under the last one is raised when the book has taught that note (the leading tone)
+    if (key.minor && N >= 2 && degOf(seq[N - 1].midi) === 0 && seq[N - 2].midi === seq[N - 1].midi - 2 && lv.pitches.indexOf(seq[N - 1].midi - 1) >= 0 && seq[N - 2].bar === seq[N - 1].bar && (N < 3 || Math.abs(seq[N - 3].midi - seq[N - 2].midi - 1) <= 4)) { seq[N - 2].midi += 1; seq[N - 2].raised = true; }
+    // dynamics the book has taught
+    var dyn = lv.dyn.filter(function (d) { return d !== "hairpin"; }), marks = {};
+    if (dyn.length) { marks[0] = dyn[Math.floor(r() * dyn.length)]; if (nbars === 8 && dyn.length > 1) { var d2 = dyn[Math.floor(r() * dyn.length)]; if (d2 !== marks[0]) marks[4] = d2; } }
+    // ABC (L:1/16) and the notes in time
+    var abc = [], notes = [], t = 0, speedy = false;
+    bars.forEach(function (bar, bi) {
+      var s = "", g = 0, firstNote = true;
+      bar.forEach(function (x) {
+        var d16 = x.trip ? 2 : Math.round(x.d * 4), tok = (x.rest ? "z" : abcPitch(key, x.midi, x.raised)) + (d16 === 1 ? "" : d16);
+        if (x.trip === 1) tok = "(3" + tok;
+        if (!x.rest && firstNote && marks[bi]) { tok = "!" + marks[bi] + "!" + tok; }
+        if (!x.rest) firstNote = false;
+        s += (x.g !== g && s ? " " : "") + tok; g = x.g;
+        if (!x.rest) notes.push({ s: t, d: x.d, midi: x.midi, bar: bi }); else notes.push({ s: t, d: x.d, rest: true, bar: bi });
+        if (x.d < 0.4) speedy = true;
+        t = Math.round((t + x.d) * 48) / 48;
+      });
+      abc.push(s);
+    });
+    var fresh = !lv.new.length && !(lv.newLens || []).length;
+    lv.new.forEach(function (p) { if (used[p]) fresh = true; });
+    (lv.newLens || []).forEach(function (d) { bars.forEach(function (bar) { bar.forEach(function (x) { if (!x.rest && Math.abs(x.d - d) < 0.01) fresh = true; }); }); });
+    var hi = -1, lw = 999; Object.keys(used).forEach(function (p) { hi = Math.max(hi, +p); lw = Math.min(lw, +p); });
+    return { key: key, meter: meter, M: M, bars: abc, notes: notes, total: t, nbars: nbars, fresh: fresh, speedy: speedy, hi: hi, lo: lw, tempo: Math.round((meter === "6/8" ? 54 : meter === "2/2" ? 56 : speedy ? 60 : 72)) };
+  }
+  var NAMES_S = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], NAMES_F = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+  var nameOf = function (midi, key) { return (key && key.sig < 0 ? NAMES_F : NAMES_S)[((midi % 12) + 12) % 12]; };
+
+  // ---------------------------------------------------------------- sound: one engine for the click, "Hear it" and the microphone
+  var ctx = null, bus = null;
+  function audio() {                                      // made and woken inside the tap that needs it (Safari insists)
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    try { var w = ctx.resume(); if (w && w.catch) w.catch(function () {}); } catch (e) {}
+    return ctx;
+  }
+  function newBus() { if (bus) { try { bus.disconnect(); } catch (e) {} } bus = ctx.createGain(); bus.gain.value = 1; bus.connect(ctx.destination); return bus; }
+  function click(t, strong) {                             // a short wooden tick: mostly noise, so the microphone does not take it for a note
+    var len = Math.floor(ctx.sampleRate * 0.03), buf = ctx.createBuffer(1, len, ctx.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf; f.type = "bandpass"; f.frequency.value = strong ? 2600 : 1700; f.Q.value = 2.5; g.gain.value = strong ? 1.1 : 0.7;
+    src.connect(f); f.connect(g); g.connect(bus); src.start(t);
+  }
+  function tone(t, midi, secs) {
+    var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), hz = 440 * Math.pow(2, (midi - 69) / 12), end = t + Math.max(0.09, secs * 0.92);
+    o.type = "triangle"; o.frequency.value = hz; o2.type = "sine"; o2.frequency.value = hz * 2; var g2 = ctx.createGain(); g2.gain.value = 0.25;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.02); g.gain.setValueAtTime(0.3, Math.max(t + 0.03, end - 0.05)); g.gain.linearRampToValueAtTime(0, end);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(end + 0.02); o2.stop(end + 0.02);
+  }
+
+  // the microphone reader (the same method as the player's Learn mode: a pitch reading every 40 ms)
+  var ear = (function () {
+    var an = null, buf = null, bytes = null, stream = null, src = null, timer = null, sub = null, autoN = [], floor = 0.01, idle = null;
+    var hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    function pitch(x, sr, lo, hi) {
+      var N = 2048, o = x.length - N, i, t, sum = 0;
+      for (i = 0; i < N; i++) { var v = x[o + i]; sum += v * v; }
+      var res = { hz: 0, clarity: 0, rms: Math.sqrt(sum / N) };
+      if (res.rms < 0.0015) return res;
+      var t0 = Math.max(2, Math.floor(sr / hz(hi))), t1 = Math.min(N / 2 - 2, Math.ceil(sr / hz(lo))), nsdf = new Float32Array(t1 + 2);
+      for (t = t0 - 1; t <= t1 + 1; t++) {
+        var ac = 0, m = 0;
+        for (i = 0; i < N - t; i++) { var a = x[o + i], b = x[o + i + t]; ac += a * b; m += a * a + b * b; }
+        nsdf[t] = m > 0 ? 2 * ac / m : 0;
+      }
+      var best = 0, peaks = [];
+      for (t = t0; t <= t1; t++) if (nsdf[t] > 0 && nsdf[t] > nsdf[t - 1] && nsdf[t] >= nsdf[t + 1]) { peaks.push(t); if (nsdf[t] > best) best = nsdf[t]; }
+      if (!peaks.length) return res;
+      for (i = 0; i < peaks.length; i++) if (nsdf[peaks[i]] >= 0.9 * best) { t = peaks[i]; break; }
+      var y0 = nsdf[t - 1], y1 = nsdf[t], y2 = nsdf[t + 1], d = y0 - 2 * y1 + y2, sh = d ? 0.5 * (y0 - y2) / d : 0;
+      res.hz = sr / (t + sh); res.clarity = y1; return res;
+    }
+    function tick() {
+      if (!an || !ctx) return;
+      if (an.getFloatTimeDomainData) an.getFloatTimeDomainData(buf);
+      else { an.getByteTimeDomainData(bytes); for (var k = 0; k < buf.length; k++) buf[k] = (bytes[k] - 128) / 128; }
+      var r = pitch(buf, ctx.sampleRate, 34, 100);
+      if (autoN.length < 60) { autoN.push(r.rms); if (autoN.length >= 20 && autoN.length % 5 === 0) { var q = autoN.slice().sort(function (a, b) { return a - b; }); floor = Math.min(0.02, Math.max(0.006, 1.6 * q[Math.floor(q.length * 0.1)])); } }
+      r.heard = r.rms > floor; r.ok = r.heard && r.clarity >= 0.8 && r.hz > 0; r.at = ctx.currentTime;
+      if (r.ok) r.midi = 69 + 12 * Math.log(r.hz / 440) / Math.LN2;
+      if (sub) sub(r);
+    }
+    var self = {
+      live: function () { return !!stream; },
+      listen: function (f) { sub = f; },
+      start: function () {
+        clearTimeout(idle);
+        if (stream) return Promise.resolve();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("nomic"));
+        autoN = []; floor = 0.01;
+        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
+          stream = s; an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src = ctx.createMediaStreamSource(s); src.connect(an);
+          var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);
+          buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micShow();
+          return ctx.state !== "running" ? ctx.resume().catch(function () {}) : null;
+        });
+      },
+      stop: function () {                                 // give the microphone back, so other pages and apps (a video call) can use it
+        clearTimeout(idle); clearInterval(timer); timer = null; sub = null;
+        if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        if (src) { try { src.disconnect(); } catch (e) {} }
+        stream = an = src = null; micShow();
+      },
+      rest: function () { clearTimeout(idle); idle = setTimeout(self.stop, 45000); }      // no take for 45 seconds: close it
+    };
+    return self;
+  })();
+  function micShow() { $("mic").hidden = !ear.live(); }
+  // Leaving the page, switching tab or locking the phone always releases the microphone.
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { if (take.on) stopTake(true); ear.stop(); } });
+  window.addEventListener("pagehide", function () { ear.stop(); });
+
+  // ---------------------------------------------------------------- the screen
+  var line = null, lineNo = 0, tries = 0, result = null, els = [], take = { on: false, raf: 0, frames: [], t0: 0, spq: 0, mode: "" }, wide = 0;
+  function drawSetup() {
+    var seg = $("inst"); seg.innerHTML = "";
+    Object.keys(INST).forEach(function (id) { var b = document.createElement("button"); b.textContent = INST[id].name; b.setAttribute("aria-pressed", String(save.inst === id)); b.onclick = function () { save.inst = id; keep(); drawSetup(); }; seg.appendChild(b); });
+    var ls = levels(), i = lvIdx(), lv = ls[i];
+    $("lv-name").textContent = "Level " + (i + 1) + " of " + ls.length; $("lv-book").textContent = lv.book + " · Unit " + lv.unit + ": " + lv.title;
+    $("lv-down").disabled = i === 0; $("lv-up").disabled = i === ls.length - 1;
+    $("lv-what").textContent = what(lv);
+    [].forEach.call($("bars").children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-v") === save.bars)); });
+    [].forEach.call($("speed").children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-v") === save.speed)); });
+    var h = save.hist[histKey()] || [], t = save.days[today()] || 0;
+    $("statbox").hidden = !save.total; $("st-today").textContent = t; $("st-all").textContent = save.total;
+    $("st-avg").textContent = h.length ? Math.round(h.reduce(function (a, b) { return a + b; }, 0) / h.length) + "%" : "–";
+  }
+  var LEN_NAME = { 4: "whole notes", 3: "dotted half notes", 2: "half notes", 1.5: "dotted quarter notes", 1: "quarter notes", 0.75: "dotted eighth notes", 0.5: "eighth notes", 0.3333: "triplets", 0.25: "sixteenth notes" };
+  function what(lv) {
+    var bits = [];
+    if (lv.newNames.length) bits.push("New notes: " + lv.newNames.join(", "));
+    var nl = (lv.newLens || []).map(function (d) { return LEN_NAME[d]; }).filter(Boolean); if (nl.length && lv.unit > 1) bits.push("new rhythm: " + nl.join(", "));
+    bits.push(lv.pitches.length + " notes in all");
+    var mk = lv.nowMeters.filter(function (m) { return m !== "4/4"; }).map(function (m) { return m === "2/2" ? "cut time" : m; }); if (mk.length) bits.push(mk.join(" and ") + " time");
+    var s = bits.join(" · "); return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+  }
+  $("lv-down").onclick = function () { setLevel(lvIdx() - 1); drawSetup(); };
+  $("lv-up").onclick = function () { setLevel(lvIdx() + 1); drawSetup(); };
+  function setLevel(i) { save.level[INST[save.inst].set] = Math.max(0, Math.min(levels().length - 1, i)); keep(); }
+  [].forEach.call($("bars").children, function (b) { b.onclick = function () { save.bars = +b.getAttribute("data-v"); keep(); drawSetup(); }; });
+  [].forEach.call($("speed").children, function (b) { b.onclick = function () { save.speed = +b.getAttribute("data-v"); keep(); drawSetup(); }; });
+  $("start").onclick = function () { audio(); show("read"); newLine(); };
+  $("back").onclick = function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); };
+  function show(v) { $("setup").hidden = v !== "setup"; $("read").hidden = v !== "read"; $("setup").style.display = v === "setup" ? "grid" : "none"; $("read").style.display = v === "read" ? "grid" : "none"; if (v === "read") window.scrollTo && root.scrollIntoView && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); }
+
+  function tempoOf() { return Math.round(line.tempo * save.speed); }
+  function newLine(n) {
+    stopTake(true); stopHear();
+    lineNo = n || 10000 + Math.floor(Math.random() * 90000); tries = 0; result = null;
+    line = makeLine(save.inst, lvIdx(), save.bars, lineNo);
+    var lv = levels()[lvIdx()];
+    $("rd-level").textContent = INST[save.inst].name + " · Level " + (lvIdx() + 1); $("rd-sub").textContent = lv.book + " · Unit " + lv.unit + ": " + lv.title;
+    $("up").hidden = true; drawLine(); idleUI();
+    track("aam_sight_line", { instrument: save.inst, level: lvIdx() + 1, bars: save.bars });
+  }
+  function drawLine() {
+    if (!line || !window.ABCJS) { if (line) setTimeout(drawLine, 200); return; }
+    var w = $("score").clientWidth || 700; wide = w;
+    var per = w < 520 ? 2 : 4, body = "", i;
+    for (i = 0; i < line.bars.length; i++) body += line.bars[i] + (i === line.bars.length - 1 ? " |]" : " |") + ((i + 1) % per === 0 && i < line.bars.length - 1 ? "\n" : " ");
+    var abc = "X:1\nM:" + line.M.abc + "\nL:1/16\nK:" + line.key.abc + " clef=treble\n" + body;
+    var v = ABCJS.renderAbc($("score-in"), abc, { add_classes: true, responsive: "resize", staffwidth: w < 520 ? 420 : 760, paddingleft: 0, paddingright: 0, paddingtop: 6, paddingbottom: 6, scale: w < 520 ? 1.15 : 1.25, clickListener: tapNote })[0];
+    els = [];
+    v.lines.forEach(function (ln) { (ln.staff || []).forEach(function (st) { st.voices.forEach(function (vo) { vo.forEach(function (el) { if (el.el_type === "note" && !el.rest && el.abselem && el.abselem.elemset && el.abselem.elemset[0]) els.push({ abc: el, el: el.abselem.elemset[0] }); }); }); }); });
+    $("rd-line").textContent = "Line " + lineNo + " · " + line.key.name + " · " + (line.meter === "2/2" ? "cut time" : line.meter);
+    $("rd-tempo").textContent = (line.meter === "6/8" ? "dotted quarter" : line.meter === "2/2" ? "half note" : "quarter note") + " = " + tempoOf();
+    paint();
+  }
+  var rs = null; window.addEventListener("resize", function () { clearTimeout(rs); rs = setTimeout(function () { if (line && !$("read").hidden && Math.abs(($("score").clientWidth || 0) - wide) > 40) drawLine(); }, 200); });
+  function sounding() { return line.notes.filter(function (x) { return !x.rest; }); }
+  function paint() {
+    var ns = sounding(); $("score").classList.toggle("marked", !!result);
+    els.forEach(function (e, i) { e.el.classList.remove("sr-good", "sr-time", "sr-bad", "sr-miss", "sr-now"); if (result && result.items[i]) e.el.classList.add("sr-" + result.items[i].res); });
+    return ns;
+  }
+  function tapNote(abcElem) {
+    if (!result) return;
+    var i = -1; els.forEach(function (e, k) { if (e.abc === abcElem) i = k; }); if (i < 0) return;
+    var x = result.items[i], nm = nameOf(x.want + line.below, line.key);
+    say(x.res === "good" ? nm + ": right note, in time." : x.res === "time" ? nm + ": right note, " + (x.late ? "late" : "early") + " by " + x.secs.toFixed(2) + " s." : x.res === "bad" ? nm + ": you played " + nameOf(x.got + line.below, line.key) + "." : nm + ": no note was heard here.");
+  }
+  function say(t, big) { var m = $("msg"); m.textContent = t; m.classList.toggle("big", !!big); }
+  function idleUI() {
+    $("play").textContent = result ? "Next line" : save.mic ? "Play it" : "Start the click";
+    $("again").hidden = !result; $("skip").hidden = !!result; $("hear").textContent = "Hear it"; $("hear").setAttribute("aria-pressed", "false");
+    $("key").hidden = !result; $("count").hidden = true;
+    $("nomic").textContent = save.mic ? "Practice without the microphone" : "Use the microphone to mark my playing";
+    if (!result) say(tries ? "Ready when you are." : "Look first: the key signature, the highest and lowest note, the hardest bar. Then play it once, without stopping.");
+  }
+  $("nomic").onclick = function () { save.mic = !save.mic; keep(); if (!save.mic) ear.stop(); if (!take.on) idleUI(); };
+  $("mic-off").onclick = function () { stopTake(true); ear.stop(); };
+  $("skip").onclick = function () { newLine(); };
+  $("again").onclick = function () { result = null; paint(); idleUI(); startTake(); };
+  $("play").onclick = function () { if (take.on) { stopTake(true); idleUI(); return; } if (result) { newLine(); return; } startTake(); };
+  $("copy").onclick = function () {
+    var u = location.origin + location.pathname + "?" + (/[?&]beta(=|&|$)/.test(location.search) ? "beta&" : "") + "i=" + save.inst + "&l=" + (lvIdx() + 1) + "&b=" + save.bars + "&n=" + lineNo, b = $("copy");
+    var done = function () { b.textContent = "Link copied"; setTimeout(function () { b.textContent = "Copy a link to this line"; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt("Copy this link", u); }); else window.prompt("Copy this link", u);
+  };
+
+  // ---------------------------------------------------------------- a take: count-in, the line once with the click, then the marks
+  var LAT = 0.07;                                         // seconds: about half the microphone's listening window; a steady delay on top is measured from the take
+  function schedule(withNotes) {
+    var spq = 60 / (tempoOf() * line.M.beat), M = line.M, cin = (M.n >= 3 ? M.n : M.n * 2), t0 = ctx.currentTime + 0.35 + cin * M.beat * spq, beats = Math.round(line.total / M.beat), k;
+    newBus();
+    for (k = -cin; k < beats; k++) click(t0 + k * M.beat * spq, ((k % M.n) + M.n) % M.n === 0);
+    if (withNotes) line.notes.forEach(function (x) { if (!x.rest) tone(t0 + x.s * spq, x.midi - line.below, x.d * spq); });
+    return { t0: t0, spq: spq, cin: cin, end: t0 + line.total * spq };
+  }
+  function startTake() {
+    stopHear(); audio(); result = null; paint();
+    var go = function () {
+      var s = schedule(false); take = { on: true, raf: 0, frames: [], t0: s.t0, spq: s.spq, cin: s.cin, end: s.end, mode: save.mic && ear.live() ? "mic" : "free" };
+      tries++; $("play").textContent = "Stop"; $("again").hidden = true; $("skip").hidden = true; $("key").hidden = true;
+      if (take.mode === "mic") ear.listen(function (r) { if (take.on) take.frames.push({ t: r.at - LAT - take.t0, ok: r.ok, midi: r.midi, heard: r.heard, rms: r.rms }); });
+      try { root.dispatchEvent(new CustomEvent("aam-sight-take", { detail: { t0: s.t0, spq: s.spq, notes: sounding(), below: line.below, ctx: ctx } })); } catch (e) {}
+      run();
+    };
+    if (!save.mic) return go();
+    say("Starting the microphone…");
+    ear.start().then(go, function (e) {
+      say(e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "The microphone is blocked for this page. Allow it in the browser's address bar, or practice without it." : "No microphone was found. You can still practice with the click.");
+      $("nomic").textContent = "Practice without the microphone";
+    });
+  }
+  function run() {
+    if (!take.on) return;
+    var now = ctx.currentTime, M = line.M, c = $("count");
+    if (now < take.t0) { var left = Math.ceil((take.t0 - now) / (M.beat * take.spq) - 1e-3), nth = take.cin - left + 1; c.hidden = left > take.cin; c.textContent = ((nth - 1) % M.n) + 1; say("Count-in…"); }
+    else { c.hidden = true; var bar = Math.min(line.nbars, Math.floor((now - take.t0) / (M.q * take.spq)) + 1); say("Playing: bar " + bar + " of " + line.nbars); }
+    if (now > take.end + 0.3) return finish();
+    take.raf = requestAnimationFrame(run);
+  }
+  function stopTake(silent) {
+    if (!take.on) return; take.on = false; cancelAnimationFrame(take.raf); ear.listen(null); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; }
+    $("count").hidden = true; if (ear.live()) ear.rest(); if (silent) { tries = Math.max(0, tries - 1); }
+  }
+  function finish() {
+    var mode = take.mode, frames = take.frames; stopTake(false);
+    if (mode !== "mic") { result = null; say("Done. Tap Hear it to check yourself, then try it again or take a new line."); $("play").textContent = "Start the click"; $("again").hidden = true; $("skip").hidden = false; return; }
+    result = grade(frames, take.spq);
+    if (!result) { say("Nothing was heard. Check the microphone, then play from the first beat after the count-in."); idleUI(); say("Nothing was heard. Check the microphone, then play from the first beat after the count-in."); return; }
+    paint(); idleUI();
+    var right = result.good + result.time, msg = "Score " + result.score + "%  ·  " + right + " of " + result.n + " notes right  ·  " + result.good + " in time";
+    say(msg, true);
+    var first = tries === 1;
+    save.total++; save.days[today()] = (save.days[today()] || 0) + (first ? 1 : 0);
+    var dk = Object.keys(save.days); if (dk.length > 40) dk.slice(0, dk.length - 40).forEach(function (k) { delete save.days[k]; });
+    if (first) { var h = save.hist[histKey()] = (save.hist[histKey()] || []).concat([result.score]).slice(-12); advise(h); }
+    keep();
+    track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: save.bars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf() });
+  }
+  function advise(h) {                                    // three first tries in a row at 85% or more: move up. Three under 50%: ease off.
+    var l3 = h.slice(-3), i = lvIdx(), n = levels().length; if (l3.length < 3) return;
+    var hiAll = l3.every(function (s) { return s >= 85; }), loAll = l3.every(function (s) { return s < 50; }), up = $("up");
+    if (hiAll && i < n - 1) { up.hidden = false; up.className = "note"; $("up-msg").textContent = "Three lines in a row at 85% or better. You are ready for Level " + (i + 2) + "."; $("up-go").textContent = "Go to Level " + (i + 2); $("up-go").onclick = function () { save.hist[histKey()] = []; setLevel(i + 1); newLine(); }; }
+    else if (loAll && (i > 0 || save.speed > 0.8)) { up.hidden = false; up.className = "note warn"; var slow = save.speed > 0.8; $("up-msg").textContent = slow ? "These are hard at this speed. Slow the click down and read ahead." : "These are hard right now. Level " + i + " will build the reading you need."; $("up-go").textContent = slow ? "Slow it down" : "Go to Level " + i; $("up-go").onclick = function () { save.hist[histKey()] = []; if (slow) { save.speed = save.speed > 1 ? 1 : 0.8; keep(); } else setLevel(i - 1); newLine(); }; }
+    $("up-no").onclick = function () { up.hidden = true; };
+  }
+  function grade(fr, spq) {
+    if (!fr.length) return null;
+    var tol = Math.max(0.12, 0.22 * spq), early = Math.max(tol * 1.5, 0.3 * spq), all = line.notes, last = fr[fr.length - 1].t;
+    var near = function (f, want) { if (!f || !f.ok) return false; var d = 100 * (f.midi - want); d = ((d % 1200) + 1800) % 1200 - 600; return Math.abs(d) <= 60; };      // the right note in any octave
+    var items = [], heardAny = false;
+    all.forEach(function (n, j) {
+      if (n.rest) return;
+      var s = n.s * spq, e = (j + 1 < all.length ? all[j + 1].s : line.total) * spq, want = n.midi - line.below, hit = -1, onset = null, played = {}, ons = [];
+      for (var q = 0; q < fr.length; q++) {
+        var f = fr[q]; if (f.t < s - early) continue; if (f.t >= e) break;
+        if (near(f, want)) {
+          if (hit < 0) hit = q;
+          var p = fr[q - 1];
+          if (!p || !near(p, want) || !p.heard || p.rms < 0.6 * f.rms) { ons.push(f.t); if (onset === null) onset = f.t; }      // a fresh start of the note
+        } else if (f.ok && f.t >= s) { var g = Math.round(f.midi); played[g] = (played[g] || 0) + 1; }
+      }
+      if (hit < 0) {
+        var best = null; Object.keys(played).forEach(function (g) { if (played[g] >= 2 && (best === null || played[g] > played[best])) best = g; });
+        if (best !== null) heardAny = true;
+        items.push({ s: s, want: want, got: best === null ? null : +best, res: best === null ? "miss" : "bad" });
+      } else { heardAny = true; items.push({ s: s, want: want, on: onset === null ? s : onset, ons: ons, legato: onset === null, res: "good" }); }
+    });
+    if (!heardAny) return null;
+    var offs = items.filter(function (x, i) { return x.on != null && !x.legato && !(i && ((items[i - 1].want - x.want) % 12 === 0)); }).map(function (x) { return x.on - x.s; }).sort(function (a, b) { return a - b; });
+    var lag = offs.length >= 3 ? offs[Math.floor(offs.length / 2)] : 0; lag = Math.max(-0.1, Math.min(0.35, lag));      // a steady delay from the equipment is not the player's fault
+    items.forEach(function (x) {                          // the same note twice in a row: a late first one can be heard inside the second one's window, so take the start nearest the beat
+      if (x.ons && x.ons.length > 1) x.on = x.ons.reduce(function (a, b) { return Math.abs(b - x.s - lag) < Math.abs(a - x.s - lag) ? b : a; });
+    });
+    var n = 0, good = 0, time = 0, bad = 0, miss = 0;
+    items.forEach(function (x) {
+      if (x.on != null) { var d = x.on - x.s - lag; if (Math.abs(d) > tol) { x.res = "time"; x.late = d > 0; x.secs = Math.abs(d); } }
+      n++; if (x.res === "good") good++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
+    });
+    return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), lag: lag };
+  }
+
+  // ---------------------------------------------------------------- Hear it
+  var hear = { on: false, raf: 0, end: 0, t0: 0, spq: 0 };
+  function stopHear() { if (!hear.on) return; hear.on = false; cancelAnimationFrame(hear.raf); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; } $("hear").textContent = "Hear it"; $("hear").setAttribute("aria-pressed", "false"); els.forEach(function (e) { e.el.classList.remove("sr-now"); }); }
+  $("hear").onclick = function () {
+    if (hear.on) { stopHear(); return; }
+    if (take.on) { stopTake(true); idleUI(); }
+    audio(); var s = schedule(true), ns = sounding(); hear = { on: true, raf: 0, end: s.end, t0: s.t0, spq: s.spq };
+    $("hear").textContent = "Stop"; $("hear").setAttribute("aria-pressed", "true");
+    (function loop() {
+      if (!hear.on) return;
+      var t = (ctx.currentTime - hear.t0) / hear.spq;
+      els.forEach(function (e, i) { e.el.classList.toggle("sr-now", !!ns[i] && t >= ns[i].s && t < ns[i].s + ns[i].d); });
+      if (ctx.currentTime > hear.end + 0.2) return stopHear();
+      hear.raf = requestAnimationFrame(loop);
+    })();
+  };
+
+  // ---------------------------------------------------------------- start
+  var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
+  var cta = root.getAttribute("data-cta") || (window.AAM_SIGHT_CFG && window.AAM_SIGHT_CFG.cta); if (cta) $("cta").href = cta;
+  root.__sight = { version: SIGHT_VERSION, make: makeLine, levels: LEVELS, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
+  if (q.i && INST[q.i] && q.n && /^\d{1,9}$/.test(q.n)) {                  // a link to one line (a teacher's assignment)
+    save.inst = q.i; if (q.l) save.level[INST[q.i].set] = Math.max(0, Math.min(LEVELS[INST[q.i].set].length - 1, (+q.l || 1) - 1)); if (q.b === "4" || q.b === "8") save.bars = +q.b;
+    show("read"); newLine(+q.n);
+  } else { show("setup"); drawSetup(); }
+  track("aam_sight_open", { version: SIGHT_VERSION });
+})();
+</script>
