@@ -829,3 +829,27 @@ Everything needed to carry on from any conversation is in this repository and in
 - `python3 tools/score_verify.py publish <out> --repo . [--code XXX-0000]` writes the tune (style solo) and lists it on the shelf `score-reader` (code in the project doc "Score reader - verified bars in the player"). The player draws one line of rhythm per hand (two voices in one hand are merged in the order they start); playback keeps every note's real length.
 - Nutcracker Pas de deux (public domain): bars 1-10 of 75 are in the player as `score-nutcracker-pas-de-deux`. The writing file is `tools/out/scores/pas-de-deux/write_bars.py` (not committed). Pages 2-6 (bars 11-75) are still to write: thirty-second notes, octaves and passages that cross the hands.
 - Only public-domain pieces are published: this repository is public. A student's copyrighted PDF must not be published here.
+
+## 2026-12-03 · Assignment links, first step (nightly builder, test copy only)
+- Roadmap row 4, picked by rule 3 (Thursday is a Player night). Row 3.6, the Player row In progress, could not be worked: its next
+  step needs files from `sfzinstruments/WilkinsonAudio.NakedDrums`, and tonight this run was refused that repository (the folder
+  listing and the API both answered "GitHub access to this repository is not enabled for this session"). Only its `LICENSE` and
+  `README.md` opened (see `sounds/v3-sources.md`). Rows 1.6 and 3.7 wait on other rows; 3.5 is already live. Row 4 was next.
+- The link: `?t=<line>&how=play|learn|through&bpm=<40 to 240>&bars=<first>-<last>` (plus `&player=test` from the test copy). Bars are
+  the numbers printed on the page and apply to Play along only (Learn and Play it through always take the whole line). No code is
+  ever put in the link: the student's device already has the booklet; a device that does not gets the usual code screen, and the
+  assignment is applied after the code is entered.
+- Reading: the library script reads the three values before the address is tidied and leaves them in `window.AAM_ASSIGN`
+  (`{ slug, how, bpm, bars }`); `aamBoot` applies them to that line only, once (the block at the end of `aamBoot`). A value that
+  makes no sense is dropped (a tempo outside 40 to 240, bars the line does not have, a way of practicing the line does not offer:
+  it falls back to Play along). The note is `asg-bar`; Start calls `learnStart()`, `ptStart()` or Play.
+- Making: `assign-btn` in Practice settings, shown only when `AAM_TRACK.who === "teacher"` (the device was opened with the
+  teacher's code) and not on a tune of the student's own. The dialog `adlg` offers only the ways this line has, and builds the link
+  from `state.tempo` and the loop on screen.
+- The switch: `ASSIGN_LIVE` (top of the settings block, `false`). The test copy always has the feature; a released player has it
+  only when the switch is `true`. Set it when Alex has tried it and says yes.
+- Checks: `check_features.js --only assign`, 12 lines (the link's contents and that it holds no code; the student's side for Play
+  along with bars, Learn, nonsense values, a piano line asked to Play it through; Start plays; a released copy ignores it).
+- Not built: counting in Analytics that an assignment was opened or started; a QR code or a share sheet for the link; the key and
+  the band style in the link; several lines in one assignment; any record that the student did it (that is the accounts row, on hold).
+

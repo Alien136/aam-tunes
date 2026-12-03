@@ -70,6 +70,21 @@ avoided: our trimmed MP3s are modified samples and would have to carry the same 
   one hit only (the hardest low conga, the muted middle conga), the second take is the same hit's second microphone.
 - Not judged by ear: every level (`KGAIN`, `KMID`, `KCUT` in the player are guesses), and whether the muted conga is dry enough.
 
+## Read, not downloaded: the pop kit's licence (3 Dec 2026)
+
+- `LICENSE` in `sfzinstruments/WilkinsonAudio.NakedDrums` (18,657 bytes, SHA-256
+  `9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411`) is the full text of "Attribution 4.0 International"
+  (CC BY 4.0). Its `README.md`: "Naked Drums is a multi-mics drumkit from Wilkinson Audio", "created as SFZ format v2 ... with
+  flac samples by kinwie", "This work is licensed under a Creative Commons Attribution 4.0 International License." Neither file
+  asks for particular credit wording, so the credit follows the licence's Section 3(a): the maker (Wilkinson Audio; SFZ version
+  by kinwie), the licence and its link, a link to the library, and that the samples were changed (trimmed, MP3).
+- The kit: Yamaha Recording Custom, 22" kick, five toms, two snares (Ayotte 14" x 5", Pearl 13" x 6.5"), hi-hats, ride, two
+  crashes, two splashes, two chinas. The key map lives in `Wilkinson Audio/Naked Drums/Data/keymap.txt`, the sample folder is
+  `Wilkinson Audio/Naked Drums/Samples` (FLAC).
+- NOT downloaded: on 3 Dec the run was refused this repository ("GitHub access to this repository is not enabled for this
+  session": the folder pages and the API). The sample file names could not be listed, and no sample was fetched. The pop kit
+  waits until a run can reach the repository, or until Alex puts the kit's files where the builder can read them.
+
 ## Next steps, in order
 
 (Items 1 and 2 are done, see above. Next is item 3. The Build Desk counts the licence list as step 1, so item 3 here is its step 4.)

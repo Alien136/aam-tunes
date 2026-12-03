@@ -16,13 +16,15 @@
      piano            Learn mode on a piano page: asks which hand, follows that hand to the end, green notes on its staff
      apply            repeats, key and instrument changes wait for "Apply changes" while the band plays; the page-turn copy has no cloud
      style            the style picker lists the band styles, each one sounds, the choice is remembered, exercises have none
+     assign           assignment links (test copy only): the teacher's link holds the line, tempo and looped bars and no code; it opens
+                      set up that way with a note and a Start button; nonsense in a link changes nothing; a released copy ignores them
      mine             My music (test copy only): a MusicXML melody from the device, plain or compressed, becomes a tune that is drawn, kept
                       on the device and can be removed; a file the player cannot read whole is refused with the reason and nothing is
                       kept; Analytics never hears the tune's name; a released copy does not show the button
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|install|demo|cards|mine]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|install|demo|cards|mine|assign]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -751,6 +753,54 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const who = await page.evaluate(() => { const e = document.querySelector('[data-r="subtitle"]'); return e.getAttribute("data-inst") + "|" + e.querySelector('[data-r="inst-name"]').textContent.trim(); });
     expect(who === "piano|Piano", "under the title of a piano tune: the piano icon and \"Piano\"");
     await page.context().close();
+  }
+  if (want("assign") && /data-r="assign-btn"/.test(fs.readFileSync(FILE_OF, "utf8"))) {   // assignment links (3 Dec): the teacher makes a link from the tempo and loop on screen; it opens that line set up the same way
+    const src = fs.readFileSync(FILE_OF, "utf8"), TEST = /var PLAYER_VERSION = "test copy"/.test(src), LIVE = /var ASSIGN_LIVE = true/.test(src);
+    const BLUES = "f-blues-piano", HCB3 = "sax-beginner-alto-hot-cross-buns";
+    const bar = page => page.evaluate(() => { const b = document.querySelector('[data-r="asg-bar"]'); return b.hidden ? "" : document.querySelector('[data-r="asg-msg"]').textContent; });
+    const set = page => page.evaluate(() => ({ bpm: document.querySelector('[data-r="p-bpm"]').textContent, range: document.querySelector('[data-r="range-label"]').textContent, inr: document.querySelectorAll('[data-r="form"] .in-range').length }));
+    if (TEST || LIVE) {
+      const page = await open({ viewport: { width: 1200, height: 900 } }, BLUES);
+      expect((await bar(page)) === "", "assignment: a plain link shows no assignment");
+      await page.evaluate(() => { const t = document.querySelector('[data-r="tempo"]'); t.value = 84; t.oninput(); });
+      for (const v of await page.$$('[data-r="views"] button')) { if (await page.evaluate(() => { const f = document.querySelector('[data-r="form"]'); return !f.hidden && f.getBoundingClientRect().height > 40; })) break; await v.click(); await page.waitForTimeout(400); }
+      const c5 = await (await page.$('[data-r="form"] [data-i="4"]')).boundingBox(), c8 = await (await page.$('[data-r="form"] [data-i="7"]')).boundingBox();   // a loop the way a mouse makes one: drag from bar 5 to bar 8
+      await page.mouse.move(c5.x + c5.width / 2, c5.y + c5.height / 2); await page.mouse.down(); await page.mouse.move(c5.x + c5.width, c5.y + c5.height / 2, { steps: 3 }); await page.mouse.move(c8.x + c8.width / 2, c8.y + c8.height / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(600);
+      await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300);
+      expect(await page.evaluate(() => !document.querySelector('[data-r="assign-btn"]').hidden), "assignment: the teacher's device has \"Make an assignment link\" in Practice settings");
+      await page.click('[data-r="assign-btn"]'); await page.waitForTimeout(200);
+      const link = await page.evaluate(() => document.querySelector('[data-r="a-link"]').value);
+      expect(/\?t=f-blues-piano&how=play&bpm=84&bars=5-8/.test(link) && !/[?&]c(ode)?=/.test(link) && link.indexOf(CODE) < 0 && /&player=test$/.test(link) === TEST, "assignment: the link holds the line, the tempo and the looped bars, and no code (" + link.replace(CODE, "<code>") + ")");
+      const hows = await page.evaluate(() => [].map.call(document.querySelector('[data-r="a-how"]').children, b => b.dataset.how + (b.hidden ? "-" : "+")).join(" "));
+      expect(/play\+/.test(hows) && /through-/.test(hows), "assignment: a piano page does not offer Play it through (" + hows + ")");
+      await page.context().close();
+      // the student's side: the same link on another device (the check has only the teacher's code, so the device is unlocked with it)
+      const open2 = async (q, slug) => { const ctx = await b.newContext({ ...devices["iPhone 13"] }); await wire(ctx); const p = await ctx.newPage(); p.on("pageerror", e => expect(false, "script error: " + e.message)); await p.goto(URL_OF(slug) + q); await p.waitForTimeout(1900); return p; };
+      const st = await open2("&how=play&bpm=84&bars=5-8", BLUES), got = await set(st), msg = await bar(st);
+      expect(got.bpm === "84" && /5.8/.test(got.range) && got.inr === 4, "assignment: the link opens at the teacher's tempo with bars 5 to 8 looped (" + JSON.stringify(got) + ")");
+      expect(/^From your teacher: Play along, bars 5 to 8, at . = 84\.$/.test(msg), "assignment: the student is told what was set (" + msg + ")");
+      expect(await st.evaluate(() => !/[?&]c(ode)?=/.test(location.search)), "assignment: the code does not stay in the address");
+      await st.click('[data-r="asg-go"]'); await st.waitForTimeout(2500);
+      expect((await bar(st)) === "" && await st.evaluate(() => document.querySelector('[data-r="p-play"]').getAttribute("aria-label") === "Stop"), "assignment: Start plays along and the note goes away");
+      await st.context().close();
+      const ln = await open2("&how=learn&bpm=60&bars=2-3", HCB3), g2 = await set(ln), m2 = await bar(ln);
+      expect(g2.bpm === "60" && /^From your teacher: Learn the notes, at . = 60\.$/.test(m2), "assignment: a Learn link says Learn the notes and leaves the bars alone (" + m2 + " " + JSON.stringify(g2) + ")");
+      await ln.context().close();
+      const bad = await open2("&how=dance&bpm=999&bars=3-99", BLUES), g3 = await set(bad), m3 = await bar(bad);
+      expect(g3.bpm !== "999" && g3.inr === 0 && /^From your teacher: Play along\.$/.test(m3), "assignment: a link with a tempo and bars that do not exist changes nothing (" + m3 + " " + JSON.stringify(g3) + ")");
+      await bad.context().close();
+      const pn = await open2("&how=through&bpm=90", BLUES), m4 = await bar(pn);
+      expect(/^From your teacher: Play along, at . = 90\.$/.test(m4), "assignment: a way of practicing this line does not have falls back to Play along (" + m4 + ")");
+      await pn.context().close();
+    }
+    if (TEST && !LIVE) {                                      // a released copy neither reads nor makes them until Alex has tried them
+      const ctxR = await b.newContext({ ...devices["iPhone 13"] }); await wire(ctxR);
+      await ctxR.route(/release\/player\.html/, r => r.fulfill({ body: src.replace('var PLAYER_VERSION = "test copy"', 'var PLAYER_VERSION = "9.9"'), contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" } }));
+      const pr = await ctxR.newPage(); await pr.goto(URL_OF(BLUES) + "&how=play&bpm=84&bars=5-8"); await pr.waitForTimeout(1900);
+      const gr = await set(pr);
+      expect((await bar(pr)) === "" && gr.bpm !== "84" && gr.inr === 0 && await pr.evaluate(() => document.querySelector('[data-r="assign-btn"]').hidden), "assignment: a released copy ignores an assignment link and has no button to make one (" + JSON.stringify(gr) + ")");
+      await ctxR.close();
+    }
   }
   if (want("playthrough") && /data-r="pt-btn"/.test(fs.readFileSync(FILE_OF, "utf8"))) {   // Play it through (29 Nov): the whole line in time, every note marked, the take recorded
     const HCB2 = "sax-beginner-alto-hot-cross-buns", T2 = tune(HCB2), ev = T2.sections[0].rh, beat = 60 / T2.chart_tempo;

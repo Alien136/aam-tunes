@@ -466,6 +466,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-grid button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
 #aam-play .k-grid button.home { box-shadow: inset 0 0 0 2px var(--accent); }
 #aam-play .k-note { margin: 0; font-size: 13px; color: var(--muted); }
+#aam-play .a-link { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--tint); color: var(--ink); font: 13px var(--body); } #aam-play [data-r="adlg"] .install-btn { margin: 0; width: 100%; }
 #aam-play .st-list { display: grid; gap: 4px; }
 #aam-play .st-list h3 { margin: 8px 2px 2px; font: 600 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
 #aam-play .st-list button { display: grid; gap: 1px; width: 100%; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--line, #d7e3ee); background: var(--surface); text-align: left; }
@@ -600,6 +601,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
       <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i>In time</span><span><i class="a"></i>Early or late</span><span><i class="r"></i>Wrong or not heard</span><span>Tap a coloured note to see what happened.</span></div></div>
+      <div class="learn-bar asg-bar" data-r="asg-bar" hidden><b data-r="asg-msg"></b><span><button data-r="asg-go">Start</button><button data-r="asg-close">Close</button></span></div>
 
       <div class="row" data-r="row-loop" style="justify-content:space-between">
         <div class="row" style="gap:10px">
@@ -693,6 +695,16 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       </div>
     </div>
     <!-- Learn mode on a piano page: which hand -->
+    <div class="kdlg" data-r="adlg" hidden role="dialog" aria-label="Assignment link">
+      <div class="kcard">
+        <div class="khead"><h2>Assignment link</h2><button class="btn-done" data-r="a-close">Done</button></div>
+        <div class="st-list" data-r="a-how"><button data-how="play" aria-pressed="true"><b>Play along</b><small>With the band or the click</small></button><button data-how="learn" aria-pressed="false"><b>Learn the notes</b><small>The microphone waits for each note</small></button><button data-how="through" aria-pressed="false"><b>Play it through</b><small>The whole line in time, every note marked</small></button></div>
+        <p class="k-note" data-r="a-what"></p>
+        <input class="a-link" data-r="a-link" readonly aria-label="The assignment link">
+        <button class="install-btn" data-r="a-copy">Copy the link</button>
+        <p class="k-note" data-r="a-note"></p>
+      </div>
+    </div>
     <div class="kdlg" data-r="hdlg" hidden role="dialog" aria-label="Which hand">
       <div class="kcard">
         <div class="khead"><h2>Which hand?</h2><button class="btn-done" data-r="h-close">Cancel</button></div>
@@ -748,6 +760,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     <div class="sheet" data-r="sheet" role="dialog" aria-label="Practice settings">
       <div class="sheet-head"><h2>Practice settings</h2><button class="done" data-r="done">Done</button></div>
       <div class="sheet-body" data-r="sheet-body"></div>
+      <button class="install-btn" data-r="assign-btn" hidden>Make an assignment link</button>
       <button class="install-btn" data-r="install-btn" hidden>Add to your home screen</button>
       <p class="snd-credit" data-r="snd-credit" hidden></p>
       <p class="snd-credit" data-r="ver"></p>
@@ -758,6 +771,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 <script>
 // >>> SETTINGS
 var PLAYER_VERSION = "test copy";    // stamped by tools/release.py when a version is released
+var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "Student home";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
 var SAMPLE_BASE = "https://alexattardmusic.com/wp-content/uploads/2026/11/";    // folder with p36.mp3 ... d-ride.mp3 (keep the final "/")
@@ -3002,6 +3016,51 @@ function aamBoot(TUNE) {
   holdRepeat($("p-faster"), function () { setTempo(state.tempo + 5); });
 
   setTempo(state.tempo); showRange(); label(); layout(); setView(state.view);
+
+  // ---------- assignment links (test copy only until Alex has tried them, see ASSIGN_LIVE): one link opens this line at the tempo,
+  // the bars and the way of practicing the teacher chose: ?t=<line>&how=play|learn|through&bpm=<40-240>&bars=<first>-<last>.
+  // Bars are the numbers printed on the page and apply to Play along only. The link never carries a code: the student's device
+  // already has the booklet. Only a device opened with the teacher's code sees "Make an assignment link" (in Practice settings).
+  (function () {
+    var ON = !window.AAM_DEMO && (ASSIGN_LIVE || PLAYER_VERSION === "test copy"), HOW = { play: "Play along", learn: "Learn the notes", through: "Play it through" };
+    var canDo = function (h) { return h === "learn" ? !!learnAny() : h === "through" ? ptCan() : true; };
+    var barsText = function (a, b) { return a === b ? "bar " + a : "bars " + a + " to " + b; };
+    var A = ON && window.AAM_ASSIGN && window.AAM_ASSIGN.slug === TUNE.slug ? window.AAM_ASSIGN : null; window.AAM_ASSIGN = null;
+    $("asg-bar").hidden = true;
+    if (A) {
+      var fb = TUNE.first_bar, how = canDo(A.how) ? A.how : "play", a = A.bars ? A.bars[0] - fb : -1, b = A.bars ? A.bars[1] - fb : -1, loop = how === "play" && a >= 0 && b >= a && b < NB;
+      if (A.bpm) setTempo(A.bpm);
+      if (loop) { state.mode = "loop"; state.a = a; state.b = b; state.pending = false; state.from = 0; syncModes(); applyRange(null); }
+      $("asg-msg").innerHTML = "From your teacher: " + HOW[how] + (loop ? ", " + barsText(a + fb, b + fb) : "") + (A.bpm ? ", at " + Q + " = " + state.tempo : "") + ".";      // fixed words and numbers only
+      $("asg-bar").hidden = false;
+      $("asg-close").onclick = function () { $("asg-bar").hidden = true; };
+      $("asg-go").onclick = function () {
+        $("asg-bar").hidden = true;
+        if (how === "learn") learnStart(); else if (how === "through") ptStart(); else if (!state.playing) $("play").onclick();
+      };
+    }
+    var btn = $("assign-btn"), dlg = $("adlg"), pick = "play";
+    btn.hidden = !(ON && AAM_TRACK.who === "teacher" && TUNE.slug.charAt(0) !== "~");      // a tune of the student's own lives on one device: a link to it would open nothing
+    function link() {
+      var fb = TUNE.first_bar, loop = pick === "play" && hasLoop();
+      $("a-link").value = location.origin + location.pathname + "?t=" + encodeURIComponent(TUNE.slug) + "&how=" + pick + "&bpm=" + state.tempo + (loop ? "&bars=" + (state.a + fb) + "-" + (state.b + fb) : "") + (PLAYER_VERSION === "test copy" ? "&player=test" : "");
+      var w = $("a-what"), tail = document.createElement("span"); w.textContent = HOW[pick] + ": " + TUNE.title + ", " + (loop ? barsText(state.a + fb, state.b + fb) + ", " : pick === "play" ? "the whole line, " : "") + "at ";
+      tail.innerHTML = Q + " = " + state.tempo + ". It uses the tempo" + (pick === "play" ? " and the loop" : "") + " set on this screen now."; w.appendChild(tail);
+      $("a-copy").textContent = "Copy the link";
+      [].forEach.call($("a-how").children, function (x) { x.hidden = !canDo(x.dataset.how); x.setAttribute("aria-pressed", x.dataset.how === pick ? "true" : "false"); });
+    }
+    [].forEach.call($("a-how").children, function (x) { x.onclick = function () { pick = x.dataset.how; link(); }; });
+    btn.onclick = function () {
+      openSheet(false); pick = "play"; link(); dlg.hidden = false;
+      $("a-note").textContent = PLAYER_VERSION === "test copy" ? "Test copy: this link opens the test player. Try it on your own phone. It is not for students until assignment links are released." : "The link holds no code. It opens for a student whose device already has this booklet.";
+    };
+    $("a-close").onclick = function () { dlg.hidden = true; };
+    dlg.onclick = function (e) { if (e.target === dlg) dlg.hidden = true; };
+    $("a-copy").onclick = function () {
+      var inp = $("a-link"), done = function () { $("a-copy").textContent = "Copied"; }, old = function () { try { inp.focus(); inp.select(); if (document.execCommand("copy")) done(); } catch (e) {} };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, old); else old(); } catch (e) { old(); }
+    };
+  })();
 }
 
 (function () { var v = document.querySelector('#aam-play [data-r="ver"]'); if (v) v.textContent = "Player version: " + PLAYER_VERSION; })();
@@ -3642,6 +3701,10 @@ function aamLibrary() {
   }
   ready = loadSources();
   var q = new URLSearchParams(location.search), want = (DEMO && DEMO.tune) || q.get("tune") || q.get("t"), code = DEMO ? null : q.get("code") || q.get("c"); wantPdf = !DEMO && q.get("pdf") === "1"; wantTour = !DEMO && q.get("tour") === "1";   // QR codes use the short t= and c=
+  if (!DEMO && want && (q.get("how") || q.get("bpm") || q.get("bars"))) {      // an assignment link: read here, before the address is tidied; the player applies it to this line only
+    var qh = q.get("how"), qb = parseInt(q.get("bpm"), 10), qr = /^(\d{1,4})-(\d{1,4})$/.exec(q.get("bars") || "");
+    window.AAM_ASSIGN = { slug: want, how: ["play", "learn", "through"].indexOf(qh) >= 0 ? qh : "play", bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
+  }
   ready.then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
     if (r) { grant(r); keep(code, r); }
     if (!want && r && r !== "all") want = r.tunes[0];
