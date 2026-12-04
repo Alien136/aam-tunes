@@ -1560,6 +1560,7 @@ function aamBoot(TUNE) {
   // The blue cloud is the one "you are here" marker: Learn mode puts it on the note to play, playback moves it note by note in time.
   var playEl = null, playEl2 = null, beatMap = { svg: null };          // playEl2: the left hand's note on a piano page (two staves, two clouds)
   var LH_SEL = /piano/.test(TUNE.instrument || "") ? ".abcjs-v1" : ".abcjs-none";   // the lower staff gets a cloud on piano pages only; a duet's second part does not
+  var IS_DUET = !/piano/.test(TUNE.instrument || "") && !!TUNE.hand_labels && TUNE.hand_labels[1] === "Part B";   // two parts for the same instrument on two staves: Learn mode follows either one (a solo with a piano part is not a duet)
   function softFilter(svg) {                              // blurred edges, drawn by the SVG itself so every browser shows them
     if (svg.querySelector("#lr-soft")) return;
     var NS = "http://www.w3.org/2000/svg", defs = document.createElementNS(NS, "defs"), f = document.createElementNS(NS, "filter"), g = document.createElementNS(NS, "feGaussianBlur");
@@ -1598,6 +1599,7 @@ function aamBoot(TUNE) {
     };
     read(".abcjs-v0", bars, notes);
     read(LH_SEL, bars2, notes2);                                // a piano page's lower staff; nothing on a one-staff page
+    if (IS_DUET) read(".abcjs-v1", {}, notes2);                 // a duet's part B: its notes are listed for Learn mode, and it still gets no cloud of its own in playback
     beatMap = { svg: svg, bars: bars, bars2: bars2, notes: notes, notes2: notes2, seqs: {} }; return beatMap;
   }
   function playCloud(k, beat) {                           // playback: the cloud sits on the note (or rest) sounding now; on a piano page each hand has its own
@@ -1621,7 +1623,8 @@ function aamBoot(TUNE) {
   function learnSeq(hand) {                               // the sounding pitch of each written note, in order (-1: tied on from the note before)
     var s = TUNE.sections.filter(function (x) { return x.id === state.view; })[0];
     if (!s || (keyState.inst !== NATIVE && TUNE.instrument)) return null;     // the page must show what this instrument reads (a concert-pitch tune is rewritten for the reader's instrument, so it always does)
-    if (!IS_PIANO) {
+    if (IS_DUET && (hand || learn.hand) === "lh") hand = "lh";                                                    // a duet's part B: worked out from the lower staff, like a piano hand (no chords allowed)
+    else if (!IS_PIANO) {
       if (s.learn) return s.learn;
       if ((s.lh && s.lh.length) || !s.rh || !s.rh.length) return null;                                            // one line only
       hand = "rh";
@@ -1643,8 +1646,8 @@ function aamBoot(TUNE) {
     if (ok) seq.alts = alts;
     return (bm.seqs[ck] = ok ? seq : null);
   }
-  function learnAny() { return IS_PIANO ? (learnSeq("rh") || learnSeq("lh")) : learnSeq(); }
-  function learnEls() { var svg = score.querySelector("svg"); return svg ? [].slice.call(svg.querySelectorAll(".abcjs-note" + (IS_PIANO && learn.hand === "lh" ? ".abcjs-v1" : ".abcjs-v0"))) : []; }
+  function learnAny() { return IS_PIANO || IS_DUET ? (learnSeq("rh") || learnSeq("lh")) : learnSeq(); }
+  function learnEls() { var svg = score.querySelector("svg"); return svg ? [].slice.call(svg.querySelectorAll(".abcjs-note" + ((IS_PIANO || IS_DUET) && learn.hand === "lh" ? ".abcjs-v1" : ".abcjs-v0"))) : []; }
   function learnPaint() {                                 // colour the notes again (the music is redrawn when the window changes)
     var svg0 = score.querySelector("svg"); if (svg0) softFilter(svg0);
     $("learn-btn").hidden = !!window.AAM_DEMO || !learnAny(); learnLvlShow();
@@ -1751,7 +1754,7 @@ function aamBoot(TUNE) {
     perShown = 0; drawScore();                            // the bar above the music has gone: lay the page out again
   }
   function learnStart(hand) {
-    if (IS_PIANO) {                                       // piano: one hand at a time. Both possible: ask which; one possible: that one
+    if (IS_PIANO || IS_DUET) {                            // piano: one hand at a time; a duet: one part at a time. Both possible: ask which; one possible: that one
       var can = ["rh", "lh"].filter(function (h) { return !!learnSeq(h); });
       if (!can.length) return;
       if (!hand && can.length === 2) { $("hdlg").hidden = false; return; }
@@ -1766,7 +1769,7 @@ function aamBoot(TUNE) {
         learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key; }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
-        var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : "") + "Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
+        var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : IS_DUET ? (learn.hand === "lh" ? "Part B. " : "Part A. ") : "") + "Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
       }).catch(function (e) { $("learn-bar").hidden = false; learnSay(micWhy(e), false); $("learn-skip").hidden = true; perShown = 0; drawScore(); });
     };
     go();                                                // one tap: no microphone check first. The level and the tuning are worked out while they play (learnHear), and the check is offered only if nothing can be heard
@@ -1781,7 +1784,12 @@ function aamBoot(TUNE) {
   $("hdlg").addEventListener("click", function (e) { if (e.target === $("hdlg")) $("hdlg").hidden = true; });
   $("learn-stop").onclick = learnStop;
   $("learn-next").onclick = function () { var n = root.querySelector('[data-r="next-line"]'); learnStop(); if (n && !n.hidden) n.click(); };
-  $("learn-again").onclick = function () { learnStop(); learnStart(); };
+  $("learn-again").onclick = function () { var h = learn.hand; learnStop(); learnStart(IS_DUET ? h : undefined); };      // a duet starts the same part again; Stop, then Learn, asks which part
+  if (IS_DUET) {                                          // the piano's "Which hand?" dialog, worded for two players
+    $("hdlg").setAttribute("aria-label", "Which part"); $("hdlg").querySelector("h2").textContent = "Which part?";
+    [].forEach.call($("h-hands").children, function (b) { b.querySelector("b").textContent = b.dataset.hand === "lh" ? "Part B" : "Part A"; });
+    $("hdlg").querySelector(".k-note").textContent = "Learn mode listens to one part at a time. Play each note in the blue cloud; it moves on when the note is right.";
+  }
   $("learn-skip").onclick = function () { if (learn.on && learnTarget() != null) learnNext(true); };
   $("learn-lvl").onclick = function () {                   // the student's own choice of level, kept on this device
     lvlPick = learnLvl() === "strict" ? "easy" : "strict"; try { localStorage.setItem("aam-lvl", lvlPick); } catch (e) {}
@@ -1802,7 +1810,7 @@ function aamBoot(TUNE) {
   // (wrong note, or nothing heard), with a score. The student's playing is recorded, to hear again or send to the teacher.
   var pt = { on: false, res: null, frames: [], rec: null, blob: null, url: null, keep: null, key: 0, view: null, lastTick: 0 };
   var PT_LAT = 0.07;                                      // seconds: about half the microphone's listening window. A steady delay on top (Bluetooth, a slow phone) is measured from the take itself and taken off
-  function ptCan() { return !IS_PIANO && !window.AAM_DEMO && !!learnSeq(); }
+  function ptCan() { return !IS_PIANO && !window.AAM_DEMO && !!learnSeq("rh"); }
   function ptMime() {
     if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
     return ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || "";
@@ -1854,7 +1862,7 @@ function aamBoot(TUNE) {
     ptPaint(); ptSummary(); ptButtons(!!pt.url);
   }
   function ptGrade() {
-    var bm = beats(), seq = learnSeq(); if (!bm || !seq || !pt.frames.length) return null;
+    var bm = beats(), seq = learnSeq("rh"); if (!bm || !seq || !pt.frames.length) return null;
     var flat = [];
     Object.keys(bm.bars).forEach(function (k) { bm.bars[k].forEach(function (it) { flat.push(it); }); });
     flat.sort(function (a, b) { return a.k - b.k || a.beat - b.beat; });

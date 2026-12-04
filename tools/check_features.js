@@ -14,6 +14,8 @@
      level            Learn mode's two levels: the microphone check picks Strict for a steady note and Forgiving for a wavering one; Strict
                       asks for a note in tune, Forgiving lets it pass; the student's own choice is remembered; a piano page has no levels
      piano            Learn mode on a piano page: asks which hand, follows that hand to the end, green notes on its staff
+     duet             Learn mode on a duet: asks which part, follows part B (or part A) to the end with the green notes on that part's staff;
+                      every duet in the library offers both parts; a solo with a piano part is not asked
      apply            repeats, key and instrument changes wait for "Apply changes" while the band plays; the page-turn copy has no cloud
      style            the style picker lists the band styles, each one sounds, the choice is remembered, exercises have none
      assign           assignment links (test copy only): the teacher's link holds the line, tempo and looped bars and no code; it opens
@@ -24,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|install|demo|cards|mine|assign]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -543,6 +545,45 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     await page.click('[data-r="views"] button:nth-child(3)'); await page.waitForTimeout(600);
     const lead = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-btn"]'); return !b.hidden; });
     expect(lead, "piano lead sheet: Learn is offered for the right hand's line (the left hand is all chords)");
+    await page.context().close();
+  }
+  if (want("duet")) {                                       // Learn mode on a duet: either part, chosen in the same small dialog as a piano's hands
+    const partSeq = (slug, h) => { const sec = tune(slug).sections[0]; return h === "rh" ? sec.learn.filter(m => m >= 0) : sec.lh.slice().sort((a, b) => a[0] - b[0]).map(e => e[1]); };
+    for (const [slug, h, name] of [["sax-beginner-alto-hot-cross-buns-duet", "lh", "B"], ["flute-beginner-london-bridge-duet", "lh", "B"], ["sax-beginner-tenor-aura-lee-duet", "rh", "A"]]) {
+      const seq = partSeq(slug, h);
+      await withMic(wav("duet-" + name + "-" + slug.split("-")[0], played(seq, 0.5, 0.16)), { ...devices["iPhone 13"] }, async page => {
+        await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1800);
+        await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300);
+        const dlg = await page.evaluate(() => { const d = document.querySelector('[data-r="hdlg"]'); return { open: !d.hidden, head: d.querySelector("h2").textContent, names: [].map.call(d.querySelectorAll('[data-r="h-hands"] b'), b => b.textContent).join(", "), note: d.querySelector(".k-note").textContent }; });
+        expect(dlg.open && dlg.head === "Which part?" && dlg.names === "Part A, Part B" && !/hand/i.test(dlg.note), "duet Learn: it asks which part, in a duet's words (" + slug + ": " + dlg.head + " " + dlg.names + ")");
+        await page.click('[data-r="h-hands"] button[data-hand="' + h + '"]');
+        const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+        const st = await page.evaluate(() => { const ok = [].slice.call(document.querySelectorAll(".score .lr-ok")); return { v1: ok.filter(e => /abcjs-v1/.test(e.getAttribute("class"))).length, v0: ok.filter(e => /abcjs-v0/.test(e.getAttribute("class"))).length, through: !document.querySelector('[data-r="pt-btn"]').hidden }; });
+        expect(new RegExp("^Part " + name + "\\.").test(said[0] || ""), "duet Learn: it says which part it is listening to (" + (said[0] || "").slice(0, 40) + ")");
+        expect(/every note/.test(said[said.length - 1] || ""), "duet Learn, part " + name + ": every note of the part is followed to the end (" + slug + ", " + seq.length + " notes; last: " + (said[said.length - 1] || "").slice(0, 50) + ")");
+        expect(h === "lh" ? st.v1 === seq.length && !st.v0 : st.v0 === seq.length && !st.v1, "duet Learn, part " + name + ": the green notes are all on that part's staff (" + JSON.stringify(st) + ")");
+        expect(said.filter(m => WRONG.test(m)).length === 0, "duet Learn, part " + name + ": no false wrong-note message (" + said.filter(m => WRONG.test(m)).slice(0, 2).join(" / ") + ")");
+        expect(st.through, "duet Learn, part " + name + ": Play it through is still offered afterwards (it marks part A)");
+      });
+    }
+    await withMic(wav("duet-wrong", played(partSeq("sax-beginner-alto-hot-cross-buns-duet", "rh"), 0.5, 0.16)), {}, async page => {      // part A's notes played while part B is asked for
+      await calibrated(page); await page.goto(URL_OF("sax-beginner-alto-hot-cross-buns-duet")); await page.waitForTimeout(1800);
+      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300); await page.click('[data-r="h-hands"] button[data-hand="lh"]');
+      const said = [], t0 = Date.now(); while (Date.now() - t0 < 14000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+      expect(!/every note/.test(said[said.length - 1] || "") && said.some(m => WRONG.test(m)), "duet Learn, part B: part A's notes do not pass for part B (" + said.filter(m => WRONG.test(m)).slice(0, 1).join("") + ")");
+    });
+    const all = fs.readdirSync(path.join(ROOT, "tunes")).filter(f => /\.json$/.test(f)).map(f => f.replace(/\.json$/, "")).filter(sl => { const t = tune(sl); return t.hand_labels && t.hand_labels[1] === "Part B"; });
+    const page = await open({ viewport: { width: 1280, height: 800 } }, all[0]), noB = [];
+    for (const sl of all) {
+      await page.goto(URL_OF(sl)); await page.waitForTimeout(1300);
+      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(250);
+      if (await page.evaluate(() => document.querySelector('[data-r="hdlg"]').hidden)) noB.push(sl); else await page.click('[data-r="h-close"]');
+      if (await page.evaluate(() => !document.querySelector('[data-r="learn-bar"]').hidden)) await page.click('[data-r="learn-btn"]');
+    }
+    expect(all.length >= 26 && !noB.length, "duets: every duet in the library offers Learn on both parts (" + all.length + " duets" + (noB.length ? "; part B missing on " + noB.join(", ") : "") + ")");
+    await page.goto(URL_OF("sax-beginner-alto-jupiter")); await page.waitForTimeout(1500); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(600);
+    const solo = await page.evaluate(() => ({ asked: !document.querySelector('[data-r="hdlg"]').hidden, msg: document.querySelector('[data-r="learn-msg"]').textContent }));
+    expect(!solo.asked && !/^Part /.test(solo.msg), "duets: a solo with a piano part is not asked which part (" + solo.msg.slice(0, 40) + ")");
     await page.context().close();
   }
   if (want("demo")) {                                       // a concert-pitch tune (the free demo tunes): pick your instrument, and Learn follows it in any octave

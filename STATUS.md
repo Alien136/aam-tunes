@@ -853,3 +853,22 @@ Everything needed to carry on from any conversation is in this repository and in
 - Not built: counting in Analytics that an assignment was opened or started; a QR code or a share sheet for the link; the key and
   the band style in the link; several lines in one assignment; any record that the student did it (that is the accounts row, on hold).
 
+## 2026-12-04 · Learn mode follows part B of a duet (nightly builder, test copy only)
+- Roadmap row 7, picked by rule 5 (Friday is a booklet night, but two booklets wait at Ready for Alex, so no new booklet). The Player
+  row In progress, 3.6, is still blocked on the pop kit's repository (no answer yet); 1.6 and 3.7 wait on other rows; 3.5 and 6 are
+  already live; row 7 was the next Player row that could be built.
+- A duet is a tune that is not for piano and whose `hand_labels[1]` is exactly "Part B" (`IS_DUET`, beside `LH_SEL`). A solo with a
+  piano part ("Saxophone" / "Piano", "Flute" / "Piano") is not a duet and behaves as before.
+- Part A still uses the section's `learn` list. Part B has no list in the tune file: `learnSeq("lh")` works it out from the lower
+  staff as drawn (`beats()` now lists a duet's `.abcjs-v1` notes in `notes2`, without giving them a playback cloud) and the section's
+  `lh` events, the way a piano hand is worked out, with no chords allowed. So no tune was republished and a new duet needs nothing extra.
+- `learnStart()` on a duet opens the piano's dialog `hdlg`, reworded once at start-up ("Which part?", Part A, Part B). `learn.hand`
+  is "rh" for part A and "lh" for part B; `learnEls()` paints that staff. Start again keeps the part.
+- Play it through marks part A whatever was learned last: `ptCan()` and the marking call `learnSeq("rh")`.
+- Checks: `check_features.js --only duet`, 21 lines: the dialog's words; part B followed to the end on an alto and a flute duet and
+  part A on a tenor duet, with the green notes on that staff and no false wrong-note message; part A's notes do not pass for part B;
+  every duet in the library (26) offers both parts; Jupiter is not asked. Broken on a copy (part B's branch removed): 7 fail.
+- Also checked tonight: Blues Études Vol. 4 (the CPO's commit of 3 Dec): `check_release.js --only be4-` (24 tunes, 192 views) and
+  `check_features.js --only etudes`, both clear.
+- Not built: Play it through for part B; a "learn part B against part A played by the player" mode; an assignment link that names the part.
+
