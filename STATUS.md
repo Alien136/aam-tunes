@@ -895,3 +895,10 @@ Everything needed to carry on from any conversation is in this repository and in
   Saint Nicholas) has four short lines spread over the page with wide gaps, where the other tunes fill theirs; (9) Book 2 pages 17,
   25 and 28 end with a third of the page empty (as finding 3), and "Glossary (continued)" on page 33 uses a third of its page.
 - Also checked tonight: Blues Études Vol. 4 draft 2 (the CPO's commit of 4 Dec) is covered by the full as-found run.
+
+## 2026-12-05 · Score reader: the Pas de deux is complete (bars 1-74)
+- All 74 bars are written and published. Bar 75 of the readings is the start of the next movement and is left out.
+- The written score now lives in the repository: `scores/score-nutcracker-pas-de-deux.verified.json` (public-domain music, our own writing). To rebuild: copy it to `<out>/verified.json` beside the readings, then `check` and `publish`.
+- Simplified on purpose (each bar says so in its `eye` note): triplets inside triplets (bars 35, 37, 38, 46) are written as a sixteenth and six thirty-second notes; the seven-note runs (48, 50) as three plus four; tremolos as thirty-second notes; the trills of bars 68-72 as held notes.
+- Weakest bars, for Alex's review page: 16, 64-67 and the trill notes of 69-71.
+- There is no upload button. `read_score.py` needs minutes of computing per page and the writing step is done by Claude in a session, so a PDF is read by sending it to Claude.

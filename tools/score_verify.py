@@ -197,7 +197,13 @@ def flatten(voices, ks, bar_units):
         if o > pos: rest(pos, o - pos)
         nxt = onsets[i + 1] if i + 1 < len(onsets) else bar_units
         show = min(nxt - o, starts[o][1])              # a note is drawn up to the next note of the hand, or for its own length when a rest follows
-        segs.append((o, show, starts[o][0], starts[o][2]))
+        if o % 3 == 0 and show % 3 == 0: segs.append((o, show, starts[o][0], starts[o][2]))
+        else:                                          # a note that starts or ends inside a triplet: cut at the half beat and tie the pieces
+            s0, u, first = o, show, True
+            while u > 0:
+                edge = (s0 // 24 + 1) * 24; take = min(u, edge - s0) if (s0 % 24 or u % 24 or u < 24) else u
+                if s0 % 24 == 0 and take % 3 == 0 and take not in PLAIN: take = max(p for p in PLAIN if p <= take)
+                segs.append((s0, take, starts[o][0], (starts[o][2] if first else []) + (["tie"] if u - take > 0 else []))); s0 += take; u -= take; first = False
         if nxt - o > show: rest(o + show, nxt - o - show)
         pos = nxt
     if pos < bar_units: rest(pos, bar_units - pos)
@@ -205,7 +211,7 @@ def flatten(voices, ks, bar_units):
     state, parts, i, heads = {}, [], 0, 0
     def emit(start, units, notes, deco, written=None):
         txt = "".join("!%s!" % d for d in deco if d in ("tenuto", "accent", "fermata", ">")) + ("." if "staccato" in deco else "") if notes else ""
-        return txt + (spell_token(notes, state, ks) if notes else "z") + len8(written if written is not None else units)
+        return txt + (spell_token(notes, state, ks) if notes else "z") + len8(written if written is not None else units) + ("-" if notes and "tie" in deco else "")
     while i < len(segs):
         s, u, notes, deco = segs[i]
         plain = s % 3 == 0 and u % 3 == 0
