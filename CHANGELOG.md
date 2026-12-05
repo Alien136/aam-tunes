@@ -13,6 +13,7 @@ moves that block under the new version when Alex says "ship".
 - Page turns count each page's lines by what really fits (5 Dec 2026, test copy): every page was assumed to hold as many lines as the first. In a piece whose lines are not all the same height (the Pas de deux, bars 13 to 18 on a phone) the last line of a taller page was off the screen while the band played it. Also: on a box too short for two lines (a phone on its side) no line is taken out of the drawing. Checked on five screen sizes through all 74 bars; `--only heavy` now watches the first 20-odd bars on a phone.
 
 ### Added
+- Brahms, Lullaby (Wiegenlied) Op. 49 No. 4, for piano (5 Dec 2026): `classical-brahms-lullaby`, on the `score-reader` shelf. Taken note for note from the OpenScore Lieder edition (CC0) with the new `tools/score_from_xml.py` (a digital score straight to a written score, no picture reading): the voice's tune in the right hand over Brahms's own left hand, his two-bar introduction kept. `tools/score_verify.py` now draws ties across bar lines and accepts a score marked exact.
 
 ### Fixed
 

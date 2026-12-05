@@ -3576,6 +3576,7 @@
    "title": "Score reader · pieces read from PDF",
    "hash": "f56962d70cb22228ff6d1bd6a96c8b3b2be36d72c3514a15b3eeb3790f136717",
    "tunes": [
+    "classical-brahms-lullaby",
     "score-nutcracker-pas-de-deux"
    ]
   },
@@ -6958,6 +6959,10 @@
   "be4-8-flute": {
    "title": "Étude 8: Fourths Up",
    "subtitle": "Blues Études Vol. 4 · Flute · in the style of Eddie Harris"
+  },
+  "classical-brahms-lullaby": {
+   "title": "Lullaby (Wiegenlied), Op. 49 No. 4",
+   "subtitle": "Johannes Brahms · piano"
   }
  }
 }

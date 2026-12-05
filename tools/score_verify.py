@@ -95,11 +95,12 @@ def pname(m): return NAMES[m % 12] + str(m // 12 - 1)
 
 def load(DIR):
     score = json.load(open(os.path.join(DIR, "verified.json"), encoding="utf-8"))
-    report = json.load(open(os.path.join(DIR, "report.json"), encoding="utf-8"))
+    rp = os.path.join(DIR, "report.json")                    # a score taken from a digital file (tools/score_from_xml.py) has no engine readings
+    report = json.load(open(rp, encoding="utf-8")) if os.path.exists(rp) else {"bars": []}
     return score, {b["bar"]: b for b in report["bars"]}
 
 
-def check_bar(no, bar, eng, ks, bar_len):
+def check_bar(no, bar, eng, ks, bar_len, exact=False):
     """-> dict(status, flags, voices per hand)"""
     flags, hands = [], {}
     for hand in ("rh", "lh"):
@@ -116,7 +117,7 @@ def check_bar(no, bar, eng, ks, bar_len):
         elif not (A and H): flags.append("only one engine read this bar")
         if unsupported: flags.append("written but read by neither engine: " + " ".join(pname(m) for m in unsupported))
         if missing: flags.append("read by both engines but not written: " + " ".join(pname(m) for m in missing))
-    else: flags.append("no engine reading for this bar")
+    elif not exact: flags.append("no engine reading for this bar")
     status = "verified" if not flags else "by eye" if (arithmetic and bar.get("eye")) else "doubt"
     return dict(status=status, flags=flags, hands=hands, arithmetic=arithmetic)
 
@@ -185,6 +186,7 @@ def flatten(voices, ks, bar_units):
                 held = {n[3] for n in notes} if tie else set()
                 if fresh:
                     s = starts.setdefault(int(t * GRID), [[], 0, []]); s[0] += [n for n in fresh if n[3] not in {x[3] for x in s[0]}]; s[1] = max(s[1], int(d * GRID)); s[2] += deco
+                    if tie and int((t + d) * GRID) >= bar_units: s[2] = s[2] + ["tie"]          # tied over the bar line: the tie is drawn, and the next bar shows the note again
             else: held = set()
     onsets = sorted(starts); segs = []             # (start, length, notes or None, decorations)
     def rest(s0, u):                               # a rest is cut at the beat (and at the half beat inside a triplet), so every group can be written
@@ -203,7 +205,7 @@ def flatten(voices, ks, bar_units):
             while u > 0:
                 edge = (s0 // 24 + 1) * 24; take = min(u, edge - s0) if (s0 % 24 or u % 24 or u < 24) else u
                 if s0 % 24 == 0 and take % 3 == 0 and take not in PLAIN: take = max(p for p in PLAIN if p <= take)
-                segs.append((s0, take, starts[o][0], (starts[o][2] if first else []) + (["tie"] if u - take > 0 else []))); s0 += take; u -= take; first = False
+                segs.append((s0, take, starts[o][0], ([x for x in starts[o][2] if x != "tie"] if first else []) + (["tie"] if (u - take > 0 or "tie" in starts[o][2]) else []))); s0 += take; u -= take; first = False
         if nxt - o > show: rest(o + show, nxt - o - show)
         pos = nxt
     if pos < bar_units: rest(pos, bar_units - pos)
@@ -307,7 +309,7 @@ def check(DIR, apply=None, quiet=False, inline=False):
     res, data, ties = {}, [], {"rh": {}, "lh": {}}
     import base64
     for no in sorted(int(k) for k in score["bars"]):
-        bar = score["bars"][str(no)]; r = check_bar(no, bar, eng.get(no), ks, bar_len); res[no] = r
+        bar = score["bars"][str(no)]; r = check_bar(no, bar, eng.get(no), ks, bar_len, score.get("exact")); res[no] = r
         ev = []
         if r["arithmetic"]:
             for h in ("rh", "lh"): ev += [[e[0] - (no - 1) * bpb, e[1], e[2]] for e in events(r["hands"][h], no, bpb)]
@@ -316,7 +318,7 @@ def check(DIR, apply=None, quiet=False, inline=False):
         engtxt = "".join("<div><b>%s</b> · Audiveris: %s<br>homr: %s</div>" % ("Right hand" if k == 0 else "Left hand", html.escape(" ".join(s["audiveris"])) or "–", html.escape(" ".join(s["homr"])) or "–") for k, s in enumerate(e["staves"])) if e else ""
         data.append(dict(no=no, status=r["status"], flags=r["flags"], eye=bar.get("eye", ""), rh=bar.get("rh", ""), lh=bar.get("lh", ""), pic=pic, ev=ev, eng=engtxt))
     n = len(res); cnt = {s: sum(1 for r in res.values() if r["status"] == s) for s in ("verified", "by eye", "doubt")}
-    total = len(eng); summary = "%d of %d bars written. %d verified by both checks, %d checked by eye, %d in doubt." % (n, total, cnt["verified"], cnt["by eye"], cnt["doubt"])
+    total = len(eng) or n; summary = ("Taken from a digital score, not read from a picture. " if score.get("exact") else "") + "%d of %d bars written. %d verified by both checks, %d checked by eye, %d in doubt." % (n, total, cnt["verified"], cnt["by eye"], cnt["doubt"])
     out = os.path.join(DIR, "review-inline.html" if inline else "review.html")
     open(out, "w", encoding="utf-8").write(PAGE % dict(title=html.escape(score["title"]), summary=summary, data=json.dumps(data, ensure_ascii=False), key=json.dumps(score["key"]), meter=json.dumps(score["meter"]), tempo=score.get("tempo", 72)))
     if not quiet:
@@ -341,9 +343,9 @@ def publish(DIR, repo, code=None, shelf="score-reader", shelf_title="Score reade
     key = score["key"]; tonic = key.rstrip("m"); root = (NAT[tonic[0]] + (-1 if tonic.endswith("b") else 1 if tonic.endswith("#") else 0)) % 12; minor = key.endswith("m")
     degs, scale = ([0, 2, 3, 5, 7, 8, 10], "Natural minor") if minor else ([0, 2, 4, 5, 7, 9, 11], "Ionian (major)")
     doubt = [no for no in nos if res[no]["status"] == "doubt"]
-    desc = "Read from the printed score, bars %d to %d. Both hands are written out; in Practice settings, switch off Right hand or Left hand to hear one at a time" % (nos[0], nos[-1])
+    desc = score.get("desc") or "Read from the printed score, bars %d to %d. Both hands are written out; in Practice settings, switch off Right hand or Left hand to hear one at a time" % (nos[0], nos[-1])
     T = score.get("tempo", 72)
-    t = {"format": "aam-tune/1", "slug": score["slug"], "title": score["title"], "subtitle": score["composer"] + " · read from the score", "instrument": "piano", "concert_key": key, "native": 0, "style": "solo",
+    t = {"format": "aam-tune/1", "slug": score["slug"], "title": score["title"], "subtitle": score.get("subtitle") or score["composer"] + " · read from the score", "instrument": "piano", "concert_key": key, "native": 0, "style": "solo",
          "meter": [bpb, 4], "hide": ["chords", "solo", "names"], "first_bar": nos[0], "chart_tempo": T, "tempo_presets": [round(T * 0.6), round(T * 0.8), T], "form": [],
          "bars": [[{"sym": tonic + ("m" if minor else ""), "beats": bpb, "root": root, "degs": degs, "scale": scale}] for _ in nos],
          "sections": [{"id": "music", "title": "Music", "tab": "Music", "desc": desc, "rh": sorted(rh), "lh": sorted(lh), "abc": {"rh": rh_abc, "lh": lh_abc, "marks": marks}}],

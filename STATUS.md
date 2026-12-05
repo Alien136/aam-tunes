@@ -902,3 +902,8 @@ Everything needed to carry on from any conversation is in this repository and in
 - Simplified on purpose (each bar says so in its `eye` note): triplets inside triplets (bars 35, 37, 38, 46) are written as a sixteenth and six thirty-second notes; the seven-note runs (48, 50) as three plus four; tremolos as thirty-second notes; the trills of bars 68-72 as held notes.
 - Weakest bars, for Alex's review page: 16, 64-67 and the trill notes of 69-71.
 - There is no upload button. `read_score.py` needs minutes of computing per page and the writing step is done by Claude in a session, so a PDF is read by sending it to Claude.
+
+## 2026-12-05 · Classical pieces from exact digital scores
+- `tools/score_from_xml.py <file.mxl> --out <dir> --rh N --lh N [--rh-fill N] --slug ... --title ...` writes `verified.json` (marked `exact`) from MusicXML; then `score_verify.py check` and `publish` as for a read score. Use this road whenever a digital edition exists; the two-engine reader is for scans only.
+- Source used: OpenScore Lieder (github.com/OpenScore/lieder, CC0): songs for voice and piano, each with an .mxl. Clone sparsely: `git clone --depth 1 --filter=blob:none --sparse`, then `git sparse-checkout set "scores/<Composer>/<set>"`.
+- Brahms Lullaby: `classical-brahms-lullaby` (19 bars, E flat, 3/4, quarter = 72). Right hand = the voice part (part 0), left hand = the piano's left hand (part 2), introduction from the piano's right hand (part 1). The written score is `scores/classical-brahms-lullaby.verified.json`.
