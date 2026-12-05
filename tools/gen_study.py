@@ -11,6 +11,8 @@ Spec keys:
   recordings: optional list of {"artist", "album", "year", "note"}, printed as a "Listen" list after Section 2.
   staff_size, text_size (pt), s2_text_size (pt), s2_staff_size: optional sizes; fit_study.py sets the first three.
   s2_gap: optional space between the Scale Choices entries (default 0.25); raise it where the entries wrap onto two lines.
+  s2_label_size (pt): optional size of the scale names over the Scale Choices staff (default: the Section 2 text size); lower it
+    where a long name ("Phrygian dominant") is wider than its bar and pushes the next bar's name up against the chord symbols.
   lh_voicing (piano): "guide" (default: 3rd + 7th, lower note C3-Ab3) | "root7" (root + 7th, root G2-F#3).
   original_tune: {"composer", "similar_tune", "why"} for an original chart with no findable recordings: the Listen
     section says so and presents the recordings as versions of similar_tune.
@@ -811,6 +813,7 @@ def build(spec):
         sc.append(" ".join(per) + " |")
 
     # 2. scale reference: one bar per unique (root, scale)
+    s2_lab = spec.get("s2_label_size") or S2_TEXT_PT        # the scale names over the staff
     seen, ref, ref_chords = [], [], []
     for c in flat:
         key = (c["root"].name(), c["scale"])
@@ -819,7 +822,7 @@ def build(spec):
         seen.append(key)
         notes, ct = scale_notes(c["root"], c["scale"])
         ns = [lily_note(n, "8", grey=((i % 7) + 1) not in ct) for i, n in enumerate(notes)]
-        ns[0] += f'^\\markup \\abs-fontsize #{S2_TEXT_PT} \\bold "{c["scale"]}"'
+        ns[0] += f'^\\markup \\abs-fontsize #{s2_lab} \\bold "{c["scale"]}"'
         ref.append(" ".join(ns) + " |")
         ref_chords.append(c["root"].ly().rstrip("',") + "1" + c["suffix"])
     if spec.get("home_scale"):
@@ -827,7 +830,7 @@ def build(spec):
         hs = "Natural minor" if minor else "Ionian (major)"
         notes, ct = scale_notes(t, hs)
         ns = [lily_note(n, "8") for n in notes]
-        ns[0] += f'^\\markup \\abs-fontsize #{S2_TEXT_PT} \\bold "{kroot.name()} {"natural minor" if minor else "major"} (whole tune)"'
+        ns[0] += f'^\\markup \\abs-fontsize #{s2_lab} \\bold "{kroot.name()} {"natural minor" if minor else "major"} (whole tune)"'
         ref.append(" ".join(ns) + " |")
         ref_chords.append("s1")
         home_names = " ".join(n.name() for n in notes[:7])
@@ -836,7 +839,7 @@ def build(spec):
         bl = [spell_degree(t, 1, 0), spell_degree(t, 3, -1), spell_degree(t, 4, 0), spell_degree(t, 4, 1),
               spell_degree(t, 5, 0), spell_degree(t, 7, -1), Note(t.letter, t.acc, t.octave + 1)]
         ns = [lily_note(n, "8") for n in bl[:-1]] + [lily_note(bl[-1], "4")]
-        ns[0] += f'^\\markup \\abs-fontsize #{S2_TEXT_PT} \\bold "Blues scale (whole tune)"'
+        ns[0] += f'^\\markup \\abs-fontsize #{s2_lab} \\bold "Blues scale (whole tune)"'
         ref.append(" ".join(ns) + ' \\bar "|."')
         ref_chords.append("s1")
     else:

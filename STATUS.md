@@ -908,3 +908,35 @@ Everything needed to carry on from any conversation is in this repository and in
 - Source used: OpenScore Lieder (github.com/OpenScore/lieder, CC0): songs for voice and piano, each with an .mxl. Clone sparsely: `git clone --depth 1 --filter=blob:none --sparse`, then `git sparse-checkout set "scores/<Composer>/<set>"`.
 - Brahms Lullaby: `classical-brahms-lullaby` (19 bars, E flat, 3/4, quarter = 72). Right hand = the voice part (part 0), left hand = the piano's left hand (part 2), introduction from the piano's right hand (part 1). The written score is `scores/classical-brahms-lullaby.verified.json`.
 - `tools/score_from_ly.py <piece.ly> --out <dir> --rh upper --lh lower --key Ab --slug ...` does the same from a Mutopia LilyPond file (through LilyPond's MIDI; `--tracks` lists the track names). Black keys outside the key are spelled by rule. Brahms Waltz Op. 39 No. 15: `classical-brahms-waltz-op39-15`, 44 bars, written score in `scores/`.
+
+## 2026-12-06 · Style pass (Sunday): the Welcome Booklet builds again; scale names on its Blues page
+- Picked by rule 5, then rule 7. Sunday is a booklet night, but two booklets wait at Ready for Alex, so no new booklet. No Player
+  row could be worked: 3.6 is still refused its repositories (the pop kit and the electric piano are both under `sfzinstruments`),
+  1.6 and 3.7 wait on other rows, and the rest are Ready for Alex or on Hold. So: the style pass, starting with the three Welcome
+  Booklets that the 5 Dec pass did not render.
+- Found first: `python3 tools/build_book.py <edition>` stopped in every edition with "Blues pages: 3 pages, expected 2". Cause: the
+  29 Nov commit that gave the chord & scale studies their Voice-Leading Chorus (`voice_leading_chorus`, on by default in
+  `gen_study.build()`); `blues_pages()` in `build_book.py` builds the booklet's Blues from the same function. Nobody built a Welcome
+  Booklet between 29 Nov and tonight. Fix: `blues_pages()` passes `"voice_leading_chorus": False`. The Blues pages then match the
+  28 Nov build pixel for pixel (alto, tenor, flute, 100 dpi).
+- The one style fix (the rest of finding 1 of the 21 Nov list): the scale names over the Scale Choices staff. Two causes.
+  (1) `gen_study` gives that score its own `\layout { #(layout-set-staff-size N) }`. In LilyPond a per-score staff size rebuilds
+  the fonts from the defaults, so the booklet's `set-global-fonts` (DejaVu Sans, Poppins) was lost on that one staff: scale names in
+  C059 Bold (a serif), chord symbols in Nimbus Sans, and the staff at 19 on a page of 18. `blues_pages()` now removes that line
+  (and stops the build if it is not found exactly once). (2) The names were set at the Section 2 text size (11 pt): new optional
+  spec key `s2_label_size` in `gen_study.build()` (default: the text size, so every study is unchanged:
+  `example_blues_alto_spec.json` gives a byte-identical .ly before and after); the booklet passes 9.
+- Rule for the other sections: any `layout-set-staff-size` inside a score in the booklet (`s1_staff_size`, `s3_staff_size`,
+  `vl_staff_size`, the lick sections) will lose the book's fonts the same way. The booklet uses none of them today.
+- New check: `python3 tools/check_welcome_blues.py` (15 seconds, writes nothing): builds only the Blues pages for alto, tenor and
+  flute; fails unless each is two pages and uses only DejaVu Sans, Poppins and the music font. On main as found: 6 problems; on the
+  28 Nov tools: 3 (the typefaces); tonight: clear. Run it after any change to `gen_study.py`.
+- After: full builds of alto (27 pages), tenor (27) and flute (29) compared with full builds from the 28 Nov tools (70 dpi, every
+  pixel): only the Blues' first page differs (page 23; flute 25).
+- NOT republished. Saxophone Welcome alto and tenor are released: this page joins the list waiting for Alex's answer on
+  republishing (Needs Alex). The Flute Welcome Booklet is a draft: republish it with the next change to it, or when Alex says.
+- Open question for Alex (Needs Alex): should the Welcome Booklet's Blues get the Voice-Leading Chorus too? It makes a third Blues
+  page, so the contents page and the fingering chart's page numbers move.
+- The 21 Nov list as it stands: 1 done except the Blues' second page having no header (it is a continuation page made by
+  LilyPond; a header needs a `\pageBreak` and a second `ly_header`, and room is tight in flute); 2 footers (needs Alex's word);
+  3 half-empty pages 30 to 33; 4 Welcome music-page titles; 5 the cover signature; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.

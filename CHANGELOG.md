@@ -11,15 +11,15 @@ moves that block under the new version when Alex says "ship".
 
 ### Fixed
 - Page turns count each page's lines by what really fits (5 Dec 2026, test copy): every page was assumed to hold as many lines as the first. In a piece whose lines are not all the same height (the Pas de deux, bars 13 to 18 on a phone) the last line of a taller page was off the screen while the band played it. Also: on a box too short for two lines (a phone on its side) no line is taken out of the drawing. Checked on five screen sizes through all 74 bars; `--only heavy` now watches the first 20-odd bars on a phone.
+- Welcome Booklets, generator only (6 Dec 2026, not republished: the PDFs students download are unchanged): on the Blues page the scale names over the Scale Choices staff ("Mixolydian", "Phrygian dominant", "Dorian"…) were set in a serif typeface that is used nowhere else in the book, at the size of the body text, so "Phrygian dominant" ran into "Dorian" and pushed it up against the chord symbols. They are now in the book's own typeface, smaller (9 pt), each clear of its neighbour and of the chords; the staff is the same size as the others on the page and its chord symbols match theirs. Alto, tenor and flute: only that page changes (page 23; flute 25).
 
 ### Added
 - My tunes: the way home, a search box and the code box are at the top of the list and stay there while it scrolls (5 Dec 2026, test copy; Alex: reaching them meant scrolling past every PDF). The search shows from 8 tunes up and matches a tune's name or the line under it. Check: `--only libtop`.
 - Brahms, Waltz in A flat, Op. 39 No. 15 (5 Dec 2026): `classical-brahms-waltz-op39-15`, Brahms's own two-hand version complete (44 bars), taken from the Mutopia Project's LilyPond edition with the new `tools/score_from_ly.py` (LilyPond's own MIDI, sorted into voices per bar).
 - Brahms, Lullaby (Wiegenlied) Op. 49 No. 4, for piano (5 Dec 2026): `classical-brahms-lullaby`, on the `score-reader` shelf. Taken note for note from the OpenScore Lieder edition (CC0) with the new `tools/score_from_xml.py` (a digital score straight to a written score, no picture reading): the voice's tune in the right hand over Brahms's own left hand, his two-bar introduction kept. `tools/score_verify.py` now draws ties across bar lines and accepts a score marked exact.
 
-### Fixed
-
 ### Prevented
+- Welcome Booklets could not be built at all since 29 Nov (found 6 Dec by the booklet's own page-count guard, before anything was republished): the new Voice-Leading Chorus section of the chord & scale studies is on by default, and the booklet's Blues pages are made by the same generator, so the Blues grew to three pages and `build_book.py` stopped. Had the guard not been there, the next republish would have given students a Blues with a half-explained extra section, a third page and a contents page out of step. The section is now switched off for the booklet (pages identical to the 28 Nov build, every pixel), and a new 15-second check, `python3 tools/check_welcome_blues.py`, is to be run after any change to `gen_study.py`: two pages and only the book's typefaces, in all three editions.
 
 ## v1.7 · 2026-12-05
 

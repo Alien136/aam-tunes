@@ -127,6 +127,8 @@ one of them reaches the player through this repository, in today's tune format, 
 - Changed the player, `index.json` or anything in `tunes/`: `node tools/check_release.js` then `node tools/check_features.js`
   (about 8 minutes together; run in the background and wait). Both must pass. Do NOT run `tools/release.py`.
 - Changed a generator: rebuild every edition it makes and look at every page.
+- Changed `tools/gen_study.py` (the study generator; the Welcome Booklet's Blues pages are made from it): `python3
+  tools/check_welcome_blues.py` (15 seconds) must print `WELCOME BLUES: clear`.
 - Always: `python3 tools/guard.py`.
 - Each time a check or the guard stops something, that is a result, not a failure: write one line under Prevented in
   `CHANGELOG.md` and in the Nightly log's Prevented cell (which check, what a student would have seen).
@@ -187,6 +189,10 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-06 · A new section added to the chord & scale studies on 29 Nov (on by default in `gen_study.build()`) made the Welcome
+  Booklet's Blues three pages, and the booklet could not be built for a week before anyone noticed: nobody builds a booklet unless
+  they are changing it. A generator that another book is built from gets a quick check of that book (`check_welcome_blues.py`),
+  and a new option that adds pages defaults to off for callers that did not ask for it, or is switched off in them the same day.
 - 2026-11-30 · Two slips in one night. (1) A check was broken on purpose to prove it fails, then undone with `git checkout` on the
   player, which threw away the whole night's edit to that file. Break a COPY (`--file <copy>`), never the working file. (2) A new
   check that counted sounds in a fixed 9 seconds passed with `--only style` and failed in the full run, where the machine is busy

@@ -812,12 +812,18 @@ def blues_pages():
     import json, re
     import gen_study
     spec = {"title": "Blues", "concert_key": "F", "instrument": EDITION, "tempo_text": "Medium Swing", "blues": True,
+            "voice_leading_chorus": False,  # the booklet's Blues is two facing pages: arpeggios and scale choices, then the scale chorus and the sample solo. The studies' Voice-Leading Chorus (on by default in gen_study since 29 Nov 2026) makes a third page, so it is off here until Alex asks for it in this book
+            "s2_label_size": 9,            # the scale names over the Scale Choices staff: at the text size (11 pt) "Phrygian dominant" is wider than its bar and pushes "Dorian" up against the chord symbols
             "s2_gap": 0.6,                 # the booklet's wider type wraps the scale notes onto two lines: a clear gap between the entries, so a wrapped line never sits against the next entry
             "bars": [["F7"], ["Bb7"], ["F7"], ["Cm7", "F7"], ["Bb7"], ["Bb7"], ["F7"], ["Am7b5", "D7b9"],
                      ["Gm7"], ["C7"], ["F7", "D7b9"], ["Gm7", "C7"]]}
     ly = gen_study.build(spec)
     ly = re.sub(r"\\header \{.*?\n\}\n", "\\\\header { tagline = ##f }\n", ly, count=1, flags=re.S)
     ly = ly.replace("#(set-global-staff-size 19)", "#(set-global-staff-size 18)")
+    s2_layout = "  \\layout { #(layout-set-staff-size 19) }\n"                 # the Scale Choices staff set its own size: that left it at 19 on a page of 18 and, because a
+    if ly.count(s2_layout) != 1:                                           # per-score staff size rebuilds the fonts, put its scale names in LilyPond's serif instead of the book's DejaVu Sans
+        sys.exit("Blues pages: the Scale Choices staff-size line was not found once (gen_study changed?); its scale names would be set in the wrong typeface.")
+    ly = ly.replace(s2_layout, "")
     ly = ly.replace("\\paper {\n", "\\paper {\n  #(define fonts (set-global-fonts #:roman \"DejaVu Sans\" #:sans \"Poppins\" #:factor (/ staff-height pt 20)))\n"
                     "  print-page-number = ##f\n", 1)
     ly = ly.replace("  ragged-last-bottom = ##t\n", "  ragged-last-bottom = ##f\n", 1).replace("  ragged-bottom = ##t\n", "  ragged-bottom = ##f\n", 1)
