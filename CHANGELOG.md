@@ -10,6 +10,16 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Added
+
+### Fixed
+
+### Prevented
+
+## v1.7 · 2026-12-05
+
+### Added
+- The microphone is given back when the student leaves (5 Dec 2026): another tab, another app, a locked phone or a closed page closes whatever was listening (Tuner, Learn the notes, Play it through) and releases the microphone, so a video call can use it; coming back says it was turned off. A red "Microphone on" sign shows under the title for as long as the page holds it. (A student's Teams call lost its microphone after using the player.) Check: `--only micleave`.
+- A loading screen while a tune opens (5 Dec 2026): the tune's name, a turning ring and "Opening the music…" are on the screen before the music is drawn, so a long piece no longer leaves the previous page showing. The music is also drawn once at start-up instead of twice: the Pas de deux opens in about two thirds of the time (12.4 s to 7.6 s on a simulated slow phone). Check: `--only splash`.
 - Long pieces play smoothly (5 Dec 2026, test copy): on the 74-bar Pas de deux (about 16,000 drawn shapes) the page was busy the whole time the band played and froze at every page turn. Four changes: the blue cloud is now its own layer under the drawn music instead of a shape inside it; on a page with more than 5,000 shapes the cloud steps instead of gliding and only the lines of the page being played stay in the drawing (all come back when the band stops); the page-turn overlay copies only the lines it shows instead of the whole piece; the bar and chord labels are written only when they change. Measured in the test browser at tempo 240: busy time 10.0 s of every 10 s down to 1.8 s; with a chip four times slower, 21.6 s of long pauses in 24.5 s down to 0.2 s. Check: `check_features.js --only heavy`.
 - Score reader (5 Dec 2026): the whole Nutcracker Pas de deux (Andante maestoso, 74 bars) is written, checked and in the player (`score-nutcracker-pas-de-deux`). 54 bars pass both checks; 20 were settled by eye (17 of them on the last page, which only one engine read). The written score is kept in `scores/score-nutcracker-pas-de-deux.verified.json`. `tools/score_verify.py` now ties a note that starts or ends inside a triplet.
 - Blues Études Vol. 4, draft 2 (4 Dec 2026): six étude tunes republished by `tools/publish_etudes.py` after the CPO's revision (`be4-2` and `be4-6`, alto, tenor and flute: changed notes and accents in a few bars); slugs, library entries and codes unchanged, still locked.

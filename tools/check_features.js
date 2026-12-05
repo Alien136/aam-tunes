@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy|micleave|splash]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -884,6 +884,39 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.evaluate(() => document.querySelector(".score .pt-time").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
       expect(/late by/.test(await txt(page, "pt-msg")), "Play it through: tapping an amber note says early or late, and by how much (" + (await txt(page, "pt-msg")) + ")");
     });
+  }
+  if (want("micleave") && /function micRelease/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Leaving the page gives the microphone back (5 Dec): another tab's video call must be able to use it. The page says "Microphone on" while it holds it.
+    const leave = (page, hidden) => page.evaluate(h => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, hidden);
+    const spy = page => page.addInitScript(() => { window.__stops = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async c => { const s = await g(c); s.getTracks().forEach(t => { const o = t.stop.bind(t); t.stop = () => { window.__stops++; o(); }; }); return s; }; });
+    await withMic(wav("leave", [sil(8)]), {}, async page => {
+      await calibrated(page); await spy(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1700);
+      expect(await page.evaluate(() => document.querySelector('[data-r="mic-on"]').hidden), "microphone: no sign while the page is not listening");
+      await page.click('[data-r="learn-btn"]'); await page.waitForFunction(() => !document.querySelector('[data-r="mic-on"]').hidden, null, { timeout: 8000 }).catch(() => {});
+      expect(await page.isVisible('[data-r="mic-on"]') && await page.isVisible('[data-r="learn-bar"]'), "microphone: Learn mode shows the Microphone on sign");
+      await leave(page, true); await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.__stops) >= 1, "microphone: leaving the tab during Learn mode releases the microphone");
+      expect(!(await page.isVisible('[data-r="mic-on"]')) && !(await page.isVisible('[data-r="learn-bar"]')), "microphone: the sign and the Learn bar are gone after leaving");
+      await leave(page, false); await page.waitForTimeout(300);
+      expect(/microphone was turned off/.test(await txt(page, "cnt-msg")), "microphone: coming back says it was turned off");
+      const n = await page.evaluate(() => window.__stops);
+      await tunerOpen(page); await page.waitForFunction(() => !document.querySelector('[data-r="mic-on"]').hidden, null, { timeout: 8000 }).catch(() => {});
+      expect(await page.isVisible('[data-r="mic-on"]'), "microphone: the Tuner shows the sign too");
+      await page.evaluate(() => window.dispatchEvent(new Event("pagehide"))); await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.__stops) > n && !(await page.isVisible('[data-r="mic-on"]')), "microphone: closing the page during the Tuner releases the microphone");
+    });
+  }
+  if (want("splash") && /aam-splash/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Opening a tune (5 Dec): a loading screen is on the page before the music is drawn, and gone after. The music is drawn once at start-up, not twice.
+    const c = await b.newContext({ viewport: { width: 390, height: 780 } }); await wire(c); const p = await c.newPage(); p.on("pageerror", e => expect(false, "script error: " + e.message));
+    await p.addInitScript(() => { window.__s = { up: 0, scoreAtUp: null, draws: 0 }; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => { if (x.className === "aam-splash") { window.__s.up++; window.__s.scoreAtUp = !!document.querySelector(".score svg"); window.__s.title = x.querySelector("b").textContent; } }))).observe(document, { childList: true, subtree: true });
+      const iv = setInterval(() => { if (window.ABCJS && !window.ABCJS.__w) { const o = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (el) { if (el && el.getAttribute && el.getAttribute("data-r") === "score-in") window.__s.draws++; return o.apply(this, arguments); }; window.ABCJS.__w = 1; clearInterval(iv); } }, 1); });
+    await p.goto(URL_OF(HCB)); await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => ({ ...window.__s, left: document.querySelectorAll(".aam-splash").length, score: !!document.querySelector(".score svg") }));
+    expect(r.up === 1 && r.scoreAtUp === false && /Hot Cross Buns/.test(r.title || ""), "opening a tune: the loading screen is up, with the tune's name, before the music is drawn");
+    expect(r.left === 0 && r.score, "opening a tune: the loading screen is gone once the music is there");
+    expect(r.draws > 0 && r.draws <= 4, "opening a tune: the music is laid out once at start-up, not twice (" + r.draws + " drawings)");
+    await c.close();
   }
   if (want("heavy") && fs.existsSync(path.join(ROOT, "tunes", "score-nutcracker-pas-de-deux.json")) && /function cullMeasure/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // A long piano piece (5 Dec): thousands of drawn shapes. While the band plays, only the page being played stays in the drawing, the cloud is its own layer

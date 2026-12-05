@@ -23,6 +23,16 @@
 #aam-play h2 { font: 600 19px/1.3 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
 #aam-play p { margin: 0; max-width: 65ch; }
 #aam-play .sub { color: var(--muted); }
+.aam-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #e8f5fe; color: #14171a; font: 500 15px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity .2s; }   /* the loading screen while a tune opens: outside the player, so it covers the page before */
+.aam-splash.out { opacity: 0; pointer-events: none; }
+.aam-splash b { font: 700 22px/1.2 "Poppins", system-ui, sans-serif; max-width: 22ch; }
+.aam-splash span { color: #536471; }
+.aam-splash i { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #c9e4f8; border-top-color: #1da1f2; animation: aam-spin .9s linear infinite; will-change: transform; }
+@keyframes aam-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aam-splash i { animation-duration: 2.4s; } }
+#aam-play .mic-on { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 2px 9px 2px 8px; border-radius: 99px; background: #fdeceb; color: #8f1d17; font: 600 12px/1.4 var(--body, system-ui, sans-serif); }   /* shown for as long as the page holds the microphone */
+#aam-play .mic-on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c0271e; }
+#aam-play .mic-on[hidden] { display: none; }
 #aam-play .sub.inst { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; overflow: visible; }   /* the instrument this page is written for: a drawn icon and its name */
 #aam-play .inst-ic { flex: none; font-size: 26px; line-height: 0; color: var(--accent-text); }
 @media (max-width: 620px) { #aam-play .inst-ic { font-size: 21px; } #aam-play .sub.inst { gap: 6px; } }
@@ -506,6 +516,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
       <h1 data-r="title">Play-Along</h1>
       <p class="sub" data-r="subtitle"></p>
+      <span class="mic-on" data-r="mic-on" hidden>Microphone on</span>
     </div>
     <a class="x-site" data-r="home-a" href="/">← Website</a>
     <div class="lib" data-r="lib" hidden>
@@ -1438,7 +1449,7 @@ function aamBoot(TUNE) {
           stream = s;
           an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; ctx.createMediaStreamSource(s).connect(an);
           var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);      // Safari only runs a chain that reaches the speakers; the volume of 0 keeps it silent
-          buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40);
+          buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micSign();
           return ctx.state !== "running" ? ctx.resume().catch(function () {}) : null;
         }, function (e) { if (ctx === mine) { try { mine.close(); } catch (x) {} ctx = null; } throw e; });
       },
@@ -1446,7 +1457,7 @@ function aamBoot(TUNE) {
         clearInterval(timer); timer = null;
         if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
         if (ctx) { try { ctx.close(); } catch (e) {} }
-        stream = ctx = an = null; deadAt = 0;
+        stream = ctx = an = null; deadAt = 0; micSign();
       },
       beep: function (m, secs) {                          // play one note so the student can hear what to aim for; the microphone ignores it
         if (!ctx) return;
@@ -1541,6 +1552,7 @@ function aamBoot(TUNE) {
       }).catch(function (e) { $("t-msg").textContent = micWhy(e); });
     }
     function close() { dlg.hidden = true; if (live) { ear.off(heard); live = false; } phase = ""; after = null; heard.dead = null; }
+    closeTuner = close;
     openTuner = function (then) { if (state.playing) stop(); after = then || null; dlg.hidden = false; begin(false); AAM_TRACK.event("aam_tuner", { tune: TUNE.slug, instrument: TUNE.instrument || "", first_time: ear.cal() && ear.cal().at ? "no" : "yes" }); };
     $("tuner-btn").onclick = function () { if (typeof openSheet === "function") openSheet(false); openTuner(null); };      // it lives in the settings now: the sheet closes, the tuner opens
     $("t-close").onclick = close;
@@ -1549,7 +1561,7 @@ function aamBoot(TUNE) {
     dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
     if (window.AAM_DEMO) $("tuner-btn").hidden = true;
   })();
-  var openTuner;
+  var openTuner, closeTuner;
   // Learn mode has two levels. Forgiving: any clear note within half a step's reach of the right one counts after a short moment.
   // Strict: the note must also be in tune and held twice as long. The microphone check picks one (see c.lvl above); the student can change it.
   var LVL_STEADY = 20, LVL = { easy: { name: "Forgiving", cents: 50, frames: 4 }, strict: { name: "Strict", cents: 30, frames: 8 } };
@@ -1946,6 +1958,24 @@ function aamBoot(TUNE) {
   $("pt-btn").onclick = function () { if (pt.on) { stop(); return; } ptStart(); };
   $("pt-again").onclick = ptStart;
   $("pt-close").onclick = function () { if (pt.on) stop(); ptClear(); };
+  // ---------- the microphone is given back the moment the student leaves the page
+  // Another tab, another app, a locked phone or a closed page: whatever was listening (Tuner, Learn the notes, Play it through) is closed and
+  // the microphone is released, so a video call in another tab can have it. (A student's call lost its microphone after using the player, Dec 2026.)
+  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); }
+  var micLeft = false;
+  function micRelease() {
+    if (!ear.stream()) return false;
+    try { if (pt.on) stop(); if (!$("pt-bar").hidden) ptClear(); } catch (e) {}
+    try { learnStop(); } catch (e) {}
+    try { if (closeTuner) closeTuner(); } catch (e) {}
+    ear.stop(); AAM_TRACK.event("aam_mic_released", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
+    return true;
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (micRelease()) micLeft = true; }
+    else if (micLeft) { micLeft = false; flash("The microphone was turned off while you were away. Tap the Tuner, Learn the notes or Play it through to use it again.", 5500); }
+  });
+  window.addEventListener("pagehide", micRelease);
   function ptHearLbl(on) { $("pt-hear").innerHTML = on ? "Stop" : '<span class="lg">Hear your take</span><span class="sm">Listen</span>'; }
   $("pt-hear").onclick = function () {
     if (!pt.url) return;
@@ -3049,7 +3079,11 @@ function aamBoot(TUNE) {
   holdRepeat($("p-slower"), function () { setTempo(state.tempo - 5); });
   holdRepeat($("p-faster"), function () { setTempo(state.tempo + 5); });
 
-  setTempo(state.tempo); showRange(); label(); layout(); setView(state.view);
+  setTempo(state.tempo); showRange(); label();
+  root.querySelectorAll("[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.view === state.view ? "true" : "false"); }); syncDemo();
+  layout();                                               // the music is drawn ONCE here (it was drawn again straight after by setView: on a long piece each drawing takes seconds on a phone)
+  if (!score.hidden && Math.abs(score.clientHeight - lastVH) > 4) { perShown = 0; drawScore(); }   // unless the box changed size while the page settled
+  if (typeof fitChords === "function") fitChords();
 
   // ---------- assignment links (test copy only until Alex has tried them, see ASSIGN_LIVE): one link opens this line at the tempo,
   // the bars and the way of practicing the teacher chose: ?t=<line>&how=play|learn|through&bpm=<40-240>&bars=<first>-<last>.
@@ -3661,10 +3695,23 @@ function aamLibrary() {
     if (DEMO) demoChrome(slug);
     if (DEMO && DEMO.tour && !window.AAM_DEMO_TOURED) { window.AAM_DEMO_TOURED = 1; setTimeout(function () { tour(true); }, 1500); }      // the demo card asked for the tour: every time the card is opened from its "how my students practice" note (a visitor, not a student: Alex, 27 Nov), but not again on each tune
     var t = CAT.tunes[slug];
-    if (t.bars) { aamBoot(t); return; }
+    // Opening a tune draws all its music, and the page cannot show anything new while that runs (a long piano piece: several seconds on a phone,
+    // and the screen still showed the page before). So a loading screen goes up first, the browser is given a moment to put it on the glass,
+    // and only then is the tune opened. Its ring turns by itself, so it keeps moving while the page is busy. (Not in the home-page demo: that is a small card.)
+    var open = function (full) {
+      var run = function () { try { aamBoot(full); } catch (e) { $("gate").hidden = false; $("err").textContent = "The player hit a problem opening this tune (" + ((e && e.message) || e) + "). Tell Alex."; } };
+      if (DEMO) { run(); return; }
+      var sp = document.createElement("div"), went = false; sp.className = "aam-splash"; sp.setAttribute("role", "status");
+      sp.innerHTML = '<i></i><b></b><span>Opening the music…</span>'; sp.querySelector("b").textContent = full.title || "";
+      [].forEach.call(document.querySelectorAll(".aam-splash"), function (x) { x.remove(); }); document.body.appendChild(sp);
+      var go = function () { if (went) return; went = true; run(); sp.classList.add("out"); setTimeout(function () { sp.remove(); }, 220); };
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(go, 0); }); });
+      setTimeout(go, 500);                                  // a tab in the background draws no frames: open it anyway
+    };
+    if (t.bars) { open(t); return; }
     getJSON(t._src, "tunes/" + t._file + ".json").then(function (full) {
       CAT.tunes[slug] = full;
-      try { aamBoot(full); } catch (e) { $("gate").hidden = false; $("err").textContent = "The player hit a problem opening this tune (" + ((e && e.message) || e) + "). Tell Alex."; }
+      open(full);
     }, function () {
         $("gate-h").textContent = "Couldn't load " + t.title;
         $("gate-p").textContent = "Check your internet connection and reload the page. If it keeps happening, tell Alex.";
