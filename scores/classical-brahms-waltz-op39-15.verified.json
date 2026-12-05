@@ -1,0 +1,190 @@
+{
+ "title": "Waltz in A flat, Op. 39 No. 15",
+ "composer": "Johannes Brahms",
+ "slug": "classical-brahms-waltz-op39-15",
+ "key": "Ab",
+ "meter": "3/4",
+ "tempo": 116,
+ "exact": true,
+ "source": "Taken from the Mutopia Project's edition (public domain; after the edition by Rafael Joseffy) of Brahms's solo version in A flat: every note's start and length as engraved. Black keys outside the key are spelled by rule, so a few accidentals may be written differently from the print.",
+ "bars": {
+  "1": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "2": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "3": {
+   "rh": "[FA]4 [EAc]4 [DAB]4 & d2 e d x8",
+   "lh": "A,,4 [D,F,D]4 [F,A,]4"
+  },
+  "4": {
+   "rh": "[EAc]6 A2 A2 [ce]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "5": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "6": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "7": {
+   "rh": "[Gc]4 [Gce]4 [F=B=d]4 & g2 f2 x8",
+   "lh": "E,,4 [E,G,C]4 [G,,F,=B,]4"
+  },
+  "8": {
+   "rh": "[Gce]6 [EG]2 [EG]2 c2",
+   "lh": "C,,4 [E,G,C]4 [C,E,]4"
+  },
+  "9": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "10": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "11": {
+   "rh": "[FA]4 [EAc]4 [DAB]4 & d2 e d x8",
+   "lh": "A,,4 [D,F,D]4 [F,A,]4"
+  },
+  "12": {
+   "rh": "[EAc]6 A2 A2 [ce]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "13": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "14": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "15": {
+   "rh": "[Gc]4 [Gce]4 [F=B=d]4 & g2 f2 x8",
+   "lh": "E,,4 [E,G,C]4 [G,,F,=B,]4"
+  },
+  "16": {
+   "rh": "[Gce]6 [EGc]2 [EGc]2 e2",
+   "lh": "C,,4 [E,G,C]4 [C,E,G,]4"
+  },
+  "17": {
+   "rh": "[EGBde]6 [EGB]2 [EGB]2 [de]2",
+   "lh": "E,,4 [E,G,D]4 [E,G,]4"
+  },
+  "18": {
+   "rh": "[EAce]6 [Ac]2 [Ac]2 e2",
+   "lh": "A,,4 [E,A,C]4 [E,A,]4"
+  },
+  "19": {
+   "rh": "[Ace_ga]6 [Ace]2 [Ace]2 [ga]2",
+   "lh": "A,,,4 [A,C_G]4 [A,C]4"
+  },
+  "20": {
+   "rh": "[Adfa]6 [Adf]2 [Adf]2 a2",
+   "lh": "D,,4 [A,DF]4 [A,D]4"
+  },
+  "21": {
+   "rh": "[AB=dfb]6 [Bdf]2 [Bdf]2 a2",
+   "lh": "[B,,,B,,]4 [A,B,=DF]4 [F,B,D]4"
+  },
+  "22": {
+   "rh": "[Bd]4 [Adf]4 [Gde]4 & a2 g2 x8",
+   "lh": "E,,4 [E,B,D]4 [E,B,E]4"
+  },
+  "23": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "24": {
+   "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "25": {
+   "rh": "[FA]4 [EAc]4 [DAB]4 & d2 e d x8",
+   "lh": "A,,4 [D,F,D]4 [F,A,]4"
+  },
+  "26": {
+   "rh": "[EAc]6 A2 A2 [ce]2",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "27": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "28": {
+   "rh": "[Acf]6 [Ac]2 [Ac]2 e2",
+   "lh": "F,,4 [F,A,CF]4 [A,,E,C]4"
+  },
+  "29": {
+   "rh": "A4 [Gd]4 [DEB]4 & a2 e2 x8",
+   "lh": "C,,4 E,,4 [E,G,]4"
+  },
+  "30": {
+   "rh": "[CEA]4 z2 [EAc]2 [EAc]2 e2",
+   "lh": "A,,4 [E,A,]4 [E,A,C]4"
+  },
+  "31": {
+   "rh": "[EGBde]6 [EGB]2 [EGB]2 [de]2",
+   "lh": "E,,4 [E,G,D]4 [E,G,]4"
+  },
+  "32": {
+   "rh": "[EAce]6 [Ac]2 [Ac]2 e2",
+   "lh": "A,,4 [E,A,C]4 [E,A,]4"
+  },
+  "33": {
+   "rh": "[Ace_ga]6 [Ace]2 [Ace]2 [ga]2",
+   "lh": "A,,,4 [A,C_G]4 [A,C]4"
+  },
+  "34": {
+   "rh": "[Adfa]6 [Adf]2 [Adf]2 a2",
+   "lh": "D,,4 [A,DF]4 [A,D]4"
+  },
+  "35": {
+   "rh": "[AB=dfb]6 [Bdf]2 [Bdf]2 a2",
+   "lh": "[B,,,B,,]4 [A,B,=DF]4 [F,B,D]4"
+  },
+  "36": {
+   "rh": "[Bd]4 [Adf]4 [Gde]4 & a2 g2 x8",
+   "lh": "E,,4 [E,B,D]4 [E,B,E]4"
+  },
+  "37": {
+   "rh": "[ec']4 z4/3 [CA]4/3 [Ec]4/3 [ca]4/3 [ec']4/3 [ca]4/3",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "38": {
+   "rh": "[ec']4 z4/3 [CA]4/3 [Ec]4/3 [ca]4/3 [ec']4/3 [ca]4/3",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "39": {
+   "rh": "[fa]4 [eac']4 [dab]4 & d'2 e' d' x8",
+   "lh": "D,,4 [D,A,]4 [F,A,]4"
+  },
+  "40": {
+   "rh": "[eac']4 z4/3 [CA]4/3 [Ec]4/3 [ca]4/3 [ec']4/3 [fc']4/3-",
+   "lh": "A,,,4 [E,A,C]4 [C,E,A,]4"
+  },
+  "41": {
+   "rh": "[fac'f']4 z4/3 [CA]4/3 [Ec]4/3 [ca]4/3 [ec']4/3 [fc']4/3-",
+   "lh": "F,,4 [F,A,C]4 [A,,E,A,]4"
+  },
+  "42": {
+   "rh": "[fac'f']4 z4/3 [CA]4/3 [Ec]4/3 [ca]4/3 [ec']4/3 [ac']4/3-",
+   "lh": "F,,4 [F,A,C]4 [A,,E,A,]4"
+  },
+  "43": {
+   "rh": "[ac']4 [dgd']4 [Bdb]4 & a'2 e'2 x8",
+   "lh": "C,,4 E,,4 [E,G,D]4"
+  },
+  "44": {
+   "rh": "[Aca]4 z8",
+   "lh": "A,,,4 [E,A,C]4 z4"
+  }
+ },
+ "subtitle": "Johannes Brahms · piano",
+ "desc": "Brahms's own version for two hands, complete. In Practice settings, switch off Right hand or Left hand to hear one at a time"
+}

@@ -3577,6 +3577,7 @@
    "hash": "f56962d70cb22228ff6d1bd6a96c8b3b2be36d72c3514a15b3eeb3790f136717",
    "tunes": [
     "classical-brahms-lullaby",
+    "classical-brahms-waltz-op39-15",
     "score-nutcracker-pas-de-deux"
    ]
   },
@@ -6962,6 +6963,10 @@
   },
   "classical-brahms-lullaby": {
    "title": "Lullaby (Wiegenlied), Op. 49 No. 4",
+   "subtitle": "Johannes Brahms · piano"
+  },
+  "classical-brahms-waltz-op39-15": {
+   "title": "Waltz in A flat, Op. 39 No. 15",
    "subtitle": "Johannes Brahms · piano"
   }
  }

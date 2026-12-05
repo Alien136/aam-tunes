@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy|micleave|splash]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy|micleave|splash|libtop]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -916,6 +916,24 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(r.up === 1 && r.scoreAtUp === false && /Hot Cross Buns/.test(r.title || ""), "opening a tune: the loading screen is up, with the tune's name, before the music is drawn");
     expect(r.left === 0 && r.score, "opening a tune: the loading screen is gone once the music is there");
     expect(r.draws > 0 && r.draws <= 4, "opening a tune: the music is laid out once at start-up, not twice (" + r.draws + " drawings)");
+    await c.close();
+  }
+  if (want("libtop") && /data-r="lib-q"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // My tunes (5 Dec): the way home, a search box and the code box sit at the top of the list and stay there while it scrolls.
+    const c = await b.newContext({ ...devices["iPhone 13"] }); await wire(c); const p = await c.newPage(); p.on("pageerror", e => expect(false, "script error: " + e.message));
+    await p.goto(URL_OF(HCB)); await p.waitForTimeout(2200); await p.click('[data-r="lib-btn"]'); await p.waitForTimeout(300);
+    const st = () => p.evaluate(() => { const m = document.querySelector('[data-r="lib-menu"]'), r = x => document.querySelector('[data-r="' + x + '"]').getBoundingClientRect(), mr = m.getBoundingClientRect();
+      const vis = [].filter.call(m.querySelectorAll('[data-r="lib-list"] .lib-tune'), x => !x.hidden);
+      return { code: r("add-code").top - mr.top, q: r("lib-q").top - mr.top, home: r("home-b").top - mr.top, list: r("lib-list").top - mr.top, n: vis.length, names: vis.slice(0, 3).map(x => x.textContent), none: !document.querySelector('[data-r="lib-none"]').hidden, heads: [].filter.call(m.querySelectorAll('[data-r="lib-list"] .lib-pdf'), x => !x.hidden).length }; });
+    const a0 = await st();
+    expect(a0.home < a0.list && a0.q < a0.list && a0.code < a0.list && a0.code < 200, "My tunes: the way home, the search box and the code box are above the list");
+    await p.evaluate(() => { document.querySelector('[data-r="lib-menu"]').scrollTop = 1500; }); await p.waitForTimeout(200);
+    const a1 = await st(); expect(a1.code > 0 && a1.code < 200 && a1.q > 0, "My tunes: they stay at the top when the list is scrolled (" + Math.round(a1.code) + " px)");
+    await p.fill('[data-r="lib-q"]', "saints"); await p.waitForTimeout(200);
+    const a2 = await st(); expect(a2.n >= 1 && a2.n < a0.n && a2.names.every(x => /saints/i.test(x)) && a2.heads >= 1 && a2.heads <= a2.n, "My tunes: typing in the search box leaves only the tunes that match (" + a2.n + " of " + a0.n + ")");
+    await p.fill('[data-r="lib-q"]', "zzzz"); await p.waitForTimeout(200);
+    const a3 = await st(); expect(a3.n === 0 && a3.none && a3.heads === 0, "My tunes: a search with no match says so");
+    await p.fill('[data-r="lib-q"]', ""); await p.waitForTimeout(200); expect((await st()).n === a0.n, "My tunes: clearing the search brings every tune back");
     await c.close();
   }
   if (want("heavy") && fs.existsSync(path.join(ROOT, "tunes", "score-nutcracker-pas-de-deux.json")) && /function cullMeasure/.test(fs.readFileSync(FILE_OF, "utf8"))) {

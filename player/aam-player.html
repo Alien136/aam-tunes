@@ -143,8 +143,16 @@
 #aam-play .lib-tune small { font: 500 12px var(--body); color: var(--muted); }
 #aam-play .lib-tune[aria-current="true"] { background: var(--now); }
 #aam-play .lib-tune[aria-current="true"] b, #aam-play .lib-tune[aria-current="true"] small { color: var(--now-ink); }
-#aam-play .lib-add { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 6px 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-#aam-play .lib-home { display: block; border-top: 1px solid var(--line); margin-top: 10px; padding: 12px 6px 6px; font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
+#aam-play .lib-add { padding: 0 6px 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#aam-play .lib-top { position: sticky; top: -8px; z-index: 2; margin: -8px -8px 6px; padding: 12px 14px 10px; background: var(--surface); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }   /* the way home, the search and the code box stay at the top of the list however long it gets (Alex, Dec 2026: scrolling past every PDF to reach them was a chore) */
+#aam-play .lib-top form { display: flex; gap: 8px; margin: 0; }
+#aam-play .lib-top input[type=text], #aam-play .lib-top .lib-q { flex: 1 1 0; width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 500 16px var(--body); margin: 0; box-shadow: none; background: var(--surface); color: var(--ink); -webkit-appearance: none; appearance: none; box-sizing: border-box; }
+#aam-play .lib-top .lib-q[hidden] { display: none; }
+#aam-play .lib-top input:focus { border-color: var(--accent); outline: 2px solid var(--tint); }
+#aam-play .lib-top .go { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--now); color: var(--now-ink); font: 600 14px var(--body); display: inline-flex; align-items: center; }
+#aam-play .lib-top .err:empty { display: none; }
+#aam-play .lib-tune[hidden], #aam-play .lib-pdf[hidden] { display: none; }
+#aam-play .lib-home { display: block; padding: 0 0 2px; font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
 #aam-play .lib-add-t { font: 600 13px var(--body); }
 #aam-play .lib-mine { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; } #aam-play .lib-mine[hidden], #aam-play .lib-mine-rm[hidden] { display: none; }
 #aam-play .lib-mine-b { height: 40px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--accent-text); font: 600 14px var(--body); }
@@ -522,14 +530,19 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     <div class="lib" data-r="lib" hidden>
       <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="My tunes" title="My tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h9M4 16.5h6"/><path d="M17.6 17.2V9.4l3.2-1"/><circle cx="15.6" cy="17.3" r="2.1" fill="currentColor" stroke="none"/></svg></button>
       <div class="lib-menu" data-r="lib-menu" hidden>
-        <div data-r="lib-list"></div>
-        <div class="lib-add">
+        <div class="lib-top">
+          <a class="lib-home" data-r="home-b" href="/">← Website</a>
+          <input type="search" class="lib-q" data-r="lib-q" placeholder="Search my tunes" aria-label="Search my tunes" autocomplete="off" spellcheck="false" hidden>
           <div class="lib-add-t">Add another PDF</div>
           <form data-r="add-form" autocomplete="off">
             <input type="text" data-r="add-code" placeholder="Code from page 1" aria-label="Code from your PDF" autocapitalize="characters" spellcheck="false">
             <button type="submit" class="go">Add</button>
           </form>
           <div class="err" data-r="add-err" aria-live="polite"></div>
+        </div>
+        <div data-r="lib-list"></div>
+        <div class="lib-pdf" data-r="lib-none" hidden>No tune matches that.</div>
+        <div class="lib-add">
           <div class="lib-mine" data-r="mine" hidden>
             <button type="button" class="lib-mine-b" data-r="mine-btn">Add my own music</button>
             <input type="file" data-r="mine-file" accept=".musicxml,.mxl,.xml" hidden>
@@ -538,7 +551,6 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
             <button type="button" class="lib-mine-rm" data-r="mine-rm" hidden>Remove this tune from this device</button>
           </div>
         </div>
-        <a class="lib-home" data-r="home-b" href="/">← Website</a>
       </div>
     </div>
   </header>
@@ -3535,9 +3547,22 @@ function aamLibrary() {
       });
     });
     $("lib-list").innerHTML = html || '<div class="lib-pdf">No tunes yet</div>';
+    $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
+    libFilter();
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
     [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
   }
+  function libFilter() {                                   // show the tunes whose name or line under it holds every word typed; a PDF's heading stays only while one of its tunes does
+    var words = ($("lib-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), head = null, shown = 0, any = 0;
+    [].forEach.call($("lib-list").children, function (el) {
+      if (el.classList.contains("lib-pdf")) { if (head) head.hidden = !shown; head = el; shown = 0; return; }
+      var t = el.textContent.toLowerCase(), ok = words.every(function (w) { return t.indexOf(w) >= 0; });
+      el.hidden = !ok; if (ok) { shown++; any++; }
+    });
+    if (head) head.hidden = !shown;
+    $("lib-none").hidden = !words.length || any > 0;
+  }
+  $("lib-q").addEventListener("input", libFilter);
   function open(on) { $("lib-menu").hidden = !on; $("lib-btn").setAttribute("aria-expanded", on ? "true" : "false"); if (on) $("add-err").textContent = ""; }
   $("lib-btn").onclick = function (e) { e.stopPropagation(); open($("lib-menu").hidden); };
   (function () {                                          // My music: in the test copy only, until Alex has tried it with real files
