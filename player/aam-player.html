@@ -155,7 +155,7 @@
 #aam-play .score.bar-wash .hl.is-now { fill: #4aa8f0; fill-opacity: .13; stroke: none; filter: url(#lr-soft); }   /* a faint wash on the bar being played, ONLY where the bar has no note or rest for the cloud to sit on */
 #aam-play .score .mk-g { color: #8a99a8; fill: #8a99a8; }
 /* Learn mode and the tuner */
-#aam-play .score .lr-ok { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .lr-now { color: #0b63a8; fill: #0b63a8; } #aam-play .score .lr-line { fill: #4aa8f0; fill-opacity: .42; stroke: none; transition: transform .16s ease-out; pointer-events: none; } #aam-play .score .lr-miss { color: #d0443a; fill: #d0443a; }
+#aam-play .score .lr-ok { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .lr-now { color: #0b63a8; fill: #0b63a8; } #aam-play .score .lr-line { position: absolute; left: 0; top: 0; z-index: 0; background: #4aa8f0; opacity: .42; filter: blur(2.2px); transition: transform .16s ease-out; will-change: transform; pointer-events: none; }   /* the cloud is its own layer UNDER the drawn music: moving it repaints nothing (inside the drawing, every move repainted the whole page of notes, and a long piano piece stuttered) */ #aam-play .score { position: relative; } #aam-play .score > .abcjs-container, #aam-play .score > svg { position: relative; z-index: 1; } #aam-play .score.heavy .lr-line { transition: none; }   /* a page with thousands of shapes: the cloud steps from note to note (a glide redraws the page many times a second) */ #aam-play .score .lr-miss { color: #d0443a; fill: #d0443a; }
 #aam-play .chip[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .learn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 #aam-play .learn-bar[hidden] { display: none; }
@@ -1571,11 +1571,12 @@ function aamBoot(TUNE) {
     var svg = score.querySelector("svg"); if (!svg || !el) return;
     try {
       softFilter(svg);
-      var line = svg.querySelector(second ? ".lr-line2" : ".lr-line:not(.lr-line2)"), nb = el.getBBox(), px = 7, py = 6;
-      if (!line) { line = document.createElementNS("http://www.w3.org/2000/svg", "rect"); line.setAttribute("class", second ? "lr-line lr-line2" : "lr-line"); line.setAttribute("filter", "url(#lr-soft)"); line.setAttribute("x", 0); line.setAttribute("y", 0); svg.insertBefore(line, svg.firstChild.nextSibling); }   // under the music, so the note stays sharp
-      var w = nb.width + 2 * px, h = nb.height + 2 * py;
-      line.setAttribute("width", w); line.setAttribute("height", h); line.setAttribute("rx", Math.min(w, h) / 2.2);
-      line.style.transform = "translate(" + (nb.x - px).toFixed(2) + "px," + (nb.y - py).toFixed(2) + "px)";
+      var line = score.querySelector(second ? ".lr-line2" : ".lr-line:not(.lr-line2)"), r = el.getBoundingClientRect(), sr = score.getBoundingClientRect(), vr = svg.getBoundingClientRect();
+      var vb = svg.viewBox && svg.viewBox.baseVal, k = vb && vb.width ? vr.width / vb.width : 1, px = 7 * k, py = 6 * k;      // the drawing may be scaled to fit the screen: the cloud's margin and blur scale with it
+      if (!line) { line = document.createElement("div"); line.className = second ? "lr-line lr-line2" : "lr-line"; score.insertBefore(line, score.firstChild); }
+      var w = r.width + 2 * px, h = r.height + 2 * py;
+      line.style.width = w.toFixed(1) + "px"; line.style.height = h.toFixed(1) + "px"; line.style.borderRadius = (Math.min(w, h) / 2.2).toFixed(1) + "px"; line.style.filter = "blur(" + (2.2 * k).toFixed(2) + "px)";
+      line.style.transform = "translate(" + (r.left - sr.left - score.clientLeft + score.scrollLeft - px).toFixed(2) + "px," + (r.top - sr.top - score.clientTop + score.scrollTop - py).toFixed(2) + "px)";
     } catch (e) {}
   }
   function cloudOff() {
@@ -2208,18 +2209,35 @@ function aamBoot(TUNE) {
   function lineCount() { var n = 0; while (lineBox(n)) n++; return n; }
   function pageTop(p) { var b = lineBox(p * pager.n); return !b || p === 0 ? 0 : Math.max(0, b.top - 6); }
   function dropOver() { if (pager.over) { pager.over.parentNode.removeChild(pager.over); pager.over = null; } }
+  // A long piano piece is tens of thousands of drawn shapes, and the browser walks all of them whenever anything on the page changes.
+  // While the band plays, only the lines of the page being played (and its neighbours' edges) stay in the drawing; the rest come back when it stops.
+  var cull = { groups: [], heavy: false };
+  function cullReset() { cull.groups.forEach(function (g) { g.el.style.display = ""; }); cull.groups = []; }
+  function cullMeasure() {
+    cullReset(); var svg = score.querySelector("svg"); if (!svg) return;
+    cull.heavy = svg.getElementsByTagName("*").length > 5000; score.classList.toggle("heavy", cull.heavy);
+    if (!cull.heavy) return;
+    var o = score.getBoundingClientRect().top + score.clientTop - score.scrollTop;
+    [].forEach.call(svg.children, function (kid) { if (/(?:^|\s)abcjs-l\d+(?:\s|$)/.test(kid.getAttribute("class") || "")) { var r = kid.getBoundingClientRect(); cull.groups.push({ el: kid, top: r.top - o, bot: r.bottom - o }); } });
+  }
+  function cullTo(p) {
+    if (!cull.groups.length) return;
+    var y0 = pageTop(p) - 90, y1 = pageTop(p) + score.clientHeight + 90;
+    cull.groups.forEach(function (g) { var d = g.bot < y0 || g.top > y1 ? "none" : ""; if (g.el.style.display !== d) g.el.style.display = d; });
+  }
   function pagingStart() {
     dropOver(); pager.on = true; pager.page = -1; pager.n = 0;
     if (score.hidden || !measures.length) return;
+    cullMeasure();
     var vh = score.clientHeight;
     for (var l = 0, b; (b = lineBox(l)); l++) { if (b.bot <= vh + 2) pager.n = l + 1; else break; }
     spacer.style.height = vh + "px"; score.classList.add("paging");       // room below the last page so it can sit at the top
     var sb = measures[startBar()];
-    if (sb && pager.n) { pager.page = Math.floor(sb.line / pager.n); score.scrollTop = pageTop(pager.page); }
+    if (sb && pager.n) { pager.page = Math.floor(sb.line / pager.n); score.scrollTop = pageTop(pager.page); cullTo(pager.page); }
     fitGlove();
   }
   function pagingStop() {
-    dropOver(); pager.on = false; pager.page = -1;
+    dropOver(); pager.on = false; pager.page = -1; cullReset();
     spacer.style.height = "0"; score.classList.remove("paging"); fitGlove();
   }
   function nextPage(p) {                                   // the page the band goes to after page p, or -1 if it stays or ends here
@@ -2236,7 +2254,12 @@ function aamBoot(TUNE) {
     var o = document.createElement("div"); o.className = "score-over";
     o.style.top = (score.offsetTop + score.clientTop) + "px"; o.style.left = (score.offsetLeft + score.clientLeft) + "px";
     o.style.width = score.clientWidth + "px"; o.style.height = Math.max(0, cut.top - 8 - pageTop(p)) + "px";
-    var c = svg.cloneNode(true);
+    var c = svg.cloneNode(false), nb0 = lineBox(np * pager.n + h), y0 = pageTop(np) - 60, y1 = (nb0 ? nb0.bot : pageTop(np) + score.clientHeight) + 60;
+    [].forEach.call(svg.children, function (kid) {        // only the lines the overlay shows: copying a whole long piece froze the music at every turn
+      var g = null, k2; cull.groups.forEach(function (x) { if (x.el === kid) g = x; });
+      if (g && (g.bot < y0 || g.top > y1)) return;
+      k2 = kid.cloneNode(true); if (g) k2.style.display = ""; c.appendChild(k2);
+    });
     [].slice.call(c.querySelectorAll(".is-now")).forEach(function (e) { e.classList.remove("is-now"); });
     [].slice.call(c.querySelectorAll(".loop-g, .lr-line, defs")).forEach(function (e) { if (e.tagName.toLowerCase() !== "defs" || e.querySelector("#lr-soft")) e.parentNode.removeChild(e); });   // the copy carries no cloud and no second filter with the same id (a phone then drew the real cloud unblurred, or not at all)
     [].slice.call(c.querySelectorAll(".lr-now, .lr-ok, .lr-miss")).forEach(function (e) { e.classList.remove("lr-now", "lr-ok", "lr-miss"); });
@@ -2257,7 +2280,7 @@ function aamBoot(TUNE) {
     if (!m || score.hidden) return;
     if (pager.on && pager.n >= 2) {
       var p = Math.floor(m.line / pager.n), idx = m.line - p * pager.n, h = Math.ceil(pager.n / 2);
-      if (p !== pager.page || force) { pager.page = p; dropOver(); score.scrollTop = pageTop(p); fitGlove(); }
+      if (p !== pager.page || force) { pager.page = p; dropOver(); score.scrollTop = pageTop(p); cullTo(p); fitGlove(); }
       if (idx >= h && !pager.over) { var np = nextPage(p); if (np >= 0) showOver(np, p, h); }
       if (idx < h && pager.over) dropOver();               // jumped back up the page (a tapped bar, a loop)
       return;
@@ -2967,10 +2990,11 @@ function aamBoot(TUNE) {
     var t = Tone.Transport.ticks, k = Math.floor(t / BAR) - LEAD, where, chord = "";
     var endBar = rng()[1];
     if (k > endBar) { k = endBar; t = (endBar + LEAD) * BAR; }    // the instant between the last bar and the stop
+    if (k !== last && t >= state.start && pager.on && measures[k] && pager.n >= 2 && Math.floor(measures[k].line / pager.n) !== pager.page) markNow(k);      // a new page: bring its lines back before the cloud looks for its note
     if (t >= state.start) playCloud(k, (t % BAR) / PPQ); else if (playEl || playEl2) cloudOff();
     if (t < state.start) { var cb = Math.floor((t - (state.start - LEAD * BAR)) / PPQ); where = "Count-in: " + Math.min(2 * BPB, cb + 1) + " of " + 2 * BPB; if (cb >= 0 && cb < 2 * BPB) showCount(cb); }
     else {
-      if (!$("cnt").hidden) hideCount();
+      if (!(sayEl.cnt || (sayEl.cnt = $("cnt"))).hidden) hideCount();
       var times = state.reps ? state.pass + " of " + state.reps : state.pass;
       where = "Bar " + (k + TUNE.first_bar) + " · time " + times;
       var bar = TUNE.bars[k];
@@ -2980,11 +3004,13 @@ function aamBoot(TUNE) {
       if (cells[last]) cells[last].classList.remove("is-now"); if (cells[k] && t >= state.start) { cells[k].classList.add("is-now"); followCell(k); } last = k;
       curBar = t >= state.start ? k : -1; markNow(curBar);
     }
-    $("now-where").textContent = where; $("chord-now").textContent = chord;
-    $("p-where").textContent = t < state.start ? "" : "Bar " + (k + TUNE.first_bar);   // the count-in shows in the middle of the screen $("p-chord").textContent = chord;
-    $("p-reps").textContent = t < state.start ? repsShort() : state.reps ? state.pass + "/" + state.reps : "∞ " + state.pass;
+    say("now-where", where); say("chord-now", chord);
+    say("p-where", t < state.start ? "" : "Bar " + (k + TUNE.first_bar));   // the count-in shows in the middle of the screen $("p-chord").textContent = chord;
+    say("p-reps", t < state.start ? repsShort() : state.reps ? state.pass + "/" + state.reps : "∞ " + state.pass);
     requestAnimationFrame(frame);
   }
+  var sayEl = {};
+  function say(r, v) { var e = sayEl[r] || (sayEl[r] = $(r)); if (e && e.textContent !== v) e.textContent = v; }      // sixty times a second: write only what changed
 
   // ---------- phones: move tempo, band, loop and tips into the settings sheet; mirror play and tempo in the bottom bar
   var mq = window.matchMedia("(min-width: 0px)");   // the app layout on every screen (was phones only)

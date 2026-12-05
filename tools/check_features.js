@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -884,6 +884,27 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.evaluate(() => document.querySelector(".score .pt-time").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
       expect(/late by/.test(await txt(page, "pt-msg")), "Play it through: tapping an amber note says early or late, and by how much (" + (await txt(page, "pt-msg")) + ")");
     });
+  }
+  if (want("heavy") && fs.existsSync(path.join(ROOT, "tunes", "score-nutcracker-pas-de-deux.json")) && /function cullMeasure/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // A long piano piece (5 Dec): thousands of drawn shapes. While the band plays, only the page being played stays in the drawing, the cloud is its own layer
+    // under the music, the page-turn copy holds only the lines it shows, and the page is never frozen for long at a turn.
+    const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); await wire(c); const p = await c.newPage(); p.on("pageerror", e => expect(false, "script error: " + e.message));
+    await p.addInitScript(() => { window.__long = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__long.push(Math.round(e.duration)))).observe({ entryTypes: ["longtask"] }); } catch (e) {} });
+    await p.goto(URL_OF("score-nutcracker-pas-de-deux")); await p.waitForTimeout(4000);
+    const groups = () => p.evaluate(() => { const g = [].slice.call(document.querySelectorAll(".score .abcjs-container > svg > g.abcjs-staff-wrapper")); return { n: g.length, hidden: g.filter(x => x.style.display === "none").length }; });
+    const all = await groups();
+    await p.evaluate(() => { const t = document.querySelector('[data-r="p-range"]'); t.value = 240; t.dispatchEvent(new Event("input", { bubbles: true })); });
+    await p.click('[data-r="p-play"]'); await p.waitForTimeout(2500); await p.evaluate(() => { window.__long.length = 0; });
+    await p.waitForSelector(".score-over", { timeout: 25000 }).catch(() => {}); await p.waitForTimeout(300);
+    const live = await groups(), st = await p.evaluate(() => ({ cloud: [].map.call(document.querySelectorAll(".score .lr-line"), e => e.tagName + ":" + (e.parentNode.className || "").split(" ")[0]), over: document.querySelectorAll(".score-over *").length, whole: document.querySelectorAll(".score .abcjs-container svg *").length, long: window.__long, heavy: document.querySelector(".score").classList.contains("heavy") }));
+    expect(all.n > 8 && all.hidden === 0, "long piece: every line is drawn before the band starts (" + all.n + " lines)");
+    expect(st.heavy && live.hidden >= all.n - 6, "long piece: while it plays, only the page being played stays in the drawing (" + live.hidden + " of " + live.n + " lines taken out)");
+    expect(st.cloud.length === 2 && st.cloud.every(x => x === "DIV:score"), "long piece: each hand's cloud is its own layer under the music (" + st.cloud.join(", ") + ")");
+    expect(st.over > 0 && st.over < st.whole / 2, "long piece: the page-turn copy holds only the lines it shows (" + st.over + " shapes of " + st.whole + ")");
+    expect(Math.max(0, ...st.long) < 120, "long piece: a page turn never freezes the page for long (longest pause " + Math.max(0, ...st.long) + " ms)");
+    await p.click('[data-r="p-play"]'); await p.waitForTimeout(500);
+    const back = await groups(); expect(back.hidden === 0 && !(await p.evaluate(() => document.querySelector(".score .lr-line"))), "long piece: when the band stops, every line is back and the cloud is gone");
+    await c.close();
   }
   if (want("pulse") && fs.existsSync(path.join(ROOT, "tunes", "sax-book2-alto-the-irish-washerwoman.json"))) {   // Book 2 (29 Nov): 6/8 shows 6/8 and clicks the dotted quarter; cut time clicks the half note
     const html = fs.readFileSync(FILE_OF, "utf8"), hasPulse = /var PULSE = /.test(html);
