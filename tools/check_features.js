@@ -938,6 +938,19 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     await p.click('[data-r="p-play"]'); await p.waitForTimeout(500);
     const back = await groups(); expect(back.hidden === 0 && !(await p.evaluate(() => document.querySelector(".score .lr-line"))), "long piece: when the band stops, every line is back and the cloud is gone");
     await c.close();
+    // Pages are counted line by line (5 Dec): the lines of this piece are not all the same height, and on a phone the last line of a taller page was off the screen while it played.
+    if (/function pgOf/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+      const c2 = await b.newContext({ ...devices["iPhone 13"] }); await wire(c2); const p2 = await c2.newPage(); p2.on("pageerror", e => expect(false, "script error: " + e.message));
+      await p2.goto(URL_OF("score-nutcracker-pas-de-deux")); await p2.waitForTimeout(4500);
+      await p2.evaluate(() => { const t = document.querySelector('[data-r="p-range"]'); t.value = 240; t.dispatchEvent(new Event("input", { bubbles: true }));
+        window.__bad = {}; window.__seen = {}; setInterval(() => { const sc = document.querySelector(".score"), now = sc.querySelector(".hl.is-now"), bar = document.querySelector('[data-r="p-where"]').textContent; if (!now || !bar) return;
+          const r = sc.getBoundingClientRect(), nb = now.getBoundingClientRect(), m = document.querySelector(".score-mask"), mt = m && !m.hidden ? m.getBoundingClientRect().top : 1e9, o = document.querySelector(".score-over"), ob = o ? o.getBoundingClientRect().bottom : -1;
+          window.__seen[bar] = 1; if (nb.top < r.top - 3 || nb.bottom > r.bottom + 3 || nb.bottom > mt + 3 || nb.top < ob - 3) window.__bad[bar] = 1; }, 120); });
+      await p2.click('[data-r="p-play"]'); await p2.waitForTimeout(27000);
+      const pg = await p2.evaluate(() => ({ bad: Object.keys(window.__bad), seen: Object.keys(window.__seen).length }));
+      expect(pg.seen >= 20 && pg.bad.length === 0, "long piece on a phone: the bar being played is always fully on the screen (" + pg.seen + " bars watched" + (pg.bad.length ? "; cut off: " + pg.bad.join(", ") : "") + ")");
+      await c2.close();
+    }
   }
   if (want("pulse") && fs.existsSync(path.join(ROOT, "tunes", "sax-book2-alto-the-irish-washerwoman.json"))) {   // Book 2 (29 Nov): 6/8 shows 6/8 and clicks the dotted quarter; cut time clicks the half note
     const html = fs.readFileSync(FILE_OF, "utf8"), hasPulse = /var PULSE = /.test(html);

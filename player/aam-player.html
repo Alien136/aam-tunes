@@ -2234,10 +2234,15 @@ function aamBoot(TUNE) {
   // bottom half of a page, the top half is replaced by the top of the NEXT page, under a blue line, so your eyes have
   // somewhere to go. When the band finishes the page, the line goes and the rest of the next page appears.
   // When the band stops, it is ordinary scrollable sheet music again.
-  var pager = { on: false, n: 0, page: -1, over: null };
+  var pager = { on: false, n: 0, page: -1, over: null, starts: [0] };
   var spacer = document.createElement("div"); spacer.className = "pg-space"; score.appendChild(spacer);
   function lineCount() { var n = 0; while (lineBox(n)) n++; return n; }
-  function pageTop(p) { var b = lineBox(p * pager.n); return !b || p === 0 ? 0 : Math.max(0, b.top - 6); }
+  // A page is as many WHOLE lines as fit the box, counted line by line: the lines of a dense piano piece are not all the same height, and
+  // counting every page like the first one left the last line of a taller page off the screen while the band played it (Alex's phone, Dec 2026).
+  function pgFirst(p) { return pager.starts[p] || 0; }
+  function pgCount(p) { return (p + 1 < pager.starts.length ? pager.starts[p + 1] : lineCount()) - pgFirst(p); }
+  function pgOf(line) { var p = 0; for (var i = 0; i < pager.starts.length; i++) if (pager.starts[i] <= line) p = i; return p; }
+  function pageTop(p) { var b = lineBox(pgFirst(p)); return !b || p === 0 ? 0 : Math.max(0, b.top - 6); }
   function dropOver() { if (pager.over) { pager.over.parentNode.removeChild(pager.over); pager.over = null; } }
   // A long piano piece is tens of thousands of drawn shapes, and the browser walks all of them whenever anything on the page changes.
   // While the band plays, only the lines of the page being played (and its neighbours' edges) stay in the drawing; the rest come back when it stops.
@@ -2256,14 +2261,18 @@ function aamBoot(TUNE) {
     cull.groups.forEach(function (g) { var d = g.bot < y0 || g.top > y1 ? "none" : ""; if (g.el.style.display !== d) g.el.style.display = d; });
   }
   function pagingStart() {
-    dropOver(); pager.on = true; pager.page = -1; pager.n = 0;
+    dropOver(); pager.on = true; pager.page = -1; pager.n = 0; pager.starts = [0];
     if (score.hidden || !measures.length) return;
     cullMeasure();
     var vh = score.clientHeight;
-    for (var l = 0, b; (b = lineBox(l)); l++) { if (b.bot <= vh + 2) pager.n = l + 1; else break; }
+    for (var l = 0, b, top = 0; (b = lineBox(l)); l++) {
+      if (l > pager.starts[pager.starts.length - 1] && b.bot - top > vh + 2) { pager.starts.push(l); top = Math.max(0, b.top - 6); }      // this line does not fit under the ones before it: it starts the next page
+    }
+    pager.n = pgCount(0);
+    if (pager.n < 2) cullReset();                           // a box too short for two lines (a phone on its side) scrolls line by line instead of turning pages: every line stays in the drawing
     spacer.style.height = vh + "px"; score.classList.add("paging");       // room below the last page so it can sit at the top
     var sb = measures[startBar()];
-    if (sb && pager.n) { pager.page = Math.floor(sb.line / pager.n); score.scrollTop = pageTop(pager.page); cullTo(pager.page); }
+    if (sb && pager.n) { pager.page = pgOf(sb.line); score.scrollTop = pageTop(pager.page); cullTo(pager.page); }
     fitGlove();
   }
   function pagingStop() {
@@ -2271,20 +2280,21 @@ function aamBoot(TUNE) {
     spacer.style.height = "0"; score.classList.remove("paging"); fitGlove();
   }
   function nextPage(p) {                                   // the page the band goes to after page p, or -1 if it stays or ends here
-    var r = rng(), n = pager.n, first = measures[r[0]], lastM = measures[r[1]];
+    var r = rng(), first = measures[r[0]], lastM = measures[r[1]];
     if (!first || !lastM) return -1;
-    if (lastM.line > p * n + n - 1) return p + 1 < Math.ceil(lineCount() / n) ? p + 1 : -1;
-    var again = !state.reps || state.pass < state.reps, fp = Math.floor(first.line / n);
+    if (lastM.line > pgFirst(p) + pgCount(p) - 1) return p + 1 < pager.starts.length ? p + 1 : -1;
+    var again = !state.reps || state.pass < state.reps, fp = pgOf(first.line);
     return again && fp !== p && !state.cycle ? fp : -1;     // (through the keys: the next time is in a new key, so there is nothing true to show early)
   }
   function showOver(np, p, h) {                            // the top half of page np, laid over the top half of page p
-    var svg = score.querySelector("svg"), cut = lineBox(p * pager.n + h);
+    var svg = score.querySelector("svg"), cut = lineBox(pgFirst(p) + h);
     if (!svg || !cut) return;
     var sr = score.getBoundingClientRect(), vr = svg.getBoundingClientRect();
     var o = document.createElement("div"); o.className = "score-over";
     o.style.top = (score.offsetTop + score.clientTop) + "px"; o.style.left = (score.offsetLeft + score.clientLeft) + "px";
-    o.style.width = score.clientWidth + "px"; o.style.height = Math.max(0, cut.top - 8 - pageTop(p)) + "px";
-    var c = svg.cloneNode(false), nb0 = lineBox(np * pager.n + h), y0 = pageTop(np) - 60, y1 = (nb0 ? nb0.bot : pageTop(np) + score.clientHeight) + 60;
+    var oh = Math.max(0, cut.top - 8 - pageTop(p));
+    o.style.width = score.clientWidth + "px"; o.style.height = oh + "px";
+    var c = svg.cloneNode(false), y0 = pageTop(np) - 60, y1 = pageTop(np) + oh + 60;
     [].forEach.call(svg.children, function (kid) {        // only the lines the overlay shows: copying a whole long piece froze the music at every turn
       var g = null, k2; cull.groups.forEach(function (x) { if (x.el === kid) g = x; });
       if (g && (g.bot < y0 || g.top > y1)) return;
@@ -2297,7 +2307,7 @@ function aamBoot(TUNE) {
     c.style.cssText = "position:absolute;display:block;max-width:none;left:" + (vr.left - sr.left - score.clientLeft) + "px;top:" +
       (vr.top - sr.top - score.clientTop + score.scrollTop - pageTop(np)) + "px;width:" + vr.width + "px;height:" + vr.height + "px";
     var w = document.createElement("div"); w.className = "score sc-clone"; w.appendChild(c); o.appendChild(w);   // "score" so the music keeps its colours
-    var nb = lineBox(np * pager.n + h);                     // hide the tips of the line after the ones shown
+    var nb = null; for (var nl = pgFirst(np), xb; (xb = lineBox(nl)); nl++) { if (xb.bot - pageTop(np) > oh - 2) { nb = xb; break; } }      // the first line of the next page that does not fit whole above the blue line: hide it and its tips
     if (nb) { var cv = document.createElement("div"); cv.style.cssText = "position:absolute;left:0;right:0;bottom:0;background:#fff;top:" + Math.max(0, nb.top - pageTop(np) - 2) + "px"; o.appendChild(cv); }
     var tab = document.createElement("span"); tab.className = "over-tab"; tab.textContent = "Next page"; o.appendChild(tab);
     score.parentNode.insertBefore(o, score.nextSibling); pager.over = o;
@@ -2309,7 +2319,7 @@ function aamBoot(TUNE) {
     var m = measures[k];
     if (!m || score.hidden) return;
     if (pager.on && pager.n >= 2) {
-      var p = Math.floor(m.line / pager.n), idx = m.line - p * pager.n, h = Math.ceil(pager.n / 2);
+      var p = pgOf(m.line), idx = m.line - pgFirst(p), h = Math.ceil(pgCount(p) / 2);
       if (p !== pager.page || force) { pager.page = p; dropOver(); score.scrollTop = pageTop(p); cullTo(p); fitGlove(); }
       if (idx >= h && !pager.over) { var np = nextPage(p); if (np >= 0) showOver(np, p, h); }
       if (idx < h && pager.over) dropOver();               // jumped back up the page (a tapped bar, a loop)
@@ -3020,7 +3030,7 @@ function aamBoot(TUNE) {
     var t = Tone.Transport.ticks, k = Math.floor(t / BAR) - LEAD, where, chord = "";
     var endBar = rng()[1];
     if (k > endBar) { k = endBar; t = (endBar + LEAD) * BAR; }    // the instant between the last bar and the stop
-    if (k !== last && t >= state.start && pager.on && measures[k] && pager.n >= 2 && Math.floor(measures[k].line / pager.n) !== pager.page) markNow(k);      // a new page: bring its lines back before the cloud looks for its note
+    if (k !== last && t >= state.start && pager.on && measures[k] && pager.n >= 2 && pgOf(measures[k].line) !== pager.page) markNow(k);      // a new page: bring its lines back before the cloud looks for its note
     if (t >= state.start) playCloud(k, (t % BAR) / PPQ); else if (playEl || playEl2) cloudOff();
     if (t < state.start) { var cb = Math.floor((t - (state.start - LEAD * BAR)) / PPQ); where = "Count-in: " + Math.min(2 * BPB, cb + 1) + " of " + 2 * BPB; if (cb >= 0 && cb < 2 * BPB) showCount(cb); }
     else {
