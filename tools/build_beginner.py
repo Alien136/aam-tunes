@@ -1184,8 +1184,11 @@ def glossary_page(book):
     for _pi, ents in enumerate(_parts):
         if _pi: y = B.header(c, "Reference", "Glossary (continued)")
         cols = 3; gw = (CW - 18 * (cols - 1)) / cols; st = ParagraphStyle("gl", parent=P_BODY, fontSize=7.5, leading=9.7)
-        paras = [para_h("<font name='Pop-B' size='8.8' color='%s'>%s</font>%s<br/>%s" % (SLATE, t.replace("♯", "<font name='DJ-B'>♯</font>").replace("♭", "<font name='DJ-B'>♭</font>"),
-                        ("  <font color='%s' size='7'>Unit %d</font>" % (AMBER, k)) if k else "", x), gw, st) for t, x, k in ents]
+        def _gts(t, k):                                                 # the heading's size: its "Unit N" tag stays on the heading's line (a long heading is set slightly smaller, never under 8 pt)
+            tag = pdfmetrics.stringWidth("  Unit %d" % k, "DJ", 7) if k else 0
+            return max(8.0, min(8.8, int(88 * (gw - 2 - tag) / pdfmetrics.stringWidth(t, "Pop-B", 8.8)) / 10.0))
+        paras = [para_h("<font name='Pop-B' size='%.1f' color='%s'>%s</font>%s<br/>%s" % (_gts(t, k), SLATE, t.replace("♯", "<font name='DJ-B'>♯</font>").replace("♭", "<font name='DJ-B'>♭</font>"),
+                        ("  <font color='%s' size='7'>Unit\u00a0%d</font>" % (AMBER, k)) if k else "", x), gw, st) for t, x, k in ents]
         total = sum(ph + 6 for _, ph in paras); col, yy, acc = 0, y, 0
         for pr, ph in paras:
             if col < cols - 1 and acc >= total * (col + 1) / cols - ph / 2: col += 1; yy = y

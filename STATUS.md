@@ -872,3 +872,26 @@ Everything needed to carry on from any conversation is in this repository and in
   `check_features.js --only etudes`, both clear.
 - Not built: Play it through for part B; a "learn part B against part A played by the player" mode; an assignment link that names the part.
 
+
+## 2026-12-05 · Saturday style pass: a glossary heading keeps its Unit tag on its line
+- Picked by rule 3 (Saturday). No FIX lines, Ideas inbox empty, no ticks, no new comments. Main as found was green.
+- Rendered from the generators and looked at page by page tonight, one build at a time (each takes about 8 minutes beside the
+  checks, under 2 with `tools/out/beg` already filled): Beginner Booklet alto (37 pages), Saxophone Book 2 alto (36), Flute Beginner
+  Booklet (36), Christmas Tunes for Flute (11), Graded Repertoire Level 1 (20). The Starter Pack alto and the Beginner Booklet tenor
+  were built and their glossary page looked at. NOT rendered tonight: the three Welcome Booklets (looked at on 28 Nov), Book 2 tenor.
+- Fixed at the source (finding 6 of the 21 Nov list): `glossary_page()` in `tools/build_beginner.py`. A heading was set at 8.8 pt
+  whatever its length, so "Whole, half and quarter notes" + its "Unit 1" tag was 3.6 pt wider than the 156 pt column and the "1"
+  dropped to a line of its own. `_gts()` now works out the heading size that leaves room for the tag (8.8 pt normally, never under
+  8 pt; this heading comes out at 8.5 pt), and the tag's space is a no-break space, so "Unit N" can never be split.
+- After: alto compared with the build as found (70 dpi, every pixel): only page 34 differs. Book 2 alto: no page differs (none of
+  its headings was too wide). Tenor, Starter Pack alto and flute: page counts unchanged, glossary looked at.
+- NOT republished. The saxophone Beginner Booklets and Starter Packs are released: page 34 joins page 28 in waiting for Alex's
+  answer on republishing (Needs Alex). The Flute Beginner Booklet is a draft: republish it with the next change to it, or when Alex says.
+- The 21 Nov list as it stands: 1 half done (28 Nov; still open: the Blues' second page has no header, and the scale-staff labels
+  run into each other: take that next, in `gen_study.py`), 2 footers (needs Alex's word on the edition line), 3 half-empty pages
+  30 to 33, 4 Welcome music-page titles, 5 the cover signature on the edge of the welcome box, 6 done tonight.
+- New, seen tonight and left for later Saturdays: (7) Christmas Tunes for Flute has a fourth footer layout (the book title and
+  edition in the middle of the line, not beside "Alex Attard Music"): belongs with finding 2; (8) Christmas Tunes page 4 (Jolly Old
+  Saint Nicholas) has four short lines spread over the page with wide gaps, where the other tunes fill theirs; (9) Book 2 pages 17,
+  25 and 28 end with a third of the page empty (as finding 3), and "Glossary (continued)" on page 33 uses a third of its page.
+- Also checked tonight: Blues Études Vol. 4 draft 2 (the CPO's commit of 4 Dec) is covered by the full as-found run.
