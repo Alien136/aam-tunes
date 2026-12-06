@@ -26,82 +26,113 @@ from PIL import Image
 W, H, M = B.W, B.H, B.M
 CW = W - 2 * M
 SLATE, AMBER, TINT, MUTED, RULE = B.SLATE, B.AMBER, B.TINT, B.MUTED, B.RULE
-BOOK_ID, BOOK_TITLE, EDITION = "audition-piece-1-alto", "Alto sax audition piece 1: practice exercises", "Edition 1 · December 2026"
+BOOK_ID, BOOK_TITLE, EDITION = "audition-piece-1-alto", "Alto sax audition piece 1: practice exercises", "Edition 2 · December 2026"
 P_TIP = ParagraphStyle("tip", fontName="DJ", fontSize=9.2, leading=12.6, textColor=HexColor(SLATE))
 
-TR = lambda a, b: " ".join([a + "16(", b] + [a, b] * 4 + [a, b + ")"])          # a measured trill: twelve sixteenth notes, one 6/8 bar
+# Every exercise carries dynamics and hairpins (Alex, 6 Dec 2026): a line with none teaches the fingers and not the sound.
+TR = lambda a, b: " ".join([a + r"16(\p\<", b] + [a, b] * 4 + [a, b + ")"])    # a measured trill: twelve sixteenth notes, one 6/8 bar, growing
 PAT = ["d''8 e'' f'' e'' f'' g''", "f''8 g'' a'' g'' a'' bes''", "a''8 g'' f'' g'' f'' e''"]
-def art(bar, how):                                                    # one 6/8 bar of six eighth notes in an articulation
+def art(bar, how, dyn=""):                                            # one 6/8 bar of six eighth notes in an articulation, a dynamic on its first note
     n = bar.split(); n[0] = n[0].replace("8", "")
     if how == "2+1": o = [n[0] + "8(", n[1] + ")", n[2] + "-.", n[3] + "(", n[4] + ")", n[5] + "-."]
     elif how == "3": o = [n[0] + "8(", n[1], n[2] + ")", n[3] + "(", n[4], n[5] + ")"]
     else: o = [n[0] + "8-."] + [x + "-." for x in n[1:]]
+    o[0] += dyn
     return " ".join(o)
+ART_DYN = {"2+1": [r"\f", "", "", "d''4. r4."], "3": [r"\p", "", r"\<", r"d''4.\f r4."], "short": [r"\mf", "", r"\>", r"d''4.\p r4."]}
 
 # music: LilyPond, absolute pitch, WRITTEN for alto, bars separated by "|". marks: {bar index: text over that bar}.
 EX = [
     dict(title="Long tones, soft starts", key="dm", time="3/4", tempo=63, bpl=8, drone=True,
-         music="d''2.~ | d''2 r4 | a'2.~ | a'2 r4 | f'2.~ | f'2 r4 | d'2.~ | d'2 r4 | f''2.~ | f''2 r4 | a''2.~ | a''2 r4 | d'''2.~ | d'''2 r4 | a'2.~ | a'2 r4",
+         music=" | ".join(r"%s2.~\pp\< | %s2\mf\> r4\!" % (n, n) for n in ("d''", "a'", "f'", "d'", "f''", "a''", "d'''", "a'")),
          goal="♩ = 63, with the drone",
-         tip="Start each note as softly as you can without the sound cracking, hold it five beats with a steady tuner needle, and breathe in the rest. "
-             "Then do it again and grow from soft to medium and back inside each note."),
+         tip="Start each note as softly as you can without the sound cracking, grow to a full medium sound by the bar line, and fade back to nothing "
+             "by the rest, with a steady tuner needle the whole way. Breathe in the rest."),
     dict(title="D minor and F major in a slow three", key="dm", time="3/4", tempo=63, bpl=4, marks={0: "D minor", 8: "F major"},
-         music="d'8( e' f' g' a' bes') | cis''8( d'' e'' f'' g'' a'') | bes''8( a'' g'' f'' e'' d'') | cis''8( bes' a' g' f' e') | d'2. | "
-               "d'8( f' a' d'' f'' a'') | d'''4( a''8 f'' d'' a') | f'8( d' f' a' d''4) | "
-               "f'8( g' a' bes' c'' d'') | e''8( f'' g'' a'' bes'' c''') | d'''8( c''' bes'' a'' g'' f'') | e''8( d'' c'' bes' a' g') | f'2. | "
-               "f'8( a' c'' f'' a'' c''') | f'''4( c'''8 a'' f'' c'') | a'4( f'2)",
+         music=r"d'8(\p\< e' f' g' a' bes') | cis''8( d'' e'' f'' g'' a'') | bes''8(\mf\> a'' g'' f'' e'' d'') | cis''8( bes' a' g' f' e') | d'2.\p | "
+               r"d'8(\mp\< f' a' d'' f'' a'') | d'''4(\f\> a''8 f'' d'' a') | f'8( d' f' a' d''4)\p | "
+               r"f'8(\mf\< g' a' bes' c'' d'') | e''8( f'' g'' a'' bes'' c''') | d'''8(\f\> c''' bes'' a'' g'' f'') | e''8( d'' c'' bes' a' g') | f'2.\mp | "
+               r"f'8(\p\< a' c'' f'' a'' c''') | f'''4(\f\> c'''8 a'' f'' c'') | a'4(\p f'2)",
          goal="♩ = 50, then 63",
-         tip="One breath for each slur. Keep the fingers close to the keys and make every eighth note the same length and the same loudness, "
+         tip="One breath for each slur. Grow as the line climbs and fade as it falls, as marked, and make every eighth note the same length, "
              "so the line sounds sung, not fingered."),
     dict(title="Two, three and four notes to a beat", key="dm", time="3/4", tempo=63, bpl=4,
-         music="d''4 e'' f'' | g''8 f'' e'' d'' cis'' e'' | \\tuplet 3/2 { d''8 e'' f'' } \\tuplet 3/2 { g''8 a'' g'' } \\tuplet 3/2 { f''8 e'' d'' } | "
-               "a'16 bes' c'' d'' e'' f'' g'' a'' g'' f'' e'' cis'' | d''4 \\tuplet 3/2 { e''8 f'' g'' } a''8 g'' | "
-               "f''16 e'' d'' cis'' d''4 \\tuplet 3/2 { e''8 d'' cis'' } | \\tuplet 3/2 { d''8 f'' a'' } d'''16 c''' bes'' a'' g''8 e'' | d''2.",
+         music=r"d''4\mf e'' f'' | g''8 f'' e'' d'' cis'' e'' | \tuplet 3/2 { d''8 e'' f'' } \tuplet 3/2 { g''8 a'' g'' } \tuplet 3/2 { f''8 e'' d'' } | "
+               r"a'16\< bes' c'' d'' e'' f'' g'' a'' g'' f'' e'' cis'' | d''4\f \tuplet 3/2 { e''8 f'' g'' } a''8 g'' | "
+               r"f''16\> e'' d'' cis'' d''4 \tuplet 3/2 { e''8 d'' cis'' } | \tuplet 3/2 { d''8\mp\< f'' a'' } d'''16\f\> c''' bes'' a'' g''8 e'' | d''2.\p",
          goal="♩ = 52, then 63",
          tip="The click does not change: only the number of notes inside it does. Say \"1-and\", \"1-la-li\", \"1-e-and-a\" out loud once before you play, "
-             "and land exactly on every beat."),
+             "and land exactly on every beat. Keep the dynamics when the notes get faster."),
     dict(title="Five notes to a beat", key="dm", time="3/4", tempo=63, bpl=4, paper=True,
-         music="\\tuplet 5/4 { d''16( e'' f'' g'' a'') } \\tuplet 5/4 { g''16( f'' e'' d'' cis'') } d''4 | "
-               "\\tuplet 3/2 { d''8 e'' f'' } \\tuplet 5/4 { g''16( a'' bes'' a'' g'') } f''4 | "
-               "e''16 f'' g'' a'' \\tuplet 5/4 { bes''16( a'' g'' f'' e'') } \\tuplet 3/2 { d''8 cis'' e'' } | d''2.",
+         music=r"\tuplet 5/4 { d''16(\p\< e'' f'' g'' a'') } \tuplet 5/4 { g''16(\mf\> f'' e'' d'' cis'') } d''4\p | "
+               r"\tuplet 3/2 { d''8\< e'' f'' } \tuplet 5/4 { g''16( a'' bes'' a'' g'') } f''4\mf | "
+               r"e''16\< f'' g'' a'' \tuplet 5/4 { bes''16(\f\> a'' g'' f'' e'') } \tuplet 3/2 { d''8 cis'' e'' } | d''2.\p",
          goal="♩ = 50, then 63, with a metronome",
          tip="Say a five-syllable word on each beat (\"u-ni-ver-si-ty\") and play one note per syllable, all five the same length. "
              "Do not rush the first three and wait on the last two."),
     dict(title="Chromatic runs, up and down", key="dm", time="2/4", tempo=60, presets=[60, 80, 100], bpl=4, marks={0: "From D", 8: "From A"},
-         music="d'16( dis' e' f' fis' g' gis' a' | bes' b' c'' cis'' d'' dis'' e'' f'' | fis'' g'' gis'' a'' bes'' b'' c''' cis''' | d'''4) r4 | "
-               "d'''16( des''' c''' b'' bes'' a'' aes'' g'' | ges'' f'' e'' ees'' d'' des'' c'' b' | bes' a' aes' g' ges' f' e' ees' | d'4) r4 | "
-               "a'16( ais' b' c'' cis'' d'' dis'' e'' | f'' fis'' g'' gis'' a''4) | a''16( aes'' g'' ges'' f'' e'' ees'' d'' | des'' c'' b' bes' a'4)",
+         music=r"d'16(\p\< dis' e' f' fis' g' gis' a' | bes' b' c'' cis'' d'' dis'' e'' f'' | fis'' g'' gis'' a'' bes'' b'' c''' cis''' | d'''4)\f r4 | "
+               r"d'''16(\f\> des''' c''' b'' bes'' a'' aes'' g'' | ges'' f'' e'' ees'' d'' des'' c'' b' | bes' a' aes' g' ges' f' e' ees' | d'4)\p r4 | "
+               r"a'16(\mp\< ais' b' c'' cis'' d'' dis'' e'' | f'' fis'' g'' gis'' a''4)\f | a''16(\f\> aes'' g'' ges'' f'' e'' ees'' d'' | des'' c'' b' bes' a'4)\p",
          goal="♩ = 60, 80, 100, then as fast as it stays even",
          tip="Sharps going up, flats coming down, as printed solos write them. Use the side C and the chromatic F sharp fingerings. "
-             "If two notes clump together, drop the tempo by ten and play that bar four times."),
+             "Spread the crescendo over the whole run: do not arrive at loud by the second bar."),
     dict(title="6/8 tonguing: three ways", key="dm", time="6/8", tempo=84, bpl=4, marks={0: "Slur two, tongue one", 4: "Slur three", 8: "All short"},
-         music=" | ".join(" | ".join([art(b, how) for b in PAT] + ["d''4. r4."]) for how in ("2+1", "3", "short")),
+         music=" | ".join(" | ".join([art(b, how, ART_DYN[how][k]) for k, b in enumerate(PAT)] + [ART_DYN[how][3]]) for how in ("2+1", "3", "short")),
          goal="♩. = 84, 104, then 126",
-         tip="Same notes three times, so only the tongue changes. Keep the air moving through the short notes: they are light, not pecked. "
-             "Feel two big beats in every bar, not six small ones."),
+         tip="Same notes three times: loud, then soft growing to loud, then medium fading to soft. Keep the air moving through the short notes: "
+             "they are light, not pecked. Feel two big beats in every bar."),
     dict(title="Sequences in 6/8", key="dm", time="6/8", tempo=84, bpl=4, marks={0: "D minor", 8: "F major"},
-         music="a''8( g'' f'') g''( f'' e'') | f''8( e'' d'') e''( d'' cis'') | d''8( e'' f'') e''( f'' g'') | f''8( g'' a'') g''( a'' bes'') | "
-               "a''8( bes'' a'') g''( a'' g'') | f''8( g'' f'') e''( f'' e'') | d''8( cis'' d'') e''( d'' cis'') | d''4. r4. | "
-               "f''8( e'' d'') e''( d'' c'') | d''8( c'' bes') c''( bes' a') | bes'8( c'' d'') c''( d'' e'') | d''8( e'' f'') e''( f'' g'') | "
-               "a''4.~ a''8 g''( f'') | e''8( f'' g'') f''( e'' d'') | c''8( d'' e'') f''( e'' g'') | f''4. r4.",
+         music=r"a''8(\f\> g'' f'') g''( f'' e'') | f''8( e'' d'') e''( d'' cis'') | d''8(\p\< e'' f'') e''( f'' g'') | f''8( g'' a'') g''( a'' bes'') | "
+               r"a''8(\f bes'' a'') g''( a'' g'') | f''8(\> g'' f'') e''( f'' e'') | d''8( cis'' d'') e''( d'' cis'') | d''4.\p r4. | "
+               r"f''8(\mf e'' d'') e''( d'' c'') | d''8( c'' bes') c''( bes' a') | bes'8(\< c'' d'') c''( d'' e'') | d''8( e'' f'') e''( f'' g'') | "
+               r"a''4.~\f a''8 g''( f'') | e''8(\> f'' g'') f''( e'' d'') | c''8( d'' e'') f''( e'' g'') | f''4.\p r4.",
          goal="♩. = 84, 104, then 126",
          tip="Each three-note cell is the last one moved by a step: read the first note of each group and let the fingers follow the shape. "
-             "Lean a little on the first note of every slur."),
+             "The dynamics follow the line: softer as it falls, louder as it climbs."),
     dict(title="Measured trills", key="dm", time="6/8", tempo=60, presets=[90, 108, 126], bpl=4,
-         music=" | ".join([TR("a''", "bes''"), "a''2.", TR("c'''", "d'''"), "c'''2.", TR("d'''", "e'''"), "d'''2.",
-                           "a''8 r r a''16( bes'' a'' bes'' a'' g'') | a''4. r4."]),
+         music=" | ".join([TR("a''", "bes''"), r"a''2.\f\>", TR("c'''", "d'''"), r"c'''2.\f\>", TR("d'''", "e'''"), r"d'''2.\f\>",
+                           r"a''8\mf r r a''16(\< bes'' a'' bes'' a'' g'') | a''4.\f r4."]),
          goal="♩. = 60, 72, then 84",
-         tip="Count the trill first: twelve even notes to a bar. The moving finger stays loose and close to its key. "
-             "When it is even at 84, play the long note in the next bar as a free trill for its full length and stop it cleanly."),
+         tip="Count the trill first: twelve even notes to a bar, growing from soft to loud, then let the long note fade. "
+             "When it is even at 84, play the long note as a free trill for its full length and stop it cleanly."),
     dict(title="Changing meter, steady eighth note", key="dm", time="6/8", tempo=84, bpl=5, paper=True,
-         music="\\time 6/8 d''8 e'' f'' g'' a'' bes'' | \\time 2/4 a''16 g'' f'' e'' d'' e'' f'' g'' | \\time 3/8 a''8 g'' f'' | "
-               "\\time 6/8 e''8 f'' g'' f'' e'' d'' | \\time 2/4 cis''16 d'' e'' f'' g'' f'' e'' cis'' | \\time 3/4 d''4 a' d' | "
-               "\\time 6/8 d'8 f' a' d'' f'' a'' | \\time 3/8 d'''8 a'' f'' | \\time 2/4 d''16 e'' f'' g'' a'' g'' f'' e'' | \\time 3/4 d''2.",
+         music=r"\time 6/8 d''8\f e'' f'' g'' a'' bes'' | \time 2/4 a''16\p\< g'' f'' e'' d'' e'' f'' g'' | \time 3/8 a''8\f g'' f'' | "
+               r"\time 6/8 e''8\mf\> f'' g'' f'' e'' d'' | \time 2/4 cis''16\p d'' e'' f'' g'' f'' e'' cis'' | \time 3/4 d''4\< a' d' | "
+               r"\time 6/8 d'8 f' a' d'' f'' a'' | \time 3/8 d'''8\f a'' f'' | \time 2/4 d''16\> e'' f'' g'' a'' g'' f'' e'' | \time 3/4 d''2.\p",
          goal="eighth note = 168, then 252, with a metronome clicking eighth notes",
          tip="The eighth note never changes speed: only the grouping does. Tap eighth notes on your knee and say the bar's count "
              "(\"1-2-3-4-5-6\", \"1-and-2-and\", \"1-2-3\") before you play it."),
 ]
 for k, e in enumerate(EX): e["no"] = k + 1; e["slug"] = "audition-1-alto-%d-%s" % (k + 1, re.sub(r"[^a-z0-9]+", "-", e["title"].lower()).strip("-"))
+
+DYN = re.compile(r"\\(pp|mp|mf|ff|p|f|<|>|!)(?![a-zA-Z])")
+ABC_NOTE = re.compile(r"[=^_]*[A-Ga-g]")
+def with_dynamics(e, abc):
+    """The printed dynamics and hairpins, written into the player's ABC bars as decorations on the same notes."""
+    out, hair = [], None
+    for raw, bar in zip(e["music"].split("|"), abc):
+        pre = ""
+        if bar.startswith("[M:"): k = bar.index("]") + 2; pre, bar = bar[:k], bar[k:]
+        marks = []
+        for tok in raw.split():
+            if tok in ("~", "}", "{", "\\tuplet", "3/2", "5/4"): continue
+            plain = BB.STRIP.sub("", tok)
+            if not plain or plain.startswith("r"): continue
+            d = ""
+            for m in DYN.findall(tok):
+                if hair and m != hair: d += "!%s)!" % hair; hair = None
+                if m in "<>": d += "!%s(!" % m; hair = m
+                elif m != "!": d += "!%s!" % m
+            marks.append(d)
+        hits = list(ABC_NOTE.finditer(bar)); assert len(hits) == len(marks), (e["title"], raw, bar)
+        for h, d in reversed(list(zip(hits, marks))): bar = bar[:h.start()] + d + bar[h.start():]
+        out.append(pre + bar)
+    if hair:                                                          # a hairpin still open at the end closes on the last note
+        mask = lambda b: re.sub(r"![^!]*!|\[M:[^\]]*\]", lambda m: "!" * len(m.group()), b)
+        k = max(i for i, b in enumerate(out) if ABC_NOTE.search(mask(b))); h = list(ABC_NOTE.finditer(mask(out[k])))[-1]
+        out[k] = out[k][:h.start()] + "!%s)!" % hair + out[k][h.start():]
+    return out
 
 
 def to_tune(e):
@@ -110,13 +141,14 @@ def to_tune(e):
     wkey, minor = BB.key_of(e["key"]); below = BB.BELOW["alto"]; wk = g.parse_note(wkey)
     ev, abc, marks, roots = BB.parse_part(e, e["music"], bpb, wk, below, minor, group); seq = BB.parse_part.seq
     if e["time"] == "6/8": abc[0] = "[M:6/8] " + abc[0]
+    abc = with_dynamics(e, abc)
     home, last, chords = (wk.pc - below) % 12, None, []
     for r in roots:
         if r is not None: last = r
         rr = (last if last is not None else home) if e.get("drone") else home
         chords.append([dict(sym=BB.PCS[rr], beats=bpb, root=rr, degs=[0, 2, 4, 5, 7, 9, 11], scale="Ionian (major)")])
     T = round(e["tempo"] * 1.5) if e["time"] == "6/8" else e["tempo"]
-    pre = e.get("presets") or ([T, round(104 * 1.5), round(126 * 1.5)] if e["time"] == "6/8" else [T - 12, T, T + 12] if T == 63 else [T, T + 20, T + 40])
+    pre = e.get("presets") or ([63, 72, 80] if e.get("drone") else None) or ([T, round(104 * 1.5), round(126 * 1.5)] if e["time"] == "6/8" else [T - 12, T, T + 12] if T == 63 else [T, T + 20, T + 40])
     sec = dict(id="notes", title="Notes", tab="Notes", desc=e["tip"].rstrip("."), rh=ev, lh=[], abc=dict(rh=abc, marks=marks), learn=seq)
     tune = dict(format="aam-tune/1", slug=e["slug"], title="%d · %s" % (e["no"], e["title"]), subtitle=BOOK_TITLE, instrument="alto",
                 concert_key=BB.PCS[home] + ("m" if minor else ""), native=g.INSTRUMENTS["alto"][1] % 12, style="drone" if e.get("drone") else "click", keys="off",
