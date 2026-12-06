@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|assign|heavy|micleave|splash|libtop]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -958,6 +958,60 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     await page.waitForTimeout(520); await page.evaluate(() => window.__up()); await page.waitForTimeout(300);
     const s7 = await st();
     expect(s7.kinds === "here,x" && s7.start === "2" && s7.range === "", "Start here: pressing a bar and letting go without sliding starts there, like a tap (" + JSON.stringify(s7) + ")");
+    await page.context().close();
+  }
+  if (want("fix") && /function writeBars/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Fix notes (7 Dec 2026, test copy): a scan's notes put right by hand. One bar is shown large; a tapped note is named; the picture buttons are the
+    // next longer and shorter note value; a second tap straight after the first selects everything between; Done writes the tune again.
+    const FXD = path.join(ROOT, "tools", "tests", "mymusic"), fxml = f => fs.readFileSync(path.join(FXD, f), "utf8");
+    const lib = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    expect(await lib.evaluate(() => document.querySelector('[data-r="fix-btn"]').hidden && document.querySelector('[data-r="fxp"]').hidden), "Fix notes: a tune from a booklet has no Fix notes button");
+    const slug = await lib.evaluate(x => AAM_MINE.addText(x, "Fixme", { scan: true, inst: "flute", chrom: 0, title: "Fixme" }).slug, fxml("scan-fix.musicxml"));
+    const base = lib.url().split("?")[0], page = lib;
+    await page.goto(base + "?tune=" + encodeURIComponent(slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
+    const st = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), rs = [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')), pick = c => rs.map((r, i) => r.classList.contains(c) ? i + 1 : 0).filter(Boolean).join();
+      return { open: !q("fxp").hidden, bar: q("fx-bar").textContent, beats: q("fx-beats").textContent, name: q("fx-name").textContent, longer: q("fx-longer").hidden ? "" : q("fx-longer").getAttribute("aria-label"), shorter: q("fx-shorter").hidden ? "" : q("fx-shorter").getAttribute("aria-label"),
+        toks: document.querySelectorAll('[data-r="fx-stage"] .fx-hit').length, on: document.querySelectorAll('[data-r="fx-stage"] .fx-on').length, bad: pick("fx-bad"), fixed: pick("fx-fixed"), cur: pick("fx-cur"), pbar: getComputedStyle(q("pbar")).display }; });
+    const tok = async i => { const bx = await page.locator('[data-r="fx-stage"] .fx-hit').nth(i).boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(140); };
+    const press = async r => { await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
+    const stored = () => page.evaluate(s => { const v = JSON.parse(localStorage.getItem("aam-mymusic")), tu = v.tunes[s]; return tu ? { abc: tu.sections[0].abc.rh, desc: tu.sections[0].desc, src: !!(v.src && v.src[s]), fx: v.src && v.src[s] ? v.src[s].bars.map(b => b.fx ? 1 : 0).join("") : "" } : null; }, slug);
+    const before = await stored();
+    expect(await page.evaluate(() => !document.querySelector('[data-r="fix-btn"]').hidden) && before.src && /Bar 2 was hard to read/.test(before.desc), "Fix notes: a scanned tune has the button, and its reading is kept with it (" + before.desc.slice(-60) + ")");
+    await press("fix-btn"); await page.waitForTimeout(300); const s1 = await st();
+    expect(s1.open && s1.pbar === "none" && /^Bar 2 of 4/.test(s1.bar) && s1.beats === "4\u00bd of 6 eighth notes: too few" && s1.toks === 12 && s1.bad === "2" && s1.cur === "2" && s1.name === "Tap a note",
+      "Fix notes: the panel takes the play bar's place and opens on the first bar that does not add up, drawn as it was read, with its beats counted (" + JSON.stringify(s1) + ")");
+    await tok(0); const s2 = await st(); await tok(5); const s3 = await st();
+    expect(s2.name === "Thirty-second note, C" && s2.longer === "Change to sixteenth note" && s2.shorter === "" && s2.on >= 1 && s3.name === "6 thirty-second notes" && s3.longer === "Change to sixteenth notes",
+      "Fix notes: a tapped note is named; a second tap straight after selects everything between; the picture button is the next note value (" + s2.name + " / " + s3.name + " / " + s3.longer + ")");
+    await press("fx-longer"); const s4 = await st();
+    expect(s4.name === "6 sixteenth notes" && s4.beats === "6 of 6 eighth notes" && s4.bad === "" && s4.fixed === "2" && s4.longer === "Change to eighth notes" && s4.shorter === "Change to thirty-second notes",
+      "Fix notes: one press turns the whole run into sixteenth notes, the bar adds up, and the page marks it fixed (" + JSON.stringify(s4).slice(0, 200) + ")");
+    await press("fx-undo"); const s5 = await st(); await press("fx-longer"); const s5b = await st();
+    expect(s5.beats === "4\u00bd of 6 eighth notes: too few" && s5.name === "6 thirty-second notes" && s5.bad === "2" && s5b.beats === "6 of 6 eighth notes", "Fix notes: Undo takes the change back and keeps the selection (" + s5.beats + ")");
+    await press("fx-next"); await tok(0); const p0 = await st(); await press("fx-up"); const p1 = await st(); await press("fx-up"); const p2 = await st(); await press("fx-down"); await press("fx-down"); await press("fx-down"); const p3 = await st();
+    expect(/^Bar 3 of 4/.test(p0.bar) && p0.name === "Eighth note, G" && p1.name === "Eighth note, G\u266f" && p2.name === "Eighth note, A" && p3.name === "Eighth note, G\u266d",
+      "Fix notes: the arrows move a note a half step, written with a sharp going up and a flat going down (" + [p0.name, p1.name, p2.name, p3.name].join(" > ") + ")");
+    await press("fx-up"); await tok(3); const d0 = await st(); await press("fx-dot"); const d1 = await st(); await press("fx-dot"); const d2 = await st();
+    expect(d0.name === "Quarter note, A" && d1.name === "Dotted quarter note, A" && d1.beats === "7 of 6 eighth notes: too many" && d2.name === "Quarter note, A" && d2.beats === "6 of 6 eighth notes", "Fix notes: Dot adds and takes off a dot, and the beat count follows (" + d1.name + ", " + d1.beats + ")");
+    await tok(0); await tok(2); const t0 = await st(); await press("fx-trip"); const t1 = await st(); await tok(1); const t1b = await st(); await press("fx-trip"); const t2 = await st();
+    expect(t0.name === "3 eighth notes" && t1.name === "Triplet of eighth notes" && t1.beats === "5 of 6 eighth notes: too few" && t1b.name === "Triplet of eighth notes" && t2.beats === "6 of 6 eighth notes" && !/Triplet/.test(t2.name),
+      "Fix notes: 3 makes three equal notes a triplet and undoes one; a note of a triplet selects the whole triplet (" + [t0.name, t1.name, t1.beats, t2.name].join(" > ") + ")");
+    await tok(4); await press("fx-rest"); const r1 = await st(); await press("fx-rest"); const r2 = await st();
+    expect(r1.name === "Eighth rest" && /^Eighth note, /.test(r2.name), "Fix notes: Rest turns a note into a rest and back (" + r1.name + " > " + r2.name + ")");
+    await press("fx-add"); const a1 = await st(); await press("fx-del"); const a2 = await st();
+    expect(a1.toks === 6 && a1.beats === "7 of 6 eighth notes: too many" && a2.toks === 5 && a2.beats === "6 of 6 eighth notes", "Fix notes: + adds a note like the selected one and the bin deletes it (" + a1.toks + " then " + a2.toks + " signs)");
+    await press("fx-hear"); await page.waitForTimeout(250);
+    const b1 = await page.locator('[data-r="score"] rect.hl').nth(0).boundingBox(); await page.touchscreen.tap(b1.x + b1.width * 0.6, b1.y + b1.height * 0.8); await page.waitForTimeout(250); const g1 = await st();
+    expect(/^Bar 1 of 4/.test(g1.bar) && g1.cur === "1" && g1.name === "Tap a note", "Fix notes: tapping a bar on the page opens that bar in the panel (" + g1.bar + ")");
+    await press("fx-cancel"); const c1 = await st(), afterCancel = await stored();
+    expect(!c1.open && c1.pbar !== "none" && c1.bad === "" && c1.fixed === "" && JSON.stringify(afterCancel.abc) === JSON.stringify(before.abc), "Fix notes: Cancel closes the panel and keeps nothing");
+    await press("fix-btn"); await page.waitForTimeout(300); await tok(0); await tok(5); await press("fx-longer");
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }).catch(() => {}), page.tap('[data-r="fx-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
+    const saved = await stored(), shown = await page.evaluate(() => ({ notes: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v0').length, learn: !document.querySelector('[data-r="learn-btn"]').hidden, panel: document.querySelector('[data-r="fxp"]').hidden }));
+    expect(saved.abc[1] === "c/d/e/f/g/a/ =b/c'/b/a/g/f/" && !/hard to read/.test(saved.desc) && /One bar was put right by hand/.test(saved.desc) && saved.fx === "0100" && shown.panel && shown.learn && shown.notes === 24,
+      "Fix notes: Done writes the tune again from the fixed reading and opens it afresh: the bar is right, nothing is flagged, and Learn is offered (" + saved.abc[1] + "; " + saved.desc.slice(-70) + ")");
+    const grown = await page.evaluate(a => { const r = AAM_MINE.addPages(a.slug, [a.x]), v = JSON.parse(localStorage.getItem("aam-mymusic")), tu = v.tunes[r.slug]; return { bars: tu.bars.length, bar2: tu.sections[0].abc.rh[1], fx: v.src[r.slug].bars.slice(0, 4).map(b => b.fx ? 1 : 0).join(""), gone: !v.tunes[a.slug] && !v.src[a.slug] }; }, { slug, x: fxml("scan-fix.musicxml") });
+    expect(grown.bars === 8 && grown.bar2 === "c/d/e/f/g/a/ =b/c'/b/a/g/f/" && grown.fx === "0100" && grown.gone, "Fix notes: a page added later keeps the bars that were fixed by hand (" + JSON.stringify(grown) + ")");
     await page.context().close();
   }
   if (want("eighths")) {                                    // even or swung eighth notes: the piece sets how it starts, a switch changes it, the choice is kept
