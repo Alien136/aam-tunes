@@ -53,8 +53,19 @@ def cors(resp):
 def no(msg, status=400): return cors(jsonify(ok=False, error=msg)), status
 
 
+@app.after_request
+def always_cors(resp): return cors(resp)                      # every answer, errors included: without this a browser shows a failure as "could not be reached"
+
+
+@app.errorhandler(Exception)
+def crashed(e):
+    code = getattr(e, "code", 500) if isinstance(getattr(e, "code", None), int) else 500
+    print("request failed (%s): %s" % (code, str(e)[:200].replace("\n", " ")), flush=True)
+    return no("The reader had a problem with that page (%s). Try once more; if it happens again, tell your teacher." % code, code)
+
+
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan"))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=3))
 
 
 @app.errorhandler(413)
