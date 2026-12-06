@@ -1,5 +1,5 @@
 # The page reader for the Alex Attard Music player (see app.py). Built by Google Cloud Build, run by Cloud Run.
-FROM python:3.12-slim
+FROM python:3.13-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 # works whether the build is started from this folder or from the top of the repository

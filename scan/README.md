@@ -25,4 +25,4 @@ Region us-west1 · 2 CPU · 4 GiB · request timeout 300 s · concurrency 1 · m
 
 ## Tested (6 Dec 2026, on the workshop machine, not yet on Cloud Run)
 A two-page, 52-bar single-line test part photographed in simulation (tilt, shadow, blur, 1348 px): 292 of 292 notes right in pitch
-and length through this service, 42 s for the full page. A wrong code is refused. The Docker image itself has not been built yet.
+and length through this service, 42 s for the full page. A wrong code is refused. The first Cloud Build (5 Dec, evening Pacific) failed at `homr --init`: homr 0.7.1 does not install `onnxruntime` itself. It is now in `requirements.txt`, and the install was repeated in a clean Python 3.13 environment: `homr --init` finishes and a page is read.
