@@ -828,6 +828,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(hp.length === 2 && h1.title === "Hard page (1 of 2)" && h2.title === "Hard page (2 of 2)" && (h1.meter || []).join("/") === "3/4" && h2.time === "6/8" && (await page.textContent('[data-r="title"]')).trim() === "Hard page (1 of 2)",
         "Scan a page: a page that changes meter becomes one tune for each meter, and the first opens (" + hp.map(x => x.title).join(", ") + ")");
       const partA = await page.evaluate(() => ({ shown: !document.querySelector('[data-r="parts"]').hidden, at: document.querySelector('[data-r="part-at"]').textContent, prev: document.querySelector('[data-r="part-prev"]').disabled }));
+      expect(await page.evaluate(() => !document.querySelector('[data-r="learn-btn"]').hidden), "Scan a page: Learn is offered on a part with five notes to a beat (they fall just off Learn's timing grid)");
       await page.click('[data-r="part-next"]'); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(600);
       const partB = await page.evaluate(() => ({ at: document.querySelector('[data-r="part-at"]').textContent, next: document.querySelector('[data-r="part-next"]').disabled, title: document.querySelector('[data-r="title"]').textContent.trim() }));
       expect(partA.shown && partA.at === "Part 1 of 2" && partA.prev && partB.at === "Part 2 of 2" && partB.next && partB.title === "Hard page (2 of 2)",
@@ -869,6 +870,12 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       const gr = (await mineOf(page)).filter(x => x.title === "Grow");
       expect(/Add the next page to this tune \(it has 1\)/.test(moreTxt) && gr.length === 1 && gr[0].bars.length === 28 && (await page.textContent('[data-r="title"]')).trim() === "Grow",
         "Scan a page: \"Add the next page\" on a scanned tune reads one more photo and the tune grows from 14 bars to 28, still one tune (" + moreTxt + "; " + gr.map(x => x.bars.length).join(",") + ")");
+      // bars in another clef are the piano's cue: left as rests, and the rest of the page is still read
+      await openScan("Clef"); queue = [pageReply("scan-clef.musicxml")];
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      const cf = (await mineOf(page)).filter(x => x.title === "Clef"), c0 = cf[0] || { bars: [], sections: [{ desc: "", abc: { rh: [] } }] };
+      expect(cf.length === 1 && c0.bars.length === 14 && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[2]) && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[3]) && /[a-gA-G]/.test(c0.sections[0].abc.rh[4]) && /another clef/.test(c0.sections[0].desc),
+        "Scan a page: bars in another clef (a piano cue) are left as rests and the page is still read (bar 3: " + c0.sections[0].abc.rh[2] + "; bar 5: " + c0.sections[0].abc.rh[4] + ")");
       // a waiting screen covers the player while pages are read; an answer that is cut off (the phone left the page) keeps the pages already read
       await openScan("Cut"); queue = [Object.assign({ delay: 900 }, pageReply("scan-p1.musicxml")), { status: 200, body: "     " }]; sent = 0;
       await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(500);

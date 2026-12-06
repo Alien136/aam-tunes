@@ -1719,12 +1719,14 @@ function aamBoot(TUNE) {
     var ev = s[hand]; if (!ev || !ev.length) return null;
     var bm = beats(); if (!bm) return null;
     var ck = s.id + ":" + hand; if (ck in bm.seqs) return bm.seqs[ck];
-    var at = {}, used = 0, chords = 0, alts = {};
+    var at = {}, used = 0, chords = 0, alts = {}, took = {};
     ev.forEach(function (e) { var key = Math.round(e[0] * 48); (at[key] = at[key] || []).push(e[1]); });
     Object.keys(at).forEach(function (k) { if (at[k].length > 1) chords++; });
     var seq = (hand === "lh" ? bm.notes2 : bm.notes).map(function (n, i) {
-      var key = Math.round((n.k * BPB + n.beat) * 48); if (!(key in at)) return -1;
-      used += at[key].length; if (at[key].length > 1) alts[i] = at[key];
+      var key = Math.round((n.k * BPB + n.beat) * 48);
+      if (!(key in at)) [-1, 1, -2, 2].some(function (d) { if ((key + d) in at && !took[key + d]) { key += d; return true; } });      // five notes to a beat do not land on the grid of 48: the nearest free place is theirs
+      if (!(key in at) || took[key]) return -1;
+      took[key] = true; used += at[key].length; if (at[key].length > 1) alts[i] = at[key];
       return Math.min.apply(null, at[key]);
     });
     // every sounding note must have found its written note. One line: no chords at all. A piano hand: a few chords are fine
@@ -3283,7 +3285,7 @@ var AAM_MINE = (function () {
     var loose = !!opt.scan, range = opt.range || null;     // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
     if (parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
-    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [];
+    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [], offClef = false, clefCue = 0;
     var measures = [], pageTop = [];                       // pageTop: the page a bar opens (-1 for every other bar)
     parts.forEach(function (p, pi) { [].slice.call(p.children).filter(function (m) { return m.tagName === "measure"; }).forEach(function (m, k) { measures.push(m); pageTop.push(k === 0 ? pi : -1); }); });
     if (measures.length > 400) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 400.");
@@ -3327,7 +3329,8 @@ var AAM_MINE = (function () {
             if (bpb && bars.length && (nbpb !== bpb || (kind === "6/8") !== (time === "6/8"))) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
             if (!bpb || !bars.length) { bpb = nbpb; time = kind; }
           }
-          var cl = el.querySelector("clef > sign"); if (cl && cl.textContent.trim() !== "G") throw plain("This part is not in treble clef. For now the player reads treble clef.");
+          var cl = el.querySelector("clef > sign");             // a scan: bars in another clef are the piano's cue (Alex's audition page, 6 Dec 2026) and are left as rests
+          if (cl) { if (cl.textContent.trim() !== "G") { if (!loose) throw plain("This part is not in treble clef. For now the player reads treble clef."); offClef = true; } else offClef = false; }
           var tr = el.querySelector("transpose"); if (tr) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
         } else if (el.tagName === "direction" || el.tagName === "sound") {
           var so = el.tagName === "sound" ? el : el.querySelector("sound[tempo]"), pm = one(el, "metronome > per-minute");
@@ -3341,7 +3344,8 @@ var AAM_MINE = (function () {
         } else if (el.tagName === "note") {
           if (el.querySelector("grace")) { grace++; return; }
           if (el.querySelector("cue")) return;
-          var isRest = !!el.querySelector("rest"), d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
+          if (offClef && !el.querySelector("rest")) clefCue++;
+          var isRest = !!el.querySelector("rest") || offClef, d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
           var ty = one(el, "type"), dots = el.querySelectorAll("dot").length;
           it.ty = ty; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
           if (!isRest) {
@@ -3463,6 +3467,7 @@ var AAM_MINE = (function () {
     if (stacked) notes.push("Chords were read as their top note.");
     if (grace) notes.push("Grace notes were left out.");
     if (cues) notes.push("Small cue notes over rests were left out.");
+    if (clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (voices2) notes.push("Where the staff had two voices, the first was kept.");
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
     if (opt.part) notes.push("The meter changes on this page, so it was read in " + opt.part[1] + " parts: this is part " + opt.part[0] + ".");

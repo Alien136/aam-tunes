@@ -15,6 +15,8 @@ moves that block under the new version when Alex says "ship".
 
 ### Added
 - My tunes: the way home, a search box and the code box are at the top of the list and stay there while it scrolls (5 Dec 2026, test copy; Alex: reaching them meant scrolling past every PDF). The search shows from 8 tunes up and matches a tune's name or the line under it. Check: `--only libtop`.
+- Fixed (test copy): a scanned page with a few bars in another clef (a piano cue in bass clef) lost every part of the piece ("not in treble clef"); in a scan those bars are now left as rests and named under the music. Found with Alex's two audition pages: 1 part of 5 was kept, now all 5.
+- Fixed (test copy): Learn was not offered on a piece with five notes to a beat: the fifth note fell just off Learn's timing grid, and one unmatched note hides Learn. A note now takes the nearest free place within two steps of the grid.
 - Fixed (test copy): when a scanned piece is split into parts and some parts cannot be read, the note under the music now names each missing part, its bars and the reason. They were dropped without a word (Alex scanned two pages and got "1 of 5" with no parts 2 to 5).
 - Added (test copy): **"Part 1 of 5" under the title** of a scanned piece that was split where its meter changes, with arrows to the part before and after (Alex: the other parts were only in the My tunes list).
 - Added (test copy): **a Close button at the top of the My tunes list** (Alex: the only ways out were choosing a tune or going home; tapping outside the list also closes it, but nothing said so).
