@@ -625,6 +625,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <button class="chip" data-r="hand-rh" aria-pressed="true" hidden>Right hand</button>
           <button class="chip" data-r="hand-lh" aria-pressed="true" hidden>Left hand</button>
           <button class="chip" data-r="countin" aria-pressed="true">Count-in</button>
+          <button class="chip" data-r="eighths" aria-pressed="false" hidden>Eighth notes: even</button>
           <button class="chip" data-r="ramp" aria-pressed="false">Speed up +5 each time <small data-r="ramp-target"></small></button>
           <button class="chip" data-r="cycle" aria-pressed="false">Through the keys: off</button>
           <button class="chip" data-r="feel" aria-haspopup="dialog">Style: Medium Swing</button>
@@ -1033,10 +1034,26 @@ function aamBoot(TUNE) {
   } catch (e) {}
   var feel = BAND[band].sw ? "swing" : "straight";                                       // do the written eighths swing?
   var SW = BAND[band].sw;                                                                // how late an off-beat eighth is, in ticks, in the style playing now
-  // Even eighth notes, whatever the style: in 6/8 "the off-beat eighth" is not a thing (the fourth eighth is the second beat, and it was being played late),
-  // and a student's own music, scanned or added from a file, is played as written (Alex, 6 Dec 2026: classical music does not swing).
-  var EVEN = TUNE.time === "6/8" || !!TUNE.mine;
-  if (EVEN) SW = 0;
+  // Do the written eighth notes swing? (Alex, 6 Dec 2026: classical music does not swing. Option 3: the piece sets how it starts, a switch changes it.)
+  // With a band, the style decides, as before. Without one (a click, a drone, a written piece), the piece decides: even, unless it is one of the jazz
+  // booklets or its file says "feel". In 6/8 nothing swings: "the off-beat eighth" is not a thing there (the fourth eighth is the second beat, and it
+  // was being played late). A student's own music, scanned or added from a file, starts even. The student's choice is remembered for each tune.
+  var NOBAND = STYLE !== "swing", FIXED = TUNE.time === "6/8", JAZZY = /^(?:sax|flute|clarinet)-welcome-|jazz|blues|lick/.test(TUNE.slug || "");
+  var EVEN = FIXED || !!TUNE.mine || (TUNE.feel ? TUNE.feel === "straight" : NOBAND ? !JAZZY : !SW);
+  var SW_SWING = (BPB === 3 ? BAND.waltz : BAND.swing).sw;
+  try { var ev8 = JSON.parse(localStorage.getItem("aam-eighths") || "{}")[TUNE.slug]; if (NOBAND && !FIXED && (ev8 === "even" || ev8 === "swing")) EVEN = ev8 === "even"; } catch (e) {}
+  if (NOBAND || FIXED) SW = EVEN ? 0 : SW_SWING;
+  (function () {
+    var c = $("eighths"); if (!c) return;
+    var offbeat = TUNE.sections.some(function (sec) { return (sec.rh || []).concat(sec.lh || []).some(function (e) { return Math.abs(e[0] - Math.floor(e[0]) - 0.5) < 0.01; }); });
+    if (!NOBAND || FIXED || !offbeat) { c.hidden = true; return; }               // nothing to choose: the band's style decides, or there is no off-beat eighth note in the piece
+    var show8 = function () { c.textContent = EVEN ? "Eighth notes: even" : "Eighth notes: swing"; c.setAttribute("aria-pressed", EVEN ? "false" : "true"); };
+    c.hidden = false; show8();
+    c.onclick = function () {
+      EVEN = !EVEN; SW = EVEN ? 0 : SW_SWING; show8();
+      try { var all = JSON.parse(localStorage.getItem("aam-eighths") || "{}"); all[TUNE.slug] = EVEN ? "even" : "swing"; localStorage.setItem("aam-eighths", JSON.stringify(all)); } catch (e) {}
+    };
+  })();
   var DEF_REPS = 2;                                       // every line plays twice unless its file says otherwise (Alex, 22 Nov: once through is over too soon)
   var state = { tempo: TUNE.tempo_presets[0] || 100, bass: true, drums: true, comp: true, countin: true, ramp: false, demo: "off",
                 mode: "whole", from: 0, a: null, b: null, pending: false, reps: TUNE.reps || DEF_REPS,
@@ -1113,7 +1130,7 @@ function aamBoot(TUNE) {
     }).join("");
     list.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || !BAND[b.dataset.id]) return;
-      band = b.dataset.id; feel = BAND[band].sw ? "swing" : "straight"; SW = EVEN ? 0 : BAND[band].sw; show();
+      band = b.dataset.id; feel = BAND[band].sw ? "swing" : "straight"; SW = FIXED ? 0 : BAND[band].sw; show();
       try { var all = JSON.parse(localStorage.getItem("aam-band") || "{}"); all[TUNE.slug] = band; localStorage.setItem("aam-band", JSON.stringify(all)); } catch (e2) {}
       AAM_TRACK.event("aam_style", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", style: band });
     });

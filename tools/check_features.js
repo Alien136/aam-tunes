@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|assign|heavy|micleave|splash|libtop]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|assign|heavy|micleave|splash|libtop]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -827,6 +827,26 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
         "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (h2.sections[0].abc.rh[4] || "") + ")");
       await page.context().close();
     }
+  }
+  if (want("eighths")) {                                    // even or swung eighth notes: the piece sets how it starts, a switch changes it, the choice is kept
+    const chip = page => page.evaluate(() => { const c = document.querySelector('[data-r="eighths"]'); return !c || c.hidden || c.offsetParent === null ? "hidden" : c.textContent.trim() + "|" + c.getAttribute("aria-pressed"); });
+    const showChips = async page => { if (await page.evaluate(() => { const c = document.querySelector('[data-r="eighths"]'); return c && !c.hidden && c.offsetParent === null; })) { await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300); } };
+    let page = await open({ viewport: { width: 1280, height: 800 } }, "audition-1-alto-2-d-minor-and-f-major-in-a-slow-three"); await showChips(page);
+    expect(await chip(page) === "Eighth notes: even|false", "eighth notes: a written piece with no band starts even, and says so (" + await chip(page) + ")");
+    await page.click('[data-r="eighths"]'); await page.waitForTimeout(150);
+    expect(await chip(page) === "Eighth notes: swing|true" && await page.evaluate(() => JSON.parse(localStorage.getItem("aam-eighths"))["audition-1-alto-2-d-minor-and-f-major-in-a-slow-three"] === "swing"), "eighth notes: one tap switches to swing and the choice is kept for that tune");
+    await page.reload(); await page.waitForTimeout(1700); await showChips(page);
+    expect(await chip(page) === "Eighth notes: swing|true", "eighth notes: the choice is still there after the page is loaded again");
+    await page.context().close();
+    page = await open({ viewport: { width: 1280, height: 800 } }, "audition-1-alto-6-6-8-tonguing-three-ways");
+    expect(await chip(page) === "hidden", "eighth notes: in 6/8 there is no switch (nothing swings there)");
+    await page.context().close();
+    page = await open({ viewport: { width: 1280, height: 800 } }, "sax-welcome-alto-lick-1"); await showChips(page);
+    expect(/^(Eighth notes: swing\|true|hidden)$/.test(await chip(page)), "eighth notes: a line from a jazz booklet starts swung, or has its band's style (" + await chip(page) + ")");
+    await page.context().close();
+    page = await open({ viewport: { width: 1280, height: 800 } }, "audition-1-alto-1-long-tones-soft-starts");
+    expect(await chip(page) === "hidden", "eighth notes: a line with no off-beat eighth note has no switch");
+    await page.context().close();
   }
   if (want("bar")) {                                        // a piano page shows the piano
     const page = await open({ viewport: { width: 390, height: 844 } }, "winter-wonderland-piano");
