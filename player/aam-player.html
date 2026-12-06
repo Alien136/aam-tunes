@@ -23,6 +23,9 @@
 #aam-play h2 { font: 600 19px/1.3 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
 #aam-play p { margin: 0; max-width: 65ch; }
 #aam-play .sub { color: var(--muted); }
+#aam-play .parts { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; } #aam-play .parts[hidden] { display: none; }
+#aam-play .parts button { width: 44px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 18px var(--body); padding: 0; } #aam-play .parts button[disabled] { opacity: .3; }
+#aam-play .parts span { font: 700 14px var(--body); min-width: 84px; text-align: center; }
 .aam-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #e8f5fe; color: #14171a; font: 500 15px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity .2s; }   /* the loading screen while a tune opens: outside the player, so it covers the page before */
 .aam-splash.out { opacity: 0; pointer-events: none; }
 .aam-splash b { font: 700 22px/1.2 "Poppins", system-ui, sans-serif; max-width: 22ch; }
@@ -152,6 +155,8 @@
 #aam-play .lib-top .go { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--now); color: var(--now-ink); font: 600 14px var(--body); display: inline-flex; align-items: center; }
 #aam-play .lib-top .err:empty { display: none; }
 #aam-play .lib-tune[hidden], #aam-play .lib-pdf[hidden] { display: none; }
+#aam-play .lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#aam-play .lib-x { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 14px var(--body); white-space: nowrap; }
 #aam-play .lib-home { display: block; padding: 0 0 2px; font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
 #aam-play .lib-add-t { font: 600 13px var(--body); }
 #aam-play .lib-mine { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; } #aam-play .lib-mine[hidden], #aam-play .lib-mine-rm[hidden] { display: none; }
@@ -163,6 +168,17 @@
 #aam-play .lib-scan .lib-scan-go { height: 44px; border-radius: 10px; border: 0; background: var(--now); color: var(--now-ink); font: 700 14px var(--body); text-align: center; padding: 0 12px; }
 #aam-play .lib-mine-b { text-align: center; padding: 0 12px; }
 #aam-play .lib-scan .lib-scan-go[disabled] { opacity: .55; }
+#aam-play .scan-wait { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 28px; text-align: center; background: #fff; color: var(--ink, #1c2b3a); }
+#aam-play .scan-wait[hidden] { display: none; }
+#aam-play .scan-wait i { width: 62px; height: 62px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent, #0d78bd); animation: aam-scan-spin 1s linear infinite; }
+#aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
+@keyframes aam-scan-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #aam-play .scan-wait i { animation-duration: 4s; } }
+#aam-play .scan-pages { display: grid; gap: 6px; } #aam-play .scan-pages[hidden], #aam-play .lib-scan [data-r="scan-read"][hidden] { display: none; }
+#aam-play .scan-page { display: grid; grid-template-columns: 44px minmax(0, 1fr) 36px 36px 36px; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#aam-play .scan-page img { width: 44px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
+#aam-play .scan-page b { font: 700 14px var(--body); } #aam-play .scan-page small { display: block; font: 500 11px var(--body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#aam-play .scan-page button { height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 16px var(--body); padding: 0; } #aam-play .scan-page button[disabled] { opacity: .3; }
 #aam-play .lib-mine-rm { justify-self: start; padding: 4px 0; background: none; color: var(--muted); font: 600 12px var(--body); text-decoration: underline; }
 #aam-play .lib-add form { display: flex; gap: 8px; margin: 0; }
 #aam-play .lib-add input[type=text] { flex: 1 1 0; width: 0; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 500 15px var(--body); margin: 0; box-shadow: none; background: var(--surface); color: var(--ink); }
@@ -530,6 +546,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
       <h1 data-r="title">Play-Along</h1>
       <p class="sub" data-r="subtitle"></p>
+      <div class="parts" data-r="parts" hidden><button type="button" data-r="part-prev" aria-label="Previous part">←</button><span data-r="part-at"></span><button type="button" data-r="part-next" aria-label="Next part">→</button></div>
       <span class="mic-on" data-r="mic-on" hidden>Microphone on</span>
     </div>
     <a class="x-site" data-r="home-a" href="/">← Website</a>
@@ -537,7 +554,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="My tunes" title="My tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h9M4 16.5h6"/><path d="M17.6 17.2V9.4l3.2-1"/><circle cx="15.6" cy="17.3" r="2.1" fill="currentColor" stroke="none"/></svg></button>
       <div class="lib-menu" data-r="lib-menu" hidden>
         <div class="lib-top">
-          <a class="lib-home" data-r="home-b" href="/">← Website</a>
+          <div class="lib-bar"><a class="lib-home" data-r="home-b" href="/">← Website</a><button type="button" class="lib-x" data-r="lib-close" aria-label="Close this list and go back to the music">Close ✕</button></div>
           <input type="search" class="lib-q" data-r="lib-q" placeholder="Search my tunes" aria-label="Search my tunes" autocomplete="off" spellcheck="false" hidden>
           <div class="lib-add-t">Add another PDF</div>
           <form data-r="add-form" autocomplete="off">
@@ -560,9 +577,11 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
                   <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="">Another instrument in concert pitch</option></select></label>
               <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
               <label>Your play-along code <input type="text" data-r="scan-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234"></label>
+              <div class="scan-pages" data-r="scan-pages" hidden></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
+              <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
               <input type="file" data-r="scan-file" accept="image/*" multiple hidden>
-              <small>Music you own, one line of notes: one photo for each page, flat and evenly lit, filling the photo. For a piece of several pages, choose the photos together in order, or add the next page later. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <small>Music you own, one line of notes: one photo for each page, flat and evenly lit, filling the photo. The pages are numbered as you add them: check the order before you tap Read. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
             </div>
             <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
@@ -3489,23 +3508,31 @@ var AAM_MINE = (function () {
       });
       segs.push([from, Math.max(ms.length, from + 1)]);
       if (segs.length > 6) throw plain("This music changes meter " + (segs.length - 1) + " times. The player cannot follow that many changes yet.");
-      var v = read(), fresh = [], notes = [], bars = 0, firstErr = null;
+      var v = read(), fresh = [], notes = [], bars = 0, firstErr = null, lost = [];
       var old = opt.scanId && v.scans && v.scans[opt.scanId] ? v.scans[opt.scanId].slugs.filter(function (x) { return v.tunes[x]; }) : [], at = old.length ? v.order.indexOf(old[0]) : -1;
       segs.forEach(function (rg, k) {
         var o = {}; for (var key in opt) o[key] = opt[key];
         if (segs.length > 1) { o.range = rg; o.part = [k + 1, segs.length]; o.title = (opt.title || name) + " (" + (k + 1) + " of " + segs.length + ")"; }
-        var r; try { r = parse(texts.length > 1 ? texts : texts[0], name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; return; } throw e; }
+        var r; try { r = parse(texts.length > 1 ? texts : texts[0], name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; lost.push({ part: k + 1, bars: [rg[0] + 1, rg[1]], why: e.message }); return; } throw e; }
         var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug] || fresh.some(function (x) { return x.slug === slug; }));
         r.tune.slug = slug; fresh.push(r.tune); notes = notes.concat(r.notes); bars += r.tune.bars.length;
       });
       if (!fresh.length) throw firstErr || plain("That score has no notes in it.");
+      // a part that could not be read is named under the music of the parts that were, with the reason (Alex, 6 Dec 2026: four of five parts
+      // went missing and nothing said so)
+      if (lost.length) fresh.forEach(function (tu) { tu.lost = lost; tu.sections[0].desc = "Not everything was read. " + lost.map(function (l) { return "Part " + l.part + " of " + segs.length + " (bars " + l.bars[0] + " to " + l.bars[1] + "): " + l.why; }).join(" ") + " " + tu.sections[0].desc; });
       var made = fresh.map(function (x) { return x.slug; }), id = opt.scanId || ("s" + Math.random().toString(36).slice(2, 8));
       old.forEach(function (x) { delete v.tunes[x]; }); v.order = v.order.filter(function (x) { return old.indexOf(x) < 0; });      // the piece read again with one more page takes the place of the shorter one
-      fresh.forEach(function (tu) { if (opt.scan) tu.scanId = id; v.tunes[tu.slug] = tu; });
+      fresh.forEach(function (tu) { if (opt.scan) tu.scanId = id; if (made.length > 1) tu.group = id; v.tunes[tu.slug] = tu; });
       [].splice.apply(v.order, [at >= 0 ? Math.min(at, v.order.length) : v.order.length, 0].concat(made));
       if (opt.scan) { v.scans = v.scans || {}; v.scans[id] = { pages: texts, inst: opt.inst, chrom: opt.chrom, title: opt.title || name, slugs: made }; }
       write(v);
-      return { slug: made[0], notes: notes, bars: bars, parts: made.length, pages: texts.length };
+      return { slug: made[0], notes: notes, bars: bars, parts: made.length, pages: texts.length, lost: lost };
+    },
+    partsOf: function (slug) {                               // a piece that was split where its meter changes: its parts in order, and where this one is
+      var v = read(), t = v.tunes[slug]; if (!t) return null;
+      var sc = t.scanId && v.scans && v.scans[t.scanId], all = sc ? sc.slugs.filter(function (x) { return v.tunes[x]; }) : t.group ? v.order.filter(function (x) { return v.tunes[x].group === t.group; }) : [];
+      return all.length > 1 && all.indexOf(slug) >= 0 ? { slugs: all, at: all.indexOf(slug) } : null;
     },
     scanOf: function (slug) {                                // the scan a tune came from, if its pages are kept on this device
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
@@ -3725,6 +3752,9 @@ function aamLibrary() {
     $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
     libFilter();
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
+    var pn = $("parts"), ps = AAM_MINE.is(current) ? AAM_MINE.partsOf(current) : null;      // a split piece: step through its parts under the title (Alex, 6 Dec 2026: they were only in the menu)
+    if (pn) { pn.hidden = !ps; if (ps) { $("part-at").textContent = "Part " + (ps.at + 1) + " of " + ps.slugs.length; $("part-prev").disabled = ps.at === 0; $("part-next").disabled = ps.at === ps.slugs.length - 1;
+      $("part-prev").onclick = function () { go(ps.slugs[ps.at - 1]); }; $("part-next").onclick = function () { go(ps.slugs[ps.at + 1]); }; } }
     var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
     [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
   }
@@ -3741,6 +3771,7 @@ function aamLibrary() {
   $("lib-q").addEventListener("input", libFilter);
   function open(on) { $("lib-menu").hidden = !on; $("lib-btn").setAttribute("aria-expanded", on ? "true" : "false"); if (on) $("add-err").textContent = ""; }
   $("lib-btn").onclick = function (e) { e.stopPropagation(); open($("lib-menu").hidden); };
+  $("lib-close").onclick = function (e) { e.stopPropagation(); open(false); };      // Alex, 6 Dec 2026: with the scan form in it, the list needs a plain way back to the music
   (function () {                                          // My music: in the test copy only, until Alex has tried it with real files
     var box = $("mine"), file = $("mine-file"), err = $("mine-err"), rm = $("mine-rm");
     if (!box || DEMO || !canStore || PLAYER_VERSION !== "test copy") return;
@@ -3759,15 +3790,43 @@ function aamLibrary() {
     var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, "": 0 };
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
-    sBtn.onclick = function () { sForm.hidden = !sForm.hidden; sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; };
-    var addTo = null, sMore = $("scan-more");               // addTo: the scanned tune the next photos are added to (null: a new tune)
+    sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
+      if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
+      sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = "";
+    };
+    // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
+    // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
+    var addTo = null, base = 0, pages = [], sMore = $("scan-more"), sList = $("scan-pages"), sRead = $("scan-read");
+    var drawPages = function () {
+      sList.innerHTML = ""; sList.hidden = !pages.length;
+      pages.forEach(function (pg, k) {
+        var row = document.createElement("div"); row.className = "scan-page"; row.setAttribute("data-page", base + k + 1);
+        var img = document.createElement("img"); img.alt = ""; img.src = pg.url; row.appendChild(img);
+        var lab = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Page " + (base + k + 1); sm.textContent = pg.xml ? "Read: kept" : pg.file.name || ""; lab.appendChild(b); lab.appendChild(sm); row.appendChild(lab);
+        [["up", "\u2191", "Move page " + (base + k + 1) + " earlier", k === 0], ["down", "\u2193", "Move page " + (base + k + 1) + " later", k === pages.length - 1], ["del", "\u2715", "Take page " + (base + k + 1) + " out", false]].forEach(function (d) {
+          var bt = document.createElement("button"); bt.type = "button"; bt.textContent = d[1]; bt.setAttribute("aria-label", d[2]); bt.setAttribute("data-act", d[0]); bt.disabled = d[3];
+          bt.onclick = function (ev) {
+            ev.stopPropagation();
+            if (d[0] === "del") { URL.revokeObjectURL(pg.url); pages.splice(k, 1); } else { var to = k + (d[0] === "up" ? -1 : 1); pages.splice(k, 1); pages.splice(to, 0, pg); }
+            drawPages();
+          };
+          row.appendChild(bt);
+        });
+        sList.appendChild(row);
+      });
+      sGo.textContent = pages.length ? "Add another page" : addTo ? "Take or choose the next page" : "Take or choose a photo"; sGo.className = pages.length ? "lib-mine-b" : "lib-scan-go";
+      sRead.hidden = !pages.length; sRead.textContent = addTo ? "Read and add " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages") : "Read " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages");
+    };
+    var clearPages = function () { pages.forEach(function (pg) { URL.revokeObjectURL(pg.url); }); pages = []; drawPages(); };
     sGo.onclick = function () {
       if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
-      addTo = null; err.textContent = ""; sFile.value = ""; sFile.click();
+      if (pages.length >= 8) { err.textContent = "That is 8 pages: read these first, then add the rest to the tune."; return; }
+      err.textContent = ""; sFile.value = ""; sFile.click();
     };
-    sMore.onclick = function () {
-      if (!norm(sCode.value)) { sForm.hidden = false; sBtn.setAttribute("aria-expanded", "true"); err.textContent = "Type your play-along code first, then tap \u201cAdd the next page\u201d again."; sCode.focus(); return; }
-      addTo = sMore.dataset.slug || null; err.textContent = ""; sFile.value = ""; sFile.click();
+    sMore.onclick = function () {                           // the next page of a tune that was scanned on this device
+      var sc = AAM_MINE.scanOf(sMore.dataset.slug); if (!sc) return;
+      clearPages(); addTo = sMore.dataset.slug; base = sc.pages; sForm.hidden = false; sBtn.setAttribute("aria-expanded", "true"); sName.value = sc.title; sName.disabled = true; drawPages();
+      err.textContent = norm(sCode.value) ? "" : "Type your play-along code, then take or choose the next page."; if (!norm(sCode.value)) sCode.focus(); else { sFile.value = ""; sFile.click(); }
     };
     var smaller = function (f) {                           // a phone photo is far larger than the reader needs: send a 2600-pixel JPEG
       return new Promise(function (res) {
@@ -3783,6 +3842,22 @@ function aamLibrary() {
         img.src = url;
       });
     };
+    // While pages are read, a screen covers the player: on a phone, leaving the browser for another app freezes this page and cuts the answer off
+    // (Alex, 6 Dec 2026). The screen is kept awake where the phone allows it, and a page that has been read is kept, so a second try carries on.
+    var wait = document.createElement("div"); wait.className = "scan-wait"; wait.setAttribute("data-r", "scan-wait"); wait.setAttribute("role", "status"); wait.hidden = true;
+    wait.innerHTML = '<i aria-hidden="true"></i><b></b><em>Keep this page open until it finishes.</em><span>Switching to another app or locking the phone stops the reading. Each page takes about a minute.</span>';
+    $("lib").closest("#aam-play").appendChild(wait);
+    var lock = null, away = false;
+    document.addEventListener("visibilitychange", function () { if (document.hidden && !wait.hidden) away = true; });
+    var waiting = function (on, text) {
+      if (text) wait.querySelector("b").textContent = text;
+      if (on === wait.hidden) {
+        wait.hidden = !on;
+        if (on) { away = false; try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { if (wait.hidden) l.release(); else lock = l; }, function () {}); } catch (e) {} }
+        else if (lock) { try { lock.release(); } catch (e) {} lock = null; }
+      }
+    };
+    var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
     var send = function (blob, tries) {                    // the reader takes one page at a time: when it is busy, wait and ask again
       var fd = new FormData(); fd.append("code", sCode.value); fd.append("image", blob, "page.jpg");
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
@@ -3790,28 +3865,38 @@ function aamLibrary() {
           if (j && j.ok && j.musicxml) return j;
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1); }); }
+          if (r.ok || away) throw cut();                    // a full answer never arrived
           var e2 = new Error("The reader did not answer (" + r.status + "). Try again in a minute."); e2.plain = true; throw e2;
         });
-      }, function () { var e = new Error("The reader could not be reached. Check your connection and try again."); e.plain = true; throw e; });
+      }, function () { if (away) throw cut(); var e = new Error("The reader could not be reached. Check your connection and try again."); e.plain = true; throw e; });
     };
-    sFile.onchange = function () {
-      var files = [].slice.call(sFile.files || []); if (!files.length) return;
-      sFile.value = "";                                    // so the same photo can be chosen again after a refusal
-      if (files.length > 8) { err.textContent = "Choose up to 8 pages at a time."; return; }
-      sGo.disabled = true; sMore.disabled = true;
-      var inst = sInst.value, xmls = [], target = addTo, chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
-      files.forEach(function (f, k) {                        // one page at a time, in the order they were chosen: the reader takes about a minute for each
+    sFile.onchange = function () {                          // photos join the list; nothing is sent yet
+      var files = [].slice.call(sFile.files || []); sFile.value = ""; if (!files.length) return;
+      var room = 8 - pages.length;
+      files.slice(0, room).forEach(function (f) { pages.push({ file: f, url: URL.createObjectURL(f) }); });
+      err.textContent = files.length > room ? "Only 8 pages at a time: read these first, then add the rest to the tune." : pages.length > 1 ? "Check the pages are in order, then tap Read." : "";
+      drawPages();
+    };
+    sRead.onclick = function () {
+      if (!pages.length) return;
+      if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      sGo.disabled = true; sRead.disabled = true; sMore.disabled = true;
+      var inst = sInst.value, xmls = [], target = addTo, todo = pages.slice(), chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
+      todo.forEach(function (pg, k) {                         // one page at a time, in the order shown: the reader takes about a minute for each
         chain = chain.then(function () {
-          err.textContent = (files.length > 1 ? "Reading page " + (k + 1) + " of " + files.length : "Reading the page") + ". This takes about a minute" + (files.length > 1 ? " for each page" : "") + "…";
-          return smaller(f).then(function (b) { return send(b, 6); }).then(function (j) { xmls.push(j.musicxml); });
+          if (pg.xml) { xmls.push(pg.xml); return; }          // read on an earlier try
+          var say = todo.length > 1 ? "Reading page " + (base + k + 1) + " (" + (k + 1) + " of " + todo.length + ")" : "Reading the page";
+          waiting(true, say + "…"); err.textContent = say + ". This takes about a minute" + (todo.length > 1 ? " for each page" : "") + "…";
+          return smaller(pg.file).then(function (b) { return send(b, 6); }).then(function (j) { pg.xml = j.musicxml; xmls.push(j.musicxml); });
         });
       });
+      var done = function () { waiting(false); sGo.disabled = false; sRead.disabled = false; sMore.disabled = false; };
       chain.then(function () {
         var nm = sName.value.trim() || "Scanned page";
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars });
-        sGo.disabled = false; sMore.disabled = false; sForm.hidden = true; sName.value = ""; addMine(); go(r.slug);
-      }).catch(function (e) { sGo.disabled = false; sMore.disabled = false; err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
+        done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug);
+      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
     };
     rm.onclick = function () {
       var slug = rm.dataset.slug; if (!slug || !window.confirm("Remove this tune from this device? The file you added it from is not touched.")) return;

@@ -797,7 +797,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       let queue = [], sent = 0;
       let asked = null, reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
       await page.route("https://aam-tunes-793937527349.us-west1.run.app/**", async route => { const q = route.request(); asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
-        const rp = queue.length ? queue.shift() : reply; sent++;
+        const rp = queue.length ? queue.shift() : reply; sent++; if (rp.delay) await new Promise(r => setTimeout(r, rp.delay));
         await route.fulfill({ status: rp.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: rp.body }); });
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
       await page.click('[data-r="scan-go"]'); await page.waitForTimeout(150);
@@ -805,10 +805,13 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.selectOption('[data-r="scan-inst"]', "alto"); await page.fill('[data-r="scan-name"]', "Band part"); await page.fill('[data-r="scan-code"]', "TEST-0000");
       reply = { status: 403, body: JSON.stringify({ ok: false, error: "That play-along code was not recognised, so the page was not read." }) };
       const before = (await mineOf(page)).length;
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(1500);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
+      const listed = await page.evaluate(() => ({ n: document.querySelectorAll('[data-r="scan-pages"] .scan-page').length, lab: (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent, read: document.querySelector('[data-r="scan-read"]').textContent.trim(), go: document.querySelector('[data-r="scan-go"]').textContent.trim() }));
+      expect(asked === null && listed.n === 1 && listed.lab === "Page 1" && listed.read === "Read this page" && listed.go === "Add another page", "Scan a page: a chosen photo waits in a numbered list and nothing is sent until Read is tapped (" + JSON.stringify(listed) + ")");
+      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(1500);
       expect(/code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === before, "Scan a page: the reader's refusal is shown in its own words and nothing is kept");
       reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);                    // the page is still in the list after the refusal: Read again
       const sc = (await mineOf(page)).find(x => x.title === "Band part") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} };
       expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
         "Scan a page: the photo is sent as a JPEG with the typed code");
@@ -820,35 +823,65 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
       if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
       await page.fill('[data-r="scan-name"]', "Hard page"); await page.fill('[data-r="scan-code"]', "TEST-0000");
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
       const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }] }, h2 = hp[1] || { sections: [{ abc: { rh: [] }, desc: "" }] };
       expect(hp.length === 2 && h1.title === "Hard page (1 of 2)" && h2.title === "Hard page (2 of 2)" && (h1.meter || []).join("/") === "3/4" && h2.time === "6/8" && (await page.textContent('[data-r="title"]')).trim() === "Hard page (1 of 2)",
         "Scan a page: a page that changes meter becomes one tune for each meter, and the first opens (" + hp.map(x => x.title).join(", ") + ")");
+      const partA = await page.evaluate(() => ({ shown: !document.querySelector('[data-r="parts"]').hidden, at: document.querySelector('[data-r="part-at"]').textContent, prev: document.querySelector('[data-r="part-prev"]').disabled }));
+      await page.click('[data-r="part-next"]'); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(600);
+      const partB = await page.evaluate(() => ({ at: document.querySelector('[data-r="part-at"]').textContent, next: document.querySelector('[data-r="part-next"]').disabled, title: document.querySelector('[data-r="title"]').textContent.trim() }));
+      expect(partA.shown && partA.at === "Part 1 of 2" && partA.prev && partB.at === "Part 2 of 2" && partB.next && partB.title === "Hard page (2 of 2)",
+        "Scan a page: a piece split into parts has a Part 1 of 2 switcher under the title, and its arrow opens the next part (" + JSON.stringify(partA) + " " + JSON.stringify(partB) + ")");
       expect(h1.sections[0].abc.rh[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
         "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + h1.sections[0].abc.rh[1] + ")");
       expect(h2.sections[0].abc.rh[0] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h2.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(h2.sections[0].abc.rh[4] || "") && /Bar 5 was hard to read/.test(h2.sections[0].desc),
         "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (h2.sections[0].abc.rh[4] || "") + ")");
       // several pages: chosen together they are read one after another and joined; a page can also be added to a scanned tune later
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); const wasOpen = !(await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden));
+      await page.click('[data-r="lib-close"]'); await page.waitForTimeout(150);
+      expect(wasOpen && await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden), "My tunes: a Close button at the top of the list goes back to the music");
       const pageReply = f => ({ status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX(f), "utf8"), bars: 14, notes: 60, seconds: 1 }) });
       const openScan = async name => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
         await page.fill('[data-r="scan-name"]', name); await page.fill('[data-r="scan-code"]', "TEST-0000"); };
+      // the two photos are added in the wrong order on purpose (page 2 first), then put right in the list
       await openScan("Two pages"); queue = [pageReply("scan-p1.musicxml"), pageReply("scan-p2.musicxml")]; sent = 0;
-      await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(3500);
+      fs.copyFileSync(FX("page.jpg"), "/tmp/aam-second.jpg"); fs.copyFileSync(FX("page.jpg"), "/tmp/aam-first.jpg");
+      await page.setInputFiles('[data-r="scan-file"]', "/tmp/aam-second.jpg"); await page.waitForTimeout(150); await page.setInputFiles('[data-r="scan-file"]', "/tmp/aam-first.jpg"); await page.waitForTimeout(200);
+      const names = () => page.evaluate(() => [].map.call(document.querySelectorAll('[data-r="scan-pages"] .scan-page'), r => r.querySelector("b").textContent + "=" + r.querySelector("small").textContent).join(" "));
+      const wrong = await names(); await page.click('[data-r="scan-pages"] .scan-page:nth-child(2) [data-act="up"]'); await page.waitForTimeout(150); const right = await names();
+      expect(wrong === "Page 1=aam-second.jpg Page 2=aam-first.jpg" && right === "Page 1=aam-first.jpg Page 2=aam-second.jpg" && (await page.textContent('[data-r="scan-read"]')).trim() === "Read these 2 pages",
+        "Scan a page: the pages are numbered in a list and an arrow moves a page to its right place before anything is sent (" + wrong + " -> " + right + ")");
+      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3500);
       const tp = (await mineOf(page)).filter(x => x.title === "Two pages"), tp0 = tp[0] || { bars: [], sections: [{ desc: "" }], tempo_presets: [] };
       expect(sent === 2 && tp.length === 1 && tp0.bars.length === 28 && tp0.time === "6/8" && /Read from 2 pages/.test(tp0.sections[0].desc),
         "Scan a page: two photos chosen together are read one after another and become one tune; the meter the scanner guessed at the top of page 2 is not believed (" + sent + " sent, " + tp0.bars.length + " bars, " + tp0.time + ")");
       expect(tp0.tempo_presets[0] === 90 && (await page.textContent('[data-r="p-bpm"]')).trim() === "60", "Scan a page: a scan with no tempo opens at 60 clicks a minute (the dotted quarter in 6/8)");
       await openScan("Grow"); queue = [pageReply("scan-p1.musicxml")];
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
       const moreTxt = await page.evaluate(() => { const b = document.querySelector('[data-r="scan-more"]'); return b && !b.hidden ? b.textContent.trim() : "hidden"; });
-      await page.fill('[data-r="scan-code"]', "TEST-0000").catch(() => {});
-      if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); await page.fill('[data-r="scan-code"]', "TEST-0000"); }
-      queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(150);
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(200);
+      await page.fill('[data-r="scan-code"]', "TEST-0000");
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
+      const nextLab = await page.evaluate(() => (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent + " | " + document.querySelector('[data-r="scan-read"]').textContent.trim());
+      expect(nextLab === "Page 2 | Read and add this page", "Scan a page: a page added to a one-page tune is shown as Page 2 (" + nextLab + ")");
+      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
       const gr = (await mineOf(page)).filter(x => x.title === "Grow");
       expect(/Add the next page to this tune \(it has 1\)/.test(moreTxt) && gr.length === 1 && gr[0].bars.length === 28 && (await page.textContent('[data-r="title"]')).trim() === "Grow",
         "Scan a page: \"Add the next page\" on a scanned tune reads one more photo and the tune grows from 14 bars to 28, still one tune (" + moreTxt + "; " + gr.map(x => x.bars.length).join(",") + ")");
+      // a waiting screen covers the player while pages are read; an answer that is cut off (the phone left the page) keeps the pages already read
+      await openScan("Cut"); queue = [Object.assign({ delay: 900 }, pageReply("scan-p1.musicxml")), { status: 200, body: "     " }]; sent = 0;
+      await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(500);
+      const during = await page.evaluate(() => { const w = document.querySelector('[data-r="scan-wait"]'), r = w.getBoundingClientRect(); return { shown: !w.hidden && r.width >= innerWidth && r.height >= innerHeight, text: w.textContent }; });
+      await page.waitForTimeout(3000);
+      const afterCut = await page.evaluate(() => ({ wait: document.querySelector('[data-r="scan-wait"]').hidden, err: document.querySelector('[data-r="mine-err"]').textContent, kept: [].map.call(document.querySelectorAll('[data-r="scan-pages"] .scan-page small'), x => x.textContent).join("|") }));
+      const none = (await mineOf(page)).filter(x => x.title === "Cut").length, sent1 = sent;
+      queue = [pageReply("scan-p2.musicxml")]; sent = 0; await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      const ct = (await mineOf(page)).filter(x => x.title === "Cut");
+      expect(during.shown && /Reading page 1 \(1 of 2\)/.test(during.text) && /Keep this page open/.test(during.text) && afterCut.wait,
+        "Scan a page: a waiting screen covers the player while pages are read and says to keep the page open (" + JSON.stringify(during).slice(0, 160) + ")");
+      expect(sent1 === 2 && none === 0 && /pages already read are kept/.test(afterCut.err) && /^Read: kept\|/.test(afterCut.kept) && sent === 1 && ct.length === 1 && ct[0].bars.length === 28,
+        "Scan a page: when the answer for page 2 is cut off, page 1 is kept and a second Read sends only page 2 (" + afterCut.err.slice(0, 70) + "; " + afterCut.kept + "; sent " + sent1 + " then " + sent + "; bars " + ct.map(x => x.bars.length) + ")");
       await page.context().close();
     }
   }
