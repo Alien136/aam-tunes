@@ -3352,7 +3352,7 @@ var AAM_MINE = (function () {
     var loose = !!opt.scan;                                // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
     if (parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", sig0 = "", bpb0 = 0, time0 = "", pos = 0, blen = [], meters = [], lastM = "", badSig = [], fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
-    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [], offClef = false, clefCue = 0;
+    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, undot = [], rough = [], offClef = false, clefCue = 0;
     var measures = [], pageTop = [];                       // pageTop: the page a bar opens (-1 for every other bar)
     parts.forEach(function (p, pi) { [].slice.call(p.children).filter(function (m) { return m.tagName === "measure"; }).forEach(function (m, k) { measures.push(m); pageTop.push(k === 0 ? pi : -1); }); });
     if (measures.length > 400) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 400.");
@@ -3467,7 +3467,7 @@ var AAM_MINE = (function () {
           if (offClef && !el.querySelector("rest")) clefCue++;
           var isRest = !!el.querySelector("rest") || offClef, d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
           var ty = one(el, "type"), dots = el.querySelectorAll("dot").length;
-          it.ty = ty; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
+          it.ty = ty; it.dots = dots; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
           if (!isRest) {
             var st = one(el, "pitch > step"), a = Math.round(+one(el, "pitch > alter") || 0), oc = +one(el, "pitch > octave");
             if (!(st in STEP) || isNaN(oc) || a < -2 || a > 2) throw plain("Bar " + no + " has a note the player cannot read (an unpitched or percussion note).");
@@ -3498,10 +3498,27 @@ var AAM_MINE = (function () {
         if (sounds.indexOf(false) >= 0 && sounds.indexOf(true) >= 0) { items = byv[sounds.indexOf(false)]; cues++; } else { items = byv[0]; voices2++; }
       }
       var sum = function () { return items.reduce(function (x, i) { return x + i.d; }, 0); }, total = sum(), pad = 0, tail = 0;
+      // A scanned bar that is too long. Two mistakes a scanner makes can be put right from the bar's own arithmetic:
+      //  - it reads a staccato dot or an accent as the dot that lengthens a note. If taking the dot off ONE note makes the bar exact, the dot goes.
+      //  - it misses the little 3 or 5 over a group. The groups that make the bar add up are found.
+      // In 6/8 and its kin three eighth notes already fill a beat, so a triplet of eighths is not looked for there, and the dot is tried first
+      // (Alex's audition page, 7 Dec 2026: a dotted quarter that was a plain accented quarter came out as an invented triplet beside it).
+      var compound = /\/8$/.test(time);
+      var dropDot = function () {
+        var over = total - bpb, c = items.filter(function (x) { return x.dots === 1 && !x.rest && !x.trip && !x.tup && Math.abs(x.d / 3 - over) < 0.01; });
+        if (c.length > 1) {                                  // several notes could lose their dot: the one that leaves the fewest notes held across a beat
+          var crossings = function (skip) { var t = 0, n = 0, g = compound ? 1.5 : 1; items.forEach(function (x) { var d = x === skip ? x.d * 2 / 3 : x.d, a0 = t / g, a1 = (t + d) / g; if (Math.abs(a0 - Math.round(a0)) > 0.01 && Math.floor(a1 - 0.01) > Math.floor(a0)) n++; t += d; }); return n; };
+          var sc = c.map(crossings), lo = Math.min.apply(null, sc); c = c.filter(function (x, k) { return sc[k] === lo; });
+        }
+        if (c.length !== 1) return false;
+        c[0].d = c[0].d * 2 / 3; c[0].w = c[0].w / 1.5; c[0].dots = 0; undot.push(bars.length + 1); total = sum(); return true;
+      };
+      if (loose && compound && total > bpb + 0.01) dropDot();
       if (loose && total > bpb + 0.01) {                     // a scan often misses the little 3 or 5 over a group: find the groups that make the bar add up
         var cands = [], pickd = null;
         for (var ci = 0; ci < items.length; ci++) [5, 3].forEach(function (c) {
           var g = items.slice(ci, ci + c);
+          if (c === 3 && compound && g.length === c && Math.abs(g[0].d - 0.5) < 1e-6) return;
           if (g.length === c && g.every(function (x) { return !x.rest && !x.trip && !x.tup && x.w && x.w === g[0].w && Math.abs(x.d - g[0].d) < 1e-6; })) cands.push([ci, c, g[0].d]);
         });
         (function dfs(k, chosen, saved) {
@@ -3514,6 +3531,7 @@ var AAM_MINE = (function () {
           }
         })(0, [], 0);
         if (pickd) { pickd.forEach(function (c) { items.slice(c[0], c[0] + c[1]).forEach(function (x) { if (c[1] === 3 && x.ty in TRIP) x.trip = x.ty; else x.tup = c[1] === 3 ? [3, 2] : [5, 4]; x.d = x.d * (c[1] - 1) / c[1]; }); }); guessed++; total = sum(); }
+        else if (!compound) dropDot();
       }
       if (Math.abs(total - bpb) > 0.01) {
         if (total < bpb - 0.01 && !bars.length) pad = bpb - total;                                // a pick-up bar: rests fill the front of it
@@ -3593,6 +3611,7 @@ var AAM_MINE = (function () {
     if (voices2) notes.push("Where the staff had two voices, the first was kept.");
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
     if (meters.length > 1) notes.push("Time signatures: " + meters.map(function (m) { return (m[3] === "2/2" ? "cut time" : m[3]) + " from bar " + (m[0] + 1); }).join(", ") + ".");
+    if (undot.length) notes.push((undot.length > 1 ? "Bars " + undot.slice(0, 12).join(", ") + ": in each, a dot" : "Bar " + undot[0] + ": a dot") + " the bar had no room for was left off (a scanner can take a staccato dot or an accent for one).");
     if (inferred) notes.push("Where the time signature the scanner read did not fit the bars, or it read none, the lengths of the bars decided.");
     if (badSig.length) notes.push("A time signature the player cannot count was passed over (" + badSig.slice(0, 3).join(", ") + "): the bars after it may be wrong.");
     var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time0 === "2/2" ? "cut time" : time0 || bpb0 + "/4") + (meters.length > 1 ? ", the meter changes" : ""), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",

@@ -903,8 +903,11 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await openScan("Sigs"); queue = [pageReply("scan-meters.musicxml")];
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
       const sg = (await mineOf(page)).filter(x => x.title === "Sigs")[0] || { sections: [{ desc: "" }], bars: [] };
-      expect(JSON.stringify(sg.meters) === '[[0,3,""],[2,2,""],[3,3,"6/8"],[5,2,""],[8,3,"6/8"]]' && sg.bars.length === 10 && !/hard to read/.test(sg.sections[0].desc) && /the lengths of the bars decided/.test(sg.sections[0].desc),
+      expect(JSON.stringify(sg.meters) === '[[0,3,""],[2,2,""],[3,3,"6/8"],[5,2,""],[8,3,"6/8"]]' && sg.bars.length === 11 && !/hard to read/.test(sg.sections[0].desc) && /the lengths of the bars decided/.test(sg.sections[0].desc),
         "Scan a page: a time signature the scanner misread or missed is worked out from the lengths of the bars, and no bar is left rough (" + JSON.stringify(sg.meters) + ")");
+      const dotBar = (sg.sections[0].abc || { rh: [] }).rh[10] || "";
+      expect(dotBar === "fed c2d" && /Bar 11: a dot the bar had no room for was left off/.test(sg.sections[0].desc),
+        "Scan a page: in 6/8 a dot that makes the bar too long is left off (an accent read as a dot), and no triplet is invented beside it (bar 11: " + dotBar + ")");
       // a waiting screen covers the player while pages are read; an answer that is cut off (the phone left the page) keeps the pages already read
       await openScan("Cut"); queue = [Object.assign({ delay: 900 }, pageReply("scan-p1.musicxml")), { status: 200, body: "     " }]; sent = 0;
       await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(500);
