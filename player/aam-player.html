@@ -1033,6 +1033,10 @@ function aamBoot(TUNE) {
   } catch (e) {}
   var feel = BAND[band].sw ? "swing" : "straight";                                       // do the written eighths swing?
   var SW = BAND[band].sw;                                                                // how late an off-beat eighth is, in ticks, in the style playing now
+  // Even eighth notes, whatever the style: in 6/8 "the off-beat eighth" is not a thing (the fourth eighth is the second beat, and it was being played late),
+  // and a student's own music, scanned or added from a file, is played as written (Alex, 6 Dec 2026: classical music does not swing).
+  var EVEN = TUNE.time === "6/8" || !!TUNE.mine;
+  if (EVEN) SW = 0;
   var DEF_REPS = 2;                                       // every line plays twice unless its file says otherwise (Alex, 22 Nov: once through is over too soon)
   var state = { tempo: TUNE.tempo_presets[0] || 100, bass: true, drums: true, comp: true, countin: true, ramp: false, demo: "off",
                 mode: "whole", from: 0, a: null, b: null, pending: false, reps: TUNE.reps || DEF_REPS,
@@ -1109,7 +1113,7 @@ function aamBoot(TUNE) {
     }).join("");
     list.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || !BAND[b.dataset.id]) return;
-      band = b.dataset.id; feel = BAND[band].sw ? "swing" : "straight"; SW = BAND[band].sw; show();
+      band = b.dataset.id; feel = BAND[band].sw ? "swing" : "straight"; SW = EVEN ? 0 : BAND[band].sw; show();
       try { var all = JSON.parse(localStorage.getItem("aam-band") || "{}"); all[TUNE.slug] = band; localStorage.setItem("aam-band", JSON.stringify(all)); } catch (e2) {}
       AAM_TRACK.event("aam_style", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", style: band });
     });
