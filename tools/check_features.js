@@ -812,6 +812,19 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(sc.instrument === "alto" && sc.sections[0].rh.length === 24 && sc.sections[0].rh[0].join() === "0,53,0.5,90" && (sc.meter || []).join("/") === "3/4" && /Read from your photo/.test(sc.sections[0].desc)
         && (await page.textContent('[data-r="title"]')).trim() === "Band part" && (await page.textContent('[data-r="inst-name"]')).trim() === "Alto saxophone",
         "Scan a page: the reading opens as a tune for the chosen instrument (written D sounds as the alto's F), named as typed, with the warning to check it (" + sc.instrument + ", " + (sc.sections[0].rh[0] || []).join() + "; " + (await page.textContent('[data-r="mine-err"]')).slice(0, 160) + "; " + (await mineOf(page)).map(x => x.title).join(",") + ")");
+      // a hard page (our own test part): cue notes over a rest, five notes to a beat and a triplet with no number read, thirty-second notes, a bar that does not add up, a change of meter
+      reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-hard.musicxml"), "utf8"), bars: 12, notes: 44, seconds: 1 }) };
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
+      if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
+      await page.fill('[data-r="scan-name"]', "Hard page"); await page.fill('[data-r="scan-code"]', "TEST-0000");
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }] }, h2 = hp[1] || { sections: [{ abc: { rh: [] }, desc: "" }] };
+      expect(hp.length === 2 && h1.title === "Hard page (1 of 2)" && h2.title === "Hard page (2 of 2)" && (h1.meter || []).join("/") === "3/4" && h2.time === "6/8" && (await page.textContent('[data-r="title"]')).trim() === "Hard page (1 of 2)",
+        "Scan a page: a page that changes meter becomes one tune for each meter, and the first opens (" + hp.map(x => x.title).join(", ") + ")");
+      expect(h1.sections[0].abc.rh[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
+        "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + h1.sections[0].abc.rh[1] + ")");
+      expect(h2.sections[0].abc.rh[0] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h2.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(h2.sections[0].abc.rh[4] || "") && /Bar 5 was hard to read/.test(h2.sections[0].desc),
+        "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (h2.sections[0].abc.rh[4] || "") + ")");
       await page.context().close();
     }
   }

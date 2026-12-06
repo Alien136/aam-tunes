@@ -3214,6 +3214,8 @@ var AAM_MINE = (function () {
   var MAJ = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"], MIN = ["Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#"];
   var LEN16 = { 1: "/", 2: "", 3: "3/2", 4: "2", 6: "3", 7: "7/2", 8: "4", 12: "6", 14: "7", 16: "8" };     // sixteenths -> the length written after a note (the unit is an eighth)
   var TRIP = { "16th": "/", eighth: "", quarter: "2" };
+  var L32 = { 1: "/4", 2: "/", 3: "3/4", 4: "", 6: "3/2", 7: "7/4", 8: "2", 12: "3", 14: "7/2", 16: "4", 24: "6", 28: "7", 32: "8" };   // thirty-second notes -> the length written after a note
+  var W32 = { "32nd": 1, "16th": 2, eighth: 4, quarter: 8, half: 16, whole: 32 };
   function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
     var doc = new DOMParser().parseFromString(text, "application/xml");
     if (doc.querySelector("parsererror") || !doc.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML.");
@@ -3223,10 +3225,11 @@ var AAM_MINE = (function () {
     var pname = one(doc, 'score-part[id="' + part.getAttribute("id") + '"] > part-name') + " " + one(doc, 'score-part[id="' + part.getAttribute("id") + '"] instrument-name');
     if (part.querySelector("staves") && +one(part, "staves") > 1 || part.querySelector("note > staff") && [].some.call(part.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }))
       throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
-    if (part.querySelector("backup")) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     opt = opt || {};
+    var loose = !!opt.scan, range = opt.range || null;     // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
+    if (part.querySelector("backup") && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
-    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0;
+    var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [];
     var measures = [].slice.call(part.children).filter(function (m) { return m.tagName === "measure"; });
     if (measures.length > 200) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 200.");
     var ks = {}, prev = {}, cur = {}, alt = {};
@@ -3236,10 +3239,16 @@ var AAM_MINE = (function () {
       cur[id] = a; if (a !== k) alt[step] = a;
       var o = oct - 3; return pre + (o <= 1 ? step + new Array(2 - o).join(",") : step.toLowerCase() + new Array(o - 1).join("'"));
     };
-    var rests = function (beats) {                           // a stretch of silence as rests, longest first
-      var s = [], left = Math.round(beats * 4); [16, 12, 8, 6, 4, 3, 2, 1].forEach(function (v) { while (left >= v) { s.push("z" + LEN16[v]); left -= v; } }); return s.join(" ");
+    var pieces = function (n) {                              // a length in thirty-second notes as plain and dotted values, longest first
+      var out = []; [32, 24, 16, 12, 8, 6, 4, 3, 2, 1].forEach(function (v) { while (n >= v) { out.push(v); n -= v; } }); return out;
     };
+    var rests = function (beats) {                           // a stretch of silence as rests, longest first
+      return pieces(Math.round(beats * 8)).map(function (v) { return "z" + L32[v]; }).join(" ");
+    };
+    var lastLive = (range ? Math.min(range[1], measures.length) : measures.length) - 1;
     measures.forEach(function (m, mi) {
+      if (range && mi >= range[1]) return;
+      var live = !range || mi >= range[0];               // a page that changes meter is read in parts: the bars before this part only set the key, the meter and the note lengths
       var no = m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
       prev = alt; cur = {}; alt = {}; keyPre = "";
       [].forEach.call(m.children, function (el) {
@@ -3249,7 +3258,7 @@ var AAM_MINE = (function () {
           if (k) {
             var f = +one(k, "fifths"), mn = one(k, "mode") === "minor";
             if (isNaN(f) || f < -7 || f > 7) throw plain("The key signature at bar " + no + " is one the player cannot read.");
-            if (fifths === null) { fifths = f; minor = mn; }                                          // the key the piece opens in names the tune
+            if (fifths === null || !bars.length) { fifths = f; minor = mn; }                           // the key the piece opens in names the tune
             else if (f !== curF) { keyPre = "[K:" + (mn ? MIN : MAJ)[f + 7] + (mn ? "m" : "") + "] "; prev = {}; }   // a change of key: a new key signature is drawn at this bar
             curF = f; ks = {};
             "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; });
@@ -3258,9 +3267,9 @@ var AAM_MINE = (function () {
           if (tm) {
             var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt;
             var nbpb = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : sig === "6/8" ? 3 : sig === "2/2" ? 4 : 0, kind = sig === "6/8" || sig === "2/2" ? sig : "";   // 6/8 counts two dotted quarters, cut time two half notes
-            if (!nbpb) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4, 4/4, 6/8 and cut time.");
-            if (bpb && (nbpb !== bpb || (kind === "6/8") !== (time === "6/8"))) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
-            if (!bpb) { bpb = nbpb; time = kind; }
+            if (!nbpb && (live || !range)) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4, 4/4, 6/8 and cut time.");
+            if (bpb && bars.length && (nbpb !== bpb || (kind === "6/8") !== (time === "6/8"))) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
+            if (!bpb || !bars.length) { bpb = nbpb; time = kind; }
           }
           var cl = el.querySelector("clef > sign"); if (cl && cl.textContent.trim() !== "G") throw plain("This part is not in treble clef. For now the player reads treble clef.");
           var tr = el.querySelector("transpose"); if (tr) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
@@ -3269,12 +3278,16 @@ var AAM_MINE = (function () {
           if (!tempo && so && +so.getAttribute("tempo")) tempo = +so.getAttribute("tempo");
           var unit = { quarter: 1, half: 2, eighth: 0.5 }[one(el, "metronome > beat-unit")];              // the player counts quarter notes: a dotted quarter at 84 is 126
           if (!tempo && pm && +pm && unit) tempo = +pm * unit * (el.querySelector("metronome > beat-unit-dot") ? 1.5 : 1);
+        } else if (!live) {
+          return;
         } else if (el.tagName === "forward") {
-          items.push({ rest: true, d: (+one(el, "duration") || 0) / div });
+          items.push({ rest: true, d: (+one(el, "duration") || 0) / div, v: last ? last.v : "1" });
         } else if (el.tagName === "note") {
           if (el.querySelector("grace")) { grace++; return; }
           if (el.querySelector("cue")) return;
-          var isRest = !!el.querySelector("rest"), d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d };
+          var isRest = !!el.querySelector("rest"), d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
+          var ty = one(el, "type"), dots = el.querySelectorAll("dot").length;
+          it.ty = ty; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
           if (!isRest) {
             var st = one(el, "pitch > step"), a = Math.round(+one(el, "pitch > alter") || 0), oc = +one(el, "pitch > octave");
             if (!(st in STEP) || isNaN(oc) || a < -2 || a > 2) throw plain("Bar " + no + " has a note the player cannot read (an unpitched or percussion note).");
@@ -3283,39 +3296,88 @@ var AAM_MINE = (function () {
           }
           var tmod = el.querySelector("time-modification");
           if (tmod) {
-            if (one(tmod, "actual-notes") !== "3" || one(tmod, "normal-notes") !== "2" || !(one(el, "type") in TRIP) || el.querySelector("dot")) throw plain("Bar " + no + " has a tuplet the player cannot read yet. Plain triplets are fine.");
-            it.trip = one(el, "type");
+            var ta = +one(tmod, "actual-notes"), tn = +one(tmod, "normal-notes");
+            if (ta === 3 && tn === 2 && ty in TRIP && !dots) it.trip = ty;
+            else if (ta >= 2 && ta <= 9 && tn >= 1 && tn <= 8 && W32[ty] && !dots) it.tup = [ta, tn];           // five in the time of four, and the like
+            else throw plain("Bar " + no + " has a tuplet the player cannot read yet. Plain triplets are fine.");
           }
           if (el.querySelector("chord")) {                    // a chord: the melody is its top note
-            stacked++; if (last && !last.rest && !isRest && it.midi > last.midi) { it.d = last.d; it.trip = last.trip; items[items.length - 1] = it; last = it; }
+            stacked++; if (last && !last.rest && !isRest && it.midi > last.midi) { it.d = last.d; it.trip = last.trip; it.tup = last.tup; it.w = last.w; it.ty = last.ty; it.v = last.v; items[items.indexOf(last)] = it; last = it; }
             return;
           }
           items.push(it); last = it;
         }
       });
+      if (!live) return;
       if (!bpb) throw plain("This score does not say what its time signature is.");
       if (fifths === null) { fifths = 0; }
-      var total = items.reduce(function (x, i) { return x + i.d; }, 0), pad = 0, tail = 0;
+      if (loose && !items.length) return;                    // a scan sometimes ends with an empty bar
+      var vs = []; items.forEach(function (i) { if (vs.indexOf(i.v) < 0) vs.push(i.v); });
+      if (vs.length > 1) {                                   // two voices on the staff. A scan cannot tell small cue notes from real ones: where one voice is all rests, the rests are the player's part
+        if (!loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
+        var byv = vs.map(function (v) { return items.filter(function (i) { return i.v === v; }); }), sounds = byv.map(function (g) { return g.some(function (i) { return !i.rest; }); });
+        if (sounds.indexOf(false) >= 0 && sounds.indexOf(true) >= 0) { items = byv[sounds.indexOf(false)]; cues++; } else { items = byv[0]; voices2++; }
+      }
+      var sum = function () { return items.reduce(function (x, i) { return x + i.d; }, 0); }, total = sum(), pad = 0, tail = 0;
+      if (loose && total > bpb + 0.01) {                     // a scan often misses the little 3 or 5 over a group: find the groups that make the bar add up
+        var cands = [], pickd = null;
+        for (var ci = 0; ci < items.length; ci++) [5, 3].forEach(function (c) {
+          var g = items.slice(ci, ci + c);
+          if (g.length === c && g.every(function (x) { return !x.rest && !x.trip && !x.tup && x.w && x.w === g[0].w && Math.abs(x.d - g[0].d) < 1e-6; })) cands.push([ci, c, g[0].d]);
+        });
+        (function dfs(k, chosen, saved) {
+          if (pickd) return;
+          if (Math.abs(total - saved - bpb) < 0.01) { pickd = chosen.slice(); return; }
+          for (var j = k; j < cands.length; j++) {
+            var c = cands[j], lastc = chosen[chosen.length - 1]; if (lastc && c[0] < lastc[0] + lastc[1]) continue;
+            if (saved + c[2] > total - bpb + 0.01) continue;                                            // each group gives back one note's length
+            chosen.push(c); dfs(j + 1, chosen, saved + c[2]); chosen.pop();
+          }
+        })(0, [], 0);
+        if (pickd) { pickd.forEach(function (c) { items.slice(c[0], c[0] + c[1]).forEach(function (x) { if (c[1] === 3 && x.ty in TRIP) x.trip = x.ty; else x.tup = c[1] === 3 ? [3, 2] : [5, 4]; x.d = x.d * (c[1] - 1) / c[1]; }); }); guessed++; total = sum(); }
+      }
       if (Math.abs(total - bpb) > 0.01) {
-        if (total < bpb - 0.01 && mi === 0) pad = bpb - total;                                    // a pick-up bar: rests fill the front of it
-        else if (total < bpb - 0.01 && mi === measures.length - 1) tail = bpb - total;            // the short last bar that answers a pick-up
-        else throw plain("Bar " + no + " adds up to " + (Math.round(total * 100) / 100) + " beats, not " + bpb + ". Check that bar in your notation app.");
-        if (Math.abs(Math.round((pad + tail) * 4) - (pad + tail) * 4) > 0.01) throw plain("Bar " + no + " is a pick-up of a length the player cannot read.");
+        if (total < bpb - 0.01 && !bars.length) pad = bpb - total;                                // a pick-up bar: rests fill the front of it
+        else if (total < bpb - 0.01 && mi === lastLive) tail = bpb - total;                       // the short last bar that answers a pick-up
+        else if (!loose) throw plain("Bar " + no + " adds up to " + (Math.round(total * 100) / 100) + " beats, not " + bpb + ". Check that bar in your notation app.");
+        else {                                                                                      // a scanned bar that does not add up is kept as well as it can be, and named under the music
+          rough.push(bars.length + 1);
+          if (total > bpb) { var acc = 0, keepn = []; items.forEach(function (x) { if (acc + x.d <= bpb + 0.01) { keepn.push(x); acc += x.d; } }); items = keepn; total = sum(); }
+          if (total < bpb - 0.01) tail = bpb - total;
+        }
+        if (Math.abs(Math.round((pad + tail) * 8) - (pad + tail) * 8) > 0.01) {
+          if (!loose) throw plain("Bar " + no + " is a pick-up of a length the player cannot read.");
+          while (items.length && Math.abs(Math.round((bpb - sum()) * 8) - (bpb - sum()) * 8) > 0.01) items.pop();   // back to a length that rests can fill
+          if (pad) pad = bpb - sum(); else tail = bpb - sum();
+        }
       }
       if (pad) { s = rests(pad) + " "; t = pad; }
       for (var i = 0; i < items.length; i++) {
         var it = items[i], grp = time === "6/8" ? 1.5 : 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
-        if (it.trip && !trip) {                               // three notes of a triplet, written together
-          var g = items.slice(i, i + 3);
-          if (g.length < 3 || g.some(function (x) { return x.trip !== it.trip; })) throw plain("Bar " + no + " has a triplet the player cannot read yet (three equal notes are fine).");
-          s += (s && !/ $/.test(s) ? " " : "") + "(3"; trip = 3;
-        } else if (!trip && s && !/ $/.test(s) && (onBeat || it.d >= 1 || it.rest)) s += " ";      // notes are beamed beat by beat
-        var len;
-        if (trip) len = TRIP[it.trip];
-        else { var q = it.d * 4; len = LEN16[Math.round(q)]; if (len === undefined || Math.abs(q - Math.round(q)) > 0.01) throw plain("Bar " + no + " has a note length the player cannot read yet (shorter than a sixteenth note, or a double dot)."); }
-        if (it.rest) { s += "z" + len; held = null; }
+        if ((it.trip || it.tup) && !trip) {                   // the notes of a triplet (or of five in the time of four), written together
+          var na = it.tup ? it.tup[0] : 3, g = items.slice(i, i + na);
+          var whole = g.length === na && g.every(function (x) { return it.tup ? (x.tup && x.tup[0] === it.tup[0] && x.tup[1] === it.tup[1] && x.w === it.w) : x.trip === it.trip; });
+          if (!whole) {
+            if (!loose) throw plain("Bar " + no + " has a triplet the player cannot read yet (three equal notes are fine).");
+            it.trip = null; it.tup = null; if (rough.indexOf(bars.length + 1) < 0) rough.push(bars.length + 1);
+          } else { s += (s && !/ $/.test(s) ? " " : "") + (it.tup ? "(" + na + ":" + it.tup[1] + ":" + na : "(3"); trip = na; }
+        }
+        if (!trip && s && !/ $/.test(s) && (onBeat || it.d >= 1 || it.rest)) s += " ";             // notes are beamed beat by beat
+        var lens;
+        if (trip) lens = [it.tup ? L32[it.w] : TRIP[it.trip]];
         else {
-          s += spell(it.step, it.alt, it.oct) + len + (it.tie ? "-" : ""); mk += ".";
+          var q = it.d * 8, qn = Math.round(q);
+          if (Math.abs(q - qn) > 0.01 || qn < 1 || (L32[qn] === undefined && !loose)) {
+            if (!loose) throw plain("Bar " + no + " has a note length the player cannot read yet (shorter than a thirty-second note, or a double dot).");
+            qn = Math.max(1, qn); if (rough.indexOf(bars.length + 1) < 0) rough.push(bars.length + 1);
+          }
+          lens = L32[qn] !== undefined ? [L32[qn]] : pieces(qn).map(function (v) { return L32[v]; });
+        }
+        if (lens[0] === undefined) throw plain("Bar " + no + " has a note length the player cannot read yet (shorter than a thirty-second note, or a double dot).");
+        if (it.rest) { s += lens.map(function (l) { return "z" + l; }).join(" "); held = null; }
+        else {
+          var nm = spell(it.step, it.alt, it.oct), bare = nm.replace(/^[=^_]+/, "");
+          s += lens.map(function (l, k) { return (k ? bare : nm) + l + (k < lens.length - 1 || it.tie ? "-" : ""); }).join(""); mk += new Array(lens.length + 1).join(".");
           var snd = it.midi + chrom;
           if (held && held[1] === snd) held[2] = Math.round((held[2] + it.d) * 1e4) / 1e4;         // the second half of a tie: one long sound
           else { held = [Math.round((bars.length * bpb + t) * 1e4) / 1e4, snd, Math.round(it.d * 1e4) / 1e4, 90]; ev.push(held); }
@@ -3325,7 +3387,7 @@ var AAM_MINE = (function () {
         t += it.d;
       }
       if (tail) s += " " + rests(tail);
-      abc.push(keyPre + (s.replace(/\s+/g, " ").trim() || "z" + LEN16[bpb * 4])); marks.push(mk); bars.push(null);
+      abc.push(keyPre + (s.replace(/\s+/g, " ").trim() || "z" + L32[bpb * 8])); marks.push(mk); bars.push(null);
     });
     if (!ev.length) throw plain("That score has no notes in it.");
     if (time) abc[0] = "[M:" + (time === "2/2" ? "C|" : time) + "] " + abc[0];                    // the time signature as printed
@@ -3343,6 +3405,10 @@ var AAM_MINE = (function () {
     if (part.querySelector("repeat, ending")) notes.push("Repeats are not followed yet: the music plays straight through.");
     if (stacked) notes.push("Chords were read as their top note.");
     if (grace) notes.push("Grace notes were left out.");
+    if (cues) notes.push("Small cue notes over rests were left out.");
+    if (voices2) notes.push("Where the staff had two voices, the first was kept.");
+    if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
+    if (opt.part) notes.push("The meter changes on this page, so it was read in " + opt.part[1] + " parts: this is part " + opt.part[0] + ".");
     var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time === "2/2" ? "cut time" : time || bpb + "/4"), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
       hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: [Math.max(40, Math.round(T * 0.6)), Math.max(40, Math.round(T * 0.8)), T], form: [],
       bars: bars.map(function () { return [chord]; }),
@@ -3369,11 +3435,29 @@ var AAM_MINE = (function () {
         return { slug: slug, notes: r.notes, bars: r.tune.bars.length };
       });
     },
-    addText: function (text, name, opt) {                    // a page the reader service has read: MusicXML text -> { slug, notes, bars }
-      var r = parse(text, name, opt), v = read(), slug;
-      do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
-      r.tune.slug = slug; v.tunes[slug] = r.tune; v.order.push(slug); write(v);
-      return { slug: slug, notes: r.notes, bars: r.tune.bars.length };
+    addText: function (text, name, opt) {                    // a page the reader service has read: MusicXML text -> { slug, notes, bars, parts }
+      // The player counts one meter for a whole tune, so a page that changes meter becomes one tune for each stretch of bars in the same meter.
+      var doc = new DOMParser().parseFromString(text, "application/xml"), ms = [].slice.call(doc.querySelectorAll("score-partwise > part:first-of-type > measure"));
+      var segs = [], from = 0, sig = null;
+      ms.forEach(function (m, i) {
+        var tm = m.querySelector("attributes > time"); if (!tm) return;
+        var now = (tm.querySelector("beats") || {}).textContent + "/" + (tm.querySelector("beat-type") || {}).textContent;
+        if (sig !== null && now !== sig && i > from) { segs.push([from, i]); from = i; }
+        sig = now;
+      });
+      segs.push([from, Math.max(ms.length, from + 1)]);
+      if (segs.length > 6) throw plain("This page changes meter " + (segs.length - 1) + " times. The player cannot follow that many changes yet.");
+      var v = read(), made = [], notes = [], bars = 0, firstErr = null;
+      segs.forEach(function (rg, k) {
+        var o = {}; for (var key in opt) o[key] = opt[key];
+        if (segs.length > 1) { o.range = rg; o.part = [k + 1, segs.length]; o.title = (opt.title || name) + " (" + (k + 1) + " of " + segs.length + ")"; }
+        var r; try { r = parse(text, name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; return; } throw e; }
+        var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
+        r.tune.slug = slug; v.tunes[slug] = r.tune; v.order.push(slug); made.push(slug); notes = notes.concat(r.notes); bars += r.tune.bars.length;
+      });
+      if (!made.length) throw firstErr || plain("That score has no notes in it.");
+      write(v);
+      return { slug: made[0], notes: notes, bars: bars, parts: made.length };
     },
     remove: function (slug) { var v = read(); delete v.tunes[slug]; v.order = v.order.filter(function (s) { return s !== slug; }); write(v); }
   };
