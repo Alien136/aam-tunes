@@ -3583,6 +3583,34 @@
    ]
   },
   {
+   "id": "audition-piece-1-alto",
+   "title": "Alto sax audition piece 1: practice exercises",
+   "hash": "987b210f05a2b9942c4dced9b8d1e40ff5b746348d8c35f3043a822d362bcbad",
+   "tunes": [
+    "audition-1-alto-1-long-tones-soft-starts",
+    "audition-1-alto-2-d-minor-and-f-major-in-a-slow-three",
+    "audition-1-alto-3-two-three-and-four-notes-to-a-beat",
+    "audition-1-alto-5-chromatic-runs-up-and-down",
+    "audition-1-alto-6-6-8-tonguing-three-ways",
+    "audition-1-alto-7-sequences-in-6-8",
+    "audition-1-alto-8-measured-trills"
+   ],
+   "contents": [
+    {
+     "title": "Practice exercises",
+     "items": [
+      "audition-1-alto-1-long-tones-soft-starts",
+      "audition-1-alto-2-d-minor-and-f-major-in-a-slow-three",
+      "audition-1-alto-3-two-three-and-four-notes-to-a-beat",
+      "audition-1-alto-5-chromatic-runs-up-and-down",
+      "audition-1-alto-6-6-8-tonguing-three-ways",
+      "audition-1-alto-7-sequences-in-6-8",
+      "audition-1-alto-8-measured-trills"
+     ]
+    }
+   ]
+  },
+  {
    "id": "demo",
    "title": "Free demo",
    "free": true,
@@ -6973,6 +7001,34 @@
   "classical-beethoven-moonlight-1": {
    "title": "Moonlight Sonata, 1st movement",
    "subtitle": "Sonata No. 14, Op. 27 No. 2 · Adagio sostenuto · Piano"
+  },
+  "audition-1-alto-1-long-tones-soft-starts": {
+   "title": "1 · Long tones, soft starts",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-2-d-minor-and-f-major-in-a-slow-three": {
+   "title": "2 · D minor and F major in a slow three",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-3-two-three-and-four-notes-to-a-beat": {
+   "title": "3 · Two, three and four notes to a beat",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-5-chromatic-runs-up-and-down": {
+   "title": "5 · Chromatic runs, up and down",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-6-6-8-tonguing-three-ways": {
+   "title": "6 · 6/8 tonguing: three ways",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-7-sequences-in-6-8": {
+   "title": "7 · Sequences in 6/8",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "audition-1-alto-8-measured-trills": {
+   "title": "8 · Measured trills",
+   "subtitle": "Alto sax audition piece 1: practice exercises"
   }
  }
 }
