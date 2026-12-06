@@ -934,6 +934,8 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const tapBar = async n => { const q = await barXY(n); await page.touchscreen.tap(q[0], q[1]); await page.waitForTimeout(350); };
     const tapG = async sel => { const bx = await page.locator(sel).first().boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(350); };
     const ROUND = '[data-r="score"] .loop-g:not(.loop-x)', X = '[data-r="score"] .loop-g.loop-x';
+    const s0 = await st();
+    expect(s0.kinds === "" && s0.start === "" && s0.range === "", "Start here: before any bar is tapped, no bar is marked (" + JSON.stringify(s0) + ")");
     await tapBar(3); const s1 = await st();
     expect(s1.kinds === "here,x" && s1.start === "3" && s1.range === "" && s1.label === "From bar 3 to the end", "Start here: a tapped bar is marked as the start, with a round start-here button and an x beside it (" + JSON.stringify(s1) + ")");
     await page.evaluate(() => { window.__first = null; const w = document.querySelector('[data-r="p-where"]'); window.__iv = setInterval(() => { const m = /Bar (\d+)/.exec(w.textContent); if (m && window.__first === null) window.__first = +m[1]; }, 20); });

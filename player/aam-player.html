@@ -1384,7 +1384,7 @@ function aamBoot(TUNE) {
   function showRange() {
     var fb = TUNE.first_bar, loop = hasLoop();
     var inR = function (i) { return state.mode === "loop" && state.a !== null && i >= state.a && i <= state.b; };
-    var isStart = function (i) { return state.mode === "whole" && state.picked && i === state.from; };
+    var isStart = function (i) { return state.mode === "whole" && !!state.picked && i === state.from; };      // always true or false: classList.toggle(name, undefined) FLIPS the class, which outlined every bar on the page (7 Dec 2026)
     cells.forEach(function (c, i) { c.classList.toggle("in-range", inR(i)); c.classList.toggle("is-start", isStart(i)); });
     if (typeof measures !== "undefined") measures.forEach(function (m, i) { m.rect.classList.toggle("in-range", inR(i)); m.rect.classList.toggle("is-start", isStart(i)); });
     $("range-label").textContent = state.mode === "whole"
