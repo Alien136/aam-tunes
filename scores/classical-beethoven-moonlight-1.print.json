@@ -1,0 +1,14 @@
+[
+ [
+  "\\t#\\(override-auto-beam-setting '\\(end \\* \\* \\* \\*\\)  1 4\\)\\n\\t#\\(override-auto-beam-setting[^\\n]*\\n\\t#\\(override-auto-beam-setting[^\\n]*\\n",
+  ""
+ ],
+ [
+  "\\\\time 2/2",
+  "\\\\overrideTimeSignatureSettings 2/2 1/4 1,1,1,1 #'() \\\\time 2/2"
+ ],
+ [
+  "(\\\\down\\s+\\\\stemUp\\s+)r e, gis",
+  "\\1\\\\once \\\\override Rest.staff-position = #2 r e, gis"
+ ]
+]

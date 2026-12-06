@@ -6,7 +6,7 @@
  "meter": "3/4",
  "tempo": 116,
  "exact": true,
- "source": "Taken from the Mutopia Project's edition (public domain; after the edition by Rafael Joseffy) of Brahms's solo version in A flat: every note's start and length as engraved. Black keys outside the key are spelled by rule, so a few accidentals may be written differently from the print.",
+ "source": "Taken from the Mutopia Project's edition (public domain; after the edition by Rafael Joseffy) of Brahms's solo version in A flat: every note's start, length and spelling as engraved.",
  "bars": {
   "1": {
    "rh": "[Ec]6 [CA]2 [CA]2 [Ec]2",

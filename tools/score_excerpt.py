@@ -20,7 +20,7 @@ def midi_of(ly):
     shutil.copytree(os.path.dirname(os.path.abspath(ly)), d, symlinks=True)          # the score's include files sit beside it
     main = os.path.join(d, os.path.basename(ly))
     for f in glob.glob(os.path.join(d, "**", "*.*ly*"), recursive=True):
-        if f.endswith((".ly", ".ily", ".lyp")): subprocess.run(["convert-ly", "-e", "-q", f], cwd=d, capture_output=True)
+        if f.endswith((".ly", ".ily", ".lyp")): subprocess.run(["convert-ly", "-e", "-l", "ERROR", f], cwd=d, capture_output=True)
     for f in glob.glob(os.path.join(d, "**", "*.*ly*"), recursive=True):   # LilyPond plays staccato notes short: take the marks off so the MIDI keeps the written lengths
         if f.endswith((".ly", ".ily", ".lyp")):
             t0 = open(f, errors="ignore").read()

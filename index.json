@@ -3576,6 +3576,7 @@
    "title": "Score reader · pieces read from PDF",
    "hash": "f56962d70cb22228ff6d1bd6a96c8b3b2be36d72c3514a15b3eeb3790f136717",
    "tunes": [
+    "classical-beethoven-moonlight-1",
     "classical-brahms-lullaby",
     "classical-brahms-waltz-op39-15",
     "score-nutcracker-pas-de-deux"
@@ -6968,6 +6969,10 @@
   "classical-brahms-waltz-op39-15": {
    "title": "Waltz in A flat, Op. 39 No. 15",
    "subtitle": "Johannes Brahms · piano"
+  },
+  "classical-beethoven-moonlight-1": {
+   "title": "Moonlight Sonata, 1st movement",
+   "subtitle": "Sonata No. 14, Op. 27 No. 2 · Adagio sostenuto · Piano"
   }
  }
 }

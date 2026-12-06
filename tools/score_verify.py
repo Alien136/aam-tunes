@@ -29,7 +29,7 @@ from fractions import Fraction as F
 LET = "CDEFGAB"; NAT = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 SHARPS, FLATS = "FCGDAEB", "BEADGCF"
 KEYS = {"C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5, "F": -1, "Bb": -2, "Eb": -3, "Ab": -4, "Db": -5,
-        "Am": 0, "Em": 1, "Bm": 2, "F#m": 3, "Dm": -1, "Gm": -2, "Cm": -3, "Fm": -4}
+        "Am": 0, "Em": 1, "Bm": 2, "F#m": 3, "C#m": 4, "G#m": 5, "Dm": -1, "Gm": -2, "Cm": -3, "Fm": -4, "Bbm": -5}
 TOK = re.compile(r"\s+|!([^!]+)!|\[K:[^\]]*\]|\{[^}]*\}|\((\d)(?::(\d)?(?::(\d))?)?|\[([^\]]+)\]([\d/]*)(-?)|(\.?)(\^\^|__|[_=^]?)([A-Ga-gzx])([,']*)([\d/]*)(-?)|[()]")
 NOTE = re.compile(r"(\^\^|__|[_=^]?)([A-Ga-g])([,']*)")
 ACC = {"^": 1, "^^": 2, "_": -1, "__": -2, "=": 0}
@@ -189,8 +189,15 @@ def flatten(voices, ks, bar_units):
                     if tie and int((t + d) * GRID) >= bar_units: s[2] = s[2] + ["tie"]          # tied over the bar line: the tie is drawn, and the next bar shows the note again
             else: held = set()
     onsets = sorted(starts); segs = []             # (start, length, notes or None, decorations)
+    inbeat = {}
+    for o in onsets: inbeat.setdefault(o // 48, set()).add(o % 48)
+    # a beat of eighth-note triplets (three to the quarter note). A sixteenth after the third triplet (a dotted rhythm in another voice, as in
+    # the Moonlight Sonata) cannot be drawn on one rhythm line: it is drawn as the second half of the third triplet. The sound keeps the real time.
+    tri8 = {b for b, os in inbeat.items() if os & {16, 32} and os <= {0, 16, 32, 36} and (36 not in os or 32 in os)}
     def rest(s0, u):                               # a rest is cut at the beat (and at the half beat inside a triplet), so every group can be written
         while u > 0:
+            if s0 // 48 in tri8 and not (s0 % 48 == 0 and u >= 48):
+                take = min(u, 16 - s0 % 16); segs.append((s0, take, None, [])); s0 += take; u -= take; continue
             if s0 % 48 == 0 and u in PLAIN: segs.append((s0, u, None, [])); return
             edge = (s0 // 48 + 1) * 48 if s0 % 24 == 0 and s0 % 48 + min(u, 48) > 24 and (s0 % 48 == 0 or u >= 24) else (s0 // 24 + 1) * 24
             take = min(u, edge - s0); segs.append((s0, take, None, [])); s0 += take; u -= take
@@ -199,11 +206,17 @@ def flatten(voices, ks, bar_units):
         if o > pos: rest(pos, o - pos)
         nxt = onsets[i + 1] if i + 1 < len(onsets) else bar_units
         show = min(nxt - o, starts[o][1])              # a note is drawn up to the next note of the hand, or for its own length when a rest follows
-        if o % 3 == 0 and show % 3 == 0: segs.append((o, show, starts[o][0], starts[o][2]))
-        else:                                          # a note that starts or ends inside a triplet: cut at the half beat and tie the pieces
+        late = o // 48 in tri8 and o % 48 == 36
+        if o // 48 in tri8 and o % 48 == 32 and nxt == o + 4: segs.append((o, 8, starts[o][0], [x for x in starts[o][2] if x != "tie"]))
+        elif late and show <= 12: segs.append((o + 4, 8, starts[o][0], starts[o][2]))
+        elif o % 3 == 0 and show % 3 == 0 and not late and not (o // 48 in tri8 and show < 48): segs.append((o, show, starts[o][0], starts[o][2]))
+        else:                                          # a note that starts or ends inside a triplet: cut at the half beat (at the beat in eighth-note triplets) and tie the pieces
             s0, u, first = o, show, True
+            if late: segs.append((o + 4, 8, starts[o][0], [x for x in starts[o][2] if x != "tie"] + ["tie"])); s0, u, first = o + 12, show - 12, False
             while u > 0:
-                edge = (s0 // 24 + 1) * 24; take = min(u, edge - s0) if (s0 % 24 or u % 24 or u < 24) else u
+                step = 48 if s0 // 48 in tri8 else 24
+                edge = (s0 // step + 1) * step; take = min(u, edge - s0) if (s0 % step or u % step or u < step) else u
+                if step == 48 and s0 % 16 == 0 and take > 16 and take % 48: take = 16 if take < 32 or s0 % 48 else 32
                 if s0 % 24 == 0 and take % 3 == 0 and take not in PLAIN: take = max(p for p in PLAIN if p <= take)
                 segs.append((s0, take, starts[o][0], ([x for x in starts[o][2] if x != "tie"] if first else []) + (["tie"] if (u - take > 0 or "tie" in starts[o][2]) else []))); s0 += take; u -= take; first = False
         if nxt - o > show: rest(o + show, nxt - o - show)
@@ -228,7 +241,7 @@ def flatten(voices, ks, bar_units):
             j, tot = i, 0
             while j < len(segs) and tot < W: tot += segs[j][1]; j += 1
             unit = W // 3
-            if tot == W and all(x[1] % unit == 0 for x in segs[i:j]):
+            if tot == W and all(x[1] % unit == 0 for x in segs[i:j]) or (W == 48 and tot == W and s // 48 in tri8 and all(x[1] % 8 == 0 for x in segs[i:j])):
                 grp = segs[i:j]; n = len(grp)
                 parts.append((s, ("(3" if n == 3 else "(3:2:%d" % n) + "".join(emit(x[0], x[1], x[2], x[3], written=x[1] * 3 // 2) for x in grp)))
                 heads += sum(1 for x in grp if x[2]); i = j; done = True; break
