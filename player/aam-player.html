@@ -906,6 +906,10 @@ function aamBoot(TUNE) {
   var BPB = (TUNE.meter && [2, 3, 4].indexOf(+TUNE.meter[0]) >= 0 && +TUNE.meter[1] === 4 && (+TUNE.meter[0] !== 2 || (TUNE.style && TUNE.style !== "swing"))) ? +TUNE.meter[0] : 4;   // the band plays in 4 and in 3
   var NB = TUNE.bars.length, PPQ = 192, BAR = BPB * PPQ, LEAD = 2;      // music bar k starts at tick (k + LEAD) * BAR
   var PULSE = TUNE.time === "6/8" && BPB === 3 ? [0, 1.5] : TUNE.time === "2/2" && BPB === 4 ? [0, 2] : null;   // where the click falls: the dotted quarter in 6/8, the half note in cut time (Book 2)
+  // In 6/8 the tempo is shown, stepped and chosen for the dotted quarter note, the note the click falls on and the one a printed part gives
+  // ("dotted quarter = 84"). Inside, the player still counts quarter notes: 84 on the screen is 126 to the clock.
+  var TF = PULSE && TUNE.time === "6/8" ? 1.5 : 1, QS = TF === 1 ? Q : '<span class="q">♩.</span>';
+  var shownTempo = function (v) { return Math.round(v / TF); }, qt = function (v) { return QS + " = " + shownTempo(v); };
   // The band's styles. A style is DATA: how much the eighths swing, a drum grid, a bass rule and a bank of comping rhythms.
   // "swing" and "ballad" are the two the player was born with and keep their own hand-tuned code below; every other style is
   // played by the one generic scheduler (bandParts / the block after comping() in scheduleMusic). To add a style: add an entry here.
@@ -1281,15 +1285,15 @@ function aamBoot(TUNE) {
   })();
   // ---------- count-in circles (and short messages) in the middle of the screen
   var cntBeat = -9, cntTimer = null;
-  function showCount(bi) {                                 // bi: beats across the two count-in bars: "1 . 2 . | 1 2 3 4" (in 3/4: "1 . . | 1 2 3")
-    var box = $("cnt"), d = box.querySelectorAll("i");
+  function showCount(bi, per) {                            // bi: counts across the two count-in bars: "1 . 2 . | 1 2 3 4" (in 3/4: "1 . . | 1 2 3"; in 6/8 and cut time: "1 . | 1 2")
+    var box = $("cnt"), d = box.querySelectorAll("i"); per = per || BPB;                // per: counts in a bar (the clicks: two in 6/8, not three quarter notes)
     clearTimeout(cntTimer); box.classList.remove("msg"); $("cnt-msg").textContent = ""; box.hidden = false;
-    var slow = bi < BPB, b = bi % BPB, n = slow ? (BPB === 4 && b >= 2 ? 2 : 1) : b + 1;   // how many circles are lit
+    var slow = bi < per, b = bi % per, n = slow ? (per === 4 && b >= 2 ? 2 : 1) : b + 1;   // how many circles are lit
     for (var x = 0; x < 4; x++) {
-      d[x].textContent = x + 1; d[x].style.display = x < BPB ? "" : "none";
-      d[x].className = (x < n ? "on" : "") + (slow && x >= (BPB === 4 ? 2 : 1) ? " off" : "");
+      d[x].textContent = x + 1; d[x].style.display = x < per ? "" : "none";
+      d[x].className = (x < n ? "on" : "") + (slow && x >= (per === 4 ? 2 : 1) ? " off" : "");
     }
-    if (bi !== cntBeat) { cntBeat = bi; var hot = d[n - 1]; if (hot && (!slow || (BPB === 4 ? b % 2 === 0 : b === 0))) { hot.classList.add("hit"); setTimeout(function () { hot.classList.remove("hit"); }, 130); } }
+    if (bi !== cntBeat) { cntBeat = bi; var hot = d[n - 1]; if (hot && (!slow || (per === 4 ? b % 2 === 0 : b === 0))) { hot.classList.add("hit"); setTimeout(function () { hot.classList.remove("hit"); }, 130); } }
   }
   function hideCount() { clearTimeout(cntTimer); $("cnt").hidden = true; cntBeat = -9; }
   function flash(msg, ms) { var box = $("cnt"); clearTimeout(cntTimer); box.classList.add("msg"); $("cnt-msg").textContent = msg; box.hidden = false; if (ms) cntTimer = setTimeout(hideCount, ms); }
@@ -2390,23 +2394,26 @@ function aamBoot(TUNE) {
     state.tempo = Math.max(40, Math.min(240, Math.round(v)));
     tempo.value = state.tempo;
     tempo.style.setProperty("--p", ((state.tempo - 40) / 2) + "%");
-    $("bpm").innerHTML = Q + " = " + state.tempo; $("p-bpm").textContent = state.tempo;
+    $("bpm").innerHTML = qt(state.tempo); $("p-bpm").textContent = shownTempo(state.tempo);
     $("p-range").value = state.tempo; $("p-range").style.setProperty("--p", ((state.tempo - 40) / 2) + "%");
     if (window.Tone && state.loaded) Tone.Transport.bpm.value = state.tempo;
   }
   tempo.oninput = function () { setTempo(+tempo.value); };
   (function () {                                          // the tempo wheel: every speed from 40 to 240, the one in the middle is chosen
     var dlg = $("tpdlg"), list = $("tp-list"), H = 44, html = "", busy = false, raf = 0;
-    for (var v = 240; v >= 40; v--) html += '<button data-v="' + v + '">' + v + "</button>";      // faster is up, slower is down
+    var vals = [];                                         // every speed on the wheel, fastest first, as the clock counts it
+    if (TF === 1) for (var v = 240; v >= 40; v--) vals.push(v); else for (var pv = Math.floor(240 / TF); pv >= Math.ceil(40 / TF); pv--) vals.push(Math.round(pv * TF));
+    vals.forEach(function (v) { html += '<button data-v="' + v + '">' + shownTempo(v) + "</button>"; });      // faster is up, slower is down
     list.innerHTML = html;
-    var mark = function () { [].forEach.call(list.children, function (b) { b.classList.toggle("on", +b.dataset.v === state.tempo); }); };
+    var near = function (v) { return vals.reduce(function (a, b) { return Math.abs(b - v) < Math.abs(a - v) ? b : a; }, vals[0]); };
+    var mark = function () { var n = near(state.tempo); [].forEach.call(list.children, function (b) { b.classList.toggle("on", +b.dataset.v === n); }); };
     var term = function (v) { return v < 60 ? "Largo" : v < 72 ? "Adagio" : v < 92 ? "Andante" : v < 112 ? "Moderato" : v < 140 ? "Allegro" : v < 168 ? "Vivace" : "Presto"; };
     var pres = (TUNE.tempo_presets || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    $("tp-chips").innerHTML = pres.map(function (x, i) { return '<button data-v="' + x + '">' + term(x) + " · " + x + "</button>"; }).join("");
-    var to = function (v, smooth) { busy = true; list.scrollTo({ top: (240 - v) * H, behavior: smooth ? "smooth" : "auto" }); setTimeout(function () { busy = false; }, smooth ? 450 : 60); };
+    $("tp-chips").innerHTML = pres.map(function (x, i) { return '<button data-v="' + x + '">' + term(shownTempo(x)) + " · " + shownTempo(x) + "</button>"; }).join("");
+    var to = function (v, smooth) { busy = true; list.scrollTo({ top: vals.indexOf(near(v)) * H, behavior: smooth ? "smooth" : "auto" }); setTimeout(function () { busy = false; }, smooth ? 450 : 60); };
     list.addEventListener("scroll", function () {
       if (busy) return;
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { var v = 240 - Math.round(list.scrollTop / H); if (v !== state.tempo) { setTempo(v); mark(); } });
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { var v = vals[Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)))]; if (v !== near(state.tempo)) { setTempo(v); mark(); } });
     });
     list.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { setTempo(+b.dataset.v); mark(); to(state.tempo, true); } });
     $("tp-chips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { setTempo(+b.dataset.v); mark(); to(state.tempo, true); } });
@@ -2427,9 +2434,10 @@ function aamBoot(TUNE) {
     btn.addEventListener("click", function (e) { if (!e.detail) fn(); });   // keyboard (Enter/Space)
     btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
-  holdRepeat($("slower"), function () { setTempo(state.tempo - 5); });
-  holdRepeat($("faster"), function () { setTempo(state.tempo + 5); });
-  $("ramp-target").innerHTML = "to " + Q + " = " + GOAL;
+  var stepTempo = function (d) { setTempo(TF === 1 ? state.tempo + d : Math.round((shownTempo(state.tempo) + d) * TF)); };   // five of the beats on the screen
+  holdRepeat($("slower"), function () { stepTempo(-5); });
+  holdRepeat($("faster"), function () { stepTempo(5); });
+  $("ramp-target").innerHTML = "to " + qt(GOAL);
 
   // ---------- toggles
   function toggle(r, key, onText, offText) {
@@ -3082,7 +3090,11 @@ function aamBoot(TUNE) {
     if (k > endBar) { k = endBar; t = (endBar + LEAD) * BAR; }    // the instant between the last bar and the stop
     if (k !== last && t >= state.start && pager.on && measures[k] && pager.n >= 2 && pgOf(measures[k].line) !== pager.page) markNow(k);      // a new page: bring its lines back before the cloud looks for its note
     if (t >= state.start) playCloud(k, (t % BAR) / PPQ); else if (playEl || playEl2) cloudOff();
-    if (t < state.start) { var cb = Math.floor((t - (state.start - LEAD * BAR)) / PPQ); where = "Count-in: " + Math.min(2 * BPB, cb + 1) + " of " + 2 * BPB; if (cb >= 0 && cb < 2 * BPB) showCount(cb); }
+    if (t < state.start) {
+      var ciPer = PULSE ? PULSE.length : BPB, ciT = (t - (state.start - LEAD * BAR)) / PPQ, cb = Math.floor(ciT);
+      if (PULSE && ciT >= 0) { var ciBar = Math.floor(ciT / BPB), ciAt = ciT - ciBar * BPB, ciK = 0; PULSE.forEach(function (q, k) { if (ciAt >= q - 1e-6) ciK = k; }); cb = ciBar * ciPer + ciK; }
+      where = "Count-in: " + Math.min(2 * ciPer, cb + 1) + " of " + 2 * ciPer; if (cb >= 0 && cb < 2 * ciPer) showCount(cb, ciPer);
+    }
     else {
       if (!(sayEl.cnt || (sayEl.cnt = $("cnt"))).hidden) hideCount();
       var times = state.reps ? state.pass + " of " + state.reps : state.pass;
@@ -3136,8 +3148,8 @@ function aamBoot(TUNE) {
   $("p-play").onclick = function () {
     $("play").onclick();
   };
-  holdRepeat($("p-slower"), function () { setTempo(state.tempo - 5); });
-  holdRepeat($("p-faster"), function () { setTempo(state.tempo + 5); });
+  holdRepeat($("p-slower"), function () { stepTempo(-5); });
+  holdRepeat($("p-faster"), function () { stepTempo(5); });
 
   setTempo(state.tempo); showRange(); label();
   root.querySelectorAll("[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.view === state.view ? "true" : "false"); }); syncDemo();
@@ -3159,7 +3171,7 @@ function aamBoot(TUNE) {
       var fb = TUNE.first_bar, how = canDo(A.how) ? A.how : "play", a = A.bars ? A.bars[0] - fb : -1, b = A.bars ? A.bars[1] - fb : -1, loop = how === "play" && a >= 0 && b >= a && b < NB;
       if (A.bpm) setTempo(A.bpm);
       if (loop) { state.mode = "loop"; state.a = a; state.b = b; state.pending = false; state.from = 0; syncModes(); applyRange(null); }
-      $("asg-msg").innerHTML = "From your teacher: " + HOW[how] + (loop ? ", " + barsText(a + fb, b + fb) : "") + (A.bpm ? ", at " + Q + " = " + state.tempo : "") + ".";      // fixed words and numbers only
+      $("asg-msg").innerHTML = "From your teacher: " + HOW[how] + (loop ? ", " + barsText(a + fb, b + fb) : "") + (A.bpm ? ", at " + qt(state.tempo) : "") + ".";      // fixed words and numbers only
       $("asg-bar").hidden = false;
       $("asg-close").onclick = function () { $("asg-bar").hidden = true; };
       $("asg-go").onclick = function () {
@@ -3173,7 +3185,7 @@ function aamBoot(TUNE) {
       var fb = TUNE.first_bar, loop = pick === "play" && hasLoop();
       $("a-link").value = location.origin + location.pathname + "?t=" + encodeURIComponent(TUNE.slug) + "&how=" + pick + "&bpm=" + state.tempo + (loop ? "&bars=" + (state.a + fb) + "-" + (state.b + fb) : "") + (PLAYER_VERSION === "test copy" ? "&player=test" : "");
       var w = $("a-what"), tail = document.createElement("span"); w.textContent = HOW[pick] + ": " + TUNE.title + ", " + (loop ? barsText(state.a + fb, state.b + fb) + ", " : pick === "play" ? "the whole line, " : "") + "at ";
-      tail.innerHTML = Q + " = " + state.tempo + ". It uses the tempo" + (pick === "play" ? " and the loop" : "") + " set on this screen now."; w.appendChild(tail);
+      tail.innerHTML = qt(state.tempo) + ". It uses the tempo" + (pick === "play" ? " and the loop" : "") + " set on this screen now."; w.appendChild(tail);
       $("a-copy").textContent = "Copy the link";
       [].forEach.call($("a-how").children, function (x) { x.hidden = !canDo(x.dataset.how); x.setAttribute("aria-pressed", x.dataset.how === pick ? "true" : "false"); });
     }
@@ -3421,7 +3433,7 @@ var AAM_MINE = (function () {
     var wpc = ((fifths * 7) % 12 + 12 + (minor ? 9 : 0)) % 12, cpc = ((wpc + c) % 12 + 12) % 12;
     var chord = { sym: FLAT[cpc] + (minor ? "m" : ""), beats: bpb, root: cpc, degs: minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], scale: minor ? "Aeolian (natural minor)" : "Ionian (major)" };
     var title = (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60);
-    var T = Math.max(40, Math.min(200, Math.round(tempo) || 80));
+    var beat = time === "6/8" ? 1.5 : 1, T = Math.max(40, Math.min(200, Math.round(tempo) || Math.round(60 * beat)));   // no tempo in the file: 60 clicks a minute (Alex, 6 Dec 2026)
     if (nparts > 1) notes.push("This score has " + nparts + " parts. The player took the first one.");
     if (part.querySelector("repeat, ending")) notes.push("Repeats are not followed yet: the music plays straight through.");
     if (stacked) notes.push("Chords were read as their top note.");
@@ -3431,7 +3443,7 @@ var AAM_MINE = (function () {
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
     if (opt.part) notes.push("The meter changes on this page, so it was read in " + opt.part[1] + " parts: this is part " + opt.part[0] + ".");
     var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time === "2/2" ? "cut time" : time || bpb + "/4"), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
-      hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: [Math.max(40, Math.round(T * 0.6)), Math.max(40, Math.round(T * 0.8)), T], form: [],
+      hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: tempo ? [T] : [T, Math.round(80 * beat), Math.round(100 * beat)], form: [],
       bars: bars.map(function () { return [chord]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };

@@ -48,7 +48,7 @@ EX = [
          goal="♩ = 63, with the drone",
          tip="Start each note as softly as you can without the sound cracking, grow to a full medium sound by the bar line, and fade back to nothing "
              "by the rest, with a steady tuner needle the whole way. Breathe in the rest."),
-    dict(title="D minor and F major in a slow three", key="dm", time="3/4", tempo=63, bpl=4, marks={0: "D minor", 8: "F major"},
+    dict(title="D minor and F major in a slow three", key="dm", time="3/4", tempo=63, presets=[50, 63], bpl=4, marks={0: "D minor", 8: "F major"},
          music=r"d'8(\p\< e' f' g' a' bes') | cis''8( d'' e'' f'' g'' a'') | bes''8(\mf\> a'' g'' f'' e'' d'') | cis''8( bes' a' g' f' e') | d'2.\p | "
                r"d'8(\mp\< f' a' d'' f'' a'') | d'''4(\f\> a''8 f'' d'' a') | f'8( d' f' a' d''4)\p | "
                r"f'8(\mf\< g' a' bes' c'' d'') | e''8( f'' g'' a'' bes'' c''') | d'''8(\f\> c''' bes'' a'' g'' f'') | e''8( d'' c'' bes' a' g') | f'2.\mp | "
@@ -56,7 +56,7 @@ EX = [
          goal="♩ = 50, then 63",
          tip="One breath for each slur. Grow as the line climbs and fade as it falls, as marked, and make every eighth note the same length, "
              "so the line sounds sung, not fingered."),
-    dict(title="Two, three and four notes to a beat", key="dm", time="3/4", tempo=63, bpl=4,
+    dict(title="Two, three and four notes to a beat", key="dm", time="3/4", tempo=63, presets=[52, 63], bpl=4,
          music=r"d''4\mf e'' f'' | g''8 f'' e'' d'' cis'' e'' | \tuplet 3/2 { d''8 e'' f'' } \tuplet 3/2 { g''8 a'' g'' } \tuplet 3/2 { f''8 e'' d'' } | "
                r"a'16\< bes' c'' d'' e'' f'' g'' a'' g'' f'' e'' cis'' | d''4\f \tuplet 3/2 { e''8 f'' g'' } a''8 g'' | "
                r"f''16\> e'' d'' cis'' d''4 \tuplet 3/2 { e''8 d'' cis'' } | \tuplet 3/2 { d''8\mp\< f'' a'' } d'''16\f\> c''' bes'' a'' g''8 e'' | d''2.\p",

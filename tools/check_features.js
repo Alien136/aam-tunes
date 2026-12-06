@@ -771,8 +771,9 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(sec.rh.length === 17 && sec.rh[0].join() === "2,60,1,90" && sec.rh[6].join() === "7,62,3,90" && sec.rh[7][1] === 60 && Math.abs(sec.rh[8][0] - 10.3333) < 0.001,
         "My music: the sounds are the alto's concert pitches, the tied note is one long sound and the triplet is three even notes");
       expect(seen.notes === 18 && seen.learn && !seen.over, "My music: every written note is drawn on a phone screen and Learn is offered (" + seen.notes + " notes)");
-      await page.click('[data-r="p-play"]'); await page.waitForTimeout(11500);
-      expect(await page.evaluate(() => !!document.querySelector(".abcjs-note.lr-now, .score .cloud, .abcjs-note.now")), "My music: playing it moves the cloud onto the notes");
+      await page.click('[data-r="p-play"]');
+      let clouded = false; for (let k = 0; k < 29; k++) { await page.waitForTimeout(400); clouded = clouded || await page.evaluate(() => !!document.querySelector(".abcjs-note.lr-now, .score .cloud, .abcjs-note.now")); }   // the tune has rests: watch for 11.6 s (the usage count needs that long too) and see the cloud on a note at some point
+      expect(clouded, "My music: playing it moves the cloud onto the notes");
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(300);
       await page.reload(); await page.waitForTimeout(1900);
       expect((await page.textContent('[data-r="title"]')).trim() === "Morning Tune", "My music: the tune is still there after the page is loaded again");
@@ -840,6 +841,13 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     await page.context().close();
     page = await open({ viewport: { width: 1280, height: 800 } }, "audition-1-alto-6-6-8-tonguing-three-ways");
     expect(await chip(page) === "hidden", "eighth notes: in 6/8 there is no switch (nothing swings there)");
+    expect((await page.textContent('[data-r="p-bpm"]')).trim() === "84" && /♩\. = 84/.test(await page.textContent('[data-r="bpm"]')), "6/8: the tempo on the screen is the dotted quarter's, as the page prints it (84, not 126)");
+    await page.evaluate(() => document.querySelector('[data-r="p-faster"]').dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
+    expect((await page.textContent('[data-r="p-bpm"]')).trim() === "89", "6/8: one step faster is five dotted quarters a minute");
+    await page.click('[data-r="p-play"]'); await page.waitForTimeout(700);
+    const circles = await page.evaluate(() => { const c = document.querySelector('[data-r="cnt"]'); return c.hidden ? -1 : [].filter.call(c.querySelectorAll("i"), x => x.style.display !== "none").length; });
+    expect(circles === 2, "6/8: the count-in on the screen counts two, like the click (" + circles + " circles)");
+    await page.click('[data-r="p-play"]'); await page.waitForTimeout(200);
     await page.context().close();
     page = await open({ viewport: { width: 1280, height: 800 } }, "sax-welcome-alto-lick-1"); await showChips(page);
     expect(/^(Eighth notes: swing\|true|hidden)$/.test(await chip(page)), "eighth notes: a line from a jazz booklet starts swung, or has its band's style (" + await chip(page) + ")");
