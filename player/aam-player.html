@@ -23,9 +23,6 @@
 #aam-play h2 { font: 600 19px/1.3 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
 #aam-play p { margin: 0; max-width: 65ch; }
 #aam-play .sub { color: var(--muted); }
-#aam-play .parts { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; } #aam-play .parts[hidden] { display: none; }
-#aam-play .parts button { width: 44px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 18px var(--body); padding: 0; } #aam-play .parts button[disabled] { opacity: .3; }
-#aam-play .parts span { font: 700 14px var(--body); min-width: 84px; text-align: center; }
 .aam-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #e8f5fe; color: #14171a; font: 500 15px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity .2s; }   /* the loading screen while a tune opens: outside the player, so it covers the page before */
 .aam-splash.out { opacity: 0; pointer-events: none; }
 .aam-splash b { font: 700 22px/1.2 "Poppins", system-ui, sans-serif; max-width: 22ch; }
@@ -546,7 +543,6 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
       <h1 data-r="title">Play-Along</h1>
       <p class="sub" data-r="subtitle"></p>
-      <div class="parts" data-r="parts" hidden><button type="button" data-r="part-prev" aria-label="Previous part">←</button><span data-r="part-at"></span><button type="button" data-r="part-next" aria-label="Next part">→</button></div>
       <span class="mic-on" data-r="mic-on" hidden>Microphone on</span>
     </div>
     <a class="x-site" data-r="home-a" href="/">← Website</a>
@@ -926,9 +922,32 @@ function aamBoot(TUNE) {
   var BPB = (TUNE.meter && [2, 3, 4].indexOf(+TUNE.meter[0]) >= 0 && +TUNE.meter[1] === 4 && (+TUNE.meter[0] !== 2 || (TUNE.style && TUNE.style !== "swing"))) ? +TUNE.meter[0] : 4;   // the band plays in 4 and in 3
   var NB = TUNE.bars.length, PPQ = 192, BAR = BPB * PPQ, LEAD = 2;      // music bar k starts at tick (k + LEAD) * BAR
   var PULSE = TUNE.time === "6/8" && BPB === 3 ? [0, 1.5] : TUNE.time === "2/2" && BPB === 4 ? [0, 2] : null;   // where the click falls: the dotted quarter in 6/8, the half note in cut time (Book 2)
+  // Bars need not all be the same length: a piece may change meter (Alex's audition piece, 6 Dec 2026: 3/4, 6/8, 2/4, 3/8). TUNE.meters lists
+  // [bar, quarter-note beats in a bar, kind] from each change on; kind is "6/8", "3/8", "9/8", "12/8", "2/2", or "" for beats that are quarter notes.
+  // BL: the beats in each bar. BKIND: its kind. B0: the beats before it. BT(k): the tick bar k starts on. barOfTick(t): the bar at a tick.
+  // A tune with no meters has every bar BPB long, and BT(k) is (k + LEAD) * BAR as it always was.
+  var METERS = Array.isArray(TUNE.meters) && TUNE.meters.length ? TUNE.meters : null, BL = [], BKIND = [], B0 = [0];
+  (function () {
+    var mi = 0, cur = [0, BPB, PULSE ? TUNE.time : ""];
+    for (var k = 0; k < NB; k++) { while (METERS && mi < METERS.length && METERS[mi][0] <= k) cur = METERS[mi++]; BL.push(+cur[1] > 0 ? +cur[1] : BPB); BKIND.push(cur[2] || ""); B0.push(B0[k] + BL[k]); }
+  })();
+  var BL0 = BL[0] || BPB, BLZ = BL[NB - 1] || BPB, T0 = Math.round(LEAD * Math.max.apply(null, BL.concat(BPB)) * PPQ);   // the lead-in is as long as two of the longest bars, so any bar has room for its count-in
+  if (!METERS) T0 = LEAD * BAR;
+  var BT = function (k) { return Math.round(T0 + (k < 0 ? k * BL0 : k >= NB ? B0[NB] + (k - NB) * BLZ : B0[k]) * PPQ); };
+  var barOfTick = function (t) {
+    if (t < T0) return Math.floor((t - T0) / (BL0 * PPQ));
+    var b = (t - T0) / PPQ + 1e-9; if (b >= B0[NB]) return NB + Math.floor((b - B0[NB]) / BLZ);
+    var lo = 0, hi = NB - 1; while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (B0[mid] <= b) lo = mid; else hi = mid - 1; }
+    return lo;
+  };
+  var pulsesOf = function (len, kind) {                    // where the click falls in a bar: the dotted quarter in 6/8 (and 3/8, 9/8, 12/8), the half note in cut time, else every beat
+    var o = [], q; if (kind === "2/2") return [0, 2];
+    if (/\/8$/.test(kind)) { for (q = 0; q < len - 0.01; q += 1.5) o.push(q); return o; }
+    for (q = 0; q < len - 0.01; q++) o.push(q); return o;
+  };
   // In 6/8 the tempo is shown, stepped and chosen for the dotted quarter note, the note the click falls on and the one a printed part gives
   // ("dotted quarter = 84"). Inside, the player still counts quarter notes: 84 on the screen is 126 to the clock.
-  var TF = PULSE && TUNE.time === "6/8" ? 1.5 : 1, QS = TF === 1 ? Q : '<span class="q">♩.</span>';
+  var TF = (PULSE && TUNE.time === "6/8") || (METERS && /\/8$/.test(BKIND[0])) ? 1.5 : 1, QS = TF === 1 ? Q : '<span class="q">♩.</span>';
   var shownTempo = function (v) { return Math.round(v / TF); }, qt = function (v) { return QS + " = " + shownTempo(v); };
   // The band's styles. A style is DATA: how much the eighths swing, a drum grid, a bass rule and a bank of comping rhythms.
   // "swing" and "ballad" are the two the player was born with and keep their own hand-tuned code below; every other style is
@@ -1062,7 +1081,7 @@ function aamBoot(TUNE) {
   // With a band, the style decides, as before. Without one (a click, a drone, a written piece), the piece decides: even, unless it is one of the jazz
   // booklets or its file says "feel". In 6/8 nothing swings: "the off-beat eighth" is not a thing there (the fourth eighth is the second beat, and it
   // was being played late). A student's own music, scanned or added from a file, starts even. The student's choice is remembered for each tune.
-  var NOBAND = STYLE !== "swing", FIXED = TUNE.time === "6/8", JAZZY = /^(?:sax|flute|clarinet)-welcome-|jazz|blues|lick/.test(TUNE.slug || "");
+  var NOBAND = STYLE !== "swing", FIXED = TUNE.time === "6/8" || !!METERS, JAZZY = /^(?:sax|flute|clarinet)-welcome-|jazz|blues|lick/.test(TUNE.slug || "");
   var EVEN = FIXED || !!TUNE.mine || (TUNE.feel ? TUNE.feel === "straight" : NOBAND ? !JAZZY : !SW);
   var SW_SWING = (BPB === 3 ? BAND.waltz : BAND.swing).sw;
   try { var ev8 = JSON.parse(localStorage.getItem("aam-eighths") || "{}")[TUNE.slug]; if (NOBAND && !FIXED && (ev8 === "even" || ev8 === "swing")) EVEN = ev8 === "even"; } catch (e) {}
@@ -1182,7 +1201,7 @@ function aamBoot(TUNE) {
       for (var i = s; i < Math.min(s + PER_ROW, end); i++) {
         var c = document.createElement("button"); c.className = "cell"; c.dataset.i = i;
         c.innerHTML = '<span class="n">' + (i + TUNE.first_bar) + '</span><span class="ch' + (TUNE.bars[i].length > 1 ? " two" : "") + '">' + TUNE.bars[i].map(function (x) {   // chords side by side, a slash per beat
-          return '<span class="c" style="flex-grow:' + x.beats + '"><b>' + chordHTML(x) + '</b><span class="sl">' + new Array(x.beats + 1).join("<i>/</i>") + "</span></span>";
+          return '<span class="c" style="flex-grow:' + x.beats + '"><b>' + chordHTML(x) + '</b><span class="sl">' + new Array(Math.max(1, Math.round(x.beats)) + 1).join("<i>/</i>") + "</span></span>";
         }).join("") + "</span>";
         c.onclick = function () { tapBar(+this.dataset.i); };
         row.querySelector(".cells").appendChild(c); cells[i] = c;
@@ -1723,7 +1742,7 @@ function aamBoot(TUNE) {
     ev.forEach(function (e) { var key = Math.round(e[0] * 48); (at[key] = at[key] || []).push(e[1]); });
     Object.keys(at).forEach(function (k) { if (at[k].length > 1) chords++; });
     var seq = (hand === "lh" ? bm.notes2 : bm.notes).map(function (n, i) {
-      var key = Math.round((n.k * BPB + n.beat) * 48);
+      var key = Math.round(((B0[n.k] === undefined ? n.k * BPB : B0[n.k]) + n.beat) * 48);
       if (!(key in at)) [-1, 1, -2, 2].some(function (d) { if ((key + d) in at && !took[key + d]) { key += d; return true; } });      // five notes to a beat do not land on the grid of 48: the nearest free place is theirs
       if (!(key in at) || took[key]) return -1;
       took[key] = true; used += at[key].length; if (at[key].length > 1) alts[i] = at[key];
@@ -1955,14 +1974,14 @@ function aamBoot(TUNE) {
     var flat = [];
     Object.keys(bm.bars).forEach(function (k) { bm.bars[k].forEach(function (it) { flat.push(it); }); });
     flat.sort(function (a, b) { return a.k - b.k || a.beat - b.beat; });
-    var tickOf = function (it) { return (it.k + LEAD) * BAR + Math.round(it.beat * PPQ); };
+    var tickOf = function (it) { return BT(it.k) + Math.round(it.beat * PPQ); };
     var tps = PPQ * Tone.Transport.bpm.value / 60, tol = Math.max(0.12 * tps, 0.22 * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
     var c = ear.cal() || { off: 0 }, fr = pt.frames, last = fr[fr.length - 1].tick, r = rng();
     var near = function (f, want) { if (!f || !f.ok) return false; var d = 100 * (f.midi - want) - (c.off || 0); d = ((d % 1200) + 1800) % 1200 - 600; return Math.abs(d) <= 60; };   // the right note in any octave, as the big practice apps do
     var items = bm.notes.map(function (n, i) {
       if (seq[i] < 0) return { tie: true };
       if (n.k < r[0] || n.k > r[1]) return null;
-      var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : (n.k + LEAD + 1) * BAR;
+      var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : BT(n.k + 1);
       if (s > last) return null;                          // stopped before this note
       var want = seq[i] + pt.key, hit = -1, onset = null, played = {};
       for (var q = 0; q < fr.length; q++) {
@@ -1990,7 +2009,7 @@ function aamBoot(TUNE) {
       lastIt = x;
     });
     if (!n) return null;
-    var lastBar = Math.min(r[1], Math.floor(last / BAR) - LEAD);
+    var lastBar = Math.min(r[1], barOfTick(last));
     return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null };
   }
   function ptPaint() {
@@ -2087,7 +2106,7 @@ function aamBoot(TUNE) {
       bar.forEach(function (c, j) {
         var x = xOf(".abcjs-v1.abcjs-mm" + i + ".abcjs-n" + j);                                     // the left-hand voicing under it
         if (x === null && starts.length > j) x = xOf(".abcjs-v0.abcjs-mm" + i + ".abcjs-n" + starts[j]);   // or the right-hand note
-        if (x === null) x = left + 10 + (beat / BPB) * (width - 10);                                  // or by the beat
+        if (x === null) x = left + 10 + (beat / (BL[i] || BPB)) * (width - 10);                                  // or by the beat
         var tx = document.createElementNS(NS, "text"); tx.setAttribute("class", "ch-t"); tx.setAttribute("x", x - 1); tx.setAttribute("y", lineY[m.line]);
         tx.textContent = nice(spell(c.sym)); g.appendChild(tx);
         beat += c.beats;
@@ -2896,10 +2915,9 @@ function aamBoot(TUNE) {
   }
   function scheduleMusic() {
     var secPerBeat = function () { return 60 / Tone.Transport.bpm.value; };
-    var clicks = PULSE || Array.apply(null, Array(BPB)).map(function (_, q) { return q; });
-    for (var mb = 0; mb < NB + LEAD; mb++) clicks.forEach(function (q) { (function (first, tick) {   // the metronome, count-in bars included
-      ids.push(Tone.Transport.schedule(function (time) { if (met.on) metTick(first, time); }, tick + "i"));
-    })(q === 0, mb * BAR + Math.round(q * PPQ)); });
+    for (var mb = 0; mb < NB; mb++) pulsesOf(BL[mb], BKIND[mb]).forEach(function (q) { (function (first, tick) {   // the metronome, each bar by its own meter (the count-in's clicks are set in startFrom)
+      ids.push(Tone.Transport.schedule(function (time) { if (met.on && tick >= state.start) metTick(first, time); }, tick + "i"));
+    })(q === 0, BT(mb) + Math.round(q * PPQ)); });
     if (STYLE !== "swing") {                                   // a click on every beat (louder on beat 1), and for "drone" the root and fifth of each chord
       for (var kb = 0; kb < NB; kb++) {
         (function (b0, bar) {
@@ -2910,19 +2928,19 @@ function aamBoot(TUNE) {
             at(b0 + beat * PPQ, function (time) { if (state.bass && drone) drone.triggerAttackRelease([midiToNote(r + keyState.key), midiToNote(r + 7 + keyState.key)], len * secPerBeat() * 1.02, time, 0.7); });
             beat += c.beats;
           });
-        })((kb + LEAD) * BAR, TUNE.bars[kb]);
+        })(BT(kb), TUNE.bars[kb]);
       }
     }
     var FOUR = BPB === 4;                                      // the hand-tuned swing and ballad are written in four
     if (STYLE === "swing" && FOUR) walkingBass().forEach(function (e) {   // a player's touch: 2 and 4 lean in a little, no two notes quite alike
-      at((e.bar + LEAD) * BAR + (e.ghost ? swing(e.beat) : e.beat * PPQ), function (time) {
+      at(BT(e.bar) + (e.ghost ? swing(e.beat) : e.beat * PPQ), function (time) {
         if (!state.bass || band !== "swing") return;
         if (e.ghost) { if (Math.random() < 0.6) bs(e.midi + keyState.key, secPerBeat() * 0.3, time, 0.36 + jit(0.05)); return; }
         bs(e.midi + keyState.key, secPerBeat() * 0.95, time + Math.random() * 0.006, 0.74 + (e.beat % 2 === 1 ? 0.07 : 0) + jit(0.07));
       });
     });
     for (var k = 0; k < (STYLE === "swing" && FOUR ? NB : 0); k++) {
-      var b0 = (k + LEAD) * BAR;
+      var b0 = BT(k);
       (function (k) {
         [[0, 0.56, -2], [1, 0.8, 0], [1.5, 0.42, -6], [2, 0.6, -2], [3, 0.8, 0], [3.5, 0.44, -6]].forEach(function (r) {   // ding, ding-a-ding: 2 and 4 the strongest
           at(b0 + swing(r[0]), function (time) {
@@ -2947,7 +2965,7 @@ function aamBoot(TUNE) {
       })(k);
     }
     if (STYLE === "swing" && FOUR) straightBand().forEach(function (e) {   // bass on 1 and 3, the chord held under the tune
-      at((e.bar + LEAD) * BAR + e.beat * PPQ, function (time) {
+      at(BT(e.bar) + e.beat * PPQ, function (time) {
         if (band !== "ballad") return;
         var d = e.len * secPerBeat();
         if (e.bass != null) { if (state.bass) bs(e.bass + keyState.key, d * 0.97, time + Math.random() * 0.005, 0.72 + jit(0.06)); return; }
@@ -2955,7 +2973,7 @@ function aamBoot(TUNE) {
       });
     });
     if (STYLE === "swing" && FOUR) comping().forEach(function (e) {
-      at((e.bar + LEAD) * BAR + swing(e.beat), function (time) {
+      at(BT(e.bar) + swing(e.beat), function (time) {
         if (!state.comp || band !== "swing") return;
         var d = Math.max(0.15, e.len * secPerBeat());
         var push = Math.abs(e.beat - Math.round(e.beat)) > 0.1, v = 0.36 + (push ? 0.07 : 0) + jit(0.08);   // off-beat pushes speak a little more
@@ -2966,14 +2984,14 @@ function aamBoot(TUNE) {
       var S = BAND[id]; if (!S.drums || !bandFits(id)) return;
       var P = bandParts(S);
       P.bass.forEach(function (e) {
-        at((e.bar + LEAD) * BAR + swing(e.beat, S.sw), function (time) {
+        at(BT(e.bar) + swing(e.beat, S.sw), function (time) {
           if (band !== id || !state.bass) return;
           if (e.chance != null && Math.random() > e.chance) return;
           bs(e.midi + keyState.key, Math.max(0.12, e.len * secPerBeat() * 0.96), time + Math.random() * 0.006, e.vel + jit(0.06));
         });
       });
       P.comp.forEach(function (e) {
-        at((e.bar + LEAD) * BAR + swing(e.beat, S.sw), function (time) {
+        at(BT(e.bar) + swing(e.beat, S.sw), function (time) {
           if (band !== id || !state.comp) return;
           var d = Math.max(0.15, e.len * secPerBeat()), push = Math.abs(e.beat - Math.round(e.beat)) > 0.1, v = 0.36 + (push ? 0.06 : 0) + jit(0.07);
           e.notes.forEach(function (n, i) { pno(n + keyState.key, d, time + i * 0.006 + Math.random() * 0.004, SND ? v + (i === e.notes.length - 1 ? 0.06 : 0) : 0.34, mixGain("comp")); });
@@ -2981,7 +2999,7 @@ function aamBoot(TUNE) {
       });
       for (var kk = 0; kk < NB; kk++) (function (kk) {
         S.drums[kk % S.drums.length].forEach(function (h) {
-          at((kk + LEAD) * BAR + swing(h[1], S.sw), function (time) {
+          at(BT(kk) + swing(h[1], S.sw), function (time) {
             if (band !== id || !state.drums) return;
             if (h[4] != null && Math.random() > h[4]) return;
             drm(h[0], time + Math.random() * 0.004, (kk === 0 && h[1] === 0 && h[0] === "ride" ? 0.9 : h[2] + jit(0.05)), h[3]);
@@ -2993,7 +3011,7 @@ function aamBoot(TUNE) {
       [["rh", 0.72], ["lh", 0.5]].forEach(function (h) {
         s[h[0]].forEach(function (e) {
           var off = Math.abs(e[0] - Math.floor(e[0]) - 0.5) < 0.01;      // an off-beat eighth: late when the band swings
-          at(LEAD * BAR + Math.round(e[0] * PPQ), function (time) {
+          at(T0 + Math.round(e[0] * PPQ), function (time) {
             if (off && SW) time += SW / PPQ * secPerBeat();
             if (state.demo !== s.id || !hands[h[0]]) return;
             var dyn = e[3] ? e[3] / 90 : 1;                    // the note's own loudness (90 = plain), so p and f in the music are heard
@@ -3009,11 +3027,11 @@ function aamBoot(TUNE) {
   function applyRange(jumpTo) {
     showRange();
     if (!state.loaded) return;
-    var T = Tone.Transport, r = rng(), ls = (r[0] + LEAD) * BAR, le = (r[1] + LEAD + 1) * BAR;
+    var T = Tone.Transport, r = rng(), ls = BT(r[0]), le = BT(r[1] + 1);
     T.loopStart = ls + "i"; T.loopEnd = le + "i";
     if (state.playing && (jumpTo !== null && jumpTo !== undefined || T.ticks >= le || (hasLoop() && T.ticks >= state.start && T.ticks < ls))) {
-      var to = (jumpTo !== null && jumpTo !== undefined ? jumpTo : r[0]) + LEAD;
-      T.ticks = to * BAR; state.start = Math.min(state.start, to * BAR);
+      var to = BT(jumpTo !== null && jumpTo !== undefined ? jumpTo : r[0]);
+      T.ticks = to; state.start = Math.min(state.start, to);
     }
     armEnd();
   }
@@ -3024,10 +3042,10 @@ function aamBoot(TUNE) {
     var T = Tone.Transport;
     if (cycleId !== null) { T.clear(cycleId); cycleId = null; }
     if (!state.cycle || (state.reps && state.pass >= state.reps)) return;
-    cycleId = T.scheduleOnce(function () { var k = ((keyState.key + state.cycle) % 12 + 12) % 12; keyState.key = k > 6 ? k - 12 : k; }, ((rng()[1] + LEAD + 1) * BAR - 24) + "i");
+    cycleId = T.scheduleOnce(function () { var k = ((keyState.key + state.cycle) % 12 + 12) % 12; keyState.key = k > 6 ? k - 12 : k; }, (BT(rng()[1] + 1) - 24) + "i");
   }
   function armEnd() {
-    var T = Tone.Transport, le = (rng()[1] + LEAD + 1) * BAR;
+    var T = Tone.Transport, le = BT(rng()[1] + 1);
     if (endId !== null) { T.clear(endId); endId = null; }
     if (state.reps && state.pass >= state.reps) {
       T.loop = false;
@@ -3035,13 +3053,16 @@ function aamBoot(TUNE) {
     } else T.loop = true;
   }
   function startFrom() {
-    var T = Tone.Transport, ls = (startBar() + LEAD) * BAR;
+    var T = Tone.Transport, sb = startBar(), ls = BT(sb);
     state.start = ls; state.pass = 1; armEnd(); keyAtStart = keyState.key; armCycle();
-    var from = state.countin ? ls - LEAD * BAR : ls;
-    if (state.countin) {   // side-stick count-in: two on bar 1, four on bar 2
-      var cin = PULSE ? [0].concat(PULSE.map(function (q) { return BPB + q; })) : BPB === 4 ? [0, 2] : [0];   // one bar spread out, one bar on every beat (on every pulse in 6/8 and cut time)
-      if (!PULSE) for (var q = 0; q < BPB; q++) cin.push(BPB + q);
-      cin.forEach(function (bt) { oneShots.push(T.schedule(function (time) { if (!met.on) drm("stick", time, 0.8, 9); }, (from + Math.round(bt * PPQ)) + "i")); });
+    // the count-in is two bars of the bar the music starts on: its length, its clicks
+    var cl = BL[sb] || BPB, cp = pulsesOf(cl, BKIND[sb] || ""), from = state.countin ? ls - Math.round(LEAD * cl * PPQ) : ls;
+    state.cin = { from: from, len: cl, P: cp };
+    if (state.countin) {   // side-stick count-in: one bar spread out, one bar on every beat (on every pulse in 6/8 and cut time); with the metronome on, its click on every pulse of both bars
+      var cin = (BKIND[sb] ? [0] : cl === 4 ? [0, 2] : [0]).concat(cp.map(function (q) { return cl + q; })), gate = { on: true };
+      cin.forEach(function (bt) { oneShots.push(T.schedule(function (time) { if (gate.on && !met.on) drm("stick", time, 0.8, 9); }, (from + Math.round(bt * PPQ)) + "i")); });
+      [0, 1].forEach(function (j) { cp.forEach(function (q) { oneShots.push(T.schedule(function (time) { if (gate.on && met.on) metTick(q === 0, time); }, (from + Math.round((j * cl + q) * PPQ)) + "i")); }); });
+      oneShots.push(T.schedule(function () { gate.on = false; }, ls + "i"));      // these clicks belong to this start only: the same ticks are music the next time through
     }
     T.ticks = Math.max(0, from);
     if (from < 0) { state.start = 0; }
@@ -3049,7 +3070,7 @@ function aamBoot(TUNE) {
   }
   if (window.Tone) Tone.Transport.on("loop", function () {   // each time through: count it, and speed up if asked
     state.pass += 1;
-    state.start = (rng()[0] + LEAD) * BAR;                    // repeats start at the top of the form (or of the loop)
+    state.start = BT(rng()[0]);                               // repeats start at the top of the form (or of the loop)
     armEnd();
     if (state.cycle) { Tone.Draw.schedule(function () { if (state.playing) keyApply(); }, Tone.now()); armCycle(); }   // the page follows the band into the new key
     if (state.ramp && state.tempo < GOAL) setTempo(Math.min(GOAL, state.tempo + 5));
@@ -3107,14 +3128,15 @@ function aamBoot(TUNE) {
   var last = -1;
   function frame() {
     if (!state.playing) return;
-    var t = Tone.Transport.ticks, k = Math.floor(t / BAR) - LEAD, where, chord = "";
+    var t = Tone.Transport.ticks, k = barOfTick(t), where, chord = "";
     var endBar = rng()[1];
-    if (k > endBar) { k = endBar; t = (endBar + LEAD) * BAR; }    // the instant between the last bar and the stop
+    if (k > endBar) { k = endBar; t = BT(endBar); }    // the instant between the last bar and the stop
     if (k !== last && t >= state.start && pager.on && measures[k] && pager.n >= 2 && pgOf(measures[k].line) !== pager.page) markNow(k);      // a new page: bring its lines back before the cloud looks for its note
-    if (t >= state.start) playCloud(k, (t % BAR) / PPQ); else if (playEl || playEl2) cloudOff();
+    if (t >= state.start) playCloud(k, (t - BT(k)) / PPQ); else if (playEl || playEl2) cloudOff();
     if (t < state.start) {
-      var ciPer = PULSE ? PULSE.length : BPB, ciT = (t - (state.start - LEAD * BAR)) / PPQ, cb = Math.floor(ciT);
-      if (PULSE && ciT >= 0) { var ciBar = Math.floor(ciT / BPB), ciAt = ciT - ciBar * BPB, ciK = 0; PULSE.forEach(function (q, k) { if (ciAt >= q - 1e-6) ciK = k; }); cb = ciBar * ciPer + ciK; }
+      var ci = state.cin || { from: state.start - LEAD * BAR, len: BPB, P: pulsesOf(BPB, PULSE ? TUNE.time : "") };
+      var ciPer = ci.P.length, ciT = (t - ci.from) / PPQ, cb = Math.floor(ciT);
+      if (ciT >= 0) { var ciBar = Math.floor(ciT / ci.len + 1e-9), ciAt = ciT - ciBar * ci.len, ciK = 0; ci.P.forEach(function (q, k) { if (ciAt >= q - 1e-6) ciK = k; }); cb = ciBar * ciPer + ciK; }
       where = "Count-in: " + Math.min(2 * ciPer, cb + 1) + " of " + 2 * ciPer; if (cb >= 0 && cb < 2 * ciPer) showCount(cb, ciPer);
     }
     else {
@@ -3122,7 +3144,7 @@ function aamBoot(TUNE) {
       var times = state.reps ? state.pass + " of " + state.reps : state.pass;
       where = "Bar " + (k + TUNE.first_bar) + " · time " + times;
       var bar = TUNE.bars[k];
-      if (bar) { var half = (t % BAR) >= BAR / 2 && bar.length > 1 ? 1 : 0; chord = nice(spell(bar[half].sym)); }
+      if (bar) { var half = (t - BT(k)) >= (BL[k] || BPB) * PPQ / 2 && bar.length > 1 ? 1 : 0; chord = nice(spell(bar[half].sym)); }
     }
     if (k !== last) {
       if (cells[last]) cells[last].classList.remove("is-now"); if (cells[k] && t >= state.start) { cells[k].classList.add("is-now"); followCell(k); } last = k;
@@ -3282,9 +3304,9 @@ var AAM_MINE = (function () {
     if (parts.some(function (p) { return p.querySelector("staves") && +one(p, "staves") > 1 || p.querySelector("note > staff") && [].some.call(p.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }); }))
       throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
     opt = opt || {};
-    var loose = !!opt.scan, range = opt.range || null;     // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
+    var loose = !!opt.scan;                                // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
     if (parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
-    var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
+    var div = 1, bpb = 0, time = "", sig0 = "", bpb0 = 0, time0 = "", pos = 0, blen = [], meters = [], lastM = "", badSig = [], fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
     var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [], offClef = false, clefCue = 0;
     var measures = [], pageTop = [];                       // pageTop: the page a bar opens (-1 for every other bar)
     parts.forEach(function (p, pi) { [].slice.call(p.children).filter(function (m) { return m.tagName === "measure"; }).forEach(function (m, k) { measures.push(m); pageTop.push(k === 0 ? pi : -1); }); });
@@ -3302,13 +3324,69 @@ var AAM_MINE = (function () {
     var rests = function (beats) {                           // a stretch of silence as rests, longest first
       return pieces(Math.round(beats * 8)).map(function (v) { return "z" + L32[v]; }).join(" ");
     };
-    var lastLive = (range ? Math.min(range[1], measures.length) : measures.length) - 1;
+    var lastLive = measures.length - 1, sigNow = "";
+    var sigOf = function (tm) {                              // a time signature as the player counts it: quarter-note beats in a bar, and its kind
+      var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt, comp = bt === 8 && [3, 6, 9, 12].indexOf(nb) >= 0;
+      var n = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : comp ? nb / 2 : sig === "2/2" ? 4 : 0;       // 6/8 counts two dotted quarters, cut time two half notes
+      return { bpb: n, kind: comp || sig === "2/2" ? sig : "", sig: sig };
+    };
+    // A scanner misreads time signatures and misses some (Alex's audition page, 6 Dec 2026: a 2/4 bar read as 3/4, a 3/4 and a 2/4 not seen at all), but it
+    // reads the notes well, and the notes say how long each bar is. So for a scan the meters are settled first, from both: a signature that was read
+    // stands unless the bars after it mostly add up to another length, and where no signature was read a run of bars of another length is a change.
+    var plan = null, inferred = 0;
+    if (loose) (function () {
+      var pd = 1, tots = [], sigs = [], ons = [], n = measures.length;
+      measures.forEach(function (m, mi) {
+        if (pageTop[mi] >= 0) pd = 1;
+        var t = 0, list = [], sg = null, second = false;
+        [].forEach.call(m.children, function (el) {
+          if (el.tagName === "attributes") { if (el.querySelector("divisions")) pd = +one(el, "divisions") || 1; var tm = el.querySelector("time"); if (tm && !(pageTop[mi] > 0)) sg = sigOf(tm); }
+          else if (el.tagName === "backup") second = true;                                               // what follows is a second voice
+          else if (second) return;
+          else if (el.tagName === "forward") t += (+one(el, "duration") || 0) / pd;
+          else if (el.tagName === "note" && !el.querySelector("grace") && !el.querySelector("cue") && !el.querySelector("chord")) { var d = (+one(el, "duration") || 0) / pd; list.push([t, d, !!el.querySelector("rest")]); t += d; }
+        });
+        tots.push(Math.round(t * 1000) / 1000); sigs.push(sg); ons.push(list);
+      });
+      var fits = function (x) { return [1.5, 2, 3, 4, 4.5, 6].indexOf(x) >= 0; }, near = function (a, b) { return Math.abs(a - b) < 0.01; };
+      var M = function (sig) { var p = sig.split("/"), comp = p[1] === "8"; return { bpb: comp ? p[0] / 2 : +p[0], kind: comp ? sig : "", sig: sig, guess: true }; };
+      var recent = {}, cur = null;
+      var three = function (from, to) {                      // three beats: 3/4 or 6/8? A note held from beat 2 across the middle of the bar is 3/4; a dotted quarter on either half, or a note held from the middle across beat 3, is 6/8
+        var v = 0;
+        for (var j = from; j < Math.min(to, from + 8); j++) if (near(tots[j], 3)) ons[j].forEach(function (o) {
+          if (o[2]) return;
+          if ((near(o[0], 1) && o[1] >= 0.99 && o[1] < 2.01) || (near(o[0], 0) && near(o[1], 2))) v--;
+          else if ((near(o[1], 1.5) && (near(o[0], 0) || near(o[0], 1.5))) || (near(o[0], 1.5) && o[1] >= 0.99) || (near(o[0], 0.5) && o[1] >= 0.99)) v++;
+        });
+        return v;
+      };
+      var forLen = function (L, from, to) {
+        if (L === 3) { var v = three(from, to); return v > 0 ? M("6/8") : v < 0 ? M("3/4") : recent[3] ? { bpb: 3, kind: recent[3].kind, sig: recent[3].sig, guess: true } : M("3/4"); }
+        if (L === 4) return recent[4] ? { bpb: 4, kind: recent[4].kind, sig: recent[4].sig, guess: true } : M("4/4");
+        return M({ 1.5: "3/8", 2: "2/4", 4.5: "9/8", 6: "12/8" }[L]);
+      };
+      plan = [];
+      for (var mi = 0; mi < n; mi++) {
+        var sg = sigs[mi], j, L = tots[mi];
+        if (sg && !sg.bpb) { if (!cur) throw plain("This music is in " + sg.sig + ". For now the player reads 2/4, 3/4, 4/4, cut time, 3/8, 6/8, 9/8 and 12/8."); badSig.push(sg.sig); sg = null; }
+        if (sg) {
+          var end = mi + 1; while (end < n && !(sigs[end] && sigs[end].bpb) && end < mi + 6) end++;
+          var cnt = {}, best = null; for (j = mi; j < end; j++) if (fits(tots[j])) cnt[tots[j]] = (cnt[tots[j]] || 0) + 1;
+          Object.keys(cnt).forEach(function (k) { if (best === null || cnt[k] > cnt[best]) best = k; });
+          if (best !== null && +best !== sg.bpb && cnt[best] > (cnt[sg.bpb] || 0) && !(mi === 0 && end - mi < 2)) { cur = forLen(+best, mi, end); inferred++; } else cur = sg;
+        } else if (cur && mi > 0 && fits(L) && L !== cur.bpb) {
+          var nx = []; for (j = mi + 1; j < Math.min(n, mi + 4) && !(sigs[j] && sigs[j].bpb); j++) nx.push(tots[j]);
+          var same = nx.filter(function (x) { return x === L; }).length;
+          if ((nx.length && nx[0] === L) || (same >= 2 && nx.indexOf(cur.bpb) < 0)) { var re = mi; while (re < n && !(sigs[re] && sigs[re].bpb) && (tots[re] === L || re < mi + 4)) re++; cur = forLen(L, mi, re); inferred++; }
+        }
+        plan.push(cur); if (cur) recent[cur.bpb] = cur;
+      }
+    })();
     measures.forEach(function (m, mi) {
-      if (range && mi >= range[1]) return;
-      var live = !range || mi >= range[0];               // a page that changes meter is read in parts: the bars before this part only set the key, the meter and the note lengths
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
       var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) div = 1;      // each page counts note lengths its own way
       prev = alt; cur = {}; alt = {}; keyPre = "";
+      if (plan && plan[mi]) { bpb = plan[mi].bpb; time = plan[mi].kind; sigNow = plan[mi].sig; }
       [].forEach.call(m.children, function (el) {
         if (el.tagName === "attributes") {
           if (el.querySelector("divisions")) div = +one(el, "divisions") || 1;
@@ -3322,12 +3400,11 @@ var AAM_MINE = (function () {
             "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; });
           }
           var tm = el.querySelector("time");
-          if (tm && !(newPage && loose)) {                    // the top of a later page prints no time signature: what the scanner supplies there is a guess, and the meter carries on
-            var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt;
-            var nbpb = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : sig === "6/8" ? 3 : sig === "2/2" ? 4 : 0, kind = sig === "6/8" || sig === "2/2" ? sig : "";   // 6/8 counts two dotted quarters, cut time two half notes
-            if (!nbpb && (live || !range)) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4, 4/4, 6/8 and cut time.");
-            if (bpb && bars.length && (nbpb !== bpb || (kind === "6/8") !== (time === "6/8"))) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
-            if (!bpb || !bars.length) { bpb = nbpb; time = kind; }
+          if (tm && !loose) {                                 // a file from a notation app says its meters exactly (a scan's are settled above)
+            // a piece may change meter: each bar keeps its own length, and the new time signature is drawn at its bar (it used to be refused, and a scan was cut into parts)
+            var sgn = sigOf(tm);
+            if (!sgn.bpb) throw plain("This music is in " + sgn.sig + ". For now the player reads 2/4, 3/4, 4/4, cut time, 3/8, 6/8, 9/8 and 12/8.");
+            bpb = sgn.bpb; time = sgn.kind; sigNow = sgn.sig;
           }
           var cl = el.querySelector("clef > sign");             // a scan: bars in another clef are the piano's cue (Alex's audition page, 6 Dec 2026) and are left as rests
           if (cl) { if (cl.textContent.trim() !== "G") { if (!loose) throw plain("This part is not in treble clef. For now the player reads treble clef."); offClef = true; } else offClef = false; }
@@ -3337,8 +3414,6 @@ var AAM_MINE = (function () {
           if (!tempo && so && +so.getAttribute("tempo")) tempo = +so.getAttribute("tempo");
           var unit = { quarter: 1, half: 2, eighth: 0.5 }[one(el, "metronome > beat-unit")];              // the player counts quarter notes: a dotted quarter at 84 is 126
           if (!tempo && pm && +pm && unit) tempo = +pm * unit * (el.querySelector("metronome > beat-unit-dot") ? 1.5 : 1);
-        } else if (!live) {
-          return;
         } else if (el.tagName === "forward") {
           items.push({ rest: true, d: (+one(el, "duration") || 0) / div, v: last ? last.v : "1" });
         } else if (el.tagName === "note") {
@@ -3368,7 +3443,6 @@ var AAM_MINE = (function () {
           items.push(it); last = it;
         }
       });
-      if (!live) return;
       if (!bpb) throw plain("This score does not say what its time signature is.");
       if (fifths === null) { fifths = 0; }
       if (loose && !items.length) return;                    // a scan sometimes ends with an empty bar
@@ -3413,7 +3487,7 @@ var AAM_MINE = (function () {
       }
       if (pad) { s = rests(pad) + " "; t = pad; }
       for (var i = 0; i < items.length; i++) {
-        var it = items[i], grp = time === "6/8" ? 1.5 : 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
+        var it = items[i], grp = /\/8$/.test(time) ? 1.5 : 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
         if ((it.trip || it.tup) && !trip) {                   // the notes of a triplet (or of five in the time of four), written together
           var na = it.tup ? it.tup[0] : 3, g = items.slice(i, i + na);
           var whole = g.length === na && g.every(function (x) { return it.tup ? (x.tup && x.tup[0] === it.tup[0] && x.tup[1] === it.tup[1] && x.w === it.w) : x.trip === it.trip; });
@@ -3440,17 +3514,20 @@ var AAM_MINE = (function () {
           s += lens.map(function (l, k) { return (k ? bare : nm) + l + (k < lens.length - 1 || it.tie ? "-" : ""); }).join(""); mk += new Array(lens.length + 1).join(".");
           var snd = it.midi + chrom;
           if (held && held[1] === snd) held[2] = Math.round((held[2] + it.d) * 1e4) / 1e4;         // the second half of a tie: one long sound
-          else { held = [Math.round((bars.length * bpb + t) * 1e4) / 1e4, snd, Math.round(it.d * 1e4) / 1e4, 90]; ev.push(held); }
+          else { held = [Math.round((pos + t) * 1e4) / 1e4, snd, Math.round(it.d * 1e4) / 1e4, 90]; ev.push(held); }
           if (!it.tie) held = null;
         }
         if (trip && !--trip) s += " ";
         t += it.d;
       }
       if (tail) s += " " + rests(tail);
-      abc.push(keyPre + (s.replace(/\s+/g, " ").trim() || "z" + L32[bpb * 8])); marks.push(mk); bars.push(null);
+      var mPre = "";
+      if (!bars.length) { bpb0 = bpb; time0 = time; sig0 = sigNow; lastM = bpb + time; meters.push([0, bpb, time, sigNow]); }
+      else if (bpb + time !== lastM) { lastM = bpb + time; meters.push([bars.length, bpb, time, sigNow]); mPre = "[M:" + (sigNow === "2/2" ? "C|" : sigNow) + "] "; }
+      abc.push(keyPre + mPre + (s.replace(/\s+/g, " ").trim() || (L32[bpb * 8] !== undefined ? "z" + L32[bpb * 8] : rests(bpb)))); marks.push(mk); bars.push(null); blen.push(bpb); pos += bpb;
     });
     if (!ev.length) throw plain("That score has no notes in it.");
-    if (time) abc[0] = "[M:" + (time === "2/2" ? "C|" : time) + "] " + abc[0];                    // the time signature as printed
+    if (time0) abc[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + abc[0];                    // the time signature as printed
     var low = Math.min.apply(null, ev.map(function (e) { return e[1] - chrom; })), high = Math.max.apply(null, ev.map(function (e) { return e[1] - chrom; }));
     if (low < 52 || high > 96) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
     var c = chrom, nm = pname.toLowerCase(), inst = c === -9 ? "alto" : c === -21 ? "bari" : c === -14 ? "tenor" : c === -2 ? (/trumpet|cornet/.test(nm) ? "trumpet" : /sopran/.test(nm) ? "soprano" : "clarinet")
@@ -3458,9 +3535,9 @@ var AAM_MINE = (function () {
     if (opt.inst !== undefined && c === (+opt.chrom || 0)) inst = opt.inst;
     if (inst === null) throw plain("This part is written for a transposing instrument the player does not know yet. Saxophones, clarinet, trumpet, flute and concert-pitch parts are fine.");
     var wpc = ((fifths * 7) % 12 + 12 + (minor ? 9 : 0)) % 12, cpc = ((wpc + c) % 12 + 12) % 12;
-    var chord = { sym: FLAT[cpc] + (minor ? "m" : ""), beats: bpb, root: cpc, degs: minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], scale: minor ? "Aeolian (natural minor)" : "Ionian (major)" };
+    var chord = { sym: FLAT[cpc] + (minor ? "m" : ""), beats: bpb0, root: cpc, degs: minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], scale: minor ? "Aeolian (natural minor)" : "Ionian (major)" };
     var title = (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60);
-    var beat = time === "6/8" ? 1.5 : 1, T = Math.max(40, Math.min(200, Math.round(tempo) || Math.round(60 * beat)));   // no tempo in the file: 60 clicks a minute (Alex, 6 Dec 2026)
+    var beat = /\/8$/.test(time0) ? 1.5 : 1, T = Math.max(40, Math.min(200, Math.round(tempo) || Math.round(60 * beat)));   // no tempo in the file: 60 clicks a minute (Alex, 6 Dec 2026)
     if (nparts > 1) notes.push("This score has " + nparts + " parts. The player took the first one.");
     if (parts.length > 1) notes.push("Read from " + parts.length + " pages.");
     if (parts.some(function (p) { return p.querySelector("repeat, ending"); })) notes.push("Repeats are not followed yet: the music plays straight through.");
@@ -3470,16 +3547,19 @@ var AAM_MINE = (function () {
     if (clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (voices2) notes.push("Where the staff had two voices, the first was kept.");
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
-    if (opt.part) notes.push("The meter changes on this page, so it was read in " + opt.part[1] + " parts: this is part " + opt.part[0] + ".");
-    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time === "2/2" ? "cut time" : time || bpb + "/4"), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
+    if (meters.length > 1) notes.push("Time signatures: " + meters.map(function (m) { return (m[3] === "2/2" ? "cut time" : m[3]) + " from bar " + (m[0] + 1); }).join(", ") + ".");
+    if (inferred) notes.push("Where the time signature the scanner read did not fit the bars, or it read none, the lengths of the bars decided.");
+    if (badSig.length) notes.push("A time signature the player cannot count was passed over (" + badSig.slice(0, 3).join(", ") + "): the bars after it may be wrong.");
+    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time0 === "2/2" ? "cut time" : time0 || bpb0 + "/4") + (meters.length > 1 ? ", the meter changes" : ""), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
       hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: tempo ? [T] : [T, Math.round(80 * beat), Math.round(100 * beat)], form: [],
-      bars: bars.map(function () { return [chord]; }),
+      bars: blen.map(function (b) { if (b === bpb0) return [chord]; var c2 = {}; for (var ck in chord) c2[ck] = chord[ck]; c2.beats = b; return [c2]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
-    if (bpb !== 4) tune.meter = [bpb, 4];
-    if (time) tune.time = time;                              // the click falls on the dotted quarter in 6/8 and on the half note in cut time
+    if (bpb0 !== 4 && bpb0 === Math.round(bpb0)) tune.meter = [bpb0, 4];
+    if (meters.length > 1 || ["", "6/8", "2/2"].indexOf(time0) < 0) tune.meters = meters.map(function (m) { return [m[0], m[1], m[2]]; });   // the player's bar table (see BL in the player): only a piece that needs it has one
+    if (time0) tune.time = time0;                            // the click falls on the dotted quarter in 6/8 and on the half note in cut time
     return { tune: tune, notes: notes };
   }
   return {
@@ -3502,42 +3582,17 @@ var AAM_MINE = (function () {
       // The pages' readings are kept with the tune, so the next page can be added later and the whole piece read again as one.
       opt = opt || {};
       var texts = [].concat(text).map(function (t) { return String(t).replace(/<!--[\s\S]*?-->/g, ""); });      // the scanner's notes on where each note sat in the photo are not needed
-      var ms = [];
-      texts.forEach(function (t, pi) { var d = new DOMParser().parseFromString(t, "application/xml"); [].forEach.call(d.querySelectorAll("score-partwise > part:first-of-type > measure"), function (m, k) { ms.push([m, pi > 0 && k === 0]); }); });
-      var segs = [], from = 0, sig = null;
-      ms.forEach(function (e, i) {
-        var tm = e[1] ? null : e[0].querySelector("attributes > time"); if (!tm) return;
-        var now = (tm.querySelector("beats") || {}).textContent + "/" + (tm.querySelector("beat-type") || {}).textContent;
-        if (sig !== null && now !== sig && i > from) { segs.push([from, i]); from = i; }
-        sig = now;
-      });
-      segs.push([from, Math.max(ms.length, from + 1)]);
-      if (segs.length > 6) throw plain("This music changes meter " + (segs.length - 1) + " times. The player cannot follow that many changes yet.");
-      var v = read(), fresh = [], notes = [], bars = 0, firstErr = null, lost = [];
+      var v = read();
       var old = opt.scanId && v.scans && v.scans[opt.scanId] ? v.scans[opt.scanId].slugs.filter(function (x) { return v.tunes[x]; }) : [], at = old.length ? v.order.indexOf(old[0]) : -1;
-      segs.forEach(function (rg, k) {
-        var o = {}; for (var key in opt) o[key] = opt[key];
-        if (segs.length > 1) { o.range = rg; o.part = [k + 1, segs.length]; o.title = (opt.title || name) + " (" + (k + 1) + " of " + segs.length + ")"; }
-        var r; try { r = parse(texts.length > 1 ? texts : texts[0], name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; lost.push({ part: k + 1, bars: [rg[0] + 1, rg[1]], why: e.message }); return; } throw e; }
-        var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug] || fresh.some(function (x) { return x.slug === slug; }));
-        r.tune.slug = slug; fresh.push(r.tune); notes = notes.concat(r.notes); bars += r.tune.bars.length;
-      });
-      if (!fresh.length) throw firstErr || plain("That score has no notes in it.");
-      // a part that could not be read is named under the music of the parts that were, with the reason (Alex, 6 Dec 2026: four of five parts
-      // went missing and nothing said so)
-      if (lost.length) fresh.forEach(function (tu) { tu.lost = lost; tu.sections[0].desc = "Not everything was read. " + lost.map(function (l) { return "Part " + l.part + " of " + segs.length + " (bars " + l.bars[0] + " to " + l.bars[1] + "): " + l.why; }).join(" ") + " " + tu.sections[0].desc; });
-      var made = fresh.map(function (x) { return x.slug; }), id = opt.scanId || ("s" + Math.random().toString(36).slice(2, 8));
+      var r = parse(texts.length > 1 ? texts : texts[0], name, opt);      // one tune, whatever its meters (until 6 Dec 2026 a piece was cut into a tune for each meter)
+      var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
+      var id = opt.scanId || ("s" + Math.random().toString(36).slice(2, 8));
+      r.tune.slug = slug; if (opt.scan) r.tune.scanId = id;
       old.forEach(function (x) { delete v.tunes[x]; }); v.order = v.order.filter(function (x) { return old.indexOf(x) < 0; });      // the piece read again with one more page takes the place of the shorter one
-      fresh.forEach(function (tu) { if (opt.scan) tu.scanId = id; if (made.length > 1) tu.group = id; v.tunes[tu.slug] = tu; });
-      [].splice.apply(v.order, [at >= 0 ? Math.min(at, v.order.length) : v.order.length, 0].concat(made));
-      if (opt.scan) { v.scans = v.scans || {}; v.scans[id] = { pages: texts, inst: opt.inst, chrom: opt.chrom, title: opt.title || name, slugs: made }; }
+      v.tunes[slug] = r.tune; v.order.splice(at >= 0 ? Math.min(at, v.order.length) : v.order.length, 0, slug);
+      if (opt.scan) { v.scans = v.scans || {}; v.scans[id] = { pages: texts, inst: opt.inst, chrom: opt.chrom, title: opt.title || name, slugs: [slug] }; }
       write(v);
-      return { slug: made[0], notes: notes, bars: bars, parts: made.length, pages: texts.length, lost: lost };
-    },
-    partsOf: function (slug) {                               // a piece that was split where its meter changes: its parts in order, and where this one is
-      var v = read(), t = v.tunes[slug]; if (!t) return null;
-      var sc = t.scanId && v.scans && v.scans[t.scanId], all = sc ? sc.slugs.filter(function (x) { return v.tunes[x]; }) : t.group ? v.order.filter(function (x) { return v.tunes[x].group === t.group; }) : [];
-      return all.length > 1 && all.indexOf(slug) >= 0 ? { slugs: all, at: all.indexOf(slug) } : null;
+      return { slug: slug, notes: r.notes, bars: r.tune.bars.length, parts: 1, pages: texts.length, meters: r.tune.meters || null };
     },
     scanOf: function (slug) {                                // the scan a tune came from, if its pages are kept on this device
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
@@ -3757,9 +3812,6 @@ function aamLibrary() {
     $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
     libFilter();
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
-    var pn = $("parts"), ps = AAM_MINE.is(current) ? AAM_MINE.partsOf(current) : null;      // a split piece: step through its parts under the title (Alex, 6 Dec 2026: they were only in the menu)
-    if (pn) { pn.hidden = !ps; if (ps) { $("part-at").textContent = "Part " + (ps.at + 1) + " of " + ps.slugs.length; $("part-prev").disabled = ps.at === 0; $("part-next").disabled = ps.at === ps.slugs.length - 1;
-      $("part-prev").onclick = function () { go(ps.slugs[ps.at - 1]); }; $("part-next").onclick = function () { go(ps.slugs[ps.at + 1]); }; } }
     var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
     [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
   }

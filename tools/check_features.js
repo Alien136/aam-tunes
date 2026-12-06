@@ -755,7 +755,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.addInitScript(() => { window.gtag = function (a, n, p) { if (a === "event") { try { sessionStorage.setItem("__ev", (sessionStorage.getItem("__ev") || "") + JSON.stringify([n, p]) + "\n"); } catch (e) {} } }; });   // kept from page to page
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
       expect(await page.evaluate(() => { const e = document.querySelector('[data-r="mine-btn"]'); return !!e && e.offsetParent !== null && document.querySelector('[data-r="mine-rm"]').hidden; }), "My music: the test copy shows \"Add my own music\" in the My tunes menu");
-      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["piano-two-staves.musicxml", /two staves/], ["meter-change.musicxml", /time signature changes at bar 2/], ["five-four.musicxml", /in 5\/4/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
+      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["piano-two-staves.musicxml", /two staves/], ["five-four.musicxml", /in 5\/4/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
       for (const [f, re] of REFUSED) {
         await page.setInputFiles('[data-r="mine-file"]', FX(f)); await page.waitForTimeout(400);
         const said = await page.textContent('[data-r="mine-err"]');
@@ -824,20 +824,14 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
       await page.fill('[data-r="scan-name"]', "Hard page"); await page.fill('[data-r="scan-code"]', "TEST-0000");
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
-      const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }] }, h2 = hp[1] || { sections: [{ abc: { rh: [] }, desc: "" }] };
-      expect(hp.length === 2 && h1.title === "Hard page (1 of 2)" && h2.title === "Hard page (2 of 2)" && (h1.meter || []).join("/") === "3/4" && h2.time === "6/8" && (await page.textContent('[data-r="title"]')).trim() === "Hard page (1 of 2)",
-        "Scan a page: a page that changes meter becomes one tune for each meter, and the first opens (" + hp.map(x => x.title).join(", ") + ")");
-      const partA = await page.evaluate(() => ({ shown: !document.querySelector('[data-r="parts"]').hidden, at: document.querySelector('[data-r="part-at"]').textContent, prev: document.querySelector('[data-r="part-prev"]').disabled }));
-      expect(await page.evaluate(() => !document.querySelector('[data-r="learn-btn"]').hidden), "Scan a page: Learn is offered on a part with five notes to a beat (they fall just off Learn's timing grid)");
-      await page.click('[data-r="part-next"]'); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(600);
-      const partB = await page.evaluate(() => ({ at: document.querySelector('[data-r="part-at"]').textContent, next: document.querySelector('[data-r="part-next"]').disabled, title: document.querySelector('[data-r="title"]').textContent.trim() }));
-      expect(partA.shown && partA.at === "Part 1 of 2" && partA.prev && partB.at === "Part 2 of 2" && partB.next && partB.title === "Hard page (2 of 2)",
-        "Scan a page: a piece split into parts has a Part 1 of 2 switcher under the title, and its arrow opens the next part (" + JSON.stringify(partA) + " " + JSON.stringify(partB) + ")");
-      expect(h1.sections[0].abc.rh[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
-        "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + h1.sections[0].abc.rh[1] + ")");
-      expect(h2.sections[0].abc.rh[0] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h2.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(h2.sections[0].abc.rh[4] || "") && /Bar 5 was hard to read/.test(h2.sections[0].desc),
-        "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (h2.sections[0].abc.rh[4] || "") + ")");
-      // several pages: chosen together they are read one after another and joined; a page can also be added to a scanned tune later
+      const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }], bars: [] }, hr = h1.sections[0].abc.rh;
+      expect(hp.length === 1 && h1.title === "Hard page" && (h1.meter || []).join("/") === "3/4" && JSON.stringify(h1.meters) === '[[0,3,""],[6,3,"6/8"]]' && /Time signatures: 3\/4 from bar 1, 6\/8 from bar 7/.test(h1.sections[0].desc) && (await page.textContent('[data-r="title"]')).trim() === "Hard page",
+        "Scan a page: a page that changes meter is one tune, with the new time signature at its bar (" + hp.map(x => x.title + " " + JSON.stringify(x.meters)).join(", ") + ")");
+      expect(await page.evaluate(() => !document.querySelector('[data-r="learn-btn"]').hidden), "Scan a page: Learn is offered on a piece that changes meter and has five notes to a beat (they fall just off Learn's timing grid)");
+      expect(hr[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
+        "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + hr[1] + ")");
+      expect(hr[6] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h1.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(hr[10] || "") && /Bar 11 was hard to read/.test(h1.sections[0].desc),
+        "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (hr[10] || "") + ")");
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); const wasOpen = !(await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden));
       await page.click('[data-r="lib-close"]'); await page.waitForTimeout(150);
       expect(wasOpen && await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden), "My tunes: a Close button at the top of the list goes back to the music");
@@ -876,6 +870,36 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       const cf = (await mineOf(page)).filter(x => x.title === "Clef"), c0 = cf[0] || { bars: [], sections: [{ desc: "", abc: { rh: [] } }] };
       expect(cf.length === 1 && c0.bars.length === 14 && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[2]) && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[3]) && /[a-gA-G]/.test(c0.sections[0].abc.rh[4]) && /another clef/.test(c0.sections[0].desc),
         "Scan a page: bars in another clef (a piano cue) are left as rests and the page is still read (bar 3: " + c0.sections[0].abc.rh[2] + "; bar 5: " + c0.sections[0].abc.rh[4] + ")");
+      // METERS: a piece that changes meter (3/4, 6/8, 2/4, 3/8, 3/8, 3/4) is one tune, and the band's clock follows every bar's own length
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
+      await page.setInputFiles('[data-r="mine-file"]', FX("meters.musicxml")); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(2200);
+      const mt = (await mineOf(page)).filter(x => x.title === "Meters")[0] || { sections: [{ abc: { rh: [] }, rh: [], desc: "" }], bars: [] }, ms = mt.sections[0];
+      expect(JSON.stringify(mt.meters) === '[[0,3,""],[1,3,"6/8"],[2,2,""],[3,1.5,"3/8"],[5,3,""]]' && mt.bars.length === 6 && mt.bars.map(b => b[0].beats).join() === "3,3,2,1.5,1.5,3" && /the meter changes/.test(mt.subtitle),
+        "Meters: a piece that changes meter is one tune with a table of its bar lengths (" + JSON.stringify(mt.meters) + "; " + mt.subtitle + ")");
+      expect(ms.abc.rh.join(" | ") === "c2 d2 e2 | [M:6/8] fga gfe | [M:2/4] d2 e2 | [M:3/8] fed | e3 | [M:3/4] c6" && ms.rh.map(e => e[0]).join() === "0,1,2,3,3.5,4,4.5,5,5.5,6,7,8,8.5,9,9.5,11",
+        "Meters: each new time signature is written at its bar, 3/8 is beamed in threes, and every note starts where its bar puts it (" + ms.abc.rh.join(" | ") + "; " + ms.rh.map(e => e[0]).join() + ")");
+      const drawn = await page.evaluate(() => ({ sigs: document.querySelectorAll('[data-r="score"] .abcjs-time-signature').length, notes: document.querySelectorAll('.abcjs-note.abcjs-v0').length, learn: !document.querySelector('[data-r="learn-btn"]').hidden,
+        swing: (function (c) { return !c || c.hidden || c.offsetParent === null; })(document.querySelector('[data-r="eighths"]')) }));
+      expect(drawn.sigs >= 5 && drawn.notes === 16 && drawn.learn, "Meters: the page draws all five time signatures and Learn is offered (" + JSON.stringify(drawn) + ")");
+      // the clock: at 120 the bars start 0, 1.5, 3, 4, 4.75 and 5.5 seconds after bar 1 (a clock that took every bar for 3/4 would say 0, 1.5, 3, 4.5, 6, 7.5)
+      await page.evaluate(() => { window.__bars = {}; window.__cnt = 0; const w = document.querySelector('[data-r="p-where"]'), c = document.querySelector('[data-r="cnt"]');
+        window.__iv = setInterval(() => { const m = /Bar (\d+)/.exec(w.textContent); if (m && !(m[1] in window.__bars)) window.__bars[m[1]] = performance.now(); if (!c.hidden && !c.classList.contains("msg")) window.__cnt = Math.max(window.__cnt, [].filter.call(c.querySelectorAll("i"), x => x.style.display !== "none").length); }, 15); });
+      const tempoNow = +(await page.textContent('[data-r="p-bpm"]'));
+      await page.click('[data-r="p-play"]'); await page.waitForTimeout(Math.round((6 + 14 + 2) * 60000 / tempoNow) + 1500);
+      const seenBars = await page.evaluate(() => { clearInterval(window.__iv); return { bars: window.__bars, cnt: window.__cnt }; });
+      const sb = seenBars.bars, beatsAt = [1, 2, 3, 4, 5, 6].map(n => sb[n] === undefined ? NaN : (sb[n] - sb[1]) * tempoNow / 60000), wantAt = [0, 3, 6, 8, 9.5, 11];
+      expect(beatsAt.every((v, i) => Math.abs(v - wantAt[i]) < 0.45) && seenBars.cnt === 3,
+        "Meters: playing, each bar starts when its own meter says (beats after bar 1: " + beatsAt.map(v => v.toFixed(2)).join(", ") + "; wanted " + wantAt.join(", ") + "), and the count-in counts the first bar's three (" + seenBars.cnt + ")");
+      if (await page.evaluate(() => document.querySelector('[data-r="p-play"]').getAttribute("aria-pressed") === "true")) { await page.click('[data-r="p-play"]'); await page.waitForTimeout(200); }
+      await page.setInputFiles('[data-r="mine-file"]', FX("meter-change.musicxml")).catch(() => {}); await page.waitForTimeout(2600);
+      const mc = (await mineOf(page)).filter(x => JSON.stringify(x.meters) === '[[0,4,""],[1,3,""]]');
+      expect(mc.length === 1 && /^\[M:3\/4\] /.test(mc[0].sections[0].abc.rh[1]), "Meters: a file that goes from 4/4 to 3/4 is taken as one tune (it was refused)");
+      // a scanner misreads and misses time signatures: the bar lengths settle them (a 2/4 bar read as 3/4; a 2/4 and a 6/8 not seen at all)
+      await openScan("Sigs"); queue = [pageReply("scan-meters.musicxml")];
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      const sg = (await mineOf(page)).filter(x => x.title === "Sigs")[0] || { sections: [{ desc: "" }], bars: [] };
+      expect(JSON.stringify(sg.meters) === '[[0,3,""],[2,2,""],[3,3,"6/8"],[5,2,""],[8,3,"6/8"]]' && sg.bars.length === 10 && !/hard to read/.test(sg.sections[0].desc) && /the lengths of the bars decided/.test(sg.sections[0].desc),
+        "Scan a page: a time signature the scanner misread or missed is worked out from the lengths of the bars, and no bar is left rough (" + JSON.stringify(sg.meters) + ")");
       // a waiting screen covers the player while pages are read; an answer that is cut off (the phone left the page) keeps the pages already read
       await openScan("Cut"); queue = [Object.assign({ delay: 900 }, pageReply("scan-p1.musicxml")), { status: 200, body: "     " }]; sent = 0;
       await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(500);
@@ -1111,7 +1135,11 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(sig === "2/4" || abc.startsWith("[M:" + sig + "]"), "Book 2: " + slug + " prints its time signature " + sig);
       await p.click('[data-r="p-play"]'); await p.waitForTimeout(1200);
       const m = await p.evaluate(() => window.__met.slice(0, 4)), want2 = hasPulse || sig === "2/4" ? step : 192;
-      expect(m.length === 4 && m.every((t, i) => t === i * want2), "Book 2: the click in " + sig + " falls every " + want2 + " ticks (" + m.join(", ") + ")");
+      expect(m.length === 4 && m.every((t, i) => t - m[0] === i * want2), "Book 2: the click in " + sig + " falls every " + want2 + " ticks (" + m.join(", ") + ")");      // from the first click on: since 6 Dec 2026 the count-in's clicks are set when playing starts, so the first ones seen are bar 1's
+      if (/var BT = /.test(html)) {                             // with the count-in's own clicks, the metronome is heard from the first tick, two bars before the music, at the same spacing
+        const all = await p.evaluate(() => Array.from(new Set(window.__met)).sort((x, y) => x - y).slice(0, 8));
+        expect(all.length === 8 && all.every((t, i) => t === i * want2), "Book 2: in " + sig + " the metronome also clicks through the two count-in bars, from the first tick (" + all.join(", ") + ")");
+      }
       await c.close();
     }
   }
