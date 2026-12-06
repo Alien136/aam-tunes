@@ -65,7 +65,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=3))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=4))
 
 
 @app.errorhandler(413)
@@ -97,22 +97,37 @@ def scan():
     elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
         k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     work = tempfile.mkdtemp(prefix="aam-scan-"); t0 = time.time()
-    try:
-        page = os.path.join(work, "page.png"); im.save(page)
-        try: r = subprocess.run(["homr", "--no-title", page], cwd=work, capture_output=True, text=True, timeout=TIMEOUT)
-        except subprocess.TimeoutExpired: return no("Reading that page took too long. Try a sharper photo with less around the edges.", 504)
-        out = os.path.join(work, "page.musicxml")
-        if not os.path.exists(out):
-            print("homr gave no reading (exit %s): %s" % (r.returncode, (r.stderr or "")[-300:].replace("\n", " ")), flush=True)
-            return no("The reader could not find music on that page. Lay the page flat, light it evenly, fill the photo with it, and try again.", 422)
-        xml = open(out, encoding="utf-8").read()
-        bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
-        if not notes: return no("The reader found staves but no notes. Take the photo again, closer and sharper.", 422)
-        print("read a page: %d bars, %d notes, %.0f s" % (bars, notes, time.time() - t0), flush=True)      # counts only: never the music
-        return cors(jsonify(ok=True, musicxml=xml, bars=bars, notes=notes, seconds=round(time.time() - t0, 1)))
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    page = os.path.join(work, "page.png"); im.save(page)
 
+    def reading():
+        """The answer is sent as it is made: a space every few seconds while the page is read, then the JSON. A phone gives up on a
+        request that is silent for 60 seconds (seen on the first real scan: read in 64 s, and the phone had already stopped waiting)."""
+        try:
+            log = open(os.path.join(work, "homr.log"), "w")
+            p = subprocess.Popen(["homr", "--no-title", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
+            while p.poll() is None:
+                if time.time() - t0 > TIMEOUT:
+                    p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
+                time.sleep(1)
+                if int(time.time() - t0) % 5 == 0: yield " "
+            log.close(); out = os.path.join(work, "page.musicxml")
+            if not os.path.exists(out):
+                tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
+                print("homr gave no reading (exit %s): %s" % (p.returncode, tail), flush=True)
+                yield json.dumps(dict(ok=False, error="The reader could not find music on that page. Lay the page flat, light it evenly, fill the photo with it, and try again.")); return
+            xml = open(out, encoding="utf-8").read()
+            bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
+            if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
+            print("read a page: %d bars, %d notes, %.0f s" % (bars, notes, time.time() - t0), flush=True)      # counts only: never the music
+            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, seconds=round(time.time() - t0, 1)))
+        except Exception as e:
+            print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
+            yield json.dumps(dict(ok=False, error="The reader had a problem with that page. Try once more; if it happens again, tell your teacher."))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    resp = app.response_class(reading(), mimetype="application/json"); resp.headers["X-Accel-Buffering"] = "no"
+    return resp
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))

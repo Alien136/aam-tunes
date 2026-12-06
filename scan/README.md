@@ -23,6 +23,12 @@ curl -F code=<a play-along code> -F image=@page.jpg localhost:8099/scan
 Region us-west1 · 2 CPU · 4 GiB · request timeout 300 s · concurrency 1 · maximum instances 2 · minimum 0 · allow unauthenticated
 (the code check is in the service). Built from this repository, Dockerfile `scan/Dockerfile`, on pushes that touch `scan/**`.
 
+## First real scan (5 Dec, 11:45 pm Pacific, Alex's phone)
+Google's log: `POST /scan 200, 64 s, read a page: 58 bars, 216 notes`. The service read the page, but the phone showed "could not be
+reached": a phone browser drops a request that is silent for 60 seconds. The answer is now streamed (a space every five seconds while
+the page is read, then the JSON), so the connection is never silent. On Cloud Run a full page takes about a minute, not the 40 s
+measured in the workshop.
+
 ## Memory
 The reader's peak is about 1.7 GB on a full page (measured), so the service needs 4 GiB. With Cloud Run's default of 512 MiB the copy is
 killed in the middle of a page; Google then answers without the headers a browser needs, and the player can only say the reader
