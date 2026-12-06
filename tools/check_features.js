@@ -792,6 +792,26 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
         "My music: a jig in 6/8 that changes key is read: beamed in threes, the new key signature at its bar, the dotted-quarter tempo counted in quarters (" + js.abc.rh.join(" | ") + ", " + jig.chart_tempo + ")");
       expect(js.rh.length === 14 && js.rh[7].join() === "6,57,0.5,90" && await page.evaluate(() => document.querySelectorAll(".abcjs-note.abcjs-v0").length === 14 && document.querySelectorAll(".abcjs-staff-extra.abcjs-key-signature, .abcjs-key-signature").length >= 2),
         "My music: after the change of key the notes sound in the new key and the key signature is drawn again");
+      // Scan a page: the photo goes to the reader service with the typed code; its answer becomes a tune for the chosen instrument, kept on the device
+      let asked = null, reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
+      await page.route("https://aam-tunes-793937527349.us-west1.run.app/**", async route => { const q = route.request(); asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
+        await route.fulfill({ status: reply.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: reply.body }); });
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
+      await page.click('[data-r="scan-go"]'); await page.waitForTimeout(150);
+      expect(/Type your play-along code first/.test(await page.textContent('[data-r="mine-err"]')) && asked === null, "Scan a page: without a play-along code nothing is sent");
+      await page.selectOption('[data-r="scan-inst"]', "alto"); await page.fill('[data-r="scan-name"]', "Band part"); await page.fill('[data-r="scan-code"]', "TEST-0000");
+      reply = { status: 403, body: JSON.stringify({ ok: false, error: "That play-along code was not recognised, so the page was not read." }) };
+      const before = (await mineOf(page)).length;
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(1500);
+      expect(/code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === before, "Scan a page: the reader's refusal is shown in its own words and nothing is kept");
+      reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      const sc = (await mineOf(page)).find(x => x.title === "Band part") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} };
+      expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
+        "Scan a page: the photo is sent as a JPEG with the typed code");
+      expect(sc.instrument === "alto" && sc.sections[0].rh.length === 24 && sc.sections[0].rh[0].join() === "0,53,0.5,90" && (sc.meter || []).join("/") === "3/4" && /Read from your photo/.test(sc.sections[0].desc)
+        && (await page.textContent('[data-r="title"]')).trim() === "Band part" && (await page.textContent('[data-r="inst-name"]')).trim() === "Alto saxophone",
+        "Scan a page: the reading opens as a tune for the chosen instrument (written D sounds as the alto's F), named as typed, with the warning to check it (" + sc.instrument + ", " + (sc.sections[0].rh[0] || []).join() + "; " + (await page.textContent('[data-r="mine-err"]')).slice(0, 160) + "; " + (await mineOf(page)).map(x => x.title).join(",") + ")");
       await page.context().close();
     }
   }

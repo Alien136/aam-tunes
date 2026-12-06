@@ -157,6 +157,12 @@
 #aam-play .lib-mine { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; } #aam-play .lib-mine[hidden], #aam-play .lib-mine-rm[hidden] { display: none; }
 #aam-play .lib-mine-b { height: 40px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--accent-text); font: 600 14px var(--body); }
 #aam-play .lib-mine small { font: 500 12px/1.4 var(--body); color: var(--muted); }
+#aam-play .lib-scan { display: grid; gap: 8px; } #aam-play .lib-scan[hidden] { display: none; }
+#aam-play .lib-scan label { display: grid; gap: 3px; font: 600 12px var(--body); color: var(--muted); }
+#aam-play .lib-add .lib-scan select, #aam-play .lib-add .lib-scan input[type=text] { flex: none; display: block; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: inherit; padding: 0 10px; font: 500 15px var(--body); min-width: 0; width: 100%; box-sizing: border-box; }
+#aam-play .lib-scan .lib-scan-go { height: 44px; border-radius: 10px; border: 0; background: var(--now); color: var(--now-ink); font: 700 14px var(--body); text-align: center; padding: 0 12px; }
+#aam-play .lib-mine-b { text-align: center; padding: 0 12px; }
+#aam-play .lib-scan .lib-scan-go[disabled] { opacity: .55; }
 #aam-play .lib-mine-rm { justify-self: start; padding: 4px 0; background: none; color: var(--muted); font: 600 12px var(--body); text-decoration: underline; }
 #aam-play .lib-add form { display: flex; gap: 8px; margin: 0; }
 #aam-play .lib-add input[type=text] { flex: 1 1 0; width: 0; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 500 15px var(--body); margin: 0; box-shadow: none; background: var(--surface); color: var(--ink); }
@@ -547,6 +553,17 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
             <button type="button" class="lib-mine-b" data-r="mine-btn">Add my own music</button>
             <input type="file" data-r="mine-file" accept=".musicxml,.mxl,.xml" hidden>
             <small>A MusicXML file from your notation app. One-line melodies for now. It stays on this device.</small>
+            <button type="button" class="lib-mine-b" data-r="scan-btn" aria-expanded="false">Scan a page</button>
+            <div class="lib-scan" data-r="scan-form" hidden>
+              <label>This part is written for
+                <select data-r="scan-inst"><option value="alto">Alto saxophone</option><option value="tenor">Tenor saxophone</option><option value="bari">Baritone saxophone</option><option value="soprano">Soprano saxophone</option>
+                  <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="">Another instrument in concert pitch</option></select></label>
+              <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
+              <label>Your play-along code <input type="text" data-r="scan-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234"></label>
+              <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
+              <input type="file" data-r="scan-file" accept="image/*" hidden>
+              <small>One page of music you own, one line of notes, flat and evenly lit, filling the photo. The photo is read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+            </div>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
             <button type="button" class="lib-mine-rm" data-r="mine-rm" hidden>Remove this tune from this device</button>
           </div>
@@ -3197,7 +3214,7 @@ var AAM_MINE = (function () {
   var MAJ = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"], MIN = ["Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#"];
   var LEN16 = { 1: "/", 2: "", 3: "3/2", 4: "2", 6: "3", 7: "7/2", 8: "4", 12: "6", 14: "7", 16: "8" };     // sixteenths -> the length written after a note (the unit is an eighth)
   var TRIP = { "16th": "/", eighth: "", quarter: "2" };
-  function parse(text, fileName) {
+  function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
     var doc = new DOMParser().parseFromString(text, "application/xml");
     if (doc.querySelector("parsererror") || !doc.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML.");
     var part = doc.querySelector("score-partwise > part"); if (!part) throw plain("That score has no music in it.");
@@ -3207,7 +3224,8 @@ var AAM_MINE = (function () {
     if (part.querySelector("staves") && +one(part, "staves") > 1 || part.querySelector("note > staff") && [].some.call(part.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }))
       throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
     if (part.querySelector("backup")) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
-    var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = 0, tempo = 0, notes = [], warn = [];
+    opt = opt || {};
+    var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
     var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0;
     var measures = [].slice.call(part.children).filter(function (m) { return m.tagName === "measure"; });
     if (measures.length > 200) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 200.");
@@ -3315,10 +3333,11 @@ var AAM_MINE = (function () {
     if (low < 52 || high > 96) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
     var c = chrom, nm = pname.toLowerCase(), inst = c === -9 ? "alto" : c === -21 ? "bari" : c === -14 ? "tenor" : c === -2 ? (/trumpet|cornet/.test(nm) ? "trumpet" : /sopran/.test(nm) ? "soprano" : "clarinet")
       : c === 0 ? (/flute/.test(nm) ? "flute" : /piano|keyboard/.test(nm) ? "piano" : "") : null;
+    if (opt.inst !== undefined && c === (+opt.chrom || 0)) inst = opt.inst;
     if (inst === null) throw plain("This part is written for a transposing instrument the player does not know yet. Saxophones, clarinet, trumpet, flute and concert-pitch parts are fine.");
     var wpc = ((fifths * 7) % 12 + 12 + (minor ? 9 : 0)) % 12, cpc = ((wpc + c) % 12 + 12) % 12;
     var chord = { sym: FLAT[cpc] + (minor ? "m" : ""), beats: bpb, root: cpc, degs: minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], scale: minor ? "Aeolian (natural minor)" : "Ionian (major)" };
-    var title = (one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60);
+    var title = (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60);
     var T = Math.max(40, Math.min(200, Math.round(tempo) || 80));
     if (nparts > 1) notes.push("This score has " + nparts + " parts. The player took the first one.");
     if (part.querySelector("repeat, ending")) notes.push("Repeats are not followed yet: the music plays straight through.");
@@ -3327,7 +3346,7 @@ var AAM_MINE = (function () {
     var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time === "2/2" ? "cut time" : time || bpb + "/4"), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
       hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: [Math.max(40, Math.round(T * 0.6)), Math.max(40, Math.round(T * 0.8)), T], form: [],
       bars: bars.map(function () { return [chord]; }),
-      sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
+      sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
@@ -3349,6 +3368,12 @@ var AAM_MINE = (function () {
         r.tune.slug = slug; v.tunes[slug] = r.tune; v.order.push(slug); write(v);
         return { slug: slug, notes: r.notes, bars: r.tune.bars.length };
       });
+    },
+    addText: function (text, name, opt) {                    // a page the reader service has read: MusicXML text -> { slug, notes, bars }
+      var r = parse(text, name, opt), v = read(), slug;
+      do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
+      r.tune.slug = slug; v.tunes[slug] = r.tune; v.order.push(slug); write(v);
+      return { slug: slug, notes: r.notes, bars: r.tune.bars.length };
     },
     remove: function (slug) { var v = read(); delete v.tunes[slug]; v.order = v.order.filter(function (s) { return s !== slug; }); write(v); }
   };
@@ -3582,6 +3607,52 @@ function aamLibrary() {
         AAM_TRACK.event("aam_my_music", { how: /\.mxl$/i.test(f.name) ? "mxl" : "musicxml", bars: r.bars });
         addMine(); go(r.slug);
       }).catch(function (e) { err.textContent = e && e.plain ? e.message : "That file could not be read (" + ((e && e.message) || e) + ")."; });
+    };
+    // ---- Scan a page (6 Dec 2026): a photo of one page goes to the reader service, which answers with MusicXML and keeps nothing.
+    // The service needs a play-along code typed here: the device keeps only fingerprints of codes, and those are public.
+    var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, "": 0 };
+    var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
+    try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
+    sBtn.onclick = function () { sForm.hidden = !sForm.hidden; sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; };
+    sGo.onclick = function () {
+      if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      err.textContent = ""; sFile.value = ""; sFile.click();
+    };
+    var smaller = function (f) {                           // a phone photo is far larger than the reader needs: send a 2600-pixel JPEG
+      return new Promise(function (res) {
+        var url = URL.createObjectURL(f), img = new Image();
+        img.onload = function () {
+          try {
+            var k = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+            c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(function (b) { URL.revokeObjectURL(url); res(b || f); }, "image/jpeg", 0.88);
+          } catch (e) { URL.revokeObjectURL(url); res(f); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); res(f); };
+        img.src = url;
+      });
+    };
+    var send = function (blob, tries) {                    // the reader takes one page at a time: when it is busy, wait and ask again
+      var fd = new FormData(); fd.append("code", sCode.value); fd.append("image", blob, "page.jpg");
+      return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (j) {
+          if (j && j.ok && j.musicxml) return j;
+          if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
+          if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1); }); }
+          var e2 = new Error("The reader did not answer (" + r.status + "). Try again in a minute."); e2.plain = true; throw e2;
+        });
+      }, function () { var e = new Error("The reader could not be reached. Check your connection and try again."); e.plain = true; throw e; });
+    };
+    sFile.onchange = function () {
+      var f = sFile.files && sFile.files[0]; if (!f) return;
+      sFile.value = "";                                    // so the same photo can be chosen again after a refusal
+      sGo.disabled = true; err.textContent = "Reading the page. This takes about a minute…";
+      var inst = sInst.value; try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
+      smaller(f).then(function (b) { return send(b, 6); }).then(function (j) {
+        var r = AAM_MINE.addText(j.musicxml, sName.value.trim() || "Scanned page", { scan: true, inst: inst, chrom: CHROM[inst], title: sName.value.trim() || "Scanned page" });
+        AAM_TRACK.event("aam_my_music", { how: "scan", bars: r.bars });
+        sGo.disabled = false; sForm.hidden = true; sName.value = ""; addMine(); go(r.slug);
+      }).catch(function (e) { sGo.disabled = false; err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
     };
     rm.onclick = function () {
       var slug = rm.dataset.slug; if (!slug || !window.confirm("Remove this tune from this device? The file you added it from is not touched.")) return;
