@@ -532,6 +532,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .loop-badge { position: absolute; left: -9px; top: 0; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent); color: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(20,23,26,.25); cursor: pointer; }
 #aam-play .loop-badge svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#aam-play .loop-badge.loop-x { left: 19px; top: 2px; width: 20px; height: 20px; background: #fff; color: var(--accent-text); box-shadow: 0 0 0 1.5px var(--line), 0 2px 6px rgba(20,23,26,.18); }
+#aam-play .loop-badge.loop-x svg { width: 12px; height: 12px; }
+#aam-play .score .loop-g.loop-x .bg { fill: #fff; stroke: #9fc4e2; stroke-width: 1.5; } #aam-play .score .loop-g.loop-x .ic { stroke: var(--accent-text); stroke-width: 2.6; }
 #aam-play .score .loop-g { cursor: pointer; } #aam-play .score .loop-g .bg { fill: var(--accent); stroke: #fff; stroke-width: 2; }
 #aam-play .score .loop-g .ic { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { #aam-play .cell { transition: none; } }
@@ -1214,39 +1217,68 @@ function aamBoot(TUNE) {
   var hasLoop = function () { return state.mode === "loop" && state.a !== null && !state.pending; };
   function rng() { return hasLoop() ? [state.a, state.b] : [0, NB - 1]; }
   function startBar() { return hasLoop() ? state.a : state.mode === "whole" ? state.from : 0; }
+  // A tapped bar is where the music starts, and it plays on to the end; that bar gets a round button. Tapping the button switches between
+  // "from here to the end" and "loop from here" (Alex, 7 Dec 2026: in a long piece he could find no way to start in the middle without looping).
+  // The small x beside it goes back to the whole tune from the top. state.picked: a bar was chosen (bar 1 too). lastLoop: the loop to bring back.
+  var lastLoop = null;
   function tapBar(i) {
     if (suppressClick) return;
-    if (state.mode === "whole") { state.from = i; applyRange(i); return; }
+    if (state.mode === "whole") { state.from = i; state.picked = true; applyRange(i); return; }
     if (hasLoop()) { if (i >= state.a && i <= state.b) applyRange(i); return; }   // a loop is set: a tap inside it jumps there; the loop badge clears it
     if (!state.pending) { state.a = state.b = i; state.pending = true; showRange(); return; }
     state.a = Math.min(state.a, i); state.b = Math.max(state.b, i); state.pending = false;
-    applyRange(state.a);
+    endSay(); applyRange(state.a);
   }
+  function endSay() { var box = $("cnt"); if (!state.playing && box && box.classList.contains("msg")) hideCount(); }   // the loop is made (or dropped): its "now tap the last bar" message goes
   function syncModes() { root.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.mode === state.mode ? "true" : "false"); }); }
-  function clearLoop() { state.a = state.b = null; state.pending = false; state.mode = "whole"; state.from = 0; syncModes(); applyRange(null); }
-  var LOOP_IC = "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3";
-  function loopBadge() {                                   // the round loop button on the first bar of the loop
-    [].slice.call(root.querySelectorAll(".loop-badge, .loop-g")).forEach(function (e) { e.parentNode.removeChild(e); });
-    if (!(state.mode === "loop" && state.a !== null)) return;
-    var c = cells[state.a];
-    if (c) {
-      var b = document.createElement("span"); b.className = "loop-badge"; b.setAttribute("role", "button"); b.setAttribute("aria-label", "Clear the loop");
-      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + LOOP_IC + '"/></svg>';
-      b.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); clearLoop(); });
-      c.appendChild(b);
+  function clearLoop() { state.a = state.b = null; state.pending = false; state.mode = "whole"; state.from = 0; state.picked = false; lastLoop = null; endSay(); syncModes(); applyRange(null); }
+  function swapPick() {                                    // the round button: from here to the end <-> loop from here
+    var fb = TUNE.first_bar, say = function (t, ms) { if (!state.playing) flash(t, ms); };
+    if (state.mode === "loop" && state.a !== null) {
+      var a = state.a; if (!state.pending) lastLoop = [state.a, state.b];
+      state.mode = "whole"; state.a = state.b = null; state.pending = false; state.from = a; state.picked = true; syncModes(); applyRange(state.playing ? a : null);
+      say("Plays from bar " + (a + fb) + " to the end. Tap the round button again to loop.", 3200);
+    } else if (state.mode === "whole" && state.picked) {
+      var i = state.from; state.mode = "loop"; state.from = 0; state.picked = false;
+      if (lastLoop && lastLoop[0] === i) { state.a = i; state.b = lastLoop[1]; state.pending = false; syncModes(); applyRange(state.playing ? i : null); say("Looping bars " + (state.a + fb) + " to " + (state.b + fb) + ".", 2400); }
+      else { state.a = state.b = i; state.pending = true; syncModes(); showRange(); say("Loop from bar " + (i + fb) + ": now tap its last bar.", 5000); }
     }
-    var m = typeof measures !== "undefined" && measures[state.a], svg = m && score.querySelector("svg");
+  }
+  var LOOP_IC = "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3", HERE_IC = "M5 4v16M10 5l10 7-10 7z", X_IC = "M7 7l10 10M17 7L7 17";
+  function loopBadge() {                                   // the round button on the bar that was chosen: the first bar of the loop, or the bar the music starts on
+    [].slice.call(root.querySelectorAll(".loop-badge, .loop-g")).forEach(function (e) { e.parentNode.removeChild(e); });
+    var looping = state.mode === "loop" && state.a !== null, at = looping ? state.a : state.mode === "whole" && state.picked ? state.from : null;
+    if (at === null) return;
+    var ic = looping ? LOOP_IC : HERE_IC, kind = looping ? "loop" : "here";
+    var what = looping ? "Looping from this bar. Tap to play from here to the end instead" : "The music starts here and plays to the end. Tap to loop from here instead", back = "Back to the whole tune from the top";
+    var c = cells[at];
+    if (c) {
+      var b = document.createElement("span"); b.className = "loop-badge"; b.setAttribute("role", "button"); b.setAttribute("aria-label", what); b.setAttribute("data-kind", kind);
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + ic + '"/></svg>';
+      b.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); swapPick(); });
+      c.appendChild(b);
+      var bx = document.createElement("span"); bx.className = "loop-badge loop-x"; bx.setAttribute("role", "button"); bx.setAttribute("aria-label", back);
+      bx.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + X_IC + '"/></svg>';
+      bx.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); clearLoop(); });
+      c.appendChild(bx);
+    }
+    var m = typeof measures !== "undefined" && measures[at], svg = m && score.querySelector("svg");
     if (svg) {
-      var NS = "http://www.w3.org/2000/svg", g = document.createElementNS(NS, "g"); g.setAttribute("class", "loop-g");
+      var NS = "http://www.w3.org/2000/svg", g = document.createElementNS(NS, "g"); g.setAttribute("class", "loop-g"); g.setAttribute("data-kind", kind); g.setAttribute("role", "button"); g.setAttribute("aria-label", what);
       var x = +m.rect.getAttribute("x") + 1, y = +m.rect.getAttribute("y") + (NOTA && NOTA.lh ? m.rect.getAttribute("height") / 2 + 12 : 12);   // on the bar line: between the two staves (piano), or above the staff
       g.setAttribute("transform", "translate(" + x + " " + y + ")");
-      g.innerHTML = '<circle r="22" fill="transparent"/><circle class="bg" r="13"/><path class="ic" transform="translate(-9 -9) scale(.75)" d="' + LOOP_IC + '"/>';
-      g.addEventListener("click", function (e) { e.stopPropagation(); clearLoop(); });
+      g.innerHTML = '<circle r="20" fill="transparent"/><circle class="bg" r="13"/><path class="ic" transform="translate(-9 -9) scale(.75)" d="' + ic + '"/>';
+      g.addEventListener("click", function (e) { e.stopPropagation(); swapPick(); });
       svg.appendChild(g);
+      var gx = document.createElementNS(NS, "g"); gx.setAttribute("class", "loop-g loop-x"); gx.setAttribute("role", "button"); gx.setAttribute("aria-label", back);
+      gx.setAttribute("transform", "translate(" + (x + 33) + " " + y + ")");
+      gx.innerHTML = '<circle r="15" fill="transparent"/><circle class="bg" r="10"/><path class="ic" transform="translate(-7.2 -7.2) scale(.6)" d="' + X_IC + '"/>';
+      gx.addEventListener("click", function (e) { e.stopPropagation(); clearLoop(); });
+      svg.appendChild(gx);
     }
   }
   function setMode(m) {
-    if (m === "whole" && state.mode === "whole") state.from = 0;          // tapping Whole form again goes back to the top
+    if (m === "whole" && state.mode === "whole") { state.from = 0; state.picked = false; }      // tapping Whole form again goes back to the top
     state.mode = m; state.pending = false; if (m === "whole") state.a = state.b = null;
     syncModes();
     applyRange(state.playing ? startBar() : null);
@@ -1352,16 +1384,17 @@ function aamBoot(TUNE) {
   function showRange() {
     var fb = TUNE.first_bar, loop = hasLoop();
     var inR = function (i) { return state.mode === "loop" && state.a !== null && i >= state.a && i <= state.b; };
-    var isStart = function (i) { return state.mode === "whole" && state.from > 0 && i === state.from; };
+    var isStart = function (i) { return state.mode === "whole" && state.picked && i === state.from; };
     cells.forEach(function (c, i) { c.classList.toggle("in-range", inR(i)); c.classList.toggle("is-start", isStart(i)); });
     if (typeof measures !== "undefined") measures.forEach(function (m, i) { m.rect.classList.toggle("in-range", inR(i)); m.rect.classList.toggle("is-start", isStart(i)); });
     $("range-label").textContent = state.mode === "whole"
-      ? (state.from ? "From bar " + (state.from + fb) + " to the end" : "Bars " + fb + "–" + (fb + NB - 1))
+      ? (state.picked && state.from ? "From bar " + (state.from + fb) + " to the end" : "Bars " + fb + "–" + (fb + NB - 1))
       : state.pending ? "Bar " + (state.a + fb) + "… now tap the last bar"
       : !loop ? "" : state.a === state.b ? "Bar " + (state.a + fb) : "Bars " + (state.a + fb) + "–" + (state.b + fb);
     var fine = window.matchMedia("(pointer: fine)").matches;
-    $("hint").textContent = loop ? "Looping these bars. Tap the round loop button to play the whole tune again."
-      : "Tap a bar to start there. To loop a section, " + (fine ? "drag across its bars." : "press and hold its first bar, then slide to its last.");
+    $("hint").textContent = loop ? "Looping these bars. The round button switches to playing from its first bar to the end; the x beside it goes back to the top."
+      : state.mode === "whole" && state.picked ? "The music starts at the marked bar and plays to the end. The round button loops from that bar instead; the x beside it goes back to the top."
+      : "Tap a bar to start there. To loop a section, " + (fine ? "drag across its bars." : "press and hold its first bar, then slide to its last.") + " Or tap a bar, then its round button.";
     loopBadge();
     $("p-reps").textContent = repsShort();
     [].forEach.call($("p-reps-pop").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", +b.dataset.n === state.reps ? "true" : "false"); });
@@ -1388,7 +1421,11 @@ function aamBoot(TUNE) {
   function holdEnd(cancel) {
     if (!hold) return;
     clearTimeout(hold.timer);
-    if (hold.on && !cancel) { suppressClick = true; setTimeout(function () { suppressClick = false; }, 450); applyRange(state.playing ? state.a : null); }
+    if (hold.on && !cancel) {
+      suppressClick = true; setTimeout(function () { suppressClick = false; }, 450);
+      if (state.a === hold.i && state.b === hold.i) { state.mode = "whole"; state.a = state.b = null; state.from = hold.i; state.picked = true; syncModes(); applyRange(state.playing ? hold.i : null); }   // pressed and let go on one bar: a slow tap, so it starts here (its round button makes a loop)
+      else applyRange(state.playing ? state.a : null);
+    }
     hold = null;
   }
   [$("form"), $("score")].forEach(function (box) {
@@ -2196,7 +2233,10 @@ function aamBoot(TUNE) {
     if (!mq.matches || score.hidden || !measures.length) { mask.hidden = true; return; }
     var vt = score.scrollTop, vh = score.clientHeight, last = null;
     var more = false;
-    for (var l = 0, b; (b = lineBox(l)); l++) { if (b.top >= vt - 8 && b.bot <= vt + vh + 1) { last = b; more = false; } else if (last) more = true; }
+    for (var l = 0, b; (b = lineBox(l)); l++) {
+      if (b.bot - b.top < 8) continue;                       // a line with no size to measure says nothing about what fits: never let it pull the cover over the music
+      if (b.top >= vt - 8 && b.bot <= vt + vh + 1) { last = b; more = false; } else if (last) more = true;
+    }
     if (!last) { mask.hidden = true; return; }
     var y = Math.min(vh, last.bot - vt + (more ? 0 : 5));   // right under the last whole line, so the next line's chord names don't peek in
     mask.style.top = (score.offsetTop + score.clientTop + y) + "px"; mask.style.left = (score.offsetLeft + score.clientLeft) + "px";
@@ -2262,8 +2302,13 @@ function aamBoot(TUNE) {
       lineY[l] = lm[l].names;
       var top = lm[l].top;
       var bot = lm[l].staffBot + sp.tail;                   // room for the lowest note, the same on every line
-      var left = Math.max.apply(null, q(".abcjs-staff-extra.abcjs-l" + l + ".abcjs-v0").map(function (e) { var b = e.getBBox(); return b.x + b.width; })) + 4;
-      q(".abcjs-bar.abcjs-l" + l + ".abcjs-v0").forEach(function (e) {
+      // The line's first bar starts after the clef, key and time signature at the START of the line. A time or key signature later in the line (a change
+      // of meter, or the warning one at the end of a line before a change) is not part of that: counted in, it gave the first bar a width below zero, so
+      // it could not be tapped or lit, and on an iPhone its box sat at the top of the page and the white cover under the last whole line hid ALL the music
+      // until the page was scrolled (Alex, 7 Dec 2026, his audition piece with seven meters).
+      var barEls = q(".abcjs-bar.abcjs-l" + l + ".abcjs-v0"), firstBarX = barEls.length ? barEls[0].getBBox().x : Infinity;
+      var left = Math.max.apply(null, q(".abcjs-staff-extra.abcjs-l" + l + ".abcjs-v0").map(function (e) { var b = e.getBBox(); return b.x + b.width; }).filter(function (x) { return x < firstBarX; }).concat([0])) + 4;
+      barEls.forEach(function (e) {
         var mm = +(/abcjs-mm(\d+)/.exec(e.getAttribute("class")) || [0, -1])[1], b = e.getBBox();
         if (mm < 0 || mm >= NB) return;
         var r = document.createElementNS("http://www.w3.org/2000/svg", "rect");

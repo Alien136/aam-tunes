@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|assign|heavy|micleave|splash|libtop]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|assign|heavy|micleave|splash|libtop]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -881,6 +881,11 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       const drawn = await page.evaluate(() => ({ sigs: document.querySelectorAll('[data-r="score"] .abcjs-time-signature').length, notes: document.querySelectorAll('.abcjs-note.abcjs-v0').length, learn: !document.querySelector('[data-r="learn-btn"]').hidden,
         swing: (function (c) { return !c || c.hidden || c.offsetParent === null; })(document.querySelector('[data-r="eighths"]')) }));
       expect(drawn.sigs >= 5 && drawn.notes === 16 && drawn.learn, "Meters: the page draws all five time signatures and Learn is offered (" + JSON.stringify(drawn) + ")");
+      // every bar has a box to tap and light, also the first bar of a line that has a time signature later in it (its box had a width below zero: on an iPhone that hid the whole page until it was scrolled)
+      const hl = await page.evaluate(() => { const s = document.querySelector('#aam-play [data-r="score"]'), m = document.querySelector("#aam-play .score-mask"), sq = s.getBoundingClientRect(), mq = m.getBoundingClientRect();
+        return { boxes: [].map.call(s.querySelectorAll("rect.hl"), r => [Math.round(+r.getAttribute("width")), Math.round(+r.getAttribute("height"))]), cover: m.hidden ? -1 : Math.round(mq.top - sq.top), lines: s.querySelectorAll(".abcjs-staff-wrapper").length }; });
+      expect(hl.boxes.length === 6 && hl.boxes.every(b => b[0] > 20 && b[1] > 20) && (hl.cover < 0 || hl.cover > 60),
+        "Meters: every bar has a box with a real width, and the white cover under the last whole line leaves the music in view (" + JSON.stringify(hl.boxes) + "; cover at " + hl.cover + ")");
       // the clock: at 120 the bars start 0, 1.5, 3, 4, 4.75 and 5.5 seconds after bar 1 (a clock that took every bar for 3/4 would say 0, 1.5, 3, 4.5, 6, 7.5)
       await page.evaluate(() => { window.__bars = {}; window.__cnt = 0; const w = document.querySelector('[data-r="p-where"]'), c = document.querySelector('[data-r="cnt"]');
         window.__iv = setInterval(() => { const m = /Bar (\d+)/.exec(w.textContent); if (m && !(m[1] in window.__bars)) window.__bars[m[1]] = performance.now(); if (!c.hidden && !c.classList.contains("msg")) window.__cnt = Math.max(window.__cnt, [].filter.call(c.querySelectorAll("i"), x => x.style.display !== "none").length); }, 15); });
@@ -890,7 +895,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       const sb = seenBars.bars, beatsAt = [1, 2, 3, 4, 5, 6].map(n => sb[n] === undefined ? NaN : (sb[n] - sb[1]) * tempoNow / 60000), wantAt = [0, 3, 6, 8, 9.5, 11];
       expect(beatsAt.every((v, i) => Math.abs(v - wantAt[i]) < 0.45) && seenBars.cnt === 3,
         "Meters: playing, each bar starts when its own meter says (beats after bar 1: " + beatsAt.map(v => v.toFixed(2)).join(", ") + "; wanted " + wantAt.join(", ") + "), and the count-in counts the first bar's three (" + seenBars.cnt + ")");
-      if (await page.evaluate(() => document.querySelector('[data-r="p-play"]').getAttribute("aria-pressed") === "true")) { await page.click('[data-r="p-play"]'); await page.waitForTimeout(200); }
+      if (await page.evaluate(() => document.querySelector('[data-r="p-play"]').getAttribute("aria-label") === "Stop")) { await page.click('[data-r="p-play"]'); await page.waitForTimeout(200); }
       await page.setInputFiles('[data-r="mine-file"]', FX("meter-change.musicxml")).catch(() => {}); await page.waitForTimeout(2600);
       const mc = (await mineOf(page)).filter(x => JSON.stringify(x.meters) === '[[0,4,""],[1,3,""]]');
       expect(mc.length === 1 && /^\[M:3\/4\] /.test(mc[0].sections[0].abc.rh[1]), "Meters: a file that goes from 4/4 to 3/4 is taken as one tune (it was refused)");
@@ -915,6 +920,40 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
         "Scan a page: when the answer for page 2 is cut off, page 1 is kept and a second Read sends only page 2 (" + afterCut.err.slice(0, 70) + "; " + afterCut.kept + "; sent " + sent1 + " then " + sent + "; bars " + ct.map(x => x.bars.length) + ")");
       await page.context().close();
     }
+  }
+  if (want("here") && /function swapPick/.test(fs.readFileSync(FILE_OF, "utf8")) && fs.existsSync(path.join(ROOT, "tunes", "flute-beginner-ode-to-joy.json"))) {
+    // start here (7 Dec 2026): a tapped bar is where the music starts and it plays on to the end; its round button switches to a loop from that bar and back; the x goes back to the top
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(600);
+    const st = () => page.evaluate(() => { const rs = [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')), pick = c => rs.map((r, i) => r.classList.contains(c) ? i + 1 : 0).filter(Boolean).join();
+      return { kinds: [].map.call(document.querySelectorAll('[data-r="score"] .loop-g'), g => g.getAttribute("data-kind") || "x").join(), start: pick("is-start"), range: pick("in-range"), label: document.querySelector('[data-r="range-label"]').textContent, msg: document.querySelector('[data-r="cnt"]').hidden ? "" : document.querySelector('[data-r="cnt-msg"]').textContent }; });
+    const barXY = async n => { const bx = await page.locator('[data-r="score"] rect.hl').nth(n - 1).boundingBox(); return [bx.x + bx.width * 0.6, bx.y + bx.height * 0.8]; };
+    const tapBar = async n => { const q = await barXY(n); await page.touchscreen.tap(q[0], q[1]); await page.waitForTimeout(350); };
+    const tapG = async sel => { const bx = await page.locator(sel).first().boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(350); };
+    const ROUND = '[data-r="score"] .loop-g:not(.loop-x)', X = '[data-r="score"] .loop-g.loop-x';
+    await tapBar(3); const s1 = await st();
+    expect(s1.kinds === "here,x" && s1.start === "3" && s1.range === "" && s1.label === "From bar 3 to the end", "Start here: a tapped bar is marked as the start, with a round start-here button and an x beside it (" + JSON.stringify(s1) + ")");
+    await page.evaluate(() => { window.__first = null; const w = document.querySelector('[data-r="p-where"]'); window.__iv = setInterval(() => { const m = /Bar (\d+)/.exec(w.textContent); if (m && window.__first === null) window.__first = +m[1]; }, 20); });
+    const bpm = +(await page.textContent('[data-r="p-bpm"]'));
+    await page.click('[data-r="p-play"]'); await page.waitForTimeout(Math.round(10.5 * 60000 / bpm) + 900);
+    const first = await page.evaluate(() => { clearInterval(window.__iv); return window.__first; });
+    if (await page.evaluate(() => document.querySelector('[data-r="p-play"]').getAttribute("aria-label") === "Stop")) { await page.click('[data-r="p-play"]'); await page.waitForTimeout(300); }
+    expect(first === 3, "Start here: Play starts the music at the tapped bar (first bar played: " + first + ")");
+    await tapG(ROUND); const s2 = await st();
+    await tapBar(4); const s3 = await st();
+    expect(s2.kinds === "loop,x" && /now tap its last bar/.test(s2.msg) && s3.kinds === "loop,x" && s3.range === "3,4" && s3.start === "" && s3.label === "Bars 3–4" && s3.msg === "",
+      "Start here: the round button turns the start into a loop from that bar; the next tapped bar is its last (" + JSON.stringify(s2) + " " + JSON.stringify(s3) + ")");
+    await tapG(ROUND); const s4 = await st(); await tapG(ROUND); const s5 = await st();
+    expect(s4.kinds === "here,x" && s4.start === "3" && s4.range === "" && s5.kinds === "loop,x" && s5.range === "3,4", "Start here: the round button switches the loop back to \"from here to the end\", and again brings the same loop back (" + JSON.stringify(s4) + " " + JSON.stringify(s5) + ")");
+    await tapG(X); const s6 = await st();
+    expect(s6.kinds === "" && s6.start === "" && s6.range === "" && /^Bars 1.16$/.test(s6.label), "Start here: the x goes back to the whole tune from the top (" + JSON.stringify(s6) + ")");
+    // a press that is held and let go on the same bar is a slow tap: it starts there (it used to make a loop of that one bar)
+    const q2 = await barXY(2);
+    await page.evaluate(([x, y]) => { const el = document.querySelector('[data-r="score"]'), mk = () => new Touch({ identifier: 7, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent("touchstart", { touches: [mk()], targetTouches: [mk()], changedTouches: [mk()], bubbles: true, cancelable: true })); window.__up = () => el.dispatchEvent(new TouchEvent("touchend", { touches: [], targetTouches: [], changedTouches: [mk()], bubbles: true, cancelable: true })); }, q2);
+    await page.waitForTimeout(520); await page.evaluate(() => window.__up()); await page.waitForTimeout(300);
+    const s7 = await st();
+    expect(s7.kinds === "here,x" && s7.start === "2" && s7.range === "", "Start here: pressing a bar and letting go without sliding starts there, like a tap (" + JSON.stringify(s7) + ")");
+    await page.context().close();
   }
   if (want("eighths")) {                                    // even or swung eighth notes: the piece sets how it starts, a switch changes it, the choice is kept
     const chip = page => page.evaluate(() => { const c = document.querySelector('[data-r="eighths"]'); return !c || c.hidden || c.offsetParent === null ? "hidden" : c.textContent.trim() + "|" + c.getAttribute("aria-pressed"); });
