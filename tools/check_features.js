@@ -755,7 +755,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.addInitScript(() => { window.gtag = function (a, n, p) { if (a === "event") { try { sessionStorage.setItem("__ev", (sessionStorage.getItem("__ev") || "") + JSON.stringify([n, p]) + "\n"); } catch (e) {} } }; });   // kept from page to page
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
       expect(await page.evaluate(() => { const e = document.querySelector('[data-r="mine-btn"]'); return !!e && e.offsetParent !== null && document.querySelector('[data-r="mine-rm"]').hidden; }), "My music: the test copy shows \"Add my own music\" in the My tunes menu");
-      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["piano-two-staves.musicxml", /two staves/], ["six-eight.musicxml", /in 6\/8/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
+      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["piano-two-staves.musicxml", /two staves/], ["meter-change.musicxml", /time signature changes at bar 2/], ["five-four.musicxml", /in 5\/4/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
       for (const [f, re] of REFUSED) {
         await page.setInputFiles('[data-r="mine-file"]', FX(f)); await page.waitForTimeout(400);
         const said = await page.textContent('[data-r="mine-err"]');
@@ -786,6 +786,12 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="mine-rm"]'); await page.waitForTimeout(2200);
       const left = await mineOf(page);
       expect(left.length === 1 && left[0].title === "Morning Tune" && (await page.textContent('[data-r="title"]')).trim() !== "Zipped Tune", "My music: Remove takes the tune off the device and opens another one");
+      await page.setInputFiles('[data-r="mine-file"]', FX("jig-key-change.musicxml")); await page.waitForTimeout(2600);
+      const jig = (await mineOf(page)).find(x => x.title === "Jig") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} }, js = jig.sections[0];
+      expect(js.abc.rh.join(" | ") === "[M:6/8] ABc d3 | c2A F3 | [K:D] FGA d3 | c2B A3" && jig.time === "6/8" && (jig.meter || []).join("/") === "3/4" && jig.notation.key === "F" && jig.chart_tempo === 126,
+        "My music: a jig in 6/8 that changes key is read: beamed in threes, the new key signature at its bar, the dotted-quarter tempo counted in quarters (" + js.abc.rh.join(" | ") + ", " + jig.chart_tempo + ")");
+      expect(js.rh.length === 14 && js.rh[7].join() === "6,57,0.5,90" && await page.evaluate(() => document.querySelectorAll(".abcjs-note.abcjs-v0").length === 14 && document.querySelectorAll(".abcjs-staff-extra.abcjs-key-signature, .abcjs-key-signature").length >= 2),
+        "My music: after the change of key the notes sound in the new key and the key signature is drawn again");
       await page.context().close();
     }
   }

@@ -3207,7 +3207,7 @@ var AAM_MINE = (function () {
     if (part.querySelector("staves") && +one(part, "staves") > 1 || part.querySelector("note > staff") && [].some.call(part.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }))
       throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
     if (part.querySelector("backup")) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
-    var div = 1, bpb = 0, fifths = null, minor = false, chrom = 0, tempo = 0, notes = [], warn = [];
+    var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = 0, tempo = 0, notes = [], warn = [];
     var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0;
     var measures = [].slice.call(part.children).filter(function (m) { return m.tagName === "measure"; });
     if (measures.length > 200) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 200.");
@@ -3223,31 +3223,34 @@ var AAM_MINE = (function () {
     };
     measures.forEach(function (m, mi) {
       var no = m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
-      prev = alt; cur = {}; alt = {};
+      prev = alt; cur = {}; alt = {}; keyPre = "";
       [].forEach.call(m.children, function (el) {
         if (el.tagName === "attributes") {
           if (el.querySelector("divisions")) div = +one(el, "divisions") || 1;
           var k = el.querySelector("key");
           if (k) {
             var f = +one(k, "fifths"), mn = one(k, "mode") === "minor";
-            if (fifths !== null && f !== fifths) throw plain("The key changes at bar " + no + ". For now the player reads music that stays in one key.");
             if (isNaN(f) || f < -7 || f > 7) throw plain("The key signature at bar " + no + " is one the player cannot read.");
-            fifths = f; minor = mn; ks = {};
+            if (fifths === null) { fifths = f; minor = mn; }                                          // the key the piece opens in names the tune
+            else if (f !== curF) { keyPre = "[K:" + (mn ? MIN : MAJ)[f + 7] + (mn ? "m" : "") + "] "; prev = {}; }   // a change of key: a new key signature is drawn at this bar
+            curF = f; ks = {};
             "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; });
           }
           var tm = el.querySelector("time");
           if (tm) {
-            var nb = +one(tm, "beats"), bt = +one(tm, "beat-type");
-            if (bt !== 4 || [2, 3, 4].indexOf(nb) < 0) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4 and 4/4.");
-            if (bpb && nb !== bpb) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
-            bpb = nb;
+            var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt;
+            var nbpb = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : sig === "6/8" ? 3 : sig === "2/2" ? 4 : 0, kind = sig === "6/8" || sig === "2/2" ? sig : "";   // 6/8 counts two dotted quarters, cut time two half notes
+            if (!nbpb) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4, 4/4, 6/8 and cut time.");
+            if (bpb && (nbpb !== bpb || (kind === "6/8") !== (time === "6/8"))) throw plain("The time signature changes at bar " + no + ". For now the player reads music that stays in one meter.");
+            if (!bpb) { bpb = nbpb; time = kind; }
           }
           var cl = el.querySelector("clef > sign"); if (cl && cl.textContent.trim() !== "G") throw plain("This part is not in treble clef. For now the player reads treble clef.");
           var tr = el.querySelector("transpose"); if (tr) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
         } else if (el.tagName === "direction" || el.tagName === "sound") {
           var so = el.tagName === "sound" ? el : el.querySelector("sound[tempo]"), pm = one(el, "metronome > per-minute");
           if (!tempo && so && +so.getAttribute("tempo")) tempo = +so.getAttribute("tempo");
-          if (!tempo && pm && +pm && one(el, "metronome > beat-unit") === "quarter" && !el.querySelector("metronome > beat-unit-dot")) tempo = +pm;
+          var unit = { quarter: 1, half: 2, eighth: 0.5 }[one(el, "metronome > beat-unit")];              // the player counts quarter notes: a dotted quarter at 84 is 126
+          if (!tempo && pm && +pm && unit) tempo = +pm * unit * (el.querySelector("metronome > beat-unit-dot") ? 1.5 : 1);
         } else if (el.tagName === "forward") {
           items.push({ rest: true, d: (+one(el, "duration") || 0) / div });
         } else if (el.tagName === "note") {
@@ -3283,7 +3286,7 @@ var AAM_MINE = (function () {
       }
       if (pad) { s = rests(pad) + " "; t = pad; }
       for (var i = 0; i < items.length; i++) {
-        var it = items[i], onBeat = Math.abs(t - Math.round(t)) < 0.01;
+        var it = items[i], grp = time === "6/8" ? 1.5 : 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
         if (it.trip && !trip) {                               // three notes of a triplet, written together
           var g = items.slice(i, i + 3);
           if (g.length < 3 || g.some(function (x) { return x.trip !== it.trip; })) throw plain("Bar " + no + " has a triplet the player cannot read yet (three equal notes are fine).");
@@ -3304,9 +3307,10 @@ var AAM_MINE = (function () {
         t += it.d;
       }
       if (tail) s += " " + rests(tail);
-      abc.push(s.replace(/\s+/g, " ").trim() || "z" + LEN16[bpb * 4]); marks.push(mk); bars.push(null);
+      abc.push(keyPre + (s.replace(/\s+/g, " ").trim() || "z" + LEN16[bpb * 4])); marks.push(mk); bars.push(null);
     });
     if (!ev.length) throw plain("That score has no notes in it.");
+    if (time) abc[0] = "[M:" + (time === "2/2" ? "C|" : time) + "] " + abc[0];                    // the time signature as printed
     var low = Math.min.apply(null, ev.map(function (e) { return e[1] - chrom; })), high = Math.max.apply(null, ev.map(function (e) { return e[1] - chrom; }));
     if (low < 52 || high > 96) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
     var c = chrom, nm = pname.toLowerCase(), inst = c === -9 ? "alto" : c === -21 ? "bari" : c === -14 ? "tenor" : c === -2 ? (/trumpet|cornet/.test(nm) ? "trumpet" : /sopran/.test(nm) ? "soprano" : "clarinet")
@@ -3320,7 +3324,7 @@ var AAM_MINE = (function () {
     if (part.querySelector("repeat, ending")) notes.push("Repeats are not followed yet: the music plays straight through.");
     if (stacked) notes.push("Chords were read as their top note.");
     if (grace) notes.push("Grace notes were left out.");
-    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + bpb + "/4", concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
+    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time === "2/2" ? "cut time" : time || bpb + "/4"), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
       hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: [Math.max(40, Math.round(T * 0.6)), Math.max(40, Math.round(T * 0.8)), T], form: [],
       bars: bars.map(function () { return [chord]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
@@ -3328,6 +3332,7 @@ var AAM_MINE = (function () {
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
     if (bpb !== 4) tune.meter = [bpb, 4];
+    if (time) tune.time = time;                              // the click falls on the dotted quarter in 6/8 and on the half note in cut time
     return { tune: tune, notes: notes };
   }
   return {
