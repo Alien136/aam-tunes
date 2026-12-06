@@ -561,9 +561,10 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
               <label>Your play-along code <input type="text" data-r="scan-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234"></label>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
-              <input type="file" data-r="scan-file" accept="image/*" hidden>
-              <small>One page of music you own, one line of notes, flat and evenly lit, filling the photo. The photo is read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <input type="file" data-r="scan-file" accept="image/*" multiple hidden>
+              <small>Music you own, one line of notes: one photo for each page, flat and evenly lit, filling the photo. For a piece of several pages, choose the photos together in order, or add the next page later. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
             </div>
+            <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
             <button type="button" class="lib-mine-rm" data-r="mine-rm" hidden>Remove this tune from this device</button>
           </div>
@@ -3250,21 +3251,23 @@ var AAM_MINE = (function () {
   var L32 = { 1: "/4", 2: "/", 3: "3/4", 4: "", 6: "3/2", 7: "7/4", 8: "2", 12: "3", 14: "7/2", 16: "4", 24: "6", 28: "7", 32: "8" };   // thirty-second notes -> the length written after a note
   var W32 = { "32nd": 1, "16th": 2, eighth: 4, quarter: 8, half: 16, whole: 32 };
   function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
-    var doc = new DOMParser().parseFromString(text, "application/xml");
-    if (doc.querySelector("parsererror") || !doc.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML.");
+    var docs = [].concat(text).map(function (t) { return new DOMParser().parseFromString(t, "application/xml"); }), doc = docs[0];      // a scan may be several pages, read one after another
+    docs.forEach(function (d) { if (d.querySelector("parsererror") || !d.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML."); });
     var part = doc.querySelector("score-partwise > part"); if (!part) throw plain("That score has no music in it.");
+    var parts = docs.map(function (d) { return d.querySelector("score-partwise > part"); }).filter(Boolean);
     var one = function (el, sel) { var e = el && el.querySelector(sel); return e ? e.textContent.trim() : ""; };
     var nparts = doc.querySelectorAll("score-partwise > part").length;
     var pname = one(doc, 'score-part[id="' + part.getAttribute("id") + '"] > part-name') + " " + one(doc, 'score-part[id="' + part.getAttribute("id") + '"] instrument-name');
-    if (part.querySelector("staves") && +one(part, "staves") > 1 || part.querySelector("note > staff") && [].some.call(part.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }))
+    if (parts.some(function (p) { return p.querySelector("staves") && +one(p, "staves") > 1 || p.querySelector("note > staff") && [].some.call(p.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }); }))
       throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
     opt = opt || {};
     var loose = !!opt.scan, range = opt.range || null;     // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
-    if (part.querySelector("backup") && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
+    if (parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", fifths = null, curF = null, keyPre = "", minor = false, chrom = +opt.chrom || 0, tempo = 0, notes = [], warn = [];
     var bars = [], abc = [], marks = [], ev = [], held = null, grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, rough = [];
-    var measures = [].slice.call(part.children).filter(function (m) { return m.tagName === "measure"; });
-    if (measures.length > 200) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 200.");
+    var measures = [], pageTop = [];                       // pageTop: the page a bar opens (-1 for every other bar)
+    parts.forEach(function (p, pi) { [].slice.call(p.children).filter(function (m) { return m.tagName === "measure"; }).forEach(function (m, k) { measures.push(m); pageTop.push(k === 0 ? pi : -1); }); });
+    if (measures.length > 400) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 400.");
     var ks = {}, prev = {}, cur = {}, alt = {};
     var spell = function (step, a, oct) {                    // an accidental is written when it differs from the key or from earlier in the bar, and is restated in the next bar
       var k = ks[step] || 0, id = step + oct, pre = "";
@@ -3282,7 +3285,8 @@ var AAM_MINE = (function () {
     measures.forEach(function (m, mi) {
       if (range && mi >= range[1]) return;
       var live = !range || mi >= range[0];               // a page that changes meter is read in parts: the bars before this part only set the key, the meter and the note lengths
-      var no = m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
+      var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
+      var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) div = 1;      // each page counts note lengths its own way
       prev = alt; cur = {}; alt = {}; keyPre = "";
       [].forEach.call(m.children, function (el) {
         if (el.tagName === "attributes") {
@@ -3297,7 +3301,7 @@ var AAM_MINE = (function () {
             "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; });
           }
           var tm = el.querySelector("time");
-          if (tm) {
+          if (tm && !(newPage && loose)) {                    // the top of a later page prints no time signature: what the scanner supplies there is a guess, and the meter carries on
             var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt;
             var nbpb = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : sig === "6/8" ? 3 : sig === "2/2" ? 4 : 0, kind = sig === "6/8" || sig === "2/2" ? sig : "";   // 6/8 counts two dotted quarters, cut time two half notes
             if (!nbpb && (live || !range)) throw plain("This music is in " + one(tm, "beats") + "/" + one(tm, "beat-type") + ". For now the player reads 2/4, 3/4, 4/4, 6/8 and cut time.");
@@ -3435,7 +3439,8 @@ var AAM_MINE = (function () {
     var title = (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60);
     var beat = time === "6/8" ? 1.5 : 1, T = Math.max(40, Math.min(200, Math.round(tempo) || Math.round(60 * beat)));   // no tempo in the file: 60 clicks a minute (Alex, 6 Dec 2026)
     if (nparts > 1) notes.push("This score has " + nparts + " parts. The player took the first one.");
-    if (part.querySelector("repeat, ending")) notes.push("Repeats are not followed yet: the music plays straight through.");
+    if (parts.length > 1) notes.push("Read from " + parts.length + " pages.");
+    if (parts.some(function (p) { return p.querySelector("repeat, ending"); })) notes.push("Repeats are not followed yet: the music plays straight through.");
     if (stacked) notes.push("Chords were read as their top note.");
     if (grace) notes.push("Grace notes were left out.");
     if (cues) notes.push("Small cue notes over rests were left out.");
@@ -3468,31 +3473,54 @@ var AAM_MINE = (function () {
         return { slug: slug, notes: r.notes, bars: r.tune.bars.length };
       });
     },
-    addText: function (text, name, opt) {                    // a page the reader service has read: MusicXML text -> { slug, notes, bars, parts }
-      // The player counts one meter for a whole tune, so a page that changes meter becomes one tune for each stretch of bars in the same meter.
-      var doc = new DOMParser().parseFromString(text, "application/xml"), ms = [].slice.call(doc.querySelectorAll("score-partwise > part:first-of-type > measure"));
+    addText: function (text, name, opt) {                    // pages the reader service has read: MusicXML text(s) -> { slug, notes, bars, parts, pages }
+      // The player counts one meter for a whole tune, so a scan that changes meter becomes one tune for each stretch of bars in the same meter.
+      // The pages' readings are kept with the tune, so the next page can be added later and the whole piece read again as one.
+      opt = opt || {};
+      var texts = [].concat(text).map(function (t) { return String(t).replace(/<!--[\s\S]*?-->/g, ""); });      // the scanner's notes on where each note sat in the photo are not needed
+      var ms = [];
+      texts.forEach(function (t, pi) { var d = new DOMParser().parseFromString(t, "application/xml"); [].forEach.call(d.querySelectorAll("score-partwise > part:first-of-type > measure"), function (m, k) { ms.push([m, pi > 0 && k === 0]); }); });
       var segs = [], from = 0, sig = null;
-      ms.forEach(function (m, i) {
-        var tm = m.querySelector("attributes > time"); if (!tm) return;
+      ms.forEach(function (e, i) {
+        var tm = e[1] ? null : e[0].querySelector("attributes > time"); if (!tm) return;
         var now = (tm.querySelector("beats") || {}).textContent + "/" + (tm.querySelector("beat-type") || {}).textContent;
         if (sig !== null && now !== sig && i > from) { segs.push([from, i]); from = i; }
         sig = now;
       });
       segs.push([from, Math.max(ms.length, from + 1)]);
-      if (segs.length > 6) throw plain("This page changes meter " + (segs.length - 1) + " times. The player cannot follow that many changes yet.");
-      var v = read(), made = [], notes = [], bars = 0, firstErr = null;
+      if (segs.length > 6) throw plain("This music changes meter " + (segs.length - 1) + " times. The player cannot follow that many changes yet.");
+      var v = read(), fresh = [], notes = [], bars = 0, firstErr = null;
+      var old = opt.scanId && v.scans && v.scans[opt.scanId] ? v.scans[opt.scanId].slugs.filter(function (x) { return v.tunes[x]; }) : [], at = old.length ? v.order.indexOf(old[0]) : -1;
       segs.forEach(function (rg, k) {
         var o = {}; for (var key in opt) o[key] = opt[key];
         if (segs.length > 1) { o.range = rg; o.part = [k + 1, segs.length]; o.title = (opt.title || name) + " (" + (k + 1) + " of " + segs.length + ")"; }
-        var r; try { r = parse(text, name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; return; } throw e; }
-        var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
-        r.tune.slug = slug; v.tunes[slug] = r.tune; v.order.push(slug); made.push(slug); notes = notes.concat(r.notes); bars += r.tune.bars.length;
+        var r; try { r = parse(texts.length > 1 ? texts : texts[0], name, o); } catch (e) { if (segs.length > 1 && e && e.plain) { firstErr = firstErr || e; return; } throw e; }
+        var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug] || fresh.some(function (x) { return x.slug === slug; }));
+        r.tune.slug = slug; fresh.push(r.tune); notes = notes.concat(r.notes); bars += r.tune.bars.length;
       });
-      if (!made.length) throw firstErr || plain("That score has no notes in it.");
+      if (!fresh.length) throw firstErr || plain("That score has no notes in it.");
+      var made = fresh.map(function (x) { return x.slug; }), id = opt.scanId || ("s" + Math.random().toString(36).slice(2, 8));
+      old.forEach(function (x) { delete v.tunes[x]; }); v.order = v.order.filter(function (x) { return old.indexOf(x) < 0; });      // the piece read again with one more page takes the place of the shorter one
+      fresh.forEach(function (tu) { if (opt.scan) tu.scanId = id; v.tunes[tu.slug] = tu; });
+      [].splice.apply(v.order, [at >= 0 ? Math.min(at, v.order.length) : v.order.length, 0].concat(made));
+      if (opt.scan) { v.scans = v.scans || {}; v.scans[id] = { pages: texts, inst: opt.inst, chrom: opt.chrom, title: opt.title || name, slugs: made }; }
       write(v);
-      return { slug: made[0], notes: notes, bars: bars, parts: made.length };
+      return { slug: made[0], notes: notes, bars: bars, parts: made.length, pages: texts.length };
     },
-    remove: function (slug) { var v = read(); delete v.tunes[slug]; v.order = v.order.filter(function (s) { return s !== slug; }); write(v); }
+    scanOf: function (slug) {                                // the scan a tune came from, if its pages are kept on this device
+      var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
+      return sc ? { id: t.scanId, pages: sc.pages.length, title: sc.title } : null;
+    },
+    addPages: function (slug, more) {                        // one more page (or several) on the end of a scanned piece
+      var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
+      if (!sc) throw plain("This tune's pages are not kept on this device, so a page cannot be added to it. Scan the pages together as a new tune.");
+      return this.addText(sc.pages.concat(more), sc.title, { scan: true, inst: sc.inst, chrom: sc.chrom, title: sc.title, scanId: t.scanId });
+    },
+    remove: function (slug) {
+      var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
+      if (sc) { sc.slugs = sc.slugs.filter(function (x) { return x !== slug; }); if (!sc.slugs.length) delete v.scans[t.scanId]; }      // the kept pages go when the last tune made from them goes
+      delete v.tunes[slug]; v.order = v.order.filter(function (x) { return x !== slug; }); write(v);
+    }
   };
 })();
 // ---------- the library: which tunes this device has unlocked, the code screen, and the My tunes menu
@@ -3697,6 +3725,7 @@ function aamLibrary() {
     $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
     libFilter();
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
+    var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
     [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
   }
   function libFilter() {                                   // show the tunes whose name or line under it holds every word typed; a PDF's heading stays only while one of its tunes does
@@ -3731,9 +3760,14 @@ function aamLibrary() {
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
     sBtn.onclick = function () { sForm.hidden = !sForm.hidden; sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; };
+    var addTo = null, sMore = $("scan-more");               // addTo: the scanned tune the next photos are added to (null: a new tune)
     sGo.onclick = function () {
       if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
-      err.textContent = ""; sFile.value = ""; sFile.click();
+      addTo = null; err.textContent = ""; sFile.value = ""; sFile.click();
+    };
+    sMore.onclick = function () {
+      if (!norm(sCode.value)) { sForm.hidden = false; sBtn.setAttribute("aria-expanded", "true"); err.textContent = "Type your play-along code first, then tap \u201cAdd the next page\u201d again."; sCode.focus(); return; }
+      addTo = sMore.dataset.slug || null; err.textContent = ""; sFile.value = ""; sFile.click();
     };
     var smaller = function (f) {                           // a phone photo is far larger than the reader needs: send a 2600-pixel JPEG
       return new Promise(function (res) {
@@ -3761,15 +3795,23 @@ function aamLibrary() {
       }, function () { var e = new Error("The reader could not be reached. Check your connection and try again."); e.plain = true; throw e; });
     };
     sFile.onchange = function () {
-      var f = sFile.files && sFile.files[0]; if (!f) return;
+      var files = [].slice.call(sFile.files || []); if (!files.length) return;
       sFile.value = "";                                    // so the same photo can be chosen again after a refusal
-      sGo.disabled = true; err.textContent = "Reading the page. This takes about a minute…";
-      var inst = sInst.value; try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
-      smaller(f).then(function (b) { return send(b, 6); }).then(function (j) {
-        var r = AAM_MINE.addText(j.musicxml, sName.value.trim() || "Scanned page", { scan: true, inst: inst, chrom: CHROM[inst], title: sName.value.trim() || "Scanned page" });
-        AAM_TRACK.event("aam_my_music", { how: "scan", bars: r.bars });
-        sGo.disabled = false; sForm.hidden = true; sName.value = ""; addMine(); go(r.slug);
-      }).catch(function (e) { sGo.disabled = false; err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
+      if (files.length > 8) { err.textContent = "Choose up to 8 pages at a time."; return; }
+      sGo.disabled = true; sMore.disabled = true;
+      var inst = sInst.value, xmls = [], target = addTo, chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
+      files.forEach(function (f, k) {                        // one page at a time, in the order they were chosen: the reader takes about a minute for each
+        chain = chain.then(function () {
+          err.textContent = (files.length > 1 ? "Reading page " + (k + 1) + " of " + files.length : "Reading the page") + ". This takes about a minute" + (files.length > 1 ? " for each page" : "") + "…";
+          return smaller(f).then(function (b) { return send(b, 6); }).then(function (j) { xmls.push(j.musicxml); });
+        });
+      });
+      chain.then(function () {
+        var nm = sName.value.trim() || "Scanned page";
+        var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
+        AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars });
+        sGo.disabled = false; sMore.disabled = false; sForm.hidden = true; sName.value = ""; addMine(); go(r.slug);
+      }).catch(function (e) { sGo.disabled = false; sMore.disabled = false; err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
     };
     rm.onclick = function () {
       var slug = rm.dataset.slug; if (!slug || !window.confirm("Remove this tune from this device? The file you added it from is not touched.")) return;

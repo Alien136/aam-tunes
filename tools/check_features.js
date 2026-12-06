@@ -794,9 +794,11 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(js.rh.length === 14 && js.rh[7].join() === "6,57,0.5,90" && await page.evaluate(() => document.querySelectorAll(".abcjs-note.abcjs-v0").length === 14 && document.querySelectorAll(".abcjs-staff-extra.abcjs-key-signature, .abcjs-key-signature").length >= 2),
         "My music: after the change of key the notes sound in the new key and the key signature is drawn again");
       // Scan a page: the photo goes to the reader service with the typed code; its answer becomes a tune for the chosen instrument, kept on the device
+      let queue = [], sent = 0;
       let asked = null, reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
       await page.route("https://aam-tunes-793937527349.us-west1.run.app/**", async route => { const q = route.request(); asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
-        await route.fulfill({ status: reply.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: reply.body }); });
+        const rp = queue.length ? queue.shift() : reply; sent++;
+        await route.fulfill({ status: rp.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: rp.body }); });
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
       await page.click('[data-r="scan-go"]'); await page.waitForTimeout(150);
       expect(/Type your play-along code first/.test(await page.textContent('[data-r="mine-err"]')) && asked === null, "Scan a page: without a play-along code nothing is sent");
@@ -826,6 +828,27 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
         "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + h1.sections[0].abc.rh[1] + ")");
       expect(h2.sections[0].abc.rh[0] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h2.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(h2.sections[0].abc.rh[4] || "") && /Bar 5 was hard to read/.test(h2.sections[0].desc),
         "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (h2.sections[0].abc.rh[4] || "") + ")");
+      // several pages: chosen together they are read one after another and joined; a page can also be added to a scanned tune later
+      const pageReply = f => ({ status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX(f), "utf8"), bars: 14, notes: 60, seconds: 1 }) });
+      const openScan = async name => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
+        await page.fill('[data-r="scan-name"]', name); await page.fill('[data-r="scan-code"]', "TEST-0000"); };
+      await openScan("Two pages"); queue = [pageReply("scan-p1.musicxml"), pageReply("scan-p2.musicxml")]; sent = 0;
+      await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(3500);
+      const tp = (await mineOf(page)).filter(x => x.title === "Two pages"), tp0 = tp[0] || { bars: [], sections: [{ desc: "" }], tempo_presets: [] };
+      expect(sent === 2 && tp.length === 1 && tp0.bars.length === 28 && tp0.time === "6/8" && /Read from 2 pages/.test(tp0.sections[0].desc),
+        "Scan a page: two photos chosen together are read one after another and become one tune; the meter the scanner guessed at the top of page 2 is not believed (" + sent + " sent, " + tp0.bars.length + " bars, " + tp0.time + ")");
+      expect(tp0.tempo_presets[0] === 90 && (await page.textContent('[data-r="p-bpm"]')).trim() === "60", "Scan a page: a scan with no tempo opens at 60 clicks a minute (the dotted quarter in 6/8)");
+      await openScan("Grow"); queue = [pageReply("scan-p1.musicxml")];
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
+      const moreTxt = await page.evaluate(() => { const b = document.querySelector('[data-r="scan-more"]'); return b && !b.hidden ? b.textContent.trim() : "hidden"; });
+      await page.fill('[data-r="scan-code"]', "TEST-0000").catch(() => {});
+      if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); await page.fill('[data-r="scan-code"]', "TEST-0000"); }
+      queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(150);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(3000);
+      const gr = (await mineOf(page)).filter(x => x.title === "Grow");
+      expect(/Add the next page to this tune \(it has 1\)/.test(moreTxt) && gr.length === 1 && gr[0].bars.length === 28 && (await page.textContent('[data-r="title"]')).trim() === "Grow",
+        "Scan a page: \"Add the next page\" on a scanned tune reads one more photo and the tune grows from 14 bars to 28, still one tune (" + moreTxt + "; " + gr.map(x => x.bars.length).join(",") + ")");
       await page.context().close();
     }
   }
