@@ -974,15 +974,27 @@ def cover(book):
     c.setFillColor(white); c.setFont("Pop-B", 50); c.drawString(M, H - 198, NAME)
     c.setFont("Pop-L", 38); c.drawString(M, H - 244, BOOKNAME)
     c.setFillColor(HexColor(AMBER)); c.setFont("Pop-M", 17); B.draw_mixed(c, M, H - 284, {"alto": "E♭ Alto Saxophone", "tenor": "B♭ Tenor Saxophone", "flute": "Flute in C", None: "Alto and Tenor Saxophone"}[ED], "Pop-M", 17)
-    top, bot = H - band - 44, 92
+    top = H - band - 44
+    words = (("You can already play real tunes. This book takes you to the rest of the saxophone: every note from low B♭ to high F, sixteenth notes, triplets, 6/8 and cut time, "
+                    "ten keys, and the dynamics and signs that turn notes into music. Every unit ends with an étude or a fast piece. Learn them slowly, then climb the tempo ladder, and bring the book to every lesson.") if BK2 else "This book takes you from your very first sound to real tunes, one or two new notes at a time. Every unit starts with long tones, "
+                   "adds a new idea, and ends with music you already know. Keep it on your stand and play a little every day" + (". When you want a teacher beside you, the last page has an invitation: your first lesson is free." if STARTER else ", and bring it to every lesson."))
+    # The welcome box is as tall as its words and the signature under them. Beside a play-along code the column is narrower, the
+    # text runs to more lines, and "Alex" used to sit on or under the box's bottom edge (Book 2: on the footer). The box now grows
+    # down to fit (never nearer the footer than 64 pt), then up (by 16 pt at most); if that is not enough the text is set a
+    # little smaller (never under 10 pt, or the build stops).
+    fs = 11.8 if CODE else 13
+    while True:
+        p, ph = para_h(words, CW - 60 - (150 if CODE else 0), ParagraphStyle("cv", parent=B.body, fontSize=fs, leading=round(fs * (18 / 11.8 if CODE else 20 / 13), 1)))
+        lift = max(0, ph + 116 - (top - 64))
+        if lift <= 16: break
+        fs = round(fs - 0.3, 1)
+        if fs < 10: raise SystemExit("cover: the welcome text does not fit its box at 10 pt; shorten it")
+    top += lift; bot = min(92, top - (ph + 116))
     c.setFillColor(HexColor(TINT)); c.roundRect(M, bot, CW, top - bot, 10, fill=1, stroke=0)
     c.setFillColor(HexColor(AMBER)); c.rect(M, bot, 5, top - bot, fill=1, stroke=0)
     y = top - 46
     c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 20); c.drawString(M + 30, y, "Faster, higher, lower, louder." if BK2 else "Your first notes start here.")
-    p, ph = para_h(("You can already play real tunes. This book takes you to the rest of the saxophone: every note from low B♭ to high F, sixteenth notes, triplets, 6/8 and cut time, "
-                    "ten keys, and the dynamics and signs that turn notes into music. Every unit ends with an étude or a fast piece. Learn them slowly, then climb the tempo ladder, and bring the book to every lesson.") if BK2 else "This book takes you from your very first sound to real tunes, one or two new notes at a time. Every unit starts with long tones, "
-                   "adds a new idea, and ends with music you already know. Keep it on your stand and play a little every day" + (". When you want a teacher beside you, the last page has an invitation: your first lesson is free." if STARTER else ", and bring it to every lesson."),
-                   CW - 60 - (150 if CODE else 0), ParagraphStyle("cv", parent=B.body, fontSize=11.8 if CODE else 13, leading=18 if CODE else 20)); p.drawOn(c, M + 30, y - 18 - ph)
+    p.drawOn(c, M + 30, y - 18 - ph)
     if CODE:
         qs = 104; qx = W - M - 24 - qs; qy = (top + bot) / 2 - qs / 2 + 30
         c.setFillColor(white); c.roundRect(qx - 6, qy - 6, qs + 12, qs + 12, 8, fill=1, stroke=0)

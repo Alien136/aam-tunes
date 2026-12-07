@@ -958,3 +958,25 @@ Everything needed to carry on from any conversation is in this repository and in
 - The 21 Nov list as it stands: 1 done except the Blues' second page having no header (it is a continuation page made by
   LilyPond; a header needs a `\pageBreak` and a second `ly_header`, and room is tight in flute); 2 footers (needs Alex's word);
   3 half-empty pages 30 to 33; 4 Welcome music-page titles; 5 the cover signature; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.
+
+## 2026-12-07 · Style pass (Monday): the cover's welcome box fits its text and signature
+- Picked by rule 5, then rule 7, as on 6 Dec: Monday is a booklet night, two booklets wait at Ready for Alex, and no Player row
+  can be worked (3.6 is still refused its repositories; the others are Ready for Alex, on Hold, live, or wait on another row).
+- The one fix (finding 5 of the 21 Nov list): `cover()` in `tools/build_beginner.py`. The welcome box had a fixed height (bottom
+  at 92 pt) whatever its text. Beside a play-along code the text column is 150 pt narrower, so the text ran to 6 lines (Beginner),
+  7 (Starter Pack) or 8 (Book 2) and the signature "Alex" was drawn on the box's edge, under it, or (Book 2) on the footer, with
+  the text's last line outside the box. Every edition with a code had it, so every published PDF has it; only the cover without a
+  code (4 lines) fitted. Now: the text is measured first; the box grows down to hold it and the signature with 24 pt under the
+  signature (never nearer the footer than 64 pt), then up by at most 16 pt; if that is still not enough the text is set smaller
+  in steps of 0.3 pt, and the build stops below 10 pt. Sizes that result: Beginner 11.8 pt (unchanged), Starter Pack and Book 2
+  a little smaller. The QR block stays centred on the box.
+- Checked: the cover alone rendered for 12 variants (alto, tenor, flute; with and without a code; Book 2; Starter Pack) before
+  and after, and looked at side by side: the three covers without a code are identical to the pixel. Full builds before and after
+  compared page by page at 70 dpi are listed in the Nightly log row for this date.
+- A cover can be rendered alone in about 3 seconds: import `build_beginner` with the edition's arguments in `sys.argv`, then
+  `book = Book(path); cover(book); book.c.save()`. Note: `build_beginner.py --help` is not a help screen, it starts a full build.
+- NOT republished. The saxophone Beginner Booklets are released, the Starter Packs are live, and Book 2 is in the player under
+  its own codes: their covers join the pages waiting for Alex's answer on republishing (Needs Alex). The flute drafts: republish
+  with the next change to them, or when Alex says.
+- The 21 Nov list as it stands: 1 done except the Blues' second page having no header; 2 footers (needs Alex's word); 3 half-empty
+  pages 30 to 33; 4 Welcome music-page titles; 5 done tonight; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.
