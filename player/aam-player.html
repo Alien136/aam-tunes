@@ -594,19 +594,19 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <div class="lib-mine" data-r="mine" hidden>
             <button type="button" class="lib-mine-b" data-r="mine-btn">Add my own music</button>
             <input type="file" data-r="mine-file" accept=".musicxml,.mxl,.xml" hidden>
-            <small>A MusicXML file from your notation app. One-line melodies for now. It stays on this device.</small>
+            <small>A MusicXML file from your notation app: a one-line melody or a piano part. It stays on this device.</small>
             <button type="button" class="lib-mine-b" data-r="scan-btn" aria-expanded="false">Scan a page</button>
             <div class="lib-scan" data-r="scan-form" hidden>
               <label>This part is written for
                 <select data-r="scan-inst"><option value="alto">Alto saxophone</option><option value="tenor">Tenor saxophone</option><option value="bari">Baritone saxophone</option><option value="soprano">Soprano saxophone</option>
-                  <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="">Another instrument in concert pitch</option></select></label>
+                  <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="piano">Piano (both hands)</option><option value="">Another instrument in concert pitch</option></select></label>
               <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
               <label>Your play-along code <input type="text" data-r="scan-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234"></label>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
               <input type="file" data-r="scan-file" accept="image/*" multiple hidden>
-              <small>Music you own, one line of notes: one photo for each page, flat and evenly lit, filling the photo. The pages are numbered as you add them: check the order before you tap Read. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <small>Music you own, one line of notes or a piano part: one photo for each page, flat and evenly lit, filling the photo. The pages are numbered as you add them: check the order before you tap Read. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
             </div>
             <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
@@ -1838,12 +1838,20 @@ function aamBoot(TUNE) {
     var at = {}, used = 0, chords = 0, alts = {}, took = {};
     ev.forEach(function (e) { var key = Math.round(e[0] * 48); (at[key] = at[key] || []).push(e[1]); });
     Object.keys(at).forEach(function (k) { if (at[k].length > 1) chords++; });
-    var seq = (hand === "lh" ? bm.notes2 : bm.notes).map(function (n, i) {
-      var key = Math.round(((B0[n.k] === undefined ? n.k * BPB : B0[n.k]) + n.beat) * 48);
+    var keys = [], seq = (hand === "lh" ? bm.notes2 : bm.notes).map(function (n, i) {
+      var key = Math.round(((B0[n.k] === undefined ? n.k * BPB : B0[n.k]) + n.beat) * 48); keys[i] = key;
       if (!(key in at)) [-1, 1, -2, 2].some(function (d) { if ((key + d) in at && !took[key + d]) { key += d; return true; } });      // five notes to a beat do not land on the grid of 48: the nearest free place is theirs
       if (!(key in at) || took[key]) return -1;
       took[key] = true; used += at[key].length; if (at[key].length > 1) alts[i] = at[key];
       return Math.min.apply(null, at[key]);
+    });
+    // a sounding note left over (a dotted rhythm drawn inside a triplet sits a twelfth of a beat from where it sounds) takes the one free written note beside it.
+    // This only runs where Learn would otherwise be refused, so nothing that lined up before is read differently.
+    if (used !== ev.length) Object.keys(at).forEach(function (k) {
+      k = +k; if (took[k]) return;
+      var c = []; keys.forEach(function (kk, i) { if (seq[i] === -1 && !(kk in at) && Math.abs(kk - k) <= 4) c.push(i); });
+      if (c.length !== 1) return;
+      took[k] = true; used += at[k].length; if (at[k].length > 1) alts[c[0]] = at[k]; seq[c[0]] = Math.min.apply(null, at[k]);
     });
     // every sounding note must have found its written note. One line: no chords at all. A piano hand: a few chords are fine
     // (any one of a chord's notes is accepted, since only one pitch can be heard at a time), a hand that is mostly chords is not offered
@@ -3315,7 +3323,7 @@ function aamBoot(TUNE) {
   // the tune again from the fixed reading (AAM_MINE.saveFix) and loads the page afresh. Cancel drops every change.
   (function () {
     var btn = $("fix-btn"), panel = $("fxp"), stage = $("fx-stage"), F = AAM_MINE.fix;
-    btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO);
+    btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);      // piano scans: not yet (a hand is chords and voices, not one line of notes)
     var M = null, k = 0, sel = null, fresh = false, undo = [], view = null, toks = [], ac = null;
     var FR = { "0.25": "\u00bc", "0.5": "\u00bd", "0.75": "\u00be", "0.33": "\u2153", "0.67": "\u2154" };
     var num = function (x) { var w = Math.floor(x + 1e-6), f = Math.round((x - w) * 100) / 100; if (f >= 0.995) { w++; f = 0; } return f < 0.005 ? String(w) : FR[f] ? (w ? w : "") + FR[f] : String(Math.round(x * 100) / 100); };
@@ -3547,7 +3555,7 @@ var AAM_MINE = (function () {
   function writeBars(M, onlyK) {
     var raw = onlyK !== undefined, loose = M.loose, chrom = M.chrom;
     var ks = {}, prev = {}, cur = {}, alt = {}, held = null, pos = 0, lastF = null, lastM = "";
-    var out = { abc: [], marks: [], ev: [], meters: [], blen: [], rough: [], bpb0: 0, time0: "", map: [], total: 0 };
+    var out = { abc: [], lh: [], marks: [], ev: [], evl: [], meters: [], blen: [], rough: [], bpb0: 0, time0: "", map: [], total: 0 };
     var setKey = function (f) { ks = {}; "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; }); };
     var spell = function (step, a, oct) {                    // an accidental is written when it differs from the key or from earlier in the bar, and is restated in the next bar
       var k = ks[step] || 0, id = step + oct, pre = "";
@@ -3557,6 +3565,89 @@ var AAM_MINE = (function () {
     };
     var sumOf = function (a) { return a.reduce(function (x, i) { return x + i.d; }, 0); };
     var flag = function (k) { if (out.rough.indexOf(k + 1) < 0) out.rough.push(k + 1); };
+    // ---- piano: a bar has two hands (b.h[0] the right, b.h[1] the left), each a list of { o: where it starts (48ths of a quarter note), n: the notes
+    // that start there }. A hand is DRAWN as one line of rhythm, the way the library's piano pieces are: every start is a note or a chord, drawn up
+    // to the hand's next start (or for its own length when silence follows), so a long note under moving notes is drawn short. It SOUNDS its full
+    // length. Triplets are found from the arithmetic; a bar that still cannot be written is drawn to the nearest thirty-second note and named.
+    var HS = [{ prev: {}, alt: {}, clef: "treble" }, { prev: {}, alt: {}, clef: M.piano && M.bars[0] && M.bars[0].c ? M.bars[0].c[1] : "bass" }];       // each staff keeps its own accidentals, and its clef
+    out.lhClef = HS[1].clef;
+    var pianoBar = function (b, k, newKey) {
+      var BU = Math.round(b.bpb * 48), grp = /\/8$/.test(b.kind) ? 72 : 48, res = ["", ""], mk = "";
+      if (b.rough) flag(k);
+      [0, 1].forEach(function (h) {
+        var st = HS[h], before = newKey ? {} : st.alt, hand = b.h[h] || [];
+        var segsOf = function (q) {                          // q: a beat that cannot be written is moved, start by start, onto the grid most of it already sits on:
+          var by = {}, order = [], grid = {};                  // thirty-second notes, or triplet sixteenths (a dotted rhythm over triplets is drawn inside the triplet)
+          var gridOf = function (o) { var w = Math.min(Math.floor(o / 48), Math.ceil(BU / 48) - 1); return grid[w] || 6; };
+          var snap = function (o) { var g = gridOf(o); return Math.round(o / g) * g; };
+          if (q) hand.forEach(function (sl) { var w = Math.floor(sl.o / 48), c = grid[w] || (grid[w] = { 6: 0, 8: 0 }); if (sl.o % 6 === 0) c[6]++; if (sl.o % 8 === 0) c[8]++; });
+          if (q) Object.keys(grid).forEach(function (w) { grid[w] = grid[w][8] > grid[w][6] ? 8 : 6; });
+          hand.forEach(function (sl) {
+            var o = q ? Math.min(BU - 6, snap(sl.o)) : sl.o; if (q && Math.abs(o - sl.o) > far) far = Math.abs(o - sl.o);
+            if (!by[o]) { by[o] = { n: [], long: 0, tie: false }; order.push(o); }
+            sl.n.forEach(function (n) { if (!by[o].n.some(function (x) { return x.midi === n.midi; })) by[o].n.push(n); var d = q ? Math.max(6, Math.min(BU, snap(sl.o + n.d)) - o) : n.d; if (d > by[o].long) by[o].long = d; if (n.to) by[o].tie = true; });
+          });
+          order.sort(function (a, c) { return a - c; });
+          var segs = [], p = 0;
+          order.forEach(function (o, i) {
+            var x = by[o], nxt = i + 1 < order.length ? order[i + 1] : BU, show = Math.min(nxt - o, x.long);
+            if (x.long > nxt - o || x.n.some(function (n) { return n.d < show && !n.ti; })) out.oneLine = true;      // a note is drawn shorter or longer than it is written
+            if (o > p) segs.push({ s: p, u: o - p });
+            segs.push({ s: o, u: show, n: x.n.slice().sort(function (a, c) { return a.midi - c.midi; }), tie: x.tie && o + show >= BU });
+            if (nxt - o > show) segs.push({ s: o + show, u: nxt - o - show });
+            p = nxt;
+          });
+          if (p < BU) segs.push({ s: p, u: BU - p });
+          return segs;
+        };
+        var write = function (segs) {                        // -> the hand's bar in ABC, or null when a length cannot be written
+          var s = "", m = "", i = 0;
+          var put = function (sg, lens, tieOn) {
+            if (!sg.n) return lens.map(function (l) { return "z" + l; }).join(" ");
+            var names = sg.n.map(function (n) { return spell(n.step, n.alt || 0, n.oct); }), bare = names.map(function (x) { return x.replace(/^[=^_]+/, ""); });
+            var wrap = function (a) { return a.length > 1 ? "[" + a.join("") + "]" : a[0]; };
+            m += new Array(lens.length + 1).join(".");
+            return lens.map(function (l, j) { return wrap(j ? bare : names) + l + (j < lens.length - 1 || tieOn ? "-" : ""); }).join("");
+          };
+          while (i < segs.length) {
+            var sg = segs[i];
+            if (sg.s % 6 === 0 && sg.u % 6 === 0) {
+              var n32 = sg.u / 6, lens = L32[n32] !== undefined ? [L32[n32]] : pieces(n32).map(function (v) { return L32[v]; });
+              if (s && !/ $/.test(s) && (sg.s % grp === 0 || sg.u >= 48 || !sg.n)) s += " ";             // notes are beamed beat by beat
+              s += put(sg, lens, !!sg.tie); i++; continue;
+            }
+            var done = false;
+            [24, 48, 96, 12].forEach(function (W) {            // three in the time of two: sixteenths, eighths, quarters, thirty-seconds
+              if (done || sg.s % W) return;
+              var j = i, tot = 0; while (j < segs.length && tot < W) { tot += segs[j].u; j++; }
+              var g = segs.slice(i, j);
+              if (tot !== W || !g.every(function (x) { return x.u % (W / 6) === 0 && L32[x.u / 4] !== undefined; })) return;
+              s += (s && !/ $/.test(s) ? " " : "") + (g.length === 3 ? "(3" : "(3:2:" + g.length) + g.map(function (x) { return put(x, [L32[x.u / 4]], false); }).join("") + " ";
+              i = j; done = true;
+            });
+            if (!done) return null;
+          }
+          return { s: s.replace(/\s+/g, " ").trim(), m: m };
+        };
+        var far = 0, attempt = function (q) { prev = before; cur = {}; alt = {}; return write(segsOf(q)); };
+        var W = hand.length ? attempt(false) : { s: "", m: "" };
+        if (!W) { W = attempt(true); if (!W || far > 4) flag(k); W = W || { s: "", m: "" }; }      // moved by no more than a twelfth of a beat: drawn near enough, not "hard to read"
+        st.alt = hand.length ? alt : {};
+        var want = b.c ? b.c[h] : h ? "bass" : "treble";
+        if (!raw && want !== st.clef) { st.clef = want; W = { s: "[K:clef=" + want + "] " + (W.s || (L32[b.bpb * 8] !== undefined ? "z" + L32[b.bpb * 8] : rests(b.bpb))), m: W.m }; }
+        res[h] = W.s; if (!h) mk = W.m;
+        if (!raw) hand.forEach(function (sl) { sl.n.forEach(function (n) { if (!n.ti) (h ? out.evl : out.ev).push([Math.round((pos + sl.o / 48) * 1e4) / 1e4, n.midi + chrom, Math.round((n.sd || n.d) / 48 * 1e4) / 1e4, 90]); }); });
+      });
+      return { rh: res[0], lh: res[1], mk: mk };
+    };
+    var pushBar = function (b, k, s, mk, keyPre, sl) {          // the bar goes on the pile, with a new time signature drawn where the meter changes
+      var bpb = b.bpb, time = b.kind, mPre = "", empty = L32[bpb * 8] !== undefined ? "z" + L32[bpb * 8] : rests(bpb);
+      if (k === 0) { out.bpb0 = bpb; out.time0 = time; lastM = bpb + time; out.meters.push([0, bpb, time, b.sig]); }
+      else if (bpb + time !== lastM) { lastM = bpb + time; out.meters.push([k, bpb, time, b.sig]); mPre = "[M:" + (b.sig === "2/2" ? "C|" : b.sig) + "] "; }
+      out.abc.push(keyPre + mPre + (s.replace(/\s+/g, " ").trim() || empty)); out.marks.push(mk); out.blen.push(bpb);
+      if (sl !== undefined) out.lh.push(keyPre + mPre + (sl || empty));
+      pos += bpb;
+    };
     M.bars.forEach(function (b, k) {
       if (raw && k !== onlyK) return;
       var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
@@ -3564,7 +3655,9 @@ var AAM_MINE = (function () {
       if (raw) { prev = {}; setKey(b.f); }
       else if (k === 0) setKey(b.f);                                                                 // the key the piece opens in names the tune
       else if (b.f !== lastF) { keyPre = "[K:" + (b.mn ? MIN : MAJ)[b.f + 7] + (b.mn ? "m" : "") + "] "; prev = {}; setKey(b.f); }   // a change of key: a new key signature is drawn at this bar
+      var newKey = !raw && k > 0 && b.f !== lastF;
       lastF = b.f;
+      if (M.piano) { var P = pianoBar(b, k, newKey); pushBar(b, k, P.rh, P.mk, keyPre, P.lh); return; }
       if (!raw && Math.abs(total - bpb) > 0.01) {
         if (total < bpb - 0.01 && k === 0) pad = bpb - total;                                     // a pick-up bar: rests fill the front of it
         else if (total < bpb - 0.01 && b.last) tail = bpb - total;                                // the short last bar that answers a pick-up
@@ -3621,10 +3714,7 @@ var AAM_MINE = (function () {
       }
       if (tail) { s += " " + rests(tail); pieces(Math.round(tail * 8)).forEach(function () { map.push(-1); }); }
       if (raw) { out.abc = s.replace(/\s+/g, " ").trim(); out.map = map; out.total = total; return; }
-      var mPre = "";
-      if (k === 0) { out.bpb0 = bpb; out.time0 = time; lastM = bpb + time; out.meters.push([0, bpb, time, b.sig]); }
-      else if (bpb + time !== lastM) { lastM = bpb + time; out.meters.push([k, bpb, time, b.sig]); mPre = "[M:" + (b.sig === "2/2" ? "C|" : b.sig) + "] "; }
-      out.abc.push(keyPre + mPre + (s.replace(/\s+/g, " ").trim() || (L32[bpb * 8] !== undefined ? "z" + L32[bpb * 8] : rests(bpb)))); out.marks.push(mk); out.blen.push(bpb); pos += bpb;
+      pushBar(b, k, s, mk, keyPre);
     });
     return out;
   }
@@ -3636,13 +3726,15 @@ var AAM_MINE = (function () {
     var one = function (el, sel) { var e = el && el.querySelector(sel); return e ? e.textContent.trim() : ""; };
     var nparts = doc.querySelectorAll("score-partwise > part").length;
     var pname = one(doc, 'score-part[id="' + part.getAttribute("id") + '"] > part-name') + " " + one(doc, 'score-part[id="' + part.getAttribute("id") + '"] instrument-name');
-    if (parts.some(function (p) { return p.querySelector("staves") && +one(p, "staves") > 1 || p.querySelector("note > staff") && [].some.call(p.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }); }))
-      throw plain("That score has two staves (a piano part). For now the player reads one-line melodies; piano scores are the next step.");
+    // Two staves: a piano part, read hand by hand (7 Dec 2026; it used to be refused). See "piano" in writeBars for how a hand is kept and drawn.
+    var piano = parts.some(function (p) { return p.querySelector("staves") && +one(p, "staves") > 1 || p.querySelector("note > staff") && [].some.call(p.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }); });
     opt = opt || {};
     var loose = !!opt.scan;                                // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
-    if (parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
+    if (!piano && parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", badSig = [], curF = null, curMn = false, chrom = +opt.chrom || 0, tempo = 0;
     var bars = [], grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, undot = [], offClef = false, clefCue = 0;      // bars: the reading (see writeBars)
+    var pclef = ["treble", "bass"], ties = [{}, {}], pvoice = {};                      // piano: the notes still held by a tie, hand by hand; and each voice's last two note groups (a scanner draws a tie as a slur)
+    if (piano) chrom = 0;
     var measures = [], pageTop = [];                       // pageTop: the page a bar opens (-1 for every other bar)
     parts.forEach(function (p, pi) { [].slice.call(p.children).filter(function (m) { return m.tagName === "measure"; }).forEach(function (m, k) { measures.push(m); pageTop.push(k === 0 ? pi : -1); }); });
     if (measures.length > 400) throw plain("That score is " + measures.length + " bars long. The longest the player takes is 400.");
@@ -3660,15 +3752,20 @@ var AAM_MINE = (function () {
       var pd = 1, tots = [], sigs = [], ons = [], n = measures.length;
       measures.forEach(function (m, mi) {
         if (pageTop[mi] >= 0) pd = 1;
-        var t = 0, list = [], sg = null, second = false;
+        var t = 0, list = [], sg = null, second = false, ext = 0;
         [].forEach.call(m.children, function (el) {
           if (el.tagName === "attributes") { if (el.querySelector("divisions")) pd = +one(el, "divisions") || 1; var tm = el.querySelector("time"); if (tm && !(pageTop[mi] > 0)) sg = sigOf(tm); }
+          else if (piano) {                                    // a piano bar is as long as the furthest any of its voices gets
+            if (el.tagName === "backup") t = Math.max(0, t - (+one(el, "duration") || 0) / pd);
+            else if (el.tagName === "forward" || (el.tagName === "note" && !el.querySelector("grace") && !el.querySelector("cue") && !el.querySelector("chord"))) { var d0 = (+one(el, "duration") || 0) / pd; if (el.tagName === "note" && !second) list.push([t, d0, !!el.querySelector("rest")]); t += d0; ext = Math.max(ext, t); }
+            if (el.tagName === "backup") second = true;
+          }
           else if (el.tagName === "backup") second = true;                                               // what follows is a second voice
           else if (second) return;
           else if (el.tagName === "forward") t += (+one(el, "duration") || 0) / pd;
           else if (el.tagName === "note" && !el.querySelector("grace") && !el.querySelector("cue") && !el.querySelector("chord")) { var d = (+one(el, "duration") || 0) / pd; list.push([t, d, !!el.querySelector("rest")]); t += d; }
         });
-        tots.push(Math.round(t * 1000) / 1000); sigs.push(sg); ons.push(list);
+        tots.push(Math.round((piano ? ext : t) * 1000) / 1000); sigs.push(sg); ons.push(list);
       });
       var fits = function (x) { return [1.5, 2, 3, 4, 4.5, 6].indexOf(x) >= 0; }, near = function (a, b) { return Math.abs(a - b) < 0.01; };
       var M = function (sig) { var p = sig.split("/"), comp = p[1] === "8"; return { bpb: comp ? p[0] / 2 : +p[0], kind: comp ? sig : "", sig: sig, guess: true }; };
@@ -3706,6 +3803,7 @@ var AAM_MINE = (function () {
     })();
     measures.forEach(function (m, mi) {
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
+      var pn = [], pcur = 0, plast = 0, pext = 0, bclef = [];            // piano: this bar's notes with where each starts, in 48ths of a quarter note
       var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) div = 1;      // each page counts note lengths its own way
       if (plan && plan[mi]) { bpb = plan[mi].bpb; time = plan[mi].kind; sigNow = plan[mi].sig; }
       [].forEach.call(m.children, function (el) {
@@ -3724,14 +3822,39 @@ var AAM_MINE = (function () {
             if (!sgn.bpb) throw plain("This music is in " + sgn.sig + ". For now the player reads 2/4, 3/4, 4/4, cut time, 3/8, 6/8, 9/8 and 12/8.");
             bpb = sgn.bpb; time = sgn.kind; sigNow = sgn.sig;
           }
+          if (piano) [].forEach.call(el.querySelectorAll("clef"), function (c) { var h = (+c.getAttribute("number") || 1) >= 2 ? 1 : 0, sg = one(c, "sign"); if (sg === "G" || sg === "F") pclef[h] = sg === "G" ? "treble" : "bass"; });      // a hand may change clef: the bar is drawn in the clef its first note is read in
           var cl = el.querySelector("clef > sign");             // a scan: bars in another clef are the piano's cue (Alex's audition page, 6 Dec 2026) and are left as rests
-          if (cl) { if (cl.textContent.trim() !== "G") { if (!loose) throw plain("This part is not in treble clef. For now the player reads treble clef."); offClef = true; } else offClef = false; }
-          var tr = el.querySelector("transpose"); if (tr) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
+          if (cl && !piano) { if (cl.textContent.trim() !== "G") { if (!loose) throw plain("This part is not in treble clef. For now the player reads treble clef."); offClef = true; } else offClef = false; }
+          var tr = el.querySelector("transpose"); if (tr && !piano) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
         } else if (el.tagName === "direction" || el.tagName === "sound") {
           var so = el.tagName === "sound" ? el : el.querySelector("sound[tempo]"), pm = one(el, "metronome > per-minute");
           if (!tempo && so && +so.getAttribute("tempo")) tempo = +so.getAttribute("tempo");
           var unit = { quarter: 1, half: 2, eighth: 0.5 }[one(el, "metronome > beat-unit")];              // the player counts quarter notes: a dotted quarter at 84 is 126
           if (!tempo && pm && +pm && unit) tempo = +pm * unit * (el.querySelector("metronome > beat-unit-dot") ? 1.5 : 1);
+        } else if (piano && (el.tagName === "backup" || el.tagName === "forward" || el.tagName === "note")) {
+          // a piano bar is written voice by voice: a voice is played through, then the clock goes back for the next one. Every note is filed by where it starts.
+          var pd = Math.round((+one(el, "duration") || 0) * 48 / div);
+          if (el.tagName === "backup") { pcur = Math.max(0, pcur - pd); return; }
+          if (el.tagName === "forward") { pcur += pd; pext = Math.max(pext, pcur); return; }
+          if (el.querySelector("grace")) { grace++; return; }
+          if (el.querySelector("cue")) return;
+          var isCh = !!el.querySelector("chord"), on = isCh ? plast : pcur;
+          if (!isCh) { plast = pcur; pcur += pd; pext = Math.max(pext, pcur); }
+          var ph = (+one(el, "staff") || 1) >= 2 ? 1 : 0, vkey = ph + "/" + (one(el, "voice") || "1"), pv = pvoice[vkey] || (pvoice[vkey] = { prev: [], cur: [], tied: false });
+          if (el.querySelector("rest")) { if (!isCh) { pv.prev = []; pv.cur = []; pv.tied = false; } return; }
+          var pst = one(el, "pitch > step"), pa = Math.round(+one(el, "pitch > alter") || 0), po = +one(el, "pitch > octave");
+          if (!(pst in STEP) || isNaN(po) || pa < -2 || pa > 2) { if (!loose) throw plain("Bar " + no + " has a note the player cannot read (an unpitched or percussion note)."); return; }
+          var tys = [].map.call(el.querySelectorAll("tie, notations > tied"), function (x) { return x.getAttribute("type"); }), sls = [].map.call(el.querySelectorAll("notations > slur"), function (x) { return x.getAttribute("type"); });
+          if (!bclef[ph]) bclef[ph] = pclef[ph];
+          var pe = { h: ph, o: on, d: pd, step: pst, alt: pa, oct: po, midi: 12 * (po + 1) + STEP[pst] + pa, ts: tys.indexOf("start") >= 0, te: tys.indexOf("stop") >= 0, slur: sls.indexOf("start") >= 0 };
+          if (!isCh) {                                        // a scan: a slur from a note to the same note straight after it is a tie
+            pv.prev = pv.cur; pv.cur = [pe]; pv.tied = false;
+            if (loose && sls.indexOf("stop") >= 0 && pv.prev[0] && pv.prev[0].slur && pv.prev[0].midi === pe.midi && !pv.prev[0].ts) { pv.prev[0].ts = true; pe.te = true; pv.tied = true; }
+          } else {
+            pv.cur.push(pe);
+            if (pv.tied) { var twin = pv.prev.filter(function (x) { return x.midi === pe.midi; })[0]; if (twin && !twin.ts) { twin.ts = true; pe.te = true; } }      // and the rest of a tied chord with it
+          }
+          pn.push(pe);
         } else if (el.tagName === "forward") {
           items.push({ rest: true, d: (+one(el, "duration") || 0) / div, v: last ? last.v : "1" });
         } else if (el.tagName === "note") {
@@ -3763,6 +3886,31 @@ var AAM_MINE = (function () {
       });
       if (!bpb) throw plain("This score does not say what its time signature is.");
       if (curF === null) curF = 0;
+      if (piano) {
+        // Each hand of the bar: the notes that start together, in order of when they start. A note carries how long it is written (d) and how long it
+        // sounds (sd: longer when it is tied on). The second half of a tie makes no new sound: inside a bar it only lengthens the first note; over a bar
+        // line the note is drawn again (ti) and the first one sounds on.
+        var BU = Math.round(bpb * 48), kb = bars.length, shift = !kb && pext > 0 && pext < BU - 2 ? BU - pext : 0, over = false, H = [{}, {}];      // a pick-up bar: its notes sit at the end of the bar
+        var file = function (h, o, x) { var g = H[h][o] || (H[h][o] = []), same = g.filter(function (y) { return y.midi === x.midi; })[0]; if (same) { if (x.d > same.d) { same.d = x.d; if (same.sd !== undefined) same.sd = Math.max(same.sd, x.d); } return same; } g.push(x); return x; };
+        pn.forEach(function (n) {
+          var o = n.o + shift, d = n.d; if (d <= 0) return; if (o >= BU - 1) { over = true; return; }
+          if (o + d > BU) d = BU - o;
+          var open = ties[n.h][n.midi], nt = { step: n.step, oct: n.oct, midi: n.midi, d: d }; if (n.alt) nt.alt = n.alt;
+          if (n.te && open && open.bar >= kb - 1) {
+            open.own.sd += d;
+            if (open.bar === kb) { open.cur.d += d; if (n.ts) { if (o + d >= BU) open.cur.to = true; } else delete ties[n.h][n.midi]; return; }
+            nt.ti = true; nt = file(n.h, o, nt);
+            if (n.ts) { ties[n.h][n.midi] = { bar: kb, own: open.own, cur: nt }; if (o + d >= BU) nt.to = true; } else delete ties[n.h][n.midi];
+            return;
+          }
+          nt.sd = d; nt = file(n.h, o, nt);
+          if (n.ts) { ties[n.h][n.midi] = { bar: kb, own: nt, cur: nt }; if (o + d >= BU) nt.to = true; } else delete ties[n.h][n.midi];
+        });
+        var bar = { it: [], h: [0, 1].map(function (h) { return Object.keys(H[h]).map(Number).sort(function (a, c) { return a - c; }).map(function (o) { return { o: o, n: H[h][o] }; }); }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive };
+        if (over) bar.rough = true;
+        if ((bclef[0] || pclef[0]) !== "treble" || (bclef[1] || pclef[1]) !== "bass") bar.c = [bclef[0] || pclef[0], bclef[1] || pclef[1]];
+        bars.push(bar); return;
+      }
       if (loose && !items.length) return;                    // a scan sometimes ends with an empty bar
       var vs = []; items.forEach(function (i) { if (vs.indexOf(i.v) < 0) vs.push(i.v); });
       if (vs.length > 1) {                                   // two voices on the staff. A scan cannot tell small cue notes from real ones: where one voice is all rests, the rests are the player's part
@@ -3808,7 +3956,8 @@ var AAM_MINE = (function () {
       }
       bars.push({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive });
     });
-    var M = { loose: loose, chrom: chrom, pname: pname, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat, ending"); }),
+    if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat, ending"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -3817,13 +3966,15 @@ var AAM_MINE = (function () {
     if (!M.bars.length) throw plain("That score has no notes in it.");
     var W = writeBars(M), ev = W.ev, abc = W.abc, marks = W.marks, meters = W.meters, blen = W.blen, rough = W.rough, bpb0 = W.bpb0, time0 = W.time0;
     var bars = M.bars, chrom = M.chrom, fifths = bars[0].f, minor = bars[0].mn, tempo = M.tempo, notes = [];
-    if (!ev.length) throw plain("That score has no notes in it.");
-    if (time0) abc[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + abc[0];                    // the time signature as printed
+    var piano = !!M.piano;
+    if (!ev.length && !(piano && W.evl.length)) throw plain("That score has no notes in it.");
+    if (time0) { abc[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + abc[0]; if (piano) W.lh[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + W.lh[0]; }   // the time signature as printed
     var low = Math.min.apply(null, ev.map(function (e) { return e[1] - chrom; })), high = Math.max.apply(null, ev.map(function (e) { return e[1] - chrom; }));
-    if (low < 52 || high > 96) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
+    if (!piano && (low < 52 || high > 96)) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
     var c = chrom, nm = M.pname.toLowerCase(), inst = c === -9 ? "alto" : c === -21 ? "bari" : c === -14 ? "tenor" : c === -2 ? (/trumpet|cornet/.test(nm) ? "trumpet" : /sopran/.test(nm) ? "soprano" : "clarinet")
       : c === 0 ? (/flute/.test(nm) ? "flute" : /piano|keyboard/.test(nm) ? "piano" : "") : null;
     if (M.hasInst && c === M.optChrom) inst = M.optInst;
+    if (piano) inst = "piano"; else if (inst === "piano") inst = "";      // a piano piece is one with two staves, whatever was chosen
     if (inst === null) throw plain("This part is written for a transposing instrument the player does not know yet. Saxophones, clarinet, trumpet, flute and concert-pitch parts are fine.");
     var wpc = ((fifths * 7) % 12 + 12 + (minor ? 9 : 0)) % 12, cpc = ((wpc + c) % 12 + 12) % 12;
     var chord = { sym: FLAT[cpc] + (minor ? "m" : ""), beats: bpb0, root: cpc, degs: minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], scale: minor ? "Aeolian (natural minor)" : "Ionian (major)" };
@@ -3838,6 +3989,7 @@ var AAM_MINE = (function () {
     if (M.cues) notes.push("Small cue notes over rests were left out.");
     if (M.clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (M.fixed) notes.push(M.fixed === 1 ? "One bar was put right by hand." : M.fixed + " bars were put right by hand.");
+    if (piano) notes.push("Both hands were read." + (W.oneLine ? " Each hand is drawn as one line of rhythm: a note held under moving notes is drawn short, but it sounds its full length." : ""));
     if (M.voices2) notes.push("Where the staff had two voices, the first was kept.");
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
     if (meters.length > 1) notes.push("Time signatures: " + meters.map(function (m) { return (m[3] === "2/2" ? "cut time" : m[3]) + " from bar " + (m[0] + 1); }).join(", ") + ".");
@@ -3849,6 +4001,7 @@ var AAM_MINE = (function () {
       bars: blen.map(function (b) { if (b === bpb0) return [chord]; var c2 = {}; for (var ck in chord) c2[ck] = chord[ck]; c2.beats = b; return [c2]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };
+    if (piano) { tune.style = "solo"; tune.notation.staves = "piano"; tune.notation.lh = W.lh; if (W.lhClef !== "bass") tune.notation.lh_clef = W.lhClef; tune.sections[0].lh = W.evl; tune.sections[0].abc.lh = W.lh; tune.subtitle += " · piano"; }      // the same shape as the library's piano pieces
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
     if (bpb0 !== 4 && bpb0 === Math.round(bpb0)) tune.meter = [bpb0, 4];
@@ -4246,7 +4399,7 @@ function aamLibrary() {
     };
     // ---- Scan a page (6 Dec 2026): a photo of one page goes to the reader service, which answers with MusicXML and keeps nothing.
     // The service needs a play-along code typed here: the device keeps only fingerprints of codes, and those are public.
-    var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, "": 0 };
+    var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, piano: 0, "": 0 };
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
     sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
