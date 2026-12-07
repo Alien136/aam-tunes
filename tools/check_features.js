@@ -1032,6 +1032,68 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(await page.evaluate(() => !!document.querySelector('[data-r="scan-inst"] option[value="piano"]')), "Piano scan: the scan form offers Piano");
     await page.context().close();
   }
+  if (want("lead") && /var chordRow/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Lead sheets (7 Dec 2026, test copy): a scanned melody gets its chords typed bar by bar and its repeats written out in full; the band plays the
+    // chords. A file from a notation app brings its chord symbols, repeats and endings with it. The scanner's own endings are not trusted.
+    const FXD = path.join(ROOT, "tools", "tests", "mymusic"), fxml = f => fs.readFileSync(path.join(FXD, f), "utf8");
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    await page.addInitScript(() => { window.__snd = 0; [window.AudioBufferSourceNode, window.OscillatorNode].forEach(C => { if (!C) return; const o = C.prototype.start; C.prototype.start = function () { window.__snd++; return o.apply(this, arguments); }; }); });
+    const base = page.url().split("?")[0];
+    expect(await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').hidden && document.querySelector('[data-r="chp"]').hidden), "Lead sheet: a tune from a booklet has no Chords button");
+    const rows = await page.evaluate(() => { const R = (t, b) => { const r = AAM_MINE.chordRow(t, b); return !r ? null : r.err ? "ERR" : r.map(x => (x.c ? x.c.name + x.c.q + x.c.bass + "(" + x.c.pc + "," + x.c.scale.slice(0, 4) + ")" : "hold") + ":" + x.beats).join(" "); };
+      return [R("Dm7 G7", 4), R("C . . G7", 4), R(". G7", 4), R("bbmaj7", 4), R("F#m7b5 B7b9", 4), R("C/E", 3), R("C- F-7 Bø Eo7", 4), R("CM7 Cm7 C+ C7sus", 4), R("C G Am", 4), R("C G", 3), R("", 4), R("Hm7", 4)]; });
+    expect(JSON.stringify(rows) === JSON.stringify(["Dm7(2,Dori):2 G7(7,Mixo):2", "C(0,Ioni):3 G7(7,Mixo):1", "hold:2 G7(7,Mixo):2", "Bbmaj7(10,Ioni):4", "F#m7b5(6,Locr):2 B7b9(11,Phry):2", "C/E(0,Ioni):3", "Cm(0,Dori):1 Fm7(5,Dori):1 Bm7b5(11,Locr):1 Edim7(4,Dimi):1", "Cmaj7(0,Ioni):1 Cm7(0,Dori):1 C+(0,Whol):1 C7sus(0,Mixo):1", "ERR", "ERR", null, "ERR"]),
+      "Lead sheet: typed chords are read as printed (two share a bar, a dot holds, small letters, slash chords, the jazz signs), and what cannot be read is refused (" + JSON.stringify(rows).slice(0, 200) + ")");
+    const ords = await page.evaluate(() => { const O = a => AAM_MINE.orderOf(a.map(x => { const o = {}; if (/s/.test(x)) o.rs = 1; if (/e/.test(x)) o.re = 1; if (/v/.test(x)) o.v = 1; return o; })).join(""); return [O(["", "", "e", ""]), O(["", "s", "", "e", ""]), O(["", "", "ve", "", ""]), O(["", "v", "ve", "", "s", "e"]), O(["", "", "", "e"]), O(["", "e", "", "e", ""])]; });
+    expect(ords.join() === "0120123,01231234,0120134,012034545,0123,010123234", "Lead sheet: a repeated section is played twice, a first ending the first time only, and a repeat of the whole tune is left to the player's own repeats (" + ords.join() + ")");
+    // a file from a notation app: chord symbols, a repeat, first and second endings
+    const F = await page.evaluate(x => { try { const t = AAM_MINE.parse(x, "lead-sheet.musicxml").tune; return { sub: t.subtitle, road: (t.road || []).join(""), style: t.style || "", open: t.open_on, hide: (t.hide || []).join(), bars: t.bars.map(bb => bb.map(c => c.sym + ":" + c.beats).join(" ")).join(" | "), abc: t.sections[0].abc.rh.join(" | "), desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, fxml("lead-sheet.musicxml"));
+    expect(!F.err && F.road === "01201345" && F.bars === "Dm7:4 | G7:4 | Cmaj7:2 A7b9:2 | Dm7:4 | G7:4 | Cmaj7:4 | Fmaj7:2 Bb7:2 | C6:4" && F.abc === "A4 F4 | G4 B4 | e4 ^c4 | A4 F4 | G4 B4 | e8 | A4 _A4 | G8" && F.style === "" && F.open === "notes" && F.hide === "solo" && /the page's 6 bars are 8 here/.test(F.desc),
+      "Lead sheet: a file's chord symbols, repeat and endings are read: 6 bars become 8, with the band and the Notes page first (" + (F.err || F.bars + " / " + F.road) + ")");
+    // a scan: the repeat signs are read, the chords are typed, the first ending is marked by hand
+    const made = await page.evaluate(x => { try { const a = AAM_MINE.addText(x, "Lead scan", { scan: true, inst: "alto", chrom: -9, title: "Lead scan" }), t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug]; return { slug: a.slug, n: t.bars.length, road: (t.road || []).join(""), style: t.style, desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, fxml("scan-lead.musicxml"));
+    expect(!made.err && made.n === 15 && made.road === "012301234567678" && made.style === "click" && /9 bars are 15 here. If a repeat is wrong, change it under Chords & repeats/.test(made.desc), "Lead sheet scan: the repeat signs the scanner read are written out (9 bars become 15), and the page says where to change them (" + (made.err || made.n + " " + made.road) + ")");
+    const openTune = async () => { await page.goto(base + "?tune=" + encodeURIComponent(made.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1200); };
+    const tuneNow = () => page.evaluate(s => { const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[s]; return { n: t.bars.length, road: (t.road || []).join(""), style: t.style || "", sub: t.subtitle, bars: t.bars.map(bb => bb.map(c => c.sym + ":" + c.beats).join(" ")).join(" | ") }; }, made.slug);
+    const cp = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), rs = [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')); return { open: !q("chp").hidden, bar: q("ch-bar").textContent, text: q("ch-text").value, said: q("ch-said").textContent, bad: q("ch-said").classList.contains("bad"), marks: ["ch-rs", "ch-re", "ch-v"].map(r => q(r).getAttribute("aria-pressed") === "true" ? 1 : 0).join(""), cur: rs.map((r, i) => r.classList.contains("fx-cur") ? i + 1 : 0).filter(Boolean).join(), pbar: getComputedStyle(q("pbar")).display }; });
+    const done = async () => { await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => {}), page.tap('[data-r="ch-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500); };
+    await openTune(); await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    const p0 = await cp();
+    expect(p0.open && p0.bar === "Bar 1 of 9" && p0.text === "" && /the chord before goes on/.test(p0.said) && p0.cur === "1,5" && p0.pbar === "none" && p0.marks === "000", "Lead sheet scan: Chords opens a panel on bar 1 in place of the play bar, and rings that bar wherever it is written out (" + JSON.stringify(p0) + ")");
+    const typed = ["dm7", "G7", "Cmaj7", "A7", "Am7", "Dm7 G7", "Em7 A7", "Dm7", "G7 C6"], saids = [];
+    for (let i = 0; i < typed.length; i++) { await page.fill('[data-r="ch-text"]', typed[i]); await page.waitForTimeout(50); saids.push(await page.textContent('[data-r="ch-said"]')); if (i < typed.length - 1) { await page.press('[data-r="ch-text"]', "Enter"); await page.waitForTimeout(80); } }
+    const p1 = await cp();
+    expect(saids[0] === "Dm7 for 4 beats" && saids[5] === "Dm7 for 2 beats, G7 for 2 beats" && p1.bar === "Bar 9 of 9" && p1.cur === "15", "Lead sheet scan: chords are typed bar after bar with Enter and said back as they will be played (" + saids[0] + "; " + saids[5] + "; " + p1.bar + ")");
+    await page.fill('[data-r="ch-text"]', "Xq7"); await page.tap('[data-r="ch-prev"]'); await page.waitForTimeout(150); const p2 = await cp();
+    expect(p2.bar === "Bar 9 of 9" && p2.bad && /not a chord name/.test(p2.said), "Lead sheet scan: a chord that cannot be read keeps you on its bar and says why (" + p2.said.slice(0, 50) + ")");
+    await page.fill('[data-r="ch-text"]', "G7 C6");
+    await page.evaluate(() => document.querySelectorAll('[data-r="score"] rect.hl')[7].dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+    let p3 = await cp(); if (p3.bar !== "Bar 4 of 9") { for (let g = 0; g < 9 && (await cp()).bar !== "Bar 4 of 9"; g++) { await page.tap('[data-r="ch-prev"]'); await page.waitForTimeout(60); } p3 = await cp(); }
+    await page.tap('[data-r="ch-v"]'); await page.waitForTimeout(100); const p4 = await cp();
+    expect(p3.bar === "Bar 4 of 9" && p3.text === "A7" && p3.marks === "010" && p4.marks === "011", "Lead sheet scan: a bar shows its chord and its repeat sign as read, and is marked a first ending with one tap (" + JSON.stringify([p3.bar, p3.text, p3.marks, p4.marks]) + ")");
+    await done();
+    const t1 = await tuneNow(), seen = await page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), vis = e => !!e && !e.hidden && e.offsetParent !== null; return { names: [].map.call(document.querySelectorAll('[data-r="score"] .ch-t'), e => e.textContent).join(" "), style: vis(q("style-btn")) ? q("style-btn").textContent.trim() : "", tabs: document.querySelectorAll(".music-row .seg button").length, notes: document.querySelectorAll('[data-r="score"] .abcjs-note').length, learn: vis(q("learn-btn")), over: document.documentElement.scrollWidth > innerWidth + 1, crowded: document.querySelector("#aam-play").classList.contains("crowded"), err: q("err").textContent.trim() }; });
+    expect(t1.n === 14 && t1.road === "01230124567678" && t1.style === "" && /lead sheet/.test(t1.sub) && t1.bars === "Fm7:4 | Bb7:4 | Ebmaj7:4 | C7:4 | Fm7:4 | Bb7:4 | Ebmaj7:4 | Cm7:4 | Fm7:2 Bb7:2 | Gm7:2 C7:2 | Fm7:4 | Gm7:2 C7:2 | Fm7:4 | Bb7:2 Eb6:2",
+      "Lead sheet scan: Done writes the tune again: the first ending is played once (14 bars), and the alto's written chords are kept in concert pitch for the band (" + t1.n + " bars, " + t1.road + "; " + t1.bars.slice(0, 60) + ")");
+    expect(seen.names === "Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 Am7 Dm7 G7 Em7 A7 Dm7 Em7 A7 Dm7 G7 C6" && /Swing/.test(seen.style) && seen.tabs === 2 && seen.notes === 48 && seen.learn && !seen.over && seen.crowded && !seen.err,
+      "Lead sheet scan: the page opens on the melody with the chords over it as printed, a Chords page beside it, the band's style to choose, and Learn (" + JSON.stringify(seen) + ")");
+    await page.evaluate(() => { window.__snd = 0; }); await page.click('[data-r="p-play"]'); await page.waitForTimeout(9000); const snd = await page.evaluate(() => window.__snd);
+    if (await page.getAttribute('[data-r="p-play"]', "aria-label") === "Stop") await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
+    expect(snd >= 20, "Lead sheet scan: the band plays under the melody (" + snd + " sounds in 9 seconds)");
+    // Fix notes and Chords work on the reading's bars, not on the written-out ones
+    await page.tap('[data-r="fix-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelectorAll('[data-r="score"] rect.hl')[4].dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(250);
+    const fxBar = await page.textContent('[data-r="fx-bar"]'), fxCur = await page.evaluate(() => [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')).map((r, i) => r.classList.contains("fx-cur") ? i + 1 : 0).filter(Boolean).join());
+    expect(/^Bar 1\b/.test(fxBar) && fxCur === "1,5", "Lead sheet scan: in Fix notes, the fifth bar on the page (bar 1 played again) opens bar 1 of the reading (" + fxBar + "; ring on " + fxCur + ")");
+    await page.tap('[data-r="fx-cancel"]'); await page.waitForTimeout(200);
+    // a repeat the scanner got wrong is switched off by hand
+    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    for (let g = 0; g < 9 && (await cp()).bar !== "Bar 8 of 9"; g++) { await page.tap('[data-r="ch-next"]'); await page.waitForTimeout(60); }
+    const p5 = await cp(); await page.tap('[data-r="ch-re"]'); await page.waitForTimeout(100); await done();
+    const t2 = await tuneNow();
+    expect(p5.text === "Dm7" && p5.marks === "010" && t2.n === 12 && t2.road === "012301245678" && /^Fm7:4 \| Bb7:4/.test(t2.bars), "Lead sheet scan: a repeat sign is switched off by hand and the tune is written again, chords kept (" + t2.n + " bars, " + t2.road + ")");
+    await page.context().close();
+  }
   if (want("fix") && /function writeBars/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // Fix notes (7 Dec 2026, test copy): a scan's notes put right by hand. One bar is shown large; a tapped note is named; the picture buttons are the
     // next longer and shorter note value; a second tap straight after the first selects everything between; Done writes the tune again.

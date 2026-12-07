@@ -197,6 +197,14 @@
 #aam-play .fx-hint { font: 600 13px var(--body); color: var(--accent-text); margin-left: auto; padding: 8px 2px; } #aam-play .fx-hint[hidden] { display: none; }
 #aam-play .fxp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99991; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,23,26,.1); padding: 8px max(10px, calc((100vw - 620px) / 2)) calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
 #aam-play .fxp[hidden] { display: none; }
+@media (max-width: 560px) { #aam-play.crowded .music-row { flex-wrap: wrap; } #aam-play.crowded .music-row .seg { flex: 1 1 100%; } }      /* a scanned lead sheet on a phone: the page tabs get a line of their own above the buttons */
+#aam-play .chp .ch-in { display: grid; gap: 4px; margin: 8px 0 4px; font: 600 12px var(--body); color: var(--muted); }
+#aam-play .chp .ch-in input { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 12px; font: 600 18px var(--body); width: 100%; box-sizing: border-box; }
+#aam-play .chp .ch-in input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#aam-play .chp .ch-said { min-height: 18px; font: 500 13px var(--body); color: var(--muted); margin-bottom: 8px; } #aam-play .chp .ch-said.bad { color: #9a5b00; }
+#aam-play .chp .fx-row.ch-road { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#aam-play .chp .ch-road button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
+#aam-play .chp .ch-help { display: block; margin-top: 8px; font: 500 12px/1.4 var(--body); color: var(--muted); }
 #aam-play .fxp button { font: 600 14px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 0 8px; display: inline-grid; place-items: center; }
 #aam-play .fxp button:active { background: var(--tint); }
 #aam-play .fx-top { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px auto auto; gap: 6px; align-items: center; }
@@ -688,6 +696,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
         <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
         <button class="chip" data-r="fix-btn" hidden><span class="lg">Fix notes</span><span class="sm">Fix</span></button>
+        <button class="chip" data-r="ch-btn" hidden><span class="lg">Chords &amp; repeats</span><span class="sm">+ Chords</span></button>
         <span class="fx-hint" data-r="fx-hint" hidden>Fixing notes: tap any bar to open it below</span>
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
@@ -746,6 +755,23 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button type="button" data-r="fx-undo">Undo</button>
         <button type="button" data-r="fx-hear">Hear this bar</button>
       </div>
+    </div>
+    <div class="fxp chp" data-r="chp" hidden>
+      <div class="fx-top">
+        <button type="button" class="fx-nav" data-r="ch-prev" aria-label="The bar before">‹</button>
+        <div class="fx-where"><b data-r="ch-bar"></b></div>
+        <button type="button" class="fx-nav" data-r="ch-next" aria-label="The next bar">›</button>
+        <button type="button" class="fx-cancel" data-r="ch-cancel">Cancel</button>
+        <button type="button" class="fx-done" data-r="ch-done">Done</button>
+      </div>
+      <label class="ch-in">Chords in this bar <input type="text" data-r="ch-text" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Dm7 G7"></label>
+      <div class="ch-said" data-r="ch-said" aria-live="polite"></div>
+      <div class="fx-row ch-road">
+        <button type="button" data-r="ch-rs" aria-pressed="false">Repeat starts</button>
+        <button type="button" data-r="ch-re" aria-pressed="false">Repeat ends</button>
+        <button type="button" data-r="ch-v" aria-pressed="false">1st ending</button>
+      </div>
+      <small class="ch-help">Type the chords as printed, with a space between them. Two chords share the bar; a dot holds a chord a beat longer (Dm7 . . G7). Leave a bar empty to keep the chord before it.</small>
     </div>
     <div class="pbar" data-r="pbar">
       <div class="p-left">
@@ -1281,10 +1307,11 @@ function aamBoot(TUNE) {
   // A tapped bar is where the music starts, and it plays on to the end; that bar gets a round button. Tapping the button switches between
   // "from here to the end" and "loop from here" (Alex, 7 Dec 2026: in a long piece he could find no way to start in the middle without looping).
   // The small x beside it goes back to the whole tune from the top. state.picked: a bar was chosen (bar 1 too). lastLoop: the loop to bring back.
-  var lastLoop = null, fixer = null;
+  var lastLoop = null, fixer = null, chorder = null;
   function tapBar(i) {
     if (suppressClick) return;
     if (fixer && fixer.on) { fixer.open(i); return; }        // fixing notes: a tapped bar is the bar to fix
+    if (chorder && chorder.on) { chorder.open(i); return; }  // typing chords: a tapped bar is the bar to type for
     if (state.mode === "whole") { state.from = i; state.picked = true; applyRange(i); return; }
     if (hasLoop()) { if (i >= state.a && i <= state.b) applyRange(i); return; }   // a loop is set: a tap inside it jumps there; the loop badge clears it
     if (!state.pending) { state.a = state.b = i; state.pending = true; showRange(); return; }
@@ -1466,7 +1493,7 @@ function aamBoot(TUNE) {
   }
   // Mouse: drag across bars to pick a loop (touch screens scroll instead, and use two taps)
   var drag = null, suppressClick = false;
-  function dragDown(i, e) { if ((fixer && fixer.on) || e.pointerType !== "mouse" || i < 0 || (e.target.closest && e.target.closest(".loop-badge, .loop-g"))) return; drag = { i: i, cur: i, moved: false }; e.preventDefault(); }
+  function dragDown(i, e) { if ((fixer && fixer.on) || (chorder && chorder.on) || e.pointerType !== "mouse" || i < 0 || (e.target.closest && e.target.closest(".loop-badge, .loop-g"))) return; drag = { i: i, cur: i, moved: false }; e.preventDefault(); }
   function dragOver(i) {
     if (!drag || i < 0 || i === drag.cur) return;
     drag.cur = i; drag.moved = true;
@@ -1492,7 +1519,7 @@ function aamBoot(TUNE) {
   }
   [$("form"), $("score")].forEach(function (box) {
     box.addEventListener("touchstart", function (e) {
-      if (fixer && fixer.on) return;
+      if ((fixer && fixer.on) || (chorder && chorder.on)) return;
       if (e.touches.length !== 1 || (e.target.closest && e.target.closest(".loop-badge, .loop-g"))) { holdEnd(true); return; }
       var p = e.touches[0], i = barAt(p.clientX, p.clientY);
       if (i < 0) return;
@@ -1538,6 +1565,7 @@ function aamBoot(TUNE) {
   TUNE.sections.forEach(function (s) { views.push({ id: s.id, title: s.tab || short(s.title), sm: s.tab || nick(short(s.title)) }); });
   if (!views.length) views.push({ id: "chords", title: "Chord chart", sm: "Chords" });
   state.view = views[0].id;                                    // a tune opens on the chord chart; an exercise on its first page
+  if (views.length > 1 && TUNE.mine && TUNE.scanId && PLAYER_VERSION === "test copy" && !window.AAM_DEMO && !/piano/.test(TUNE.instrument || "")) root.classList.add("crowded");   // a scanned lead sheet: page tabs AND four buttons; on a phone the tabs get their own line (set before the music is first laid out)
   if (TUNE.open_on && views.some(function (v) { return v.id === TUNE.open_on; })) state.view = TUNE.open_on;   // unless the tune names its opening page
   state.hear = !!window.AAM_DEMO || TUNE.style === "solo" || TUNE.hear === true;     // the public demo and written piano pieces play the music from the start
   var score = $("score"), measures = [], perShown = 0;
@@ -3324,6 +3352,9 @@ function aamBoot(TUNE) {
   // after the first and everything between is selected. The bar's beats are counted as you go. The page behind marks the bars that do not add up
   // (amber) and the bars already fixed (green); tapping a bar there opens it. Nothing on the page or in the band changes until Done, which writes
   // the tune again from the fixed reading (AAM_MINE.saveFix) and loads the page afresh. Cancel drops every change.
+  // A scan with repeats is written out in full, so a bar on the page (j) is not always the same bar of the reading (k): TUNE.road says which.
+  var ROAD = TUNE.road || null, modelBar = function (j) { return ROAD ? ROAD[j] : j; }, pageBar = function (k) { return ROAD ? ROAD.indexOf(k) : k; };
+  var roadFits = function (src) { return !!src && (ROAD ? !ROAD.some(function (x) { return x >= src.bars.length; }) : src.bars.length === NB); };
   (function () {
     var btn = $("fix-btn"), panel = $("fxp"), stage = $("fx-stage"), F = AAM_MINE.fix;
     btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);      // piano scans: not yet (a hand is chords and voices, not one line of notes)
@@ -3340,7 +3371,7 @@ function aamBoot(TUNE) {
     var TYN = { "32nd": "thirty-second", "16th": "sixteenth", eighth: "eighth", quarter: "quarter", half: "half", whole: "whole" };
     var nudge = function (t) { var n = $("fx-name"); n.textContent = t; n.classList.add("nudge"); };
     var marks = function () {                                // the page behind: amber where a bar does not add up, green where one was fixed, a ring on the bar in the panel
-      measures.forEach(function (m, i) { if (!m) return; var on = !!M, q = on && M.bars[i] ? F.beats(M, i) : null; m.rect.classList.toggle("fx-bad", !!q && !q.ok); m.rect.classList.toggle("fx-fixed", !!q && q.ok && !!M.bars[i].fx); m.rect.classList.toggle("fx-cur", on && i === k); });
+      measures.forEach(function (m, j) { if (!m) return; var i = modelBar(j), on = !!M, q = on && M.bars[i] ? F.beats(M, i) : null; m.rect.classList.toggle("fx-bad", !!q && !q.ok); m.rect.classList.toggle("fx-fixed", !!q && q.ok && !!M.bars[i].fx); m.rect.classList.toggle("fx-cur", on && i === k); });
     };
     var paintSel = function () {
       var svg = stage.querySelector("svg"); if (!svg) return;
@@ -3395,21 +3426,21 @@ function aamBoot(TUNE) {
     };
     var open = function (i) {
       if (!M) return; k = Math.max(0, Math.min(M.bars.length - 1, i)); sel = null; fresh = false; draw();
-      var lb = measures[k] ? lineBox(measures[k].line) : null; if (lb) score.scrollTop = measures[k].line === 0 ? 0 : Math.max(0, lb.top - 6);
+      var pj = pageBar(k), lb = measures[pj] ? lineBox(measures[pj].line) : null; if (lb) score.scrollTop = measures[pj].line === 0 ? 0 : Math.max(0, lb.top - 6);
     };
     var leave = function () {
       M = null; undo = []; sel = null; fixer.on = false; panel.hidden = true; $("fx-hint").hidden = true; root.classList.remove("fixing"); spacer.style.height = "0"; marks(); fitGlove();
     };
-    fixer = { on: false, open: open };
+    fixer = { on: false, open: function (j) { open(modelBar(j)); } };
     btn.onclick = function () {
       if (fixer.on) return;
       var src = AAM_MINE.srcOf(TUNE.slug);
-      if (!src || src.bars.length !== NB) { flash("This scan's pages are not kept on this device, so its notes cannot be fixed here. Scan it again and they can.", 6000); return; }
+      if (!roadFits(src)) { flash("This scan's pages are not kept on this device, so its notes cannot be fixed here. Scan it again and they can.", 6000); return; }
       if (state.playing) stop(); if (typeof learn !== "undefined" && learn.on) learnStop();
       M = src; undo = []; fixer.on = true; root.classList.add("fixing"); panel.hidden = false; $("fx-hint").hidden = false; mask.hidden = true;
       spacer.style.height = (panel.offsetHeight + 40) + "px";
       var first = -1; for (var i = 0; i < M.bars.length && first < 0; i++) if (!F.beats(M, i).ok) first = i;      // start at the first bar that does not add up, or the bar that was tapped as the start
-      open(state.picked ? state.from : first >= 0 ? first : 0);
+      open(state.picked ? modelBar(state.from) : first >= 0 ? first : 0);
       AAM_TRACK.event("aam_fix_notes", { how: "open" });
     };
     $("fx-prev").onclick = function () { open(k - 1); }; $("fx-next").onclick = function () { open(k + 1); };
@@ -3448,6 +3479,61 @@ function aamBoot(TUNE) {
       location.reload();
     };
     window.addEventListener("resize", function () { if (fixer.on) setTimeout(function () { if (fixer.on) { spacer.style.height = (panel.offsetHeight + 40) + "px"; draw(); } }, 120); });
+  })();
+  // ---------- Chords and repeats (7 Dec 2026, test copy): a lead sheet. The scanner reads the melody but no chord names, and it cannot be trusted
+  // with endings. One button on a scanned tune opens a panel in place of the play bar: one bar at a time, type its chords as printed ("Dm7 G7";
+  // Enter goes to the next bar), and mark where a repeat starts and ends and which bars are a first ending. Done writes the tune again from the
+  // reading (AAM_MINE.saveFix): chord names over the melody, a Chords page, the band playing them, repeats written out in full.
+  (function () {
+    var btn = $("ch-btn"), panel = $("chp"), inp = $("ch-text"), said = $("ch-said"), hint = $("fx-hint"), hintWas = hint.textContent;
+    btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);
+    var M = null, k = 0, dirty = false, shown = false, MARKS = [["ch-rs", "rs"], ["ch-re", "re"], ["ch-v", "v"]];
+    var ring = function () { measures.forEach(function (m, j) { if (m) m.rect.classList.toggle("fx-cur", !!M && modelBar(j) === k); }); };
+    var read = function () {                                 // what is typed, said back as it will be played; false when it cannot be read
+      var txt = inp.value.trim(), row = txt ? AAM_MINE.chordRow(txt, M.bars[k].bpb) : null;
+      said.classList.toggle("bad", !!(row && row.err));
+      if (row && row.err) { said.textContent = row.err; return false; }
+      said.textContent = !row ? "No chord typed: the chord before goes on." : row.map(function (x) { return (x.c ? x.c.name + x.c.q + x.c.bass : "the chord before") + " for " + (x.beats % 1 ? x.beats.toFixed(1) : x.beats) + (x.beats === 1 ? " beat" : " beats"); }).join(", ");
+      return true;
+    };
+    var keepBar = function () {
+      if (!read()) { inp.focus(); return false; }
+      var b = M.bars[k], txt = inp.value.trim().replace(/\s+/g, " "); if ((b.ch || "") !== txt) { dirty = true; if (txt) b.ch = txt; else delete b.ch; }
+      return true;
+    };
+    var show = function () {
+      var b = M.bars[k]; $("ch-bar").textContent = "Bar " + (k + 1) + " of " + M.bars.length; inp.value = b.ch || ""; shown = true;
+      MARKS.forEach(function (x) { $(x[0]).setAttribute("aria-pressed", b[x[1]] ? "true" : "false"); });
+      read(); ring();
+      var pj = pageBar(k), lb = measures[pj] ? lineBox(measures[pj].line) : null; if (lb) score.scrollTop = measures[pj].line === 0 ? 0 : Math.max(0, lb.top - 6);
+    };
+    var open = function (i) { if (!M || (shown && !keepBar())) return; k = Math.max(0, Math.min(M.bars.length - 1, i)); show(); };
+    var leave = function () { M = null; shown = false; chorder.on = false; panel.hidden = true; hint.hidden = true; hint.textContent = hintWas; root.classList.remove("fixing"); spacer.style.height = "0"; ring(); fitGlove(); };
+    chorder = { on: false, open: function (j) { open(modelBar(j)); } };
+    btn.onclick = function () {
+      if (chorder.on || (fixer && fixer.on)) return;
+      var src = AAM_MINE.srcOf(TUNE.slug);
+      if (!roadFits(src)) { flash("This scan's pages are not kept on this device, so chords cannot be added here. Scan it again and they can.", 6000); return; }
+      if (state.playing) stop(); if (typeof learn !== "undefined" && learn.on) learnStop();
+      M = src; dirty = false; shown = false; chorder.on = true; root.classList.add("fixing"); panel.hidden = false; hint.textContent = "Chords: tap any bar to open it below"; hint.hidden = false; mask.hidden = true;
+      spacer.style.height = (panel.offsetHeight + 40) + "px";
+      open(state.picked ? modelBar(state.from) : 0);
+      AAM_TRACK.event("aam_chords", { how: "open" });
+    };
+    $("ch-prev").onclick = function () { open(k - 1); }; $("ch-next").onclick = function () { open(k + 1); };
+    inp.addEventListener("input", read);
+    inp.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); if (k < M.bars.length - 1) open(k + 1); else inp.blur(); });      // type, Enter, type, Enter: down the page
+    MARKS.forEach(function (x) { $(x[0]).onclick = function () { var b = M.bars[k]; if (b[x[1]]) delete b[x[1]]; else b[x[1]] = 1; dirty = true; $(x[0]).setAttribute("aria-pressed", b[x[1]] ? "true" : "false"); }; });
+    $("ch-cancel").onclick = leave;
+    $("ch-done").onclick = function () {
+      if (!keepBar()) return;
+      if (!dirty) { leave(); return; }
+      M.edited = true;
+      try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { said.classList.add("bad"); said.textContent = e && e.plain ? e.message : "These chords could not be saved (" + ((e && e.message) || e) + ")."; return; }
+      AAM_TRACK.event("aam_chords", { how: "save", bars: M.bars.filter(function (b) { return b.ch; }).length });
+      location.reload();
+    };
+    window.addEventListener("resize", function () { if (chorder.on) setTimeout(function () { if (chorder.on) spacer.style.height = (panel.offsetHeight + 40) + "px"; }, 120); });
   })();
 
   // ---------- assignment links (test copy only until Alex has tried them, see ASSIGN_LIVE): one link opens this line at the tempo,
@@ -3540,6 +3626,52 @@ var AAM_MINE = (function () {
   var MAJ = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"], MIN = ["Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#"];
   var LEN16 = { 1: "/", 2: "", 3: "3/2", 4: "2", 6: "3", 7: "7/2", 8: "4", 12: "6", 14: "7", 16: "8" };     // sixteenths -> the length written after a note (the unit is an eighth)
   var TRIP = { "16th": "/", eighth: "", quarter: "2" };
+  // ---- Lead sheets (7 Dec 2026): chords and repeats. The scanner reads no chord names, so a bar's chords are typed ("Dm7 G7"; a dot holds the
+  // chord a beat longer; an empty bar keeps the chord before it); a file from a notation app brings its own. A bar keeps them as typed, in the key
+  // the part is written in (b.ch), with its road marks: b.rs a repeat starts here, b.re a repeat ends here, b.v = 1 a first ending.
+  // The band needs a root and a seven-note scale for each chord (root, degs), which the chord's kind decides.
+  var chordOf = function (tok) {                             // "Bbmaj7" -> { pc, name, q, degs, scale }, or null when it cannot be read
+    var m = /^([A-Ga-g])([#b\u266f\u266d]?)(.*)$/.exec(String(tok || "").trim()); if (!m) return null;
+    var acc = m[2] === "#" || m[2] === "\u266f" ? 1 : m[2] ? -1 : 0, L = m[1].toUpperCase(), q = m[3].replace(/[()\s]/g, "").replace(/\u266d/g, "b").replace(/\u266f/g, "#"), bass = "";
+    var sl = /\/([A-Ga-g][#b]?)$/.exec(q); if (sl) { bass = "/" + sl[1].charAt(0).toUpperCase() + sl[1].slice(1); q = q.slice(0, sl.index); }
+    q = q.replace(/^(\u0394|\u25b3|\^)7?/, "maj7").replace(/^(\u00f8|\u00d8)7?/, "m7b5").replace(/^(\u00b0|o(?=7|$))/, "dim").replace(/^-(?=\d|$)/, "m").replace(/^min(?!or)/i, "m").replace(/^M(?=7|9|11|13)/, "maj").replace(/^Maj|^MAJ/, "maj").replace(/^aug/i, "+");
+    var degs, scale;
+    if (/^maj|^(6|69|2|5|add\d+)?$/.test(q)) { degs = [0, 2, 4, 5, 7, 9, 11]; scale = "Ionian (major)"; }
+    else if (/^m7b5|^m7-5/.test(q)) { degs = [0, 1, 3, 5, 6, 8, 10]; scale = "Locrian"; }
+    else if (/^dim/.test(q)) { degs = [0, 2, 3, 5, 6, 8, 9]; scale = "Diminished"; }
+    else if (/^m(6|69|maj|M7)/.test(q)) { degs = [0, 2, 3, 5, 7, 9, 11]; scale = "Melodic minor"; }
+    else if (/^m(?!a)/.test(q)) { degs = [0, 2, 3, 5, 7, 9, 10]; scale = "Dorian"; }
+    else if (/^\+|#5/.test(q)) { degs = /7/.test(q) ? [0, 2, 4, 6, 8, 9, 10] : [0, 2, 4, 6, 8, 9, 11]; scale = "Whole tone"; }
+    else if (/sus/.test(q)) { degs = [0, 2, 5, 5, 7, 9, 10]; scale = "Mixolydian"; }
+    else if (/^(7|9|11|13)/.test(q)) { if (/b9|#9|alt|b13|b5/.test(q)) { degs = [0, 1, 4, 5, 7, 8, 10]; scale = "Phrygian dominant"; } else { degs = [0, 2, 4, 5, 7, 9, 10]; scale = "Mixolydian"; } }
+    else return null;
+    return { pc: ((STEP[L] + acc) % 12 + 12) % 12, name: L + (acc > 0 ? "#" : acc < 0 ? "b" : ""), q: q, bass: bass, degs: degs, scale: scale };
+  };
+  var chordRow = function (text, bpb) {                      // a bar's chords as typed -> [{ c: chord or null (the chord before goes on), beats }], or { err }
+    var toks = String(text || "").trim().split(/\s+/).filter(Boolean); if (!toks.length) return null;
+    var whole = Math.abs(bpb - Math.round(bpb)) < 0.01 ? Math.round(bpb) : 0, n = toks.length;
+    if (n > 1 && (!whole || whole % n)) return { err: whole ? "A bar of " + whole + " beats takes " + [1, 2, 3, 4, 6].filter(function (x) { return x <= whole && whole % x === 0; }).join(", ").replace(/, (\d+)$/, " or $1") + " chords. A dot holds a chord for a beat: Dm7 . . G7" : "This bar takes one chord." };
+    var each = n > 1 ? whole / n : bpb, out = [], bad = null;
+    toks.forEach(function (t) {
+      if (t === "." || t === "%" || t === "-") { if (out.length) out[out.length - 1].beats += each; else out.push({ c: null, beats: each }); return; }
+      var c = chordOf(t); if (!c) { bad = bad || t; return; }
+      out.push({ c: c, beats: each });
+    });
+    return bad ? { err: "\u201c" + bad + "\u201d is not a chord name the player knows. Try Dm7, G7, Cmaj7, Bm7b5, F#dim7, Bb6, A7b9." } : out;
+  };
+  var orderOf = function (bars) {                            // the bars in the order they are played: a repeated section twice, its first ending the first time only
+    var out = [], i = 0, start = 0, pass = 1, done = {}, n = bars.length;
+    while (i < n && out.length < n * 4) {
+      var b = bars[i];
+      if (b.rs && pass === 1) start = i;
+      if (pass === 2 && b.v === 1) { if (b.re && done[i]) { pass = 1; start = i + 1; } i++; continue; }
+      out.push(i);
+      if (b.re && !done[i] && !(i === n - 1 && start === 0)) { done[i] = true; pass = 2; i = start; continue; }      // a repeat of the whole tune is the player's own "play 2x", not written out
+      if (b.re && done[i]) { pass = 1; start = i + 1; }
+      i++;
+    }
+    return out;
+  };
   var L32 = { 1: "/4", 2: "/", 3: "3/4", 4: "", 6: "3/2", 7: "7/4", 8: "2", 12: "3", 14: "7/2", 16: "4", 24: "6", 28: "7", 32: "8" };   // thirty-second notes -> the length written after a note
   var W32 = { "32nd": 1, "16th": 2, eighth: 4, quarter: 8, half: 16, whole: 32 };
   var pieces = function (n) {                                // a length in thirty-second notes as plain and dotted values, longest first
@@ -3651,8 +3783,10 @@ var AAM_MINE = (function () {
       if (sl !== undefined) out.lh.push(keyPre + mPre + (sl || empty));
       pos += bpb;
     };
-    M.bars.forEach(function (b, k) {
-      if (raw && k !== onlyK) return;
+    var ord = raw ? M.bars.map(function (_, i) { return i; }) : orderOf(M.bars); out.ord = ord;
+    ord.forEach(function (bi, k) {
+      var b = M.bars[bi];
+      if (raw) { if (bi !== onlyK) return; k = bi; }
       var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
       prev = alt; cur = {}; alt = {};
       if (raw) { prev = {}; setKey(b.f); }
@@ -3804,7 +3938,49 @@ var AAM_MINE = (function () {
         plan.push(cur); if (cur) recent[cur.bpb] = cur;
       }
     })();
+    // Road marks and chord names, measure by measure. Repeat signs are taken from a scan and from a file; endings and chord names from a file only
+    // (the scanner sees endings that are not there and misses the ones that are, and reads no chord names: they are marked and typed by hand).
+    var KIND = { major: "", minor: "m", augmented: "+", diminished: "dim", dominant: "7", "major-seventh": "maj7", "minor-seventh": "m7", "diminished-seventh": "dim7", "augmented-seventh": "7#5", "half-diminished": "m7b5", "major-minor": "mMaj7", "major-sixth": "6", "minor-sixth": "m6",
+      "dominant-ninth": "9", "major-ninth": "maj9", "minor-ninth": "m9", "dominant-11th": "11", "major-11th": "maj11", "minor-11th": "m11", "dominant-13th": "13", "major-13th": "maj13", "minor-13th": "m13", "suspended-second": "sus2", "suspended-fourth": "sus4", power: "5" };
+    var harmonyOf = function (el) {
+      var st = one(el, "root > root-step"), kd = one(el, "kind"); if (!(st in STEP) || !(kd in KIND)) return null;
+      var al = Math.round(+one(el, "root > root-alter") || 0), sy = st + (al > 0 ? "#" : al < 0 ? "b" : "") + KIND[kd];
+      [].forEach.call(el.querySelectorAll("degree"), function (d) { var v = +one(d, "degree-value"), a = Math.round(+one(d, "degree-alter") || 0), ty = one(d, "degree-type"); if (ty !== "subtract" && (a || ty === "add") && [5, 9, 11, 13].indexOf(v) >= 0) sy += (a > 0 ? "#" : a < 0 ? "b" : "add") + v; });
+      var bs = one(el, "bass > bass-step"), ba = Math.round(+one(el, "bass > bass-alter") || 0); if (bs in STEP) sy += "/" + bs + (ba > 0 ? "#" : ba < 0 ? "b" : "");
+      return chordOf(sy) ? sy : null;
+    };
+    var roadNow = null, pendRs = false, inEnd = 0;
+    var roadOf = function (m) {
+      var r = { hs: [] }, seen = false, dq = m.querySelector("attributes > divisions"), d = (dq && +dq.textContent) || div || 1, t = 0;
+      [].forEach.call(m.children, function (el) {
+        var tg = el.tagName;
+        if (tg === "note") { if (!el.querySelector("grace") && !el.querySelector("chord")) { seen = true; t += (+one(el, "duration") || 0) / d; } }
+        else if (tg === "backup") t = Math.max(0, t - (+one(el, "duration") || 0) / d);
+        else if (tg === "forward") t += (+one(el, "duration") || 0) / d;
+        else if (tg === "barline") {
+          var rp = el.querySelector("repeat"), en = el.querySelector("ending");
+          if (rp) { if (rp.getAttribute("direction") === "forward") { if (seen) r.next = true; else r.rs = true; } else r.re = true; }
+          if (en && !loose) { if (en.getAttribute("type") === "start") r.vs = /(^|[ ,])1([ ,]|$)/.test(en.getAttribute("number") || "") ? 1 : 2; else r.ve = true; }
+        } else if (tg === "harmony" && !loose) { var sy = harmonyOf(el); if (sy) r.hs.push([t, sy]); }
+      });
+      return r;
+    };
+    var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
+      var r = roadNow; roadNow = null; if (!r) return bar;
+      if (piano && loose) { pendRs = false; return bar; }      // a scanned piano piece plays straight through: a misread repeat sign could not be switched off there yet
+      if (r.rs || pendRs) bar.rs = 1; pendRs = !!r.next; if (r.re) bar.re = 1; if (inEnd === 1) bar.v = 1; if (r.ve) inEnd = 0;
+      if (r.hs.length) {
+        var whole = Math.abs(bar.bpb - Math.round(bar.bpb)) < 0.01 ? Math.round(bar.bpb) : 1, slots = []; for (var q = 0; q < whole; q++) slots.push(".");
+        r.hs.forEach(function (h) { slots[Math.max(0, Math.min(whole - 1, Math.round(h[0])))] = h[1]; });
+        var rest = slots.slice(1).filter(function (x) { return x !== "."; });
+        bar.ch = !rest.length ? slots[0] : whole % 2 === 0 && rest.length === 1 && slots[whole / 2] !== "." ? slots[0] + " " + slots[whole / 2] : slots.join(" ");
+        if (bar.ch === ".") delete bar.ch;
+      }
+      return bar;
+    };
     measures.forEach(function (m, mi) {
+      if (roadNow) { pendRs = pendRs || !!roadNow.rs || !!roadNow.next; if (roadNow.ve) inEnd = 0; }      // a measure that made no bar: its marks go on
+      roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
       var pn = [], pcur = 0, plast = 0, pext = 0, bclef = [];            // piano: this bar's notes with where each starts, in 48ths of a quarter note
       var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) div = 1;      // each page counts note lengths its own way
@@ -3912,7 +4088,7 @@ var AAM_MINE = (function () {
         var bar = { it: [], h: [0, 1].map(function (h) { return Object.keys(H[h]).map(Number).sort(function (a, c) { return a - c; }).map(function (o) { return { o: o, n: H[h][o] }; }); }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive };
         if (over) bar.rough = true;
         if ((bclef[0] || pclef[0]) !== "treble" || (bclef[1] || pclef[1]) !== "bass") bar.c = [bclef[0] || pclef[0], bclef[1] || pclef[1]];
-        bars.push(bar); return;
+        bars.push(stamp(bar)); return;
       }
       if (loose && !items.length) return;                    // a scan sometimes ends with an empty bar
       var vs = []; items.forEach(function (i) { if (vs.indexOf(i.v) < 0) vs.push(i.v); });
@@ -3957,10 +4133,10 @@ var AAM_MINE = (function () {
         if (pickd) { pickd.forEach(function (c) { items.slice(c[0], c[0] + c[1]).forEach(function (x) { if (c[1] === 3 && x.ty in TRIP) x.trip = x.ty; else x.tup = c[1] === 3 ? [3, 2] : [5, 4]; x.d = x.d * (c[1] - 1) / c[1]; }); }); guessed++; total = sum(); }
         else if (!compound) dropDot();
       }
-      bars.push({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive });
+      bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive }));
     });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat, ending"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -3986,7 +4162,9 @@ var AAM_MINE = (function () {
     var nparts = M.nparts, undot = M.undot, inferred = M.inferred, badSig = M.badSig;
     if (nparts > 1) notes.push("This score has " + nparts + " parts. The player took the first one.");
     if (M.pages > 1) notes.push("Read from " + M.pages + " pages.");
-    if (M.repeats) notes.push("Repeats are not followed yet: the music plays straight through.");
+    var ord = W.ord, unfolded = ord.length !== bars.length;
+    if (unfolded) notes.push("Repeats are written out in full: the page's " + bars.length + " bars are " + ord.length + " here." + (M.scan ? " If a repeat is wrong, change it under Chords & repeats." : ""));
+    else if (M.repeats && piano && M.scan) notes.push("Repeat signs are not followed in a scanned piano piece yet: it plays straight through.");
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
     if (M.cues) notes.push("Small cue notes over rests were left out.");
@@ -3999,12 +4177,29 @@ var AAM_MINE = (function () {
     if (undot.length) notes.push((undot.length > 1 ? "Bars " + undot.slice(0, 12).join(", ") + ": in each, a dot" : "Bar " + undot[0] + ": a dot") + " the bar had no room for was left off (a scanner can take a staccato dot or an accent for one).");
     if (inferred) notes.push("Where the time signature the scanner read did not fit the bars, or it read none, the lengths of the bars decided.");
     if (badSig.length) notes.push("A time signature the player cannot count was passed over (" + badSig.slice(0, 3).join(", ") + "): the bars after it may be wrong.");
-    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: bars.length + " bars · " + (time0 === "2/2" ? "cut time" : time0 || bpb0 + "/4") + (meters.length > 1 ? ", the meter changes" : ""), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
+    // the chords, bar by bar in the order played: a bar with none keeps the chord before it; before the first chord, the key's own chord
+    var rows = [], lastC = null, hasCh = false, badCh = [];
+    var chordFor = function (c, beats) { var pc = ((c.pc + chrom) % 12 + 12) % 12; return { sym: (chrom ? FLAT[pc] : c.name) + c.q + (chrom ? "" : c.bass), beats: beats, root: pc, degs: c.degs, scale: c.scale }; };
+    ord.forEach(function (bi, j) {
+      var row = bars[bi].ch ? chordRow(bars[bi].ch, blen[j]) : null, outRow = [];
+      if (row && row.err) { badCh.push(bars[bi].no); row = null; }
+      if (row) row.forEach(function (x) { var c = x.c || lastC; if (x.c) { hasCh = true; lastC = x.c; } if (c) outRow.push(chordFor(c, x.beats)); else outRow.push(null); });
+      else if (lastC) outRow.push(chordFor(lastC, blen[j]));
+      rows.push(outRow.length && outRow.every(Boolean) ? outRow : null);
+    });
+    if (badCh.length) notes.push("The chords typed for bar " + badCh.slice(0, 6).join(", ") + " could not be read.");
+    var band = hasCh && meters.length < 2 && (bpb0 === 4 || (bpb0 === 3 && time0 !== "6/8"));      // the band plays in four and in three
+    var tune = { format: "aam-tune/1", slug: "", mine: true, title: title, subtitle: ord.length + " bars · " + (time0 === "2/2" ? "cut time" : time0 || bpb0 + "/4") + (meters.length > 1 ? ", the meter changes" : ""), concert_key: chord.sym, native: ((-c) % 12 + 12) % 12, style: "click", keys: "off",
       hide: ["chords", "solo", "names"], hear: true, first_bar: 1, chart_tempo: T, tempo_presets: tempo ? [T] : [T, Math.round(80 * beat), Math.round(100 * beat)], form: [],
-      bars: blen.map(function (b) { if (b === bpb0) return [chord]; var c2 = {}; for (var ck in chord) c2[ck] = chord[ck]; c2.beats = b; return [c2]; }),
+      bars: blen.map(function (b, j) { if (rows[j]) return rows[j]; if (b === bpb0) return [chord]; var c2 = {}; for (var ck in chord) c2[ck] = chord[ck]; c2.beats = b; return [c2]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };
     if (piano) { tune.style = "solo"; tune.notation.staves = "piano"; tune.notation.lh = W.lh; if (W.lhClef !== "bass") tune.notation.lh_clef = W.lhClef; tune.sections[0].lh = W.evl; tune.sections[0].abc.lh = W.lh; tune.subtitle += " · piano"; }      // the same shape as the library's piano pieces
+    if (hasCh) {                                             // a lead sheet: the chords over the melody and on their own page; the band plays them where it can
+      tune.hide = ["solo"]; tune.open_on = "notes"; tune.subtitle += " · lead sheet";
+      if (band && !piano) { delete tune.style; tune.feel = "swing"; }
+    }
+    if (unfolded) tune.road = ord;                           // which bar of the reading each bar on the page is (Fix notes and Chords work on the reading)
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
     if (bpb0 !== 4 && bpb0 === Math.round(bpb0)) tune.meter = [bpb0, 4];
@@ -4036,10 +4231,10 @@ var AAM_MINE = (function () {
       var old = opt.scanId && v.scans && v.scans[opt.scanId] ? v.scans[opt.scanId].slugs.filter(function (x) { return v.tunes[x]; }) : [], at = old.length ? v.order.indexOf(old[0]) : -1;
       var r = parse(texts.length > 1 ? texts : texts[0], name, opt);      // one tune, whatever its meters (until 6 Dec 2026 a piece was cut into a tune for each meter)
       var was = old.length && v.src && v.src[old[0]];                    // a piece whose notes were put right by hand, now read again with one more page: the bars that were there keep their fixes
-      if (was && was.fixed && opt.scan && was.pages < texts.length) {
+      if (was && (was.fixed || was.edited) && opt.scan && was.pages < texts.length) {
         try {
           var again = parse(was.pages > 1 ? texts.slice(0, was.pages) : texts[0], name, opt).model;
-          if (again.bars.length === was.bars.length && r.model.bars.length >= was.bars.length) { was.bars.forEach(function (b, k) { if (b.fx) { r.model.bars[k].it = b.it; r.model.bars[k].fx = true; } }); r.model.fixed = was.fixed; r = build(r.model); }
+          if (again.bars.length === was.bars.length && r.model.bars.length >= was.bars.length) { was.bars.forEach(function (b, k) { var nb = r.model.bars[k]; if (b.fx) { nb.it = b.it; nb.fx = true; } if (was.edited) ["ch", "rs", "re", "v"].forEach(function (f) { if (b[f]) nb[f] = b[f]; else delete nb[f]; }); }); r.model.fixed = was.fixed; if (was.edited) r.model.edited = true; r = build(r.model); }
         } catch (e) {}
       }
       var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
@@ -4085,6 +4280,7 @@ var AAM_MINE = (function () {
       v.tunes[slug] = r.tune; v.src = v.src || {}; v.src[slug] = M; write(v);
       return r;
     },
+    chordRow: chordRow, orderOf: orderOf,
     fix: (function () {
       var TYS = ["32nd", "16th", "eighth", "quarter", "half", "whole"], TYN = { "32nd": "thirty-second", "16th": "sixteenth", eighth: "eighth", quarter: "quarter", half: "half", whole: "whole" };
       var relen = function (x) { x.w = (W32[x.ty] || 0) * (x.dots === 1 ? 1.5 : x.dots ? 1.75 : 1); x.d = Math.round(x.w / 8 * (x.trip ? 2 / 3 : x.tup ? x.tup[1] / x.tup[0] : 1) * 1e6) / 1e6; };
