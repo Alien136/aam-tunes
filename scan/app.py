@@ -7,7 +7,7 @@ GET  /       -> {"ok": true, "service": "aam-scan"}   (a health check)
 The reading is done by homr (https://github.com/liebharc/homr, AGPL-3.0), run unchanged as its own program.
 Nothing is kept: the photo and the reading live in a temporary folder that is removed before the answer is sent, and nothing about the
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
-public index), and each code has a daily allowance, so a stranger cannot run up the bill.
+public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
 import hashlib, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
 from flask import Flask, jsonify, request
@@ -16,6 +16,9 @@ from PIL import Image, ImageOps
 INDEX_URL = os.environ.get("AAM_INDEX", "https://raw.githubusercontent.com/Alien136/aam-tunes/main/index.json")
 ORIGINS = set(os.environ.get("AAM_ORIGINS", "https://alexattardmusic.com,https://www.alexattardmusic.com").split(","))
 PER_DAY = int(os.environ.get("AAM_PER_DAY", "40"))            # pages a code may read in a day
+# Scan-only phrases: easy to remember, and they open nothing in the player, so the worst a guessed one costs is this service's capped use
+# (Alex, 7 Dec 2026). Only fingerprints are written here, as for every code; the phrases themselves are in the project notes.
+SCAN_ONLY = set(filter(None, os.environ.get("AAM_SCAN_HASHES", "63cca7ca9c9adc43c9b2d107a1350f5977a203643ba131267461004fe70ad48f").split(",")))
 MAX_BYTES = 12 * 1024 * 1024
 MAX_SIDE, MIN_SIDE = 2600, 2250                               # a larger photo is made smaller first; a smaller one is enlarged
 TIMEOUT = int(os.environ.get("AAM_TIMEOUT", "240"))
@@ -28,8 +31,9 @@ _used = {}                                                    # (day, code hash)
 
 
 def valid(code):
-    """The hash of a code that opens something in the player, or None."""
+    """The hash of a code that opens something in the player, or of a scan-only phrase, or None."""
     h = hashlib.sha256(("aam:" + re.sub(r"[^A-Z0-9]", "", str(code or "").upper())).encode()).hexdigest()
+    if h in SCAN_ONLY: return h
     with _lock:
         if time.time() - _codes["at"] > 600:
             try:
@@ -65,7 +69,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=4))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=5))
 
 
 @app.errorhandler(413)

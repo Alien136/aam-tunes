@@ -171,6 +171,8 @@
 #aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
 @keyframes aam-scan-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #aam-play .scan-wait i { animation-duration: 4s; } }
+#aam-play .scan-kept { font: 500 12px var(--body); color: var(--muted); } #aam-play .scan-kept[hidden], #aam-play .lib-scan label[hidden] { display: none; }
+#aam-play .scan-kept button { border: 0; background: none; padding: 6px 4px; font: 600 12px var(--body); color: var(--now); text-decoration: underline; }
 #aam-play .scan-pages { display: grid; gap: 6px; } #aam-play .scan-pages[hidden], #aam-play .lib-scan [data-r="scan-read"][hidden] { display: none; }
 #aam-play .scan-page { display: grid; grid-template-columns: 44px minmax(0, 1fr) 36px 36px 36px; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 #aam-play .scan-page img { width: 44px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
@@ -601,7 +603,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
                 <select data-r="scan-inst"><option value="alto">Alto saxophone</option><option value="tenor">Tenor saxophone</option><option value="bari">Baritone saxophone</option><option value="soprano">Soprano saxophone</option>
                   <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="piano">Piano (both hands)</option><option value="">Another instrument in concert pitch</option></select></label>
               <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
-              <label>Your play-along code <input type="text" data-r="scan-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234"></label>
+              <label data-r="scan-code-lab">Your play-along code or scan phrase <input type="text" data-r="scan-code" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ABC-1234"></label>
+              <div class="scan-kept" data-r="scan-kept" hidden><span>Your code is remembered on this device.</span> <button type="button" data-r="scan-code-change">Change</button></div>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
@@ -4293,6 +4296,11 @@ function aamLibrary() {
     return has.filter(function (p) { return lib.pdfs.indexOf(p.id) >= 0; })[0] || has[0];
   };
   var mine = function (slug) { return !!CAT.tunes[slug] && myPdfs().some(function (p) { return p.tunes.indexOf(slug) >= 0; }); };
+  // The reader service asks for a code so that strangers cannot run up its bill. A device that has used one is not asked again (Alex, 7 Dec 2026: he
+  // could not remember his). The code is kept on the device; the teacher code is never kept, only held while the page is open (sessionCode).
+  var scanKept = function () { try { return localStorage.getItem("aam-scan-code") || ""; } catch (e) { return ""; } };
+  var scanKeep = function (c) { c = norm(c); if (!c) return; hash(c).then(function (h) { if (CAT.master && h === CAT.master) return; try { localStorage.setItem("aam-scan-code", c); } catch (e) {} }); };
+  var scanForget = function () { try { localStorage.removeItem("aam-scan-code"); } catch (e) {} };
   var sessionCode = "", canStore = (function () { try { localStorage.setItem("aam-t", "1"); localStorage.removeItem("aam-t"); return true; } catch (e) { return false; } })();
   var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" : "";      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
   var urlFor = function (slug) { return location.pathname + "?tune=" + encodeURIComponent(slug) + (!canStore && sessionCode ? "&c=" + sessionCode : "") + TESTQ; };   // no storage: the code rides along
@@ -4402,9 +4410,13 @@ function aamLibrary() {
     var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, piano: 0, "": 0 };
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
+    var sAsk = false, sLab = $("scan-code-lab"), sKept = $("scan-kept");
+    var scanCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
+    var codeShow = function () { var has = !sAsk && !norm(sCode.value) && !!scanCode(); sLab.hidden = has; sKept.hidden = !has; };
+    $("scan-code-change").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
     sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
       if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
-      sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = "";
+      sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow();
     };
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
     // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
@@ -4431,14 +4443,14 @@ function aamLibrary() {
     };
     var clearPages = function () { pages.forEach(function (pg) { URL.revokeObjectURL(pg.url); }); pages = []; drawPages(); };
     sGo.onclick = function () {
-      if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
       if (pages.length >= 8) { err.textContent = "That is 8 pages: read these first, then add the rest to the tune."; return; }
       err.textContent = ""; sFile.value = ""; sFile.click();
     };
     sMore.onclick = function () {                           // the next page of a tune that was scanned on this device
       var sc = AAM_MINE.scanOf(sMore.dataset.slug); if (!sc) return;
-      clearPages(); addTo = sMore.dataset.slug; base = sc.pages; sForm.hidden = false; sBtn.setAttribute("aria-expanded", "true"); sName.value = sc.title; sName.disabled = true; drawPages();
-      err.textContent = norm(sCode.value) ? "" : "Type your play-along code, then take or choose the next page."; if (!norm(sCode.value)) sCode.focus(); else { sFile.value = ""; sFile.click(); }
+      clearPages(); addTo = sMore.dataset.slug; base = sc.pages; sForm.hidden = false; sBtn.setAttribute("aria-expanded", "true"); sName.value = sc.title; sName.disabled = true; drawPages(); codeShow();
+      err.textContent = scanCode() ? "" : "Type your play-along code, then take or choose the next page."; if (!scanCode()) sCode.focus(); else { sFile.value = ""; sFile.click(); }
     };
     var smaller = function (f) {                           // a phone photo is far larger than the reader needs: send a 2600-pixel JPEG
       return new Promise(function (res) {
@@ -4471,10 +4483,11 @@ function aamLibrary() {
     };
     var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
     var send = function (blob, tries) {                    // the reader takes one page at a time: when it is busy, wait and ask again
-      var fd = new FormData(); fd.append("code", sCode.value); fd.append("image", blob, "page.jpg");
+      var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg");
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
-          if (j && j.ok && j.musicxml) return j;
+          if (j && j.ok && j.musicxml) { scanKeep(used); return j; }                       // the reader took the code: this device is not asked again
+          if (r.status === 403) { scanForget(); sAsk = true; codeShow(); }                 // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1); }); }
           if (r.ok || away) throw cut();                    // a full answer never arrived
@@ -4491,7 +4504,7 @@ function aamLibrary() {
     };
     sRead.onclick = function () {
       if (!pages.length) return;
-      if (!norm(sCode.value)) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
       sGo.disabled = true; sRead.disabled = true; sMore.disabled = true;
       var inst = sInst.value, xmls = [], target = addTo, todo = pages.slice(), chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
       todo.forEach(function (pg, k) {                         // one page at a time, in the order shown: the reader takes about a minute for each
@@ -4526,7 +4539,7 @@ function aamLibrary() {
       err.textContent = "Checking…";
       check(input.value).then(function (r) {
         if (!r) { err.textContent = CAT.pdfs.length ? "That code didn't match. Check page 1 of your PDF, or ask Alex." : "Couldn't reach the tune library. Check your internet connection and try again."; input.select(); return; }
-        err.textContent = ""; sessionCode = norm(input.value); grant(r); keep(input.value, r); onOk(r);
+        err.textContent = ""; sessionCode = norm(input.value); scanKeep(input.value); grant(r); keep(input.value, r); onOk(r);
       }).catch(function (e2) { err.textContent = "Something went wrong (" + ((e2 && e2.message) || e2) + "). Reload the page and try again."; });
     });
   }
@@ -4757,7 +4770,7 @@ function aamLibrary() {
     if (r) { grant(r); keep(code, r); }
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
-    if (code && r) sessionCode = norm(code);
+    if (code && r) { sessionCode = norm(code); scanKeep(code); }
     if (code && canStore) { try { history.replaceState(null, "", location.pathname + (want ? "?tune=" + encodeURIComponent(want) + TESTQ : TESTQ ? "?" + TESTQ.slice(1) : "")); } catch (e) {} }   // the code doesn't stay in the address bar
     if (DEMO && !(want && mine(want))) want = (myPdfs()[0] || { tunes: [] }).tunes[0];
     if (want && mine(want)) start(want); else gate(want);

@@ -6,6 +6,7 @@ play-along code; it answers with MusicXML, which the player's "My music" reader 
 - `app.py`: the service (Flask). `POST /scan` with `image`, `code`, optional `turn` (90, 180, 270). `GET /` is a health check.
 - `Dockerfile`: the image Google Cloud Build makes and Cloud Run runs.
 - Nothing is stored: the photo and the reading are deleted before the answer is sent; the log holds counts only.
+- Codes: any play-along code in the public index, or a scan-only phrase (`SCAN_ONLY` in `app.py`: fingerprints only, `sha256("aam:" + PHRASE)` with the phrase in capitals and letters and digits only; the setting `AAM_SCAN_HASHES` replaces the list). A scan-only phrase opens nothing in the player.
 - Limits: 12 MB a photo, 40 pages a day for each code (per running copy), one page at a time per running copy.
 
 ## The reading engine and its license

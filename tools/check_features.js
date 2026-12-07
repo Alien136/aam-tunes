@@ -755,6 +755,10 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.addInitScript(() => { window.gtag = function (a, n, p) { if (a === "event") { try { sessionStorage.setItem("__ev", (sessionStorage.getItem("__ev") || "") + JSON.stringify([n, p]) + "\n"); } catch (e) {} } }; });   // kept from page to page
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
       expect(await page.evaluate(() => { const e = document.querySelector('[data-r="mine-btn"]'); return !!e && e.offsetParent !== null && document.querySelector('[data-r="mine-rm"]').hidden; }), "My music: the test copy shows \"Add my own music\" in the My tunes menu");
+      await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
+      const tc = await page.evaluate(() => ({ store: localStorage.getItem("aam-scan-code"), kept: !document.querySelector('[data-r="scan-kept"]').hidden, field: !document.querySelector('[data-r="scan-code-lab"]').hidden }));
+      expect(tc.store === null && tc.kept && !tc.field, "Scan a page: opened with the teacher code in the link, the form does not ask for a code, and the teacher code is not kept on the device (" + JSON.stringify(tc) + ")");
+      await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(100);
       const REFUSED = [["not-music.xml", /not a MusicXML score/], ["five-four.musicxml", /in 5\/4/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
       for (const [f, re] of REFUSED) {
         await page.setInputFiles('[data-r="mine-file"]', FX(f)); await page.waitForTimeout(400);
@@ -813,7 +817,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
       await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);                    // the page is still in the list after the refusal: Read again
       const sc = (await mineOf(page)).find(x => x.title === "Band part") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} };
-      expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
+      expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-?0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
         "Scan a page: the photo is sent as a JPEG with the typed code");
       expect(sc.instrument === "alto" && sc.sections[0].rh.length === 24 && sc.sections[0].rh[0].join() === "0,53,0.5,90" && (sc.meter || []).join("/") === "3/4" && /Read from your photo/.test(sc.sections[0].desc)
         && (await page.textContent('[data-r="title"]')).trim() === "Band part" && (await page.textContent('[data-r="inst-name"]')).trim() === "Alto saxophone",
@@ -822,12 +826,28 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-hard.musicxml"), "utf8"), bars: 12, notes: 44, seconds: 1 }) };
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
       if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
-      await page.fill('[data-r="scan-name"]', "Hard page"); await page.fill('[data-r="scan-code"]', "TEST-0000");
+      await page.fill('[data-r="scan-name"]', "Hard page");
+      const kept1 = await page.evaluate(() => ({ lab: document.querySelector('[data-r="scan-code-lab"]').hidden, kept: !document.querySelector('[data-r="scan-kept"]').hidden, said: document.querySelector('[data-r="scan-kept"]').textContent.trim(), store: localStorage.getItem("aam-scan-code") }));
+      expect(kept1.lab && kept1.kept && /remembered on this device/.test(kept1.said) && kept1.store === "TEST0000", "Scan a page: once the reader has taken a code, the form does not ask for it again on this device (" + JSON.stringify(kept1) + ")");
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
       const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }], bars: [] }, hr = h1.sections[0].abc.rh;
       expect(hp.length === 1 && h1.title === "Hard page" && (h1.meter || []).join("/") === "3/4" && JSON.stringify(h1.meters) === '[[0,3,""],[6,3,"6/8"]]' && /Time signatures: 3\/4 from bar 1, 6\/8 from bar 7/.test(h1.sections[0].desc) && (await page.textContent('[data-r="title"]')).trim() === "Hard page",
         "Scan a page: a page that changes meter is one tune, with the new time signature at its bar (" + hp.map(x => x.title + " " + JSON.stringify(x.meters)).join(", ") + ")");
+      expect(/name="code"\r\n\r\nTEST0000/.test(asked.body), "Scan a page: the next scan is sent with the remembered code, nothing typed");
       expect(await page.evaluate(() => !document.querySelector('[data-r="learn-btn"]').hidden), "Scan a page: Learn is offered on a piece that changes meter and has five notes to a beat (they fall just off Learn's timing grid)");
+      {   // the remembered code: Change brings the field back; a code the reader refuses is forgotten and asked for again
+        const openForm = async () => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); } };
+        const codeUi = () => page.evaluate(() => ({ field: !document.querySelector('[data-r="scan-code-lab"]').hidden, kept: !document.querySelector('[data-r="scan-kept"]').hidden, store: localStorage.getItem("aam-scan-code") }));
+        await openForm(); const c0 = await codeUi(); await page.click('[data-r="scan-code-change"]'); await page.waitForTimeout(100); const c1 = await codeUi();
+        expect(!c0.field && c0.kept && c1.field && !c1.kept && c1.store === "TEST0000", "Scan a page: Change brings the code field back (" + JSON.stringify([c0, c1]) + ")");
+        await page.reload(); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800); await openForm();
+        const saved = reply; reply = { status: 403, body: JSON.stringify({ ok: false, error: "That play-along code was not recognised, so the page was not read." }) };
+        const nBefore = (await mineOf(page)).length;
+        await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(1500);
+        const c2 = await codeUi();
+        expect(c2.field && !c2.kept && c2.store === null && /code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === nBefore, "Scan a page: a remembered code the reader refuses is forgotten and the field comes back (" + JSON.stringify(c2) + ")");
+        reply = saved; await page.evaluate(() => localStorage.setItem("aam-scan-code", "TEST0000")); await page.reload(); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800);
+      }
       expect(hr[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
         "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + hr[1] + ")");
       expect(hr[6] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h1.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(hr[10] || "") && /Bar 11 was hard to read/.test(h1.sections[0].desc),
@@ -837,7 +857,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(wasOpen && await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden), "My tunes: a Close button at the top of the list goes back to the music");
       const pageReply = f => ({ status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX(f), "utf8"), bars: 14, notes: 60, seconds: 1 }) });
       const openScan = async name => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
-        await page.fill('[data-r="scan-name"]', name); await page.fill('[data-r="scan-code"]', "TEST-0000"); };
+        await page.fill('[data-r="scan-name"]', name); };
       // the two photos are added in the wrong order on purpose (page 2 first), then put right in the list
       await openScan("Two pages"); queue = [pageReply("scan-p1.musicxml"), pageReply("scan-p2.musicxml")]; sent = 0;
       fs.copyFileSync(FX("page.jpg"), "/tmp/aam-second.jpg"); fs.copyFileSync(FX("page.jpg"), "/tmp/aam-first.jpg");
@@ -856,7 +876,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
       const moreTxt = await page.evaluate(() => { const b = document.querySelector('[data-r="scan-more"]'); return b && !b.hidden ? b.textContent.trim() : "hidden"; });
       queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(200);
-      await page.fill('[data-r="scan-code"]', "TEST-0000");
+     
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
       const nextLab = await page.evaluate(() => (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent + " | " + document.querySelector('[data-r="scan-read"]').textContent.trim());
       expect(nextLab === "Page 2 | Read and add this page", "Scan a page: a page added to a one-page tune is shown as Page 2 (" + nextLab + ")");
