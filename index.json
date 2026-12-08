@@ -3487,150 +3487,6 @@
    ]
   },
   {
-   "id": "be4-alto",
-   "title": "Blues Études Vol. 4 · Alto Sax",
-   "hash": "e960bb55c41ea6a539a4b55fdb1aefb5eac9e971b9553ebdf47a77e2c8a04255",
-   "tunes": [
-    "be4-1-alto",
-    "be4-2-alto",
-    "be4-3-alto",
-    "be4-4-alto",
-    "be4-5-alto",
-    "be4-6-alto",
-    "be4-7-alto",
-    "be4-8-alto"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-1-alto",
-      "be4-2-alto",
-      "be4-3-alto",
-      "be4-4-alto",
-      "be4-5-alto",
-      "be4-6-alto",
-      "be4-7-alto",
-      "be4-8-alto"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "be4-alto-sample",
-   "title": "Blues Études Vol. 4 · Free Sample · Alto Sax",
-   "hash": "ec286428c39f5fbf4b4b34aa511076d72eda9693e5e6aad5d59f2c0798185e1c",
-   "tunes": [
-    "be4-3-alto",
-    "be4-4-alto"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-3-alto",
-      "be4-4-alto"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "be4-tenor",
-   "title": "Blues Études Vol. 4 · Tenor Sax",
-   "hash": "a889690ec05e9eaef5f5dedf3f58e472e9798e8a63bcd46f7782617e3555ef24",
-   "tunes": [
-    "be4-1-tenor",
-    "be4-2-tenor",
-    "be4-3-tenor",
-    "be4-4-tenor",
-    "be4-5-tenor",
-    "be4-6-tenor",
-    "be4-7-tenor",
-    "be4-8-tenor"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-1-tenor",
-      "be4-2-tenor",
-      "be4-3-tenor",
-      "be4-4-tenor",
-      "be4-5-tenor",
-      "be4-6-tenor",
-      "be4-7-tenor",
-      "be4-8-tenor"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "be4-tenor-sample",
-   "title": "Blues Études Vol. 4 · Free Sample · Tenor Sax",
-   "hash": "4c50626380f62dd659290a1ea7f7e531383570714fc4e08940bc4d1405acbb9c",
-   "tunes": [
-    "be4-3-tenor",
-    "be4-4-tenor"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-3-tenor",
-      "be4-4-tenor"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "be4-flute",
-   "title": "Blues Études Vol. 4 · Flute",
-   "hash": "4151b94ec8279d57308b101031b89f9bce93cc8b943e57b34de5f39225ed0744",
-   "tunes": [
-    "be4-1-flute",
-    "be4-2-flute",
-    "be4-3-flute",
-    "be4-4-flute",
-    "be4-5-flute",
-    "be4-6-flute",
-    "be4-7-flute",
-    "be4-8-flute"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-1-flute",
-      "be4-2-flute",
-      "be4-3-flute",
-      "be4-4-flute",
-      "be4-5-flute",
-      "be4-6-flute",
-      "be4-7-flute",
-      "be4-8-flute"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "be4-flute-sample",
-   "title": "Blues Études Vol. 4 · Free Sample · Flute",
-   "hash": "115a7fa9ad794734b529bf0c793951a69f9752aae38285fac943b5da58d46483",
-   "tunes": [
-    "be4-3-flute",
-    "be4-4-flute"
-   ],
-   "contents": [
-    {
-     "title": "",
-     "items": [
-      "be4-3-flute",
-      "be4-4-flute"
-     ]
-    }
-   ]
-  },
-  {
    "id": "be1-alto",
    "title": "Blues Études Vol. 1 · Alto Sax",
    "hash": "f0b91633a45b0fbb42f9e41039bc4ced1807fc1c36f06aaf51047e4ba10c7399",
@@ -3770,6 +3626,150 @@
      "items": [
       "be1-4-flute",
       "be1-5-flute"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-alto",
+   "title": "Blues Études Vol. 4 · Alto Sax",
+   "hash": "e960bb55c41ea6a539a4b55fdb1aefb5eac9e971b9553ebdf47a77e2c8a04255",
+   "tunes": [
+    "be4-1-alto",
+    "be4-2-alto",
+    "be4-3-alto",
+    "be4-4-alto",
+    "be4-5-alto",
+    "be4-6-alto",
+    "be4-7-alto",
+    "be4-8-alto"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-1-alto",
+      "be4-2-alto",
+      "be4-3-alto",
+      "be4-4-alto",
+      "be4-5-alto",
+      "be4-6-alto",
+      "be4-7-alto",
+      "be4-8-alto"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-alto-sample",
+   "title": "Blues Études Vol. 4 · Free Sample · Alto Sax",
+   "hash": "ec286428c39f5fbf4b4b34aa511076d72eda9693e5e6aad5d59f2c0798185e1c",
+   "tunes": [
+    "be4-3-alto",
+    "be4-4-alto"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-3-alto",
+      "be4-4-alto"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-tenor",
+   "title": "Blues Études Vol. 4 · Tenor Sax",
+   "hash": "a889690ec05e9eaef5f5dedf3f58e472e9798e8a63bcd46f7782617e3555ef24",
+   "tunes": [
+    "be4-1-tenor",
+    "be4-2-tenor",
+    "be4-3-tenor",
+    "be4-4-tenor",
+    "be4-5-tenor",
+    "be4-6-tenor",
+    "be4-7-tenor",
+    "be4-8-tenor"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-1-tenor",
+      "be4-2-tenor",
+      "be4-3-tenor",
+      "be4-4-tenor",
+      "be4-5-tenor",
+      "be4-6-tenor",
+      "be4-7-tenor",
+      "be4-8-tenor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-tenor-sample",
+   "title": "Blues Études Vol. 4 · Free Sample · Tenor Sax",
+   "hash": "4c50626380f62dd659290a1ea7f7e531383570714fc4e08940bc4d1405acbb9c",
+   "tunes": [
+    "be4-3-tenor",
+    "be4-4-tenor"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-3-tenor",
+      "be4-4-tenor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-flute",
+   "title": "Blues Études Vol. 4 · Flute",
+   "hash": "4151b94ec8279d57308b101031b89f9bce93cc8b943e57b34de5f39225ed0744",
+   "tunes": [
+    "be4-1-flute",
+    "be4-2-flute",
+    "be4-3-flute",
+    "be4-4-flute",
+    "be4-5-flute",
+    "be4-6-flute",
+    "be4-7-flute",
+    "be4-8-flute"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-1-flute",
+      "be4-2-flute",
+      "be4-3-flute",
+      "be4-4-flute",
+      "be4-5-flute",
+      "be4-6-flute",
+      "be4-7-flute",
+      "be4-8-flute"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be4-flute-sample",
+   "title": "Blues Études Vol. 4 · Free Sample · Flute",
+   "hash": "115a7fa9ad794734b529bf0c793951a69f9752aae38285fac943b5da58d46483",
+   "tunes": [
+    "be4-3-flute",
+    "be4-4-flute"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be4-3-flute",
+      "be4-4-flute"
      ]
     }
    ]
@@ -6901,11 +6901,11 @@
    "subtitle": "Pyotr Tchaikovsky · read from the score"
   },
   "be4-1-alto": {
-   "title": "Étude 1: Back Pocket",
+   "title": "Étude 1: Second Beat In",
    "subtitle": "Blues Études Vol. 4 · Alto Sax · in the style of Stanley Turrentine"
   },
   "be4-2-alto": {
-   "title": "Étude 2: Slow Build",
+   "title": "Étude 2: Simmer to Shout",
    "subtitle": "Blues Études Vol. 4 · Alto Sax · in the style of Gene Ammons"
   },
   "be4-3-alto": {
@@ -6925,7 +6925,7 @@
    "subtitle": "Blues Études Vol. 4 · Alto Sax · in the style of David “Fathead” Newman"
   },
   "be4-7-alto": {
-   "title": "Étude 7: Front Porch",
+   "title": "Étude 7: Three-Note Tune",
    "subtitle": "Blues Études Vol. 4 · Alto Sax · in the style of Houston Person"
   },
   "be4-8-alto": {
@@ -6933,11 +6933,11 @@
    "subtitle": "Blues Études Vol. 4 · Alto Sax · in the style of Eddie Harris"
   },
   "be4-1-tenor": {
-   "title": "Étude 1: Back Pocket",
+   "title": "Étude 1: Second Beat In",
    "subtitle": "Blues Études Vol. 4 · Tenor Sax · in the style of Stanley Turrentine"
   },
   "be4-2-tenor": {
-   "title": "Étude 2: Slow Build",
+   "title": "Étude 2: Simmer to Shout",
    "subtitle": "Blues Études Vol. 4 · Tenor Sax · in the style of Gene Ammons"
   },
   "be4-3-tenor": {
@@ -6957,7 +6957,7 @@
    "subtitle": "Blues Études Vol. 4 · Tenor Sax · in the style of David “Fathead” Newman"
   },
   "be4-7-tenor": {
-   "title": "Étude 7: Front Porch",
+   "title": "Étude 7: Three-Note Tune",
    "subtitle": "Blues Études Vol. 4 · Tenor Sax · in the style of Houston Person"
   },
   "be4-8-tenor": {
@@ -6965,11 +6965,11 @@
    "subtitle": "Blues Études Vol. 4 · Tenor Sax · in the style of Eddie Harris"
   },
   "be4-1-flute": {
-   "title": "Étude 1: Back Pocket",
+   "title": "Étude 1: Second Beat In",
    "subtitle": "Blues Études Vol. 4 · Flute · in the style of Stanley Turrentine"
   },
   "be4-2-flute": {
-   "title": "Étude 2: Slow Build",
+   "title": "Étude 2: Simmer to Shout",
    "subtitle": "Blues Études Vol. 4 · Flute · in the style of Gene Ammons"
   },
   "be4-3-flute": {
@@ -6989,7 +6989,7 @@
    "subtitle": "Blues Études Vol. 4 · Flute · in the style of David “Fathead” Newman"
   },
   "be4-7-flute": {
-   "title": "Étude 7: Front Porch",
+   "title": "Étude 7: Three-Note Tune",
    "subtitle": "Blues Études Vol. 4 · Flute · in the style of Houston Person"
   },
   "be4-8-flute": {
