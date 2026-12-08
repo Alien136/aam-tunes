@@ -189,6 +189,9 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-08 · A new page heading for the Welcome Booklet looked right in every test build and would have run a flute title
+  under the play-along QR code: a plain build draws no QR codes (they exist only when publishing). After a change to the top of a
+  booklet's music pages, build once with a throwaway `tools/out/qr_<edition>.json` (STATUS.md, 8 Dec) and look, then delete it.
 - 2026-12-06 · A new section added to the chord & scale studies on 29 Nov (on by default in `gen_study.build()`) made the Welcome
   Booklet's Blues three pages, and the booklet could not be built for a week before anyone noticed: nobody builds a booklet unless
   they are changing it. A generator that another book is built from gets a quick check of that book (`check_welcome_blues.py`),

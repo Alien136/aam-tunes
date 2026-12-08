@@ -471,15 +471,27 @@ LY_HEAD = r'''\version "2.24.0"
 '''
 
 
+HDR_BOTTOM = -66   # points from the top of the page's print area to the bottom of a music page's header box (the intro's first line follows)
+
+
 def ly_header(kicker, title, intro):
+    """The page header of a music page: the same kicker, title and amber rule, at the same sizes and in the same places,
+    as header() draws on the text pages (9 pt kicker 10 pt down, 26 pt title 42 pt down, a 60 x 2.5 pt rule 54 pt down).
+    Everything is in points, not in staff spaces: a markup's \\fontsize and \\vspace follow the page's staff size, which is
+    16 to 22 in this book, so the title used to come out anywhere from 22 to 30 pt, hard under its kicker."""
     k = " ".join(kicker.upper())
-    return rf'''\markup \column {{
-  \with-color "{AMBER}" \sans \bold \fontsize #-1 "{k}"
-  \vspace #0.3
-  \with-color "{SLATE}" \sans \bold \fontsize #8 "{title}"
-  \vspace #0.2
-  \with-color "{AMBER}" \override #'(thickness . 3) \draw-line #'(22 . 0)
-  \vspace #0.6
+    room = (W - M - 72 + 4) - 12 - M                       # a play-along QR code (footer_overlay) sits in the top right corner of these pages: the title stops 12 pt short of it
+    tw = pdfmetrics.stringWidth(title, "Pop-B", 26)
+    ts = 26 if tw <= room else int(260 * room / tw) / 10.0  # only "Two-Octave Harmonic Minor Scales" (flute) is too wide at 26 pt: it is set at 22.9
+    if ts < 22:
+        sys.exit("Page title too wide for its page beside the QR code, even at 22 pt: " + title)
+    return rf'''#(define (aam-pt v) (* v (/ 4.0 (/ (ly:output-def-lookup $defaultpaper 'staff-height) (ly:output-def-lookup $defaultpaper 'pt)))))
+\markup \column {{
+  \with-dimensions #(cons 0 (aam-pt 60)) #(cons (aam-pt {HDR_BOTTOM}) -1) \overlay {{
+    \translate #(cons 0 (aam-pt -10)) \with-color "{AMBER}" \sans \bold \abs-fontsize #9 "{k}"
+    \translate #(cons 0 (aam-pt -42)) \with-color "{SLATE}" \sans \bold \abs-fontsize #{ts} "{title}"
+    \with-color "{AMBER}" \filled-box #(cons 0 (aam-pt 60)) #(cons (aam-pt -55.25) (aam-pt -52.75)) #0
+  }}
   \with-color "{SLATE}" \wordwrap-string #"{intro}"
   \vspace #0.4
 }}
@@ -729,6 +741,7 @@ def arp_page(order):
                    "triplets, landing on the root. Keep the triplets even and the big leaps smooth. " + odesc)
     s += TEMPO_LINE
     if FLUTE: s = s.replace("#(set-global-staff-size 17)", "#(set-global-staff-size 16)").replace("system-system-spacing.basic-distance = #10", "system-system-spacing.basic-distance = #9")   # higher notes, more ledger lines: one notch smaller keeps twelve keys on a page
+    else: s = s.replace("system-system-spacing.basic-distance = #10", "system-system-spacing.basic-distance = #10 score-system-spacing.padding = #0.8")   # twelve lines with a label over each fill this page to the last point, and the page header (the same height on every page since 8 Dec 2026) is 5 pt taller than this page's old one: the clear space kept between one line's ink and the next goes from 1 staff space to 0.8 (under 1 pt a gap)
     for k in keys:
         rM = root_note(k)
         mk = MINOR_NAME.get(k, k)

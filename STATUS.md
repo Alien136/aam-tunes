@@ -983,3 +983,37 @@ Everything needed to carry on from any conversation is in this repository and in
   with the next change to them, or when Alex says.
 - The 21 Nov list as it stands: 1 done except the Blues' second page having no header; 2 footers (needs Alex's word); 3 half-empty
   pages 30 to 33; 4 Welcome music-page titles; 5 done tonight; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.
+
+## 2026-12-08 · Style pass (Tuesday): one page heading for the Welcome Booklet's music pages
+- Picked by rule 3, then rule 7: Tuesday is a Player night, and no Player row can be worked (3.6, the one In progress, is still
+  refused its repository, checked again tonight; 1.6 and 3.7 wait on other rows; 3.5 and 6 are live although their rows say
+  Queued; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- The one fix (finding 4 of the 21 Nov list): `ly_header()` in `tools/build_book.py`, the heading of every LilyPond page. It was
+  written in sizes relative to the page's staff size (`\fontsize #8`, `\vspace`), and the staff size is 16 to 22 in this book, so
+  the title came out at 22 pt (flute two-octave pages), 23.6 (scales, thirds, arpeggios, patterns), 26 (Long Tones, licks) or
+  30.5 (Chromatic Scale), each hard under its kicker. It is now set in points (`\abs-fontsize`, and a helper `aam-pt` that turns
+  points into staff spaces for the page being built): kicker 9 pt 10 pt down, title 26 pt 42 pt down, a 60 x 2.5 pt rule 54 pt
+  down, the numbers `header()` uses on the text pages. Measured at 144 dpi on every page of all three editions: the kicker, title
+  and rule are on the same rows on every music page, within half a point of the text pages.
+- `HDR_BOTTOM = -66`: where the intro starts under the heading. The text pages start their words at -70; -73 was tried to match
+  them to the eye and cost a page (below). The header box is declared as starting 1 staff space below its top
+  (`\with-dimensions ... -1`) because LilyPond keeps 1 staff space of padding above the first markup of a page.
+- Two things the first version broke, both caught by the test builds and fixed before the commit: (1) the saxophone arpeggio
+  pages (twelve lines, a label over each, full to the last point) put their twelfth line on a second page: 29 pages for 27. The
+  lines there are separate scores, so the room between them is `score-system-spacing`, not `system-system-spacing`: its padding
+  is now 0.8 (default 1) on the saxophone arpeggio page only. (2) "Two-Octave Harmonic Minor Scales" (flute) is 480 pt wide at
+  26 pt and ran under the page's QR code. `ly_header()` measures the title against the QR corner (424 pt of room) and sets it
+  smaller if it must (22.9 pt for that one title), stopping the build below 22 pt.
+- A plain `python3 tools/build_book.py <edition>` draws no QR codes (they come from `tools/out/qr_<edition>.json`, written by
+  `book_player.py` when publishing), so a collision with a QR code cannot be seen in an ordinary test build. To see one: write a
+  throwaway `tools/out/qr_<edition>.json` (`{"code": "XXX-0000", "first": "x", "pages": {"<page>": "any-slug"}}`), build, delete it.
+- Checked: alto (27 pages), tenor (27), flute (29) built before and after and compared page by page at 70 dpi: only the pages
+  that begin with this heading differ (alto and tenor 5 to 17, 19, 21, 22, 23; flute 5 to 19, 21, 23, 24, 25); the cover, the
+  text pages, the continuation pages, the Blues' second page and the fingering chart are identical to the pixel. Every changed
+  page looked at. `check_welcome_blues.py`: clear.
+- NOT republished. Saxophone Welcome alto and tenor are released: these pages join the list waiting for Alex's answer on
+  republishing (Needs Alex). The Flute Welcome Booklet is a draft: republish it with the next change to it, or when Alex says.
+- Left as it is, on purpose: "(continued)" headings on the second Four-Note Patterns pages (`cont_header()`, a smaller title to
+  keep six keys on the page); the intro paragraph under the heading still follows the staff size (larger on Chromatic Scale).
+- The 21 Nov list as it stands: 1 done except the Blues' second page having no header; 2 footers (needs Alex's word); 3 half-empty
+  pages 30 to 33; 4 done tonight; 5 done 7 Dec; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.
