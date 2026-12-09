@@ -1018,3 +1018,23 @@ Everything needed to carry on from any conversation is in this repository and in
   keep six keys on the page); the intro paragraph under the heading still follows the staff size (larger on Chromatic Scale).
 - The 21 Nov list as it stands: 1 done except the Blues' second page having no header; 2 footers (needs Alex's word); 3 half-empty
   pages 30 to 33; 4 done tonight; 5 done 7 Dec; 6 done 5 Dec; 7, 8, 9 as listed on 5 Dec.
+
+## 2026-12-09 · Style pass (Wednesday): staff paper at the end of the Finale and Rhythm gym pages
+- Picked by rule 5, then rule 7: Wednesday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6 is still refused sfzinstruments/WilkinsonAudio.NakedDrums, checked again
+  tonight; 1.6 and 3.7 wait on other rows; the rest are Ready for Alex, on Hold or live). No FIX lines, Ideas inbox empty, no ticks,
+  no new comments.
+- Main as found (it includes the CPO's Blues Etudes Vol. 4 draft 3 of 8 Dec and the player commit of 9 Dec): 407 feature checks
+  clear. The release check had 49 views crash at the half screen size ("Page crashed", the machine, not the player), the first
+  time with a booklet build running beside it and again alone; the 49 tunes were run again in groups: clear. `--only be4-` (24
+  tunes) and `check_features.js --only etudes`: clear.
+- The one fix (finding 3 of the 21 Nov list, and the Rhythm gym half of finding 9): `finale_pages()`, `scales_page()` and
+  `rhythm_page()` in `tools/build_beginner.py` now call `pg.flush(filler=manuscript)`, as `build_unit()` does, so room left at
+  the end of the page becomes staff paper (the filler draws only when 70 pt or more is spare, at most four staves, and never adds a page).
+- Checked: alto Beginner Booklet and Book 2 alto built before and after and compared every page at 70 dpi: only the Finale (30) and
+  Rhythm gym (33) differ in the Beginner Booklet, only the Rhythm gym (31) in Book 2. Tenor, flute, both Starter Packs and Book 2
+  tenor built after: page counts unchanged (37, 36, 38, 37, 36, 38); pages 30 to 33 looked at in flute, tenor and the alto Starter Pack.
+- NOT republished, as with the other style fixes: these pages join the list waiting for Alex's answer on republishing.
+- Still open on the 21 Nov list: 1 the Blues' second page has no header; 2 and 7 footers (needs Alex's word); 8 Christmas Tunes page 4;
+  9 the rest: Book 2 pages that end short mid-unit (17, 25) because the next block does not fit, and "Glossary (continued)" on page 33.
+

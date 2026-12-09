@@ -1120,7 +1120,7 @@ def scales_page(book):
         c.setFont("DJ", 10); c.drawString(M + 24, y - 56, "Student: ______________________________      Date: ________________")
         c.drawString(M + 24, y - 78, "Teacher: ______________________________")
     pg.add(96, cert, gap=18)
-    pg.flush()
+    pg.flush(filler=manuscript)                                              # room left at the end becomes staff paper, as after every unit
 
 def finale_pages(book):
     c = book.c; pg = Page(c, book); pg.head("Finale", "A solo with piano", qr=(lambda c, y: unit_qr(c, FINALE_LINE, y)) if CODE else None, toc="Finale")
@@ -1143,7 +1143,7 @@ def finale_pages(book):
             c.setStrokeColor(HexColor(SLATE)); c.setLineWidth(0.9); c.setFillColor(white); c.roundRect(M + 14, yy - 2, 10, 10, 2, fill=1, stroke=1)
             c.setFillColor(HexColor(SLATE)); B.draw_mixed(c, M + 31, yy, t, "DJ", 9.4)
     pg.add(hh, draw, gap=16)
-    pg.flush()
+    pg.flush(filler=manuscript)                                              # room left at the end becomes staff paper, as after every unit
     # the pianist's score
     y = B.header(c, "For the pianist", FINALE["title"] + ": piano accompaniment")
     ed = {"alto": "E♭ alto saxophone", "tenor": "B♭ tenor saxophone", "flute": "flute", None: "E♭ alto saxophone"}[ED]
@@ -1184,7 +1184,7 @@ def rhythm_page(book):
         for i, t in enumerate(steps):
             pp, ph = para_h("%d.  %s" % (i + 1, t), CW - 32); pp.drawOn(c, M + 16, y - 26 - 16 * i - ph)
     pg.add(hh, tips, gap=18)
-    pg.flush()
+    pg.flush(filler=manuscript)                                              # room left at the end becomes staff paper, as after every unit
 
 def glossary_page(book):
     c = book.c; y = B.header(c, "Reference", "Glossary"); book.toc.append(("Reference", "Glossary", book.n))
