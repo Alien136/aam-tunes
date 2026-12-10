@@ -1124,6 +1124,23 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(p5.text === "Dm7" && p5.marks === "01000" && t2.n === 12 && t2.road === "012301245678" && /^Fm7:4 \| Bb7:4/.test(t2.bars), "Lead sheet scan: a repeat sign is switched off by hand and the tune is written again, chords kept (" + t2.n + " bars, " + t2.road + ")");
     await page.context().close();
   }
+  if (want("rests") && /function unitsFor/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Alex's "Flow" part (10 Dec 2026): a triplet of mixed lengths (quarter, quarter, two eighths) is one group, and bars of rest in a row are one block.
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    const base = page.url().split("?")[0], x = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-mixed-triplet.musicxml"), "utf8");
+    const R = await page.evaluate(x => { try { const a = AAM_MINE.addText(x, "Mixed", { scan: true, inst: "alto", chrom: -9, title: "Mixed" }), t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug]; return { slug: a.slug, abc: t.sections[0].abc.rh.join(" | "), ev: JSON.stringify(t.sections[0].rh.slice(2, 6).map(e => [e[0], e[2]])), desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, x);
+    expect(!R.err && R.abc === "g3G (3:2:4G2F2ED | z8 | z8 | z8 | (3e2f2g2 d4" && R.ev === "[[2,0.6667],[2.6667,0.6667],[3.3333,0.3333],[3.6667,0.3333]]" && !/hard to read/.test(R.desc), "Scan: a triplet of a quarter, a quarter and two eighths is written as one group and sounds in triplet time (" + (R.err || R.abc + " " + R.ev) + ")");
+    await page.goto(base + "?tune=" + encodeURIComponent(R.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1200);
+    const D = await page.evaluate(() => ({ boxes: document.querySelectorAll('[data-r="score"] rect.hl').length, trips: document.querySelectorAll('[data-r="score"] .abcjs-triplet').length, rests: document.querySelectorAll('[data-r="score"] .abcjs-rest').length, learn: !document.querySelector('[data-r="learn-btn"]').hidden, err: document.querySelector('[data-r="err"]').textContent.trim() }));
+    expect(D.boxes === 3 && D.rests <= 2 && D.trips === 2 && D.learn && !D.err, "Scan: three bars of rest in a row are drawn as one block, and Learn is still offered (" + JSON.stringify(D) + ")");
+    await page.evaluate(() => { const t = document.querySelector('[data-r="tempo"]'); t.value = "240"; t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true }));
+      window.__lit = []; new MutationObserver(() => { const r = [...document.querySelectorAll('[data-r="score"] rect.hl')].findIndex(x => x.classList.contains("is-now")); const w = document.querySelector('[data-r="p-where"]').textContent; const tag = r + ":" + w; if (r >= 0 && window.__lit[window.__lit.length - 1] !== tag) window.__lit.push(tag); }).observe(document.querySelector("#aam-play"), { attributes: true, subtree: true, attributeFilter: ["class"], childList: true, characterData: true }); });
+    await page.click('[data-r="p-play"]'); await page.waitForTimeout(9000); if (await page.getAttribute('[data-r="p-play"]', "aria-label") === "Stop") await page.click('[data-r="p-play"]'); await page.waitForTimeout(300);
+    const lit = await page.evaluate(() => window.__lit.filter(t => /Bar \d/.test(t)).map(t => t.replace(/ ·.*/, "")));
+    const seen = n => lit.some(t => t === n);
+    expect(seen("0:Bar 1") && seen("1:Bar 2") && seen("1:Bar 3") && seen("1:Bar 4") && seen("2:Bar 5"), "Scan: the block of rests stays lit while each of its bars is counted, then the music goes on (" + lit.slice(0, 8).join(", ") + ")");
+    await page.context().close();
+  }
   if (want("fix") && /function writeBars/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // Fix notes (7 Dec 2026, test copy): a scan's notes put right by hand. One bar is shown large; a tapped note is named; the picture buttons are the
     // next longer and shorter note value; a second tap straight after the first selects everything between; Done writes the tune again.

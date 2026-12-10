@@ -1849,7 +1849,8 @@ function aamBoot(TUNE) {
       var pos = {};
       [].forEach.call(svg.querySelectorAll(sel + ".abcjs-note, " + sel + ".abcjs-rest"), function (el) {
         var c = el.getAttribute("class"), mm = /abcjs-mm(\d+)/.exec(c), d = /abcjs-d(\d+)-?(\d*)/.exec(c); if (!mm || !d) return;
-        var k = +mm[1], beat = pos[k] || 0, it = { k: k, beat: beat, el: el, rest: /abcjs-rest/.test(c) };
+        var k = unitsFor(state.view)[+mm[1]]; if (!k) return; k = k[0];
+        var beat = pos[k] || 0, it = { k: k, beat: beat, el: el, rest: /abcjs-rest/.test(c) };
         pos[k] = beat + Math.round(4 * parseFloat(d[1] + "." + (d[2] || "0")) * 48) / 48;      // the drawing gives a length to three decimals (a triplet eighth is 0.083): snapped to 48ths of a beat so a bar of triplets or sixteenths still adds up
         (into[k] = into[k] || []).push(it); if (list && !it.rest) list.push(it);
       });
@@ -2274,8 +2275,9 @@ function aamBoot(TUNE) {
         while ((tok = re.exec(rh[i]))) { if (tok[0].charAt(0) === '"') starts.push(k); else k++; }
       }
       bar.forEach(function (c, j) {
-        var x = xOf(".abcjs-v1.abcjs-mm" + i + ".abcjs-n" + j);                                     // the left-hand voicing under it
-        if (x === null && starts.length > j) x = xOf(".abcjs-v0.abcjs-mm" + i + ".abcjs-n" + starts[j]);   // or the right-hand note
+        var ui = unitsFor(view).of[i]; if (ui === undefined) ui = i;
+        var x = xOf(".abcjs-v1.abcjs-mm" + ui + ".abcjs-n" + j);                                     // the left-hand voicing under it
+        if (x === null && starts.length > j) x = xOf(".abcjs-v0.abcjs-mm" + ui + ".abcjs-n" + starts[j]);   // or the right-hand note
         if (x === null) x = left + 10 + (beat / (BL[kk] || BPB)) * (width - 10);                                  // or by the beat
         var tx = document.createElementNS(NS, "text"); tx.setAttribute("class", "ch-t"); tx.setAttribute("x", x - 1); tx.setAttribute("y", lineY[m.line]);
         tx.textContent = nice(spell(c.sym)); g.appendChild(tx);
@@ -2302,20 +2304,38 @@ function aamBoot(TUNE) {
     return (e === ":|" && st ? "::" : st ? (e === "|" ? "|:" : e + "|:") : e) + n;
   };
   function pageBars() { var out = []; for (var j = 0; j < PN; j++) out.push(TUNE.bars[FIRSTK[j]] || TUNE.bars[0]); return out; }
+  // Bars of rest in a row are drawn as one block with their number over it, as a part prints them (10 Dec 2026, Alex's "Flow": eight bars of rest
+  // came out as eight single rests). Only the drawing: the clock still counts every bar, and all the bars of a block share its box. Own music
+  // without chords only. unitsFor(view) -> the page's bars grouped into what is drawn: [[0], [1], [2, 3, 4, 5], [6], ...]
+  var unitCache = {};
+  function unitsFor(view) {
+    if (unitCache[view]) return unitCache[view];
+    var sec = TUNE.sections.filter(function (s) { return s.id === view; })[0], out = [], of = [];
+    var can = !!sec && !!TUNE.mine && HIDE.indexOf("names") >= 0,      // a lead sheet keeps its bars: chords change over rests
+         rest = /^(z[\d\/]*\s*)+$/;
+    var empty = function (j) { return can && rest.test(sec.abc.rh[j] || "") && (!sec.abc.lh || rest.test(sec.abc.lh[j] || "")) && !Object.keys(sgOf(j)).length && (BL[FIRSTK[j]] || BPB) === (BL[FIRSTK[j - 1 < 0 ? 0 : j - 1]] || BPB); };
+    for (var j = 0; j < PN; j++) {
+      var last = out[out.length - 1];
+      if (j > 0 && empty(j) && empty(j - 1) && last[last.length - 1] === j - 1) last.push(j); else out.push([j]);
+      of[j] = out.length - 1;
+    }
+    out.of = of; return (unitCache[view] = out);
+  }
   function abcFor(view, per, sp, skips) {
     var sec = TUNE.sections.filter(function (s) { return s.id === view; })[0];
     var rh = sec ? sec.abc.rh : pageBars().map(blankBar);
-    var lh = sec ? sec.abc.lh : NOTA.lh;
+    var lh = sec ? sec.abc.lh : NOTA.lh, U = unitsFor(view);
     var out = "X:1\nL:1/8\nM:" + BPB + "/4\nK:" + NOTA.key + "\n" + (sp ? "%%staffsep " + sp.sep + "\n%%sysstaffsep " + sp.sys + "\n" : "") + (lh ? "%%score {RH LH}\nV:RH clef=treble\nV:LH clef=" + (NOTA.lh_clef || "bass") + "\n" : "");
     var line = function (idx, fn) {                          // bar lines as printed: a repeat sign, an ending's number; a plain page is "a | b | c |"
       var a = idx[0], b = idx[idx.length - 1], head = (sgOf(a).rs ? "|: " : "") + (endNo(a) ? "[" + endNo(a) + " " : "");
       return head + idx.map(function (i, x) { return fn(i) + (x < idx.length - 1 ? " " + barJoin(i) + " " : ""); }).join("") + " " + barEnd(b) + "\n";
     };
-    for (var s = 0; s < PN; s += per) {
-      var idx = []; for (var i = s; i < Math.min(s + per, PN); i++) idx.push(i);
+    var many = function (i) { var u = U[U.of[i]]; return u.length > 1 ? "Z" + u.length : null; };
+    for (var s = 0; s < U.length; s += per) {
+      var idx = []; for (var i = s; i < Math.min(s + per, U.length); i++) idx.push(U[i][U[i].length - 1]);      // a block of rests stands for its last bar here (its bar line is that bar's)
       if (skips && skips[s / per] > 0) out += "%%vskip " + skips[s / per] + "\n";   // extra space above this line, so every line is the same distance apart
-      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return signBar(i, rh[i].replace(/"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames)
-      if (lh) out += "[V:LH] " + line(idx, function (i) { return lh[i]; });
+      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return many(i) || signBar(i, rh[i].replace(/"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames)
+      if (lh) out += "[V:LH] " + line(idx, function (i) { return many(i) || lh[i]; });
     }
     return out;
   }
@@ -2465,12 +2485,12 @@ function aamBoot(TUNE) {
       var left = Math.max.apply(null, q(".abcjs-staff-extra.abcjs-l" + l + ".abcjs-v0").map(function (e) { var b = e.getBBox(); return b.x + b.width; }).filter(function (x) { return x < firstBarX; }).concat([0])) + 4;
       barEls.forEach(function (e) {
         var mm = +(/abcjs-mm(\d+)/.exec(e.getAttribute("class")) || [0, -1])[1], b = e.getBBox();
-        if (mm < 0 || mm >= PN) return;
+        var UU = unitsFor(state.view); if (mm < 0 || mm >= UU.length) return;
         if (SG && !q(".abcjs-v0.abcjs-l" + l + ".abcjs-mm" + mm).some(function (n) { return /abcjs-(note|rest)/.test(n.getAttribute("class")) && n.getBBox().x < b.x; })) { left = b.x + b.width; return; }      // a repeat sign at the very start of a line is a bar line, not a bar
         var r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
         r.setAttribute("x", left - 2); r.setAttribute("y", top); r.setAttribute("width", b.x - left + 4); r.setAttribute("height", bot - top);
         r.setAttribute("rx", 6); r.setAttribute("class", "hl"); g.appendChild(r);
-        measures[mm] = { rect: r, line: l };
+        var dm = mm; UU[dm].forEach(function (j) { measures[j] = { rect: r, line: l }; }); mm = UU[dm][0];      // from here mm is the page bar
         var tag = TUNE.form.filter(function (f) { return f[1] === mm; })[0];
         if (tag) {
           var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -3868,7 +3888,7 @@ var AAM_MINE = (function () {
     ord.forEach(function (bi, k) {
       var b = M.bars[bi];
       if (raw) { if (bi !== onlyK) return; k = bi; }
-      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
+      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
       prev = alt; cur = {}; alt = {};
       if (raw) { prev = {}; setKey(b.f); }
       else if (k === 0) setKey(b.f);                                                                 // the key the piece opens in names the tune
@@ -3898,14 +3918,19 @@ var AAM_MINE = (function () {
         if ((it.trip || it.tup) && !trip) {                   // the notes of a triplet (or of five in the time of four), written together
           var na = it.tup ? it.tup[0] : 3, g = items.slice(i, i + na);
           var whole = g.length === na && g.every(function (x) { return it.tup ? (x.tup && x.tup[0] === it.tup[0] && x.tup[1] === it.tup[1] && x.w === it.w) : x.trip === it.trip; });
-          if (!whole) {
+          // A triplet of mixed lengths (10 Dec 2026: quarter, quarter, two eighths under one 3, on Alex's "Flow" part): the notes in 3:2 time from
+          // here whose written lengths add up to three of one value. Written "(3:2:n" with each note's own length.
+          var is32 = function (x) { return !!x && !x.dots && x.w && (x.trip || (x.tup && x.tup[0] === 3 && x.tup[1] === 2)); }, mixN = 0;
+          if (!whole && is32(it)) { for (var mj = i, mw = 0; mj < items.length && is32(items[mj]) && mw < 48; mj++) { mw += items[mj].w; if ([6, 12, 24, 48].indexOf(mw) >= 0 && mj > i) { mixN = mj - i + 1; break; } } }
+          if (mixN) { s += (s && !/ $/.test(s) ? " " : "") + "(3:2:" + mixN; trip = mixN; mixed = true; }
+          else if (!whole) {
             if (!loose) throw plain("Bar " + no + " has a triplet the player cannot read yet (three equal notes are fine).");
             flag(k);                                          // written as a plain note of about its length
           } else { s += (s && !/ $/.test(s) ? " " : "") + (it.tup ? "(" + na + ":" + it.tup[1] + ":" + na : "(3"); trip = na; }
         }
         if (!trip && s && !/ $/.test(s) && (onBeat || it.d >= 1 || it.rest)) s += " ";             // notes are beamed beat by beat
         var lens;
-        if (trip) lens = [it.tup ? L32[it.w] : TRIP[it.trip]];
+        if (trip) lens = [it.tup || mixed ? L32[it.w] : TRIP[it.trip]];
         else {
           var q = it.d * 8, qn = Math.round(q);
           if (Math.abs(q - qn) > 0.01 || qn < 1 || (L32[qn] === undefined && !loose)) {
@@ -3927,7 +3952,7 @@ var AAM_MINE = (function () {
           }
         }
         lens.forEach(function () { map.push(idx); });
-        if (trip && !--trip) s += " ";
+        if (trip && !--trip) { s += " "; mixed = false; }
         t += it.d;
       }
       if (tail) { s += " " + rests(tail); pieces(Math.round(tail * 8)).forEach(function () { map.push(-1); }); }
@@ -4140,7 +4165,7 @@ var AAM_MINE = (function () {
             var ta = +one(tmod, "actual-notes"), tn = +one(tmod, "normal-notes");
             if (ta === 3 && tn === 2 && ty in TRIP && !dots) it.trip = ty;
             else if (ta >= 2 && ta <= 9 && tn >= 1 && tn <= 8 && W32[ty] && !dots) it.tup = [ta, tn];           // five in the time of four, and the like
-            else throw plain("Bar " + no + " has a tuplet the player cannot read yet. Plain triplets are fine.");
+            else if (!loose) throw plain("Bar " + no + " has a tuplet the player cannot read yet. Plain triplets are fine.");
           }
           if (el.querySelector("chord")) {                    // a chord: the melody is its top note
             stacked++; if (last && !last.rest && !isRest && it.midi > last.midi) { it.d = last.d; it.trip = last.trip; it.tup = last.tup; it.w = last.w; it.ty = last.ty; it.v = last.v; items[items.indexOf(last)] = it; last = it; }
