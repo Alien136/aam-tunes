@@ -1193,19 +1193,33 @@ def glossary_page(book):
              ("Transposing", "Playing the same tune starting on a different note.", 6), ("Embouchure", "The way your lips shape the air as it crosses the flute." if FLUTE else "The way your mouth holds the mouthpiece.", 0), ("Metronome", "A device that clicks a steady beat at the tempo you set.", 0)]
     seen = set(); ents = [e for e in sorted(ents, key=lambda e: e[0].lower()) if not (e[0] in seen or seen.add(e[0]))]
     _half = (len(ents) + 1) // 2; _parts = [ents[:_half], ents[_half:]] if BK2 else [ents]
-    for _pi, ents in enumerate(_parts):
-        if _pi: y = B.header(c, "Reference", "Glossary (continued)")
-        cols = 3; gw = (CW - 18 * (cols - 1)) / cols; st = ParagraphStyle("gl", parent=P_BODY, fontSize=7.5, leading=9.7)
+    cols = 3; gw = (CW - 18 * (cols - 1)) / cols
+    def _set(ents, f):
+        """One page of entries at f times the normal size: [(paragraph, height, column, top)] and the lowest point reached."""
+        st = ParagraphStyle("gl", parent=P_BODY, fontSize=7.5 * f, leading=9.7 * f); gap = 6 * f
         def _gts(t, k):                                                 # the heading's size: its "Unit N" tag stays on the heading's line (a long heading is set slightly smaller, never under 8 pt)
-            tag = pdfmetrics.stringWidth("  Unit %d" % k, "DJ", 7) if k else 0
-            return max(8.0, min(8.8, int(88 * (gw - 2 - tag) / pdfmetrics.stringWidth(t, "Pop-B", 8.8)) / 10.0))
+            tag = pdfmetrics.stringWidth("  Unit %d" % k, "DJ", 7 * f) if k else 0
+            fit = max(8.0, min(8.8 * f, int(88 * (gw - 2 - tag) / pdfmetrics.stringWidth(t, "Pop-B", 8.8)) / 10.0))
+            return fit if f == 1.0 or fit >= 8.8 * f * 0.93 else 8.8 * f   # set larger, a long heading takes two lines instead of shrinking under the text's size
+        def _tag(t, k):                                                 # on a two-line heading the tag is tied to the last word, so it never stands alone
+            sp = "  " if _gts(t, k) < 8.8 * f or pdfmetrics.stringWidth(t, "Pop-B", 8.8 * f) + pdfmetrics.stringWidth("  Unit %d" % k, "DJ", 7 * f) <= gw - 2 else "\u00a0\u00a0"
+            return "%s<font color='%s' size='%s'>Unit\u00a0%d</font>" % (sp, AMBER, ("%.1f" % (7 * f)).rstrip("0").rstrip("."), k)
         paras = [para_h("<font name='Pop-B' size='%.1f' color='%s'>%s</font>%s<br/>%s" % (_gts(t, k), SLATE, t.replace("♯", "<font name='DJ-B'>♯</font>").replace("♭", "<font name='DJ-B'>♭</font>"),
-                        ("  <font color='%s' size='7'>Unit\u00a0%d</font>" % (AMBER, k)) if k else "", x), gw, st) for t, x, k in ents]
-        total = sum(ph + 6 for _, ph in paras); col, yy, acc = 0, y, 0
+                        _tag(t, k) if k else "", x), gw, st) for t, x, k in ents]
+        total = sum(ph + gap for _, ph in paras); col, yy, acc, out, low = 0, y, 0, [], y
         for pr, ph in paras:
             if col < cols - 1 and acc >= total * (col + 1) / cols - ph / 2: col += 1; yy = y
-            pr.drawOn(c, M + col * (gw + 18), yy - ph); yy -= ph + 6; acc += ph + 6
-            assert yy > 50, "glossary overflows"
+            out.append((pr, ph, col, yy)); yy -= ph + gap; acc += ph + gap; low = min(low, yy)
+        return out, low
+    # Book 2's glossary is two pages, and at the normal size each ended more than a third empty: it is set as large as both
+    # pages allow (never smaller than the normal size, never over 1.4 times it). The one-page glossaries keep the normal size.
+    f = 1.0
+    if BK2: f = next((k / 100.0 for k in range(140, 100, -2) if all(_set(e, k / 100.0)[1] > 62 for e in _parts)), 1.0)
+    for _pi, ents in enumerate(_parts):
+        if _pi: y = B.header(c, "Reference", "Glossary (continued)")
+        out, low = _set(ents, f)
+        assert low > 50, "glossary overflows"
+        for pr, ph, col, yy in out: pr.drawOn(c, M + col * (gw + 18), yy - ph)
         book.footer(); c.showPage()
 
 def chart_page(book):

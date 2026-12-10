@@ -1038,3 +1038,25 @@ Everything needed to carry on from any conversation is in this repository and in
 - Still open on the 21 Nov list: 1 the Blues' second page has no header; 2 and 7 footers (needs Alex's word); 8 Christmas Tunes page 4;
   9 the rest: Book 2 pages that end short mid-unit (17, 25) because the next block does not fit, and "Glossary (continued)" on page 33.
 
+## 2026-12-10 · Style pass (Thursday): Book 2's two-page glossary fills its pages
+- Picked by rule 3, then rule 7: Thursday is a Player night, and no Player row can be worked (3.6, the one In progress, still
+  waits for the pop kit's repository, which is not among this run's repositories; 1.6 and 3.7 wait on other rows; 3.5 and 6 are
+  live; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- Looked at first and left as it is (finding 8 of the list, Christmas Tunes page 4): the four 16-bar tunes (pages 4, 5, 7, 8) share
+  one layout, four lines spread evenly at staff size 23. Setting the lines as close as a six-line page's leaves room for one
+  staff of staff paper only (128 pt spare, two staves need 136), and tighter lines for the sake of two blank staves is not better
+  for a beginner. Tried in `build_christmas.py`, looked at, undone. Finding 8 is closed as "not a fault".
+- The one fix (the glossary part of finding 9): `glossary_page()` in `tools/build_beginner.py`. Book 2's glossary (45 entries) is
+  split over two pages at the size made for the one-page glossary (7.5 pt), so each page ended more than a third empty. The
+  setting is now a function, `_set(entries, f)`, and for Book 2 `f` is the largest of 1.40, 1.38 ... 1.02 at which both pages
+  fit (it is 1.40 today: 10.5 pt text, 12.3 pt headings). With `f` above 1 a heading too long for its column takes two lines at
+  full size, with its "Unit N" tag tied to the last word, instead of shrinking under the size of the text. Books with a
+  one-page glossary run the same code with `f` = 1.0.
+- Checked: Book 2 alto built before and after and compared every page at 70 dpi: only 32 and 33 differ; both looked at.
+  Book 2 tenor built after: 36 pages, its 32 and 33 looked at. Beginner Booklet alto built before and after: no page differs by a
+  pixel (37 pages). Flute (36) and tenor (37) built after: page counts unchanged, the flute glossary looked at. Main as found:
+  407 feature checks and the release check (815 tunes, 3906 views) clear.
+- NOT republished: Book 2 is in the player under its own codes; pages 32 and 33 join the list waiting for Alex's answer on
+  republishing (Needs Alex).
+- Still open on the 21 Nov list: 1 the Blues' second page has no header; 2 and 7 footers (needs Alex's word); 9 the rest: Book 2
+  pages 17 and 25 end short mid-unit because the next block does not fit.
