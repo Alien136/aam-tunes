@@ -9,7 +9,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import hashlib, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
+import base64, hashlib, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -22,6 +22,73 @@ SCAN_ONLY = set(filter(None, os.environ.get("AAM_SCAN_HASHES", "63cca7ca9c9adc43
 MAX_BYTES = 12 * 1024 * 1024
 MAX_SIDE, MIN_SIDE = 2600, 2250                               # a larger photo is made smaller first; a smaller one is enlarged
 TIMEOUT = int(os.environ.get("AAM_TIMEOUT", "240"))
+
+# What homr cannot read (10 Dec 2026): chord names, 1st and 2nd endings, segno, coda, Fine, D.S./D.C., the tempo, and which staves belong to
+# another piece on the same page. With a key in ANTHROPIC_API_KEY the same photo is also shown to a Claude model, which lists those bar by bar;
+# the list rides along inside the MusicXML as <aam-marks> (JSON), and the player lines it up with homr's bars. Without a key, or when the call
+# fails, the page is read as before. The photo goes to Anthropic's API for this and is not kept here.
+AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+AI_MODEL = os.environ.get("AAM_AI_MODEL", "claude-sonnet-5-5")
+AI_TIMEOUT = int(os.environ.get("AAM_AI_TIMEOUT", "75"))
+AI_PROMPT = """This is a photo of one page of printed music. Read its ROAD MAP and CHORD SYMBOLS only, never the notes. Answer with one JSON object and nothing else:
+
+{"title": "the piece's title or null", "tempo": the metronome number for a quarter note if one is printed (e.g. 128), else null,
+ "lines": [ {"piece": true, "bars": [ {"n": 1, "chords": "", "rs": false, "re": false, "ending": 0, "segno": false, "coda": false, "end": ""} ]} ]}
+
+Rules:
+- "lines": every staff line (system) on the page, top to bottom. A grand staff (piano, two staves braced together) is ONE line.
+- "piece": true for the main piece on the page. If the page also shows the end of another piece above the title, or the start of another piece below, those lines get "piece": false.
+- "bars": every bar of the line, left to right. A pick-up bar counts as a bar. "n" is 1, except for a multi-bar rest (a thick bar with a number over it): one entry with "n" equal to that number.
+- "chords": the chord symbols printed over that bar, as plain text separated by spaces, e.g. "Am7", "Dm7 G7". Write them like this: Cmaj7 (for a triangle or M7), Cm7 (for C-7 or Cmi7), Cm7b5 (for a slashed circle), Cdim7 (for a small circle), C7b9, C7#9, C6, Csus, C/E, with # and b for sharps and flats. Two chords in a bar of four beats are assumed to take two beats each; if they do not, write one token per beat and use "." for a beat where the chord before goes on, e.g. "C . . G7". No chord printed: "".
+- "rs": a start-repeat sign (thick-thin bar line with two dots after it) at the START of this bar. "re": an end-repeat sign (dots, thin-thick) at the END of this bar.
+- "ending": 1 for every bar under a first-ending bracket, 2 for every bar under a second-ending bracket, else 0.
+- "segno": the segno sign is at the start of this bar. "coda": the coda SECTION starts at this bar (the coda sign at the start of the final section), not the "To Coda" jump sign.
+- "end": what is printed at the end of this bar, one of "" , "tocoda" (To Coda, or a coda sign in the body of the piece where the player jumps), "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". "D.C. al Coda" is "dc-coda"; a bare "D.S." is "ds-fine" if the page has a Fine, else "ds-coda"; the same for a bare "D.C.".
+- Count carefully: the number of bars in each line matters more than anything else. If something is unclear, leave it empty rather than guess."""
+
+
+def ai_marks(im):
+    """The page's chords and road map from a Claude model, as a dict, or None. Never raises."""
+    if not AI_KEY: return None
+    try:
+        small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
+        body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
+            {"type": "text", "text": AI_PROMPT}]}]}).encode()
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=AI_TIMEOUT))
+        text = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        m = re.search(r"\{.*\}", text, re.S)
+        return clean_marks(json.loads(m.group(0))) if m else None
+    except Exception as e:
+        detail = ""
+        try: detail = e.read().decode("utf-8", "ignore")[:200]
+        except Exception: pass
+        print("ai reading failed: %s %s" % (str(e)[:120].replace("\n", " "), detail.replace("\n", " ")), flush=True)      # never the key, never the music
+        return None
+
+
+ENDS = {"", "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine"}
+def clean_marks(d):
+    """Only the fields the player knows, in the types it expects; anything else from the model is dropped."""
+    lines = []
+    for ln in (d.get("lines") or [])[:40]:
+        bars = []
+        for b in (ln.get("bars") or [])[:40]:
+            try: n = max(1, min(64, int(b.get("n") or 1)))
+            except Exception: n = 1
+            ch = str(b.get("chords") or "")
+            for x, y in (("\u266d", "b"), ("\u266f", "#"), ("\u0394" + "7", "maj7"), ("\u25b3" + "7", "maj7"), ("\u00f8" + "7", "m7b5"), ("\u0394", "maj7"), ("\u25b3", "maj7"), ("\u00f8", "m7b5"), ("\u00b0", "dim"), ("|", " ")): ch = ch.replace(x, y)
+            ch = re.sub(r"[^A-Za-z0-9#/+. \-]", "", ch)[:60].strip()
+            e = str(b.get("end") or "").lower(); en = b.get("ending")
+            bars.append({"n": n, "ch": ch, "rs": bool(b.get("rs")), "re": bool(b.get("re")), "v": en if en in (1, 2) else 0,
+                         "sg": bool(b.get("segno")), "cd": bool(b.get("coda")), "end": e if e in ENDS else ""})
+        if bars: lines.append({"piece": ln.get("piece") is not False, "bars": bars})
+    t = d.get("tempo"); t = int(t) if isinstance(t, (int, float)) and 30 <= t <= 300 else None
+    title = re.sub(r"[<>&\"]", "", str(d.get("title") or ""))[:80].strip() or None
+    return {"v": 1, "title": title, "tempo": t, "lines": lines} if lines else None
+
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_BYTES + 65536
@@ -69,7 +136,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=5))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=6, ai=bool(AI_KEY)))
 
 
 @app.errorhandler(413)
@@ -107,6 +174,8 @@ def scan():
         """The answer is sent as it is made: a space every few seconds while the page is read, then the JSON. A phone gives up on a
         request that is silent for 60 seconds (seen on the first real scan: read in 64 s, and the phone had already stopped waiting)."""
         try:
+            got = {}
+            side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes
             log = open(os.path.join(work, "homr.log"), "w")
             p = subprocess.Popen(["homr", "--no-title", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
             while p.poll() is None:
@@ -122,8 +191,15 @@ def scan():
             xml = open(out, encoding="utf-8").read()
             bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
-            print("read a page: %d bars, %d notes, %.0f s" % (bars, notes, time.time() - t0), flush=True)      # counts only: never the music
-            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, seconds=round(time.time() - t0, 1)))
+            while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
+                side.join(5)
+                if side.is_alive(): yield " "
+            marks = got.get("marks")
+            if marks and "</score-partwise>" in xml:
+                blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
+            print("read a page: %d bars, %d notes, %.0f s, marks %s" % (bars, notes, time.time() - t0, "yes" if marks else "no"), flush=True)      # counts only: never the music
+            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), seconds=round(time.time() - t0, 1)))
         except Exception as e:
             print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
             yield json.dumps(dict(ok=False, error="The reader had a problem with that page. Try once more; if it happens again, tell your teacher."))

@@ -621,7 +621,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
               <input type="file" data-r="scan-file" accept="image/*" multiple hidden>
-              <small>Music you own, one line of notes or a piano part: one photo for each page, flat and evenly lit, filling the photo. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The photos are read and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <small>Music you own, one line of notes or a piano part: one photo for each page, flat and evenly lit, filling the photo. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The photos are read by the scanner and by an AI model (Anthropic's Claude) and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
             </div>
             <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
@@ -2467,6 +2467,14 @@ function aamBoot(TUNE) {
     for (var i = 1; i < nat.length; i++) { skips[i] = Math.max(0, Math.round(sp.P - (nat[i].staffTop - nat[i - 1].staffTop))); if (skips[i]) any = true; }
     if (any) ABCJS.renderAbc($("score-in"), abcFor(state.view, per, sp, skips), opts);   // drawn again with every line the same distance apart
     var svg = score.querySelector("svg"), q = function (sel) { return [].slice.call(svg.querySelectorAll(sel)); };
+    if (SG) {                                                // "To Coda" or "D.C. al Coda" under a line's last note ran off the page: bring it back in
+      var vbw = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width || 0, words = Object.keys(SIGNTXT).map(function (k) { return SIGNTXT[k]; });
+      if (vbw) q("text").forEach(function (t) {
+        if (words.indexOf((t.textContent || "").trim()) < 0) return;
+        var bb = t.getBBox(), over = bb.x + bb.width - (vbw - 2);
+        if (over > 0) t.setAttribute("transform", ((t.getAttribute("transform") || "") + " translate(" + (-Math.ceil(over)) + ",0)").trim());
+      });
+    }
     // one box per bar (behind the notes) for the now-playing and loop highlights
     var g = document.createElementNS("http://www.w3.org/2000/svg", "g"); svg.insertBefore(g, svg.firstChild);
     measures = []; var lineY = []; staffTops = [];
@@ -4075,7 +4083,13 @@ var AAM_MINE = (function () {
       });
       return r;
     };
+    // What the scanner cannot read (10 Dec 2026): each scanned page may carry <aam-marks>, a list made by an AI model from the same photo: the
+    // page's staff lines, each with its bars' chord names, repeat signs, endings, segno, coda and "D.S. al Coda" words, the tempo, and which
+    // lines belong to another piece. It is used only when its bar count for the page is the scanner's own: then bar j of one is bar j of the other.
+    var pageMarks = docs.map(function (d) { var e = d.querySelector("aam-marks"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.lines ? o : null; } catch (x) { return null; } });
+    var pgBars = [], curPage = 0;
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
+      (pgBars[curPage] = pgBars[curPage] || []).push(bar);
       var r = roadNow; roadNow = null; if (!r) return bar;
       if (piano && loose) { pendRs = false; return bar; }      // a scanned piano piece plays straight through: a misread repeat sign could not be switched off there yet
       if (r.rs || pendRs) bar.rs = 1; pendRs = !!r.next; if (r.re) bar.re = 1; if (inEnd === 1) bar.v = 1; if (r.ve) inEnd = 0;
@@ -4094,7 +4108,7 @@ var AAM_MINE = (function () {
       roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
       var pn = [], pcur = 0, plast = 0, pext = 0, bclef = [];            // piano: this bar's notes with where each starts, in 48ths of a quarter note
-      var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) div = 1;      // each page counts note lengths its own way
+      var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) { div = 1; curPage = pageTop[mi]; }      // each page counts note lengths its own way
       if (plan && plan[mi]) { bpb = plan[mi].bpb; time = plan[mi].kind; sigNow = plan[mi].sig; }
       [].forEach.call(m.children, function (el) {
         if (el.tagName === "attributes") {
@@ -4247,9 +4261,32 @@ var AAM_MINE = (function () {
       bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive }));
     });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
+    var ai = null;
+    if (loose && !piano && pageMarks.some(Boolean)) {
+      ai = { ok: 0, miss: [], bad: 0, cut: 0 };
+      pageMarks.forEach(function (mk, pi) {
+        if (!mk) return;
+        var flat = []; mk.lines.forEach(function (ln) { (ln.bars || []).forEach(function (b) { var n = Math.max(1, +b.n || 1); for (var i = 0; i < n; i++) flat.push({ b: b, first: i === 0, last: i === n - 1, piece: ln.piece !== false }); }); });
+        var mine = pgBars[pi] || [];
+        if (!flat.length || flat.length !== mine.length) { ai.miss.push(pi + 1); return; }
+        ai.ok++;
+        if (!tempo && mk.tempo >= 30 && mk.tempo <= 300) tempo = mk.tempo;
+        flat.forEach(function (f, j) {
+          var bar = mine[j], b = f.b;
+          ["ch", "rs", "re", "v", "sg", "cd", "end"].forEach(function (k) { delete bar[k]; });
+          if (!f.piece) { bar.skip = 1; return; }
+          if (f.first) { if (b.rs) bar.rs = 1; if (b.sg) bar.sg = 1; if (b.cd) bar.cd = 1; if (b.ch) { var row = chordRow(b.ch, bar.bpb); if (row && !row.err) bar.ch = b.ch; else if (row) ai.bad++; } }
+          if (f.last) { if (b.re) bar.re = 1; if (b.end) bar.end = b.end; }
+          if (b.v === 1) bar.v = 1;
+        });
+      });
+      while (bars.length > 1 && bars[0].skip) { bars.shift(); ai.cut++; }                       // another piece's lines above the title, or below the last line
+      while (bars.length > 1 && bars[bars.length - 1].skip) { bars.pop(); ai.cut++; }
+      bars.forEach(function (b) { delete b.skip; });
+    }
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -4283,6 +4320,10 @@ var AAM_MINE = (function () {
       var lone = null; bars.some(function (b, i) { if (b.rs) return true; if (b.re) { if (i > 0) lone = i + 1; return true; } return false; });
       if (lone !== null && !M.edited && !M.cut) notes.push("The repeat at bar " + lone + " goes back to bar 1: no start of the repeat was read. If it starts later, mark it under Chords & repeats.");
     }
+    if (M.ai && M.ai.ok && !M.edited) notes.push("The chords, repeats, endings and signs were read from the photo by an AI model: check them against your page, and change them under Chords & repeats.");
+    if (M.ai && M.ai.miss.length) notes.push("On page " + M.ai.miss.join(", ") + " the chords and signs could not be lined up with the bars, so they were left out: add them under Chords & repeats.");
+    if (M.ai && M.ai.bad && !M.edited) notes.push((M.ai.bad === 1 ? "One bar's chords" : M.ai.bad + " bars' chords") + " could not be read and " + (M.ai.bad === 1 ? "was" : "were") + " left empty.");
+    if (M.ai && M.ai.cut) notes.push((M.ai.cut === 1 ? "One bar" : M.ai.cut + " bars") + " of another piece on the page " + (M.ai.cut === 1 ? "was" : "were") + " left out.");
     if (M.cut) notes.push(M.cut === 1 ? "The first bar read was left out." : "The first " + M.cut + " bars read were left out.");
     if (M.repeats && piano && M.scan) notes.push("Repeat signs are not followed in a scanned piano piece yet: it plays straight through.");
     if (M.stacked) notes.push("Chords were read as their top note.");

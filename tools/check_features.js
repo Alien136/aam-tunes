@@ -1141,6 +1141,31 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(seen("0:Bar 1") && seen("1:Bar 2") && seen("1:Bar 3") && seen("1:Bar 4") && seen("2:Bar 5"), "Scan: the block of rests stays lit while each of its bars is counted, then the music goes on (" + lit.slice(0, 8).join(", ") + ")");
     await page.context().close();
   }
+  if (want("ai") && /var pageMarks/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // The AI reading (10 Dec 2026): a scanned page may carry <aam-marks>, the chords and road map an AI model read from the same photo. The
+    // player uses it only when its bar count for the page is the scanner's, and says so under the music.
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    const FXD = path.join(ROOT, "tools", "tests", "mymusic"), fxml = f => fs.readFileSync(path.join(FXD, f), "utf8");
+    const bar = (ch, o) => Object.assign({ n: 1, ch: ch || "", rs: false, re: false, v: 0, sg: false, cd: false, end: "" }, o || {});
+    const withMarks = (x, m) => x.replace(/<!--[\s\S]*?-->/g, "").replace("</score-partwise>", "<aam-marks>" + JSON.stringify(m).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</aam-marks></score-partwise>");
+    const read = x => page.evaluate(x => { try { const a = AAM_MINE.addText(x, "AI", { scan: true, inst: "alto", chrom: -9, title: "AI" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug]; return { slug: a.slug, n: t.sections[0].abc.rh.length, seq: (t.seq || []).join(""), tempo: t.chart_tempo, style: t.style || "band", signs: JSON.stringify(t.signs || null), bars: t.bars.map(bb => bb.map(c => c.sym).join(" ")).join("|"), ai: v.src[a.slug].ai, desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, x);
+    const A = await read(fxml("scan-lead-ai.musicxml"));
+    expect(!A.err && A.n === 9 && A.seq === "01230124567845" && A.tempo === 132 && A.style === "band" && A.signs === '[{"rs":1},{},{},{"re":1,"v":1},{"sg":1,"v":2},{"end":"fine"},{},{},{"end":"ds-fine"}]' && /^Fm7\|Bb7\|Ebmaj7\|C7\|Fm7\|Bb7\|Ebmaj7\|Cm7\|Fm7 Bb7\|Gm7 C7\|Fm7\|/.test(A.bars),
+      "AI reading: a scanned page's chords, repeat, endings, segno, Fine, D.S. and tempo arrive with the scan and the chart plays in order, no typing (" + (A.err || A.seq + " " + A.tempo + " " + A.bars.slice(0, 40)) + ")");
+    expect(A.ai && A.ai.ok === 1 && A.ai.bad === 1 && /read from the photo by an AI model: check them/.test(A.desc) && /One bar's chords could not be read/.test(A.desc), "AI reading: the page says the chords and signs came from an AI model and are to be checked, and a chord name it cannot read is left empty and counted (" + JSON.stringify(A.ai) + ")");
+    const cutM = { v: 1, lines: [{ piece: false, bars: [bar()] }, { piece: true, bars: [bar("", { n: 3 }), bar("F6")] }] };
+    const B = await read(withMarks(fxml("scan-mixed-triplet.musicxml"), cutM));
+    expect(!B.err && B.n === 4 && B.ai.cut === 1 && /One bar of another piece on the page was left out/.test(B.desc) && /Ab6$/.test(B.bars), "AI reading: a line of another piece on the page is left out, and a multi-bar rest counts as its bars (" + (B.err || B.n + " " + B.bars) + ")");
+    const C = await read(withMarks(fxml("scan-mixed-triplet.musicxml"), { v: 1, lines: [{ piece: true, bars: [bar("C"), bar("F")] }] }));
+    expect(!C.err && C.n === 5 && C.style === "click" && C.ai.miss.join() === "1" && /could not be lined up with the bars, so they were left out/.test(C.desc), "AI reading: when its bar count is not the scanner's, nothing is guessed: the melody opens as before and the page says so (" + (C.err || JSON.stringify(C.ai)) + ")");
+    const D = await read([fxml("scan-lead-ai.musicxml"), fxml("scan-lead.musicxml")]);
+    expect(!D.err && D.n === 18 && D.ai.ok === 1 && /^Fm7\|Bb7/.test(D.bars), "AI reading: a page without marks beside one with them keeps the scanner's own reading (" + (D.err || D.n) + ")");
+    const F = await read(withMarks(fxml("scan-mixed-triplet.musicxml"), { v: 1, lines: [{ piece: true, bars: [bar("C", { rs: true }), bar("F"), bar("C"), bar("G7", { end: "tocoda" }), bar("C", { cd: true })] }] }));
+    await page.goto(page.url().split("?")[0] + "?tune=" + encodeURIComponent(F.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(600);
+    const edge = await page.evaluate(() => { const svg = document.querySelector('#aam-play [data-r="score"] svg'), w = svg.viewBox.baseVal.width; const t = [].find.call(svg.querySelectorAll("text"), e => e.textContent.trim() === "To Coda"); if (!t) return null; const r = t.getBoundingClientRect(), s = svg.getBoundingClientRect(); return { in: r.right <= s.right + 1, left: r.left >= s.left }; });
+    expect(edge && edge.in && edge.left, "AI reading: \"To Coda\" under the last note of a line stays on the page (" + JSON.stringify(edge) + ")");
+    await page.context().close();
+  }
   if (want("fix") && /function writeBars/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // Fix notes (7 Dec 2026, test copy): a scan's notes put right by hand. One bar is shown large; a tapped note is named; the picture buttons are the
     // next longer and shorter note value; a second tap straight after the first selects everything between; Done writes the tune again.
