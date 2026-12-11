@@ -10,7 +10,9 @@ It fails when
 - the Blues is not exactly two pages (a new study section that is on by default, or more text, makes a third page and
   `build_book.py` then refuses to build the whole booklet: this happened on 29 Nov 2026 and was found a week later), or
 - a page uses a typeface that is not the book's (DejaVu Sans, Poppins, and LilyPond's music font): a staff that sets its own
-  size falls back to LilyPond's serif and Nimbus Sans.
+  size falls back to LilyPond's serif and Nimbus Sans, or
+- the second page does not begin with the book's continuation heading ("Blues in D (continued)"): until 11 Dec 2026 it began
+  with no page heading at all.
 """
 import os, subprocess, sys, tempfile
 
@@ -44,6 +46,10 @@ def main():
                 bad.append("%s: %d pages, expected 2 (a study section that is on by default? switch it off in blues_pages(), or shorten the text)" % (ed, pages))
             if odd:
                 bad.append("%s: typeface not in the book's set: %s" % (ed, ", ".join(odd)))
+            top = [l.strip() for l in subprocess.run(["pdftotext", "-f", "2", "-l", "2", "-layout", pdf, "-"], capture_output=True, text=True).stdout.splitlines() if l.strip()][:2]
+            want = "Blues in %s (continued)" % {"alto": "D", "tenor": "G"}.get(ed, "F")
+            if want not in top:
+                bad.append("%s: the second page does not begin with its heading, \"%s\" (it begins: %s)" % (ed, want, " / ".join(top)))
             print("%-5s %d pages  %s" % (ed, pages, " ".join(fonts)))
     for b in bad:
         print("PROBLEM:", b)

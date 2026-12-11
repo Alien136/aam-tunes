@@ -849,6 +849,9 @@ def blues_pages():
     first = ly.index("\\markup \\column {")
     ly = ly[:first] + head + ly[first:].replace("\\vspace #1.2", "\\vspace #0.4", 1)   # Section 1 follows the page's own intro: it does not need a section's full top gap (the room goes to the Scale Choices entries)
     ly = re.sub(r"\\score \{\n  << \\new Staff .*?\\midi .*?\}\n\}\n", "", ly, flags=re.S)
+    if ly.count("\\pageBreak\n") != 1:                                     # the Blues' second page (Scale Chorus, Sample Solo) began with no page heading at all:
+        sys.exit("Blues pages: expected one page break, before the Scale Chorus (gen_study changed?); the second page would have no heading.")
+    ly = ly.replace("\\pageBreak\n", "\\pageBreak\n" + cont_header("Part 7 · Jazz", "Blues in " + key), 1)   # it gets the heading every other continuation page of the book has
     return ly
 
 

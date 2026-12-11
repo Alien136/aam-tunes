@@ -1062,3 +1062,26 @@ Everything needed to carry on from any conversation is in this repository and in
   republishing (Needs Alex).
 - Still open on the 21 Nov list: 1 the Blues' second page has no header; 2 and 7 footers (needs Alex's word); 9 the rest: Book 2
   pages 17 and 25 end short mid-unit because the next block does not fit.
+
+## 2026-12-11 · Style pass (Friday): the Blues' second page has a heading
+- Picked by rule 5, then rule 7: Friday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6, the one In progress, was refused sfzinstruments/WilkinsonAudio.NakedDrums
+  again tonight: a scheduled run cannot add repositories; 1.6 and 3.7 wait on other rows; the rest are Ready for Alex, on Hold or
+  live). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- The one fix (the last open part of finding 1 of the 21 Nov list): `blues_pages()` in `tools/build_book.py`. The Blues' second page
+  (Scale Chorus, Sample Solo) began with no page heading. `gen_study` already breaks the page there with one `\pageBreak`;
+  `blues_pages()` now puts `cont_header("Part 7 · Jazz", "Blues in <key>")` after it, the same heading the second Four-Note
+  Patterns pages have ("... (continued)"), and stops the build if the study does not have exactly one page break.
+- `tools/check_welcome_blues.py` has a third test: page 2 of the Blues must begin with "Blues in D (continued)" (G tenor, F flute).
+  Proved on the generator as found (three problems), clear on the new one.
+- Checked: alto (27 pages), tenor (27), flute (29) built before and after and compared page by page at 70 dpi: only the Blues'
+  second page differs (alto and tenor 24, flute 26); all three looked at: the heading, both sections and the practice tip fit,
+  nothing touches. That page carries no QR code (the code sits on the exercise's first page), and the heading ends 240 pt short
+  of the QR corner in any case.
+- Main as found (it includes the three session commits of 10 Dec: mixed triplets, the F Blues changes, scanner v6): 416 feature
+  checks clear. The release check (815 tunes) had one phone page crash and take the 87 views after it with it ("Page crashed",
+  the machine, with nothing running beside it); those 138 tunes were run again in four groups: clear.
+- NOT republished, as with the other style fixes: Saxophone Welcome alto and tenor are released, so page 24 joins the list waiting
+  for Alex's answer on republishing (Needs Alex). The Flute Welcome Booklet is a draft: republish it with the next change to it.
+- Still open on the 21 Nov list: 2 and 7 footers (needs Alex's word); 9 the rest: Book 2 pages 17 and 25 end short mid-unit
+  because the next block does not fit. Finding 1 is closed.
