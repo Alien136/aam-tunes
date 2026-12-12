@@ -3439,6 +3439,7 @@
    "hash": "f56962d70cb22228ff6d1bd6a96c8b3b2be36d72c3514a15b3eeb3790f136717",
    "tunes": [
     "classical-beethoven-moonlight-1",
+    "classical-beethoven-moonlight-2",
     "classical-brahms-lullaby",
     "classical-brahms-waltz-op39-15",
     "score-nutcracker-pas-de-deux"
@@ -7035,6 +7036,10 @@
   "audition-1-alto-8-measured-trills": {
    "title": "8 · Measured trills",
    "subtitle": "Alto sax audition piece 1: practice exercises"
+  },
+  "classical-beethoven-moonlight-2": {
+   "title": "Moonlight Sonata, 2nd movement",
+   "subtitle": "Sonata No. 14, Op. 27 No. 2 · Allegretto and Trio · Piano"
   }
  }
 }

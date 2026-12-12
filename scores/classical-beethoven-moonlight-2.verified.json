@@ -1,0 +1,257 @@
+{
+ "title": "Moonlight Sonata, 2nd movement",
+ "composer": "Ludwig van Beethoven",
+ "slug": "classical-beethoven-moonlight-2",
+ "key": "Db",
+ "meter": "3/4",
+ "tempo": 160,
+ "exact": true,
+ "source": "Taken from the Mutopia Project's edition, typeset by Chris Sawer and Stewart Holmes from the Berners edition of 1908 (ed. A. Winterberger), licensed Creative Commons Attribution-ShareAlike: every note's start, length and spelling as engraved. The repeats and the return to the Allegretto after the Trio are not played: go back by hand.",
+ "bars": {
+  "0": {
+   "rh": "z8 [Ad]4",
+   "lh": "z8 F4"
+  },
+  "1": {
+   "rh": "[Ac]8 [=GB]4",
+   "lh": "E8 D4"
+  },
+  "2": {
+   "rh": "[Ae]4 z4 [Fd]4",
+   "lh": "C4 z4 [D,B,]4"
+  },
+  "3": {
+   "rh": "[Ac]4 z4 [=GB]4",
+   "lh": "[E,E]4 z4 [E,D]4"
+  },
+  "4": {
+   "rh": "A4 z4 [dg]4",
+   "lh": "[A,C]4 z4 B4"
+  },
+  "5": {
+   "rh": "[df]8 [ce]4",
+   "lh": "A8 G4"
+  },
+  "6": {
+   "rh": "[da]4 z4 [Bg]4",
+   "lh": "F4 z4 [G,E]4"
+  },
+  "7": {
+   "rh": "[df]4 z4 [ce]4",
+   "lh": "[A,A]4 z4 [A,G]4"
+  },
+  "8": {
+   "rh": "d4 z4 [Dd]4-",
+   "lh": "[DF]4 z4 [F,A,]4"
+  },
+  "9": {
+   "rh": "[Dd]4 [Cc]4 [B,B]4",
+   "lh": "[E,A,]8 [D,=G,]4"
+  },
+  "10": {
+   "rh": "[EB]4 e4 [Fd]4",
+   "lh": "[C,C]4 z4 [D,B,]4"
+  },
+  "11": {
+   "rh": "[Ad]4 c4 [=GB]4",
+   "lh": "[E,E]4 z4 [E,D]4"
+  },
+  "12": {
+   "rh": "B4 A4 [Gg]4-",
+   "lh": "[A,C]4 z4 [B,D]4"
+  },
+  "13": {
+   "rh": "[Gg]4 [Ff]4 [Ee]4",
+   "lh": "[A,D]8 [G,C]4"
+  },
+  "14": {
+   "rh": "[Ae]4 a4 [Bg]4",
+   "lh": "[F,F]4 z4 [G,E]4"
+  },
+  "15": {
+   "rh": "[dg]4 f4 [ce]4",
+   "lh": "[A,A]4 z4 [A,G]4"
+  },
+  "16": {
+   "rh": "e4 d4 [Fd]4",
+   "lh": "[DF]4 z4 D4"
+  },
+  "17": {
+   "rh": "[Fd]8 [Fd]4",
+   "lh": "B,8 A,4"
+  },
+  "18": {
+   "rh": "E8 [E_c]4 & d4 c4 x4",
+   "lh": "=G,4 A,4 A,4"
+  },
+  "19": {
+   "rh": "[E_c]8 [Ec]4",
+   "lh": "A,8 G,4"
+  },
+  "20": {
+   "rh": "D8 [DB]4 & _c4 B4 x4",
+   "lh": "F,4 G,4 G,4"
+  },
+  "21": {
+   "rh": "[Gc]8 [Fd]4",
+   "lh": "[E,A,]8 [D,A,]4"
+  },
+  "22": {
+   "rh": "[Ge]8 [EG]4-",
+   "lh": "[C,A,]12"
+  },
+  "23": {
+   "rh": "[EG]4 [DF]4 B,4 & x8 B2 G2",
+   "lh": "[D,A,]8 G,,4 & x8 G,2 E,2"
+  },
+  "24": {
+   "rh": "[DF]4 [CE]4 [Dd]4",
+   "lh": "[A,,A,]8 [F,A,]4"
+  },
+  "25": {
+   "rh": "[Cc]8 [B,B]4",
+   "lh": "[E,A,]8 [D,=G,]4"
+  },
+  "26": {
+   "rh": "[Ee]4 z4 [Fd]4",
+   "lh": "[C,C]4 z4 [D,B,]4"
+  },
+  "27": {
+   "rh": "[Ad]4 c4 [=GB]4",
+   "lh": "[E,E]4 z4 [E,D]4"
+  },
+  "28": {
+   "rh": "B4 A4 [Gg]4",
+   "lh": "[A,C]4 z4 [B,D]4"
+  },
+  "29": {
+   "rh": "[Ff]8 [Ee]4",
+   "lh": "[A,D]8 [G,C]4"
+  },
+  "30": {
+   "rh": "[Aa]4 z4 [Gg]4-",
+   "lh": "[F,D]4 z4 [B,D]4"
+  },
+  "31": {
+   "rh": "[Gg]4 [Ff]4 [Ee]4",
+   "lh": "[A,D]8 [G,C]4"
+  },
+  "32": {
+   "rh": "[Aa]4 z4 [Gg]4-",
+   "lh": "[F,D]4 z4 [B,D]4"
+  },
+  "33": {
+   "rh": "[Gg]4 [Ff]4 [Bb]4-",
+   "lh": "[A,D]8 [=G,D=E]4"
+  },
+  "34": {
+   "rh": "[Bb]4 [Aa]4 z4",
+   "lh": "[A,DF]4 z8"
+  },
+  "35": {
+   "rh": "G,12 & C8 E2 D2",
+   "lh": "[A,,,A,,]12"
+  },
+  "36": {
+   "rh": "[F,D]4 z4 [F,F]4-",
+   "lh": "[D,,A,,]4 z8"
+  },
+  "37": {
+   "rh": "[F,F]8 [G,G]4-",
+   "lh": "[D,,A,,]12"
+  },
+  "38": {
+   "rh": "[G,G]8 [Ee]4-",
+   "lh": "[E,,A,,]12"
+  },
+  "39": {
+   "rh": "[Ee]4 [Cc]4 [A,A]4",
+   "lh": "[G,,A,,]12"
+  },
+  "40": {
+   "rh": "[Dd]4 [Ff]4 [F,F]4-",
+   "lh": "[F,,A,,]12"
+  },
+  "41": {
+   "rh": "[F,F]8 [G,G]4-",
+   "lh": "[D,,A,,]12"
+  },
+  "42": {
+   "rh": "[G,G]8 [Gg]4-",
+   "lh": "[E,,A,,]12"
+  },
+  "43": {
+   "rh": "[Gg]4 [Bb]4 [Cc]4",
+   "lh": "[A,,,A,,]8 A,,4-"
+  },
+  "44": {
+   "rh": "[Ee]4 [Dd]4 [Ff]4-",
+   "lh": "[D,,A,,]8 z4"
+  },
+  "45": {
+   "rh": "[Ff]8 [B,B]4-",
+   "lh": "[=D,A,]12"
+  },
+  "46": {
+   "rh": "[B,B]8 [Ee]4-",
+   "lh": "[D,=G,]12"
+  },
+  "47": {
+   "rh": "[Ee]8 [A,A]4-",
+   "lh": "[C,G,]12"
+  },
+  "48": {
+   "rh": "[A,A]8 [Dd]4-",
+   "lh": "[_C,F,]12"
+  },
+  "49": {
+   "rh": "[Dd]8 [G,G]4-",
+   "lh": "[B,,D,]12"
+  },
+  "50": {
+   "rh": "[G,G]8 [F,F]4-",
+   "lh": "[A,,D,]12"
+  },
+  "51": {
+   "rh": "[F,F]4 [A,A]4 [_C_c]4-",
+   "lh": "D,12- & D,,4 F,,4 A,,4"
+  },
+  "52": {
+   "rh": "[_C_c]4 [B,B]4 [Dd]4-",
+   "lh": "[G,,D,]12"
+  },
+  "53": {
+   "rh": "[Dd]8 [G,G]4-",
+   "lh": "[B,,D,]12"
+  },
+  "54": {
+   "rh": "[G,G]8 [F,F]4-",
+   "lh": "[A,,D,]12"
+  },
+  "55": {
+   "rh": "[F,F]8 [=E,=E]4-",
+   "lh": "[=G,,D,]12"
+  },
+  "56": {
+   "rh": "[=E,=E]8 [F,F]4-",
+   "lh": "[A,,D,]12"
+  },
+  "57": {
+   "rh": "[F,F]8 [G,G]4-",
+   "lh": "[B,,D,]12"
+  },
+  "58": {
+   "rh": "[G,G]8 [F,F]4-",
+   "lh": "[A,,D,]12"
+  },
+  "59": {
+   "rh": "[F,F]4 [G,G]4 [C,C]4",
+   "lh": "[A,,,A,,]8 A,,4"
+  },
+  "60": {
+   "rh": "[D,D]4 z8",
+   "lh": "D,,4 z8"
+  }
+ },
+ "subtitle": "Sonata No. 14, Op. 27 No. 2 · Allegretto and Trio · Piano"
+}
