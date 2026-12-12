@@ -606,7 +606,8 @@ class Page:
                 if i: y -= b["gap"] + extra
                 for it in b["its"]: it["_page"] = self.book.n
                 b["draw"](c, y); y -= b["h"]
-            if filler and last and spare >= 70: filler(c, y - GAP - 4, spare - GAP - 4)
+            left = spare - extra * (len(qs) - 1)                     # what is still empty under the last block
+            if filler and left >= 70: filler(c, y - GAP - 4, left - GAP - 4)     # also on a page inside a unit that ends short because the next tune does not fit
             self.book.fill.append((first["sec"][0], self.book.n, round(100 * used / room)))
             self.book.footer(); c.showPage()
         self.blocks = []

@@ -1085,3 +1085,22 @@ Everything needed to carry on from any conversation is in this repository and in
   for Alex's answer on republishing (Needs Alex). The Flute Welcome Booklet is a draft: republish it with the next change to it.
 - Still open on the 21 Nov list: 2 and 7 footers (needs Alex's word); 9 the rest: Book 2 pages 17 and 25 end short mid-unit
   because the next block does not fit. Finding 1 is closed.
+
+## 2026-12-12 · Saturday style pass: staff paper on Book 2's short pages inside a unit
+- Picked by rule 3 (Saturday). No FIX lines, Ideas inbox empty, no ticks, no new comments. Main as found (last night's commit,
+  nothing since): 416 feature checks clear. The release check (815 tunes) ran beside the booklet builds and had phone pages crash
+  ("Page crashed", the machine): 115 tunes did not open; they were run again alone in five groups: clear.
+- The one fix (the rest of finding 9 of the 21 Nov list): `Page.flush()` in `tools/build_beginner.py`. Staff paper was drawn only
+  on the last page of a section. A page inside a unit that ends short because the next tune does not fit stayed empty: Book 2
+  pages 11, 14, 17, 20, 23 and 26 were 76 to 82% full. `flush()` now works out `left`, the room still empty under the last block
+  after the usual spreading (8 pt a gap at most), and calls the filler on any page where `left` is 70 pt or more. On a last page
+  `left` is what `spare` was, so nothing changes there. The filler itself is unchanged (at most four staves, never a new page).
+- Checked: every edition the generator makes was built before and after and compared page by page at 70 dpi. Book 2 alto and
+  tenor (36 pages each): only 11, 14, 17, 20, 23 and 26 differ; all twelve looked at: one staff on 11, 14, 17, 20, two on 23 and
+  26, nothing touches the last tune or the footer. Beginner Booklet alto (37), tenor (37), flute (36) and the alto Starter Pack
+  (38): no page differs by a pixel (their shortest page inside a unit is 86% full, which leaves under 70 pt after spreading).
+  Tenor and flute Starter Packs built after (38 and 37 pages): they are the same pages plus the invitation.
+- Page 25 of Book 2 (87% full) is left as it is: after spreading, less than 70 pt remain, too little for the label and a staff.
+- NOT republished: Book 2 is in the player under its own codes; these six pages join 31, 32 and 33 in waiting for Alex's answer
+  on republishing (Needs Alex).
+- The 21 Nov list as it stands: only 2 and 7 are open (the footers: they need Alex's word on the edition line). Finding 9 is closed.
