@@ -3562,7 +3562,7 @@ function aamBoot(TUNE) {
       if (!undo.length) { leave(); return; }
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { nudge(e && e.plain ? e.message : "These changes could not be saved (" + ((e && e.message) || e) + ")."); return; }
       AAM_TRACK.event("aam_fix_notes", { how: "save", bars: M.bars.filter(function (b) { return b.fx; }).length });
-      location.reload();
+      AAM_MINE.settle().then(function () { location.reload(); });
     };
     window.addEventListener("resize", function () { if (fixer.on) setTimeout(function () { if (fixer.on) { spacer.style.height = (panel.offsetHeight + 40) + "px"; draw(); } }, 120); });
   })();
@@ -3617,7 +3617,7 @@ function aamBoot(TUNE) {
       M.cut = (M.cut || 0) + k; M.bars = M.bars.slice(k); M.edited = true;
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { said.classList.add("bad"); said.textContent = e && e.plain ? e.message : "This could not be saved (" + ((e && e.message) || e) + ")."; return; }
       AAM_TRACK.event("aam_chords", { how: "cut", bars: k });
-      location.reload();
+      AAM_MINE.settle().then(function () { location.reload(); });
     };
     endSel.onchange = function () { var b = M.bars[k]; if (endSel.value) b.end = endSel.value; else delete b.end; endSel.classList.toggle("on", !!b.end); dirty = true; };
     $("ch-cancel").onclick = leave;
@@ -3627,7 +3627,7 @@ function aamBoot(TUNE) {
       M.edited = true;
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { said.classList.add("bad"); said.textContent = e && e.plain ? e.message : "These chords could not be saved (" + ((e && e.message) || e) + ")."; return; }
       AAM_TRACK.event("aam_chords", { how: "save", bars: M.bars.filter(function (b) { return b.ch; }).length });
-      location.reload();
+      AAM_MINE.settle().then(function () { location.reload(); });
     };
     window.addEventListener("resize", function () { if (chorder.on) setTimeout(function () { if (chorder.on) spacer.style.height = (panel.offsetHeight + 40) + "px"; }, 120); });
   })();
@@ -3690,8 +3690,31 @@ function aamBoot(TUNE) {
 var AAM_MINE = (function () {
   var KEY = "aam-mymusic", PDF = "~my";
   var plain = function (m) { var e = new Error(m); e.plain = true; return e; };
-  function read() { try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && v.order && v.tunes) return v; } catch (e) {} return { order: [], tunes: {} }; }
-  function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { throw plain("This device has no room left for another tune. Remove one of your own tunes first."); } }
+  // Where the tunes are kept (12 Dec 2026). First the browser's small store (localStorage: about 5 MB for the whole website, and other
+  // parts of the site use it too). When that refuses a save (Alex, on a computer with few tunes: "This device has no room left"), the
+  // tunes move to the browser's large store (IndexedDB) and stay there. MEMS is the copy in hand; a save to the large store takes a
+  // moment, so the page waits for settle() before it moves on, and kept() says whether the tunes are really on the device.
+  var MEMS = null, BIG = false, KEPT = true, pend = Promise.resolve();
+  function idb(fn) {
+    return new Promise(function (res, rej) {
+      try {
+        var o = indexedDB.open("aam-player", 1);
+        o.onupgradeneeded = function () { o.result.createObjectStore("kv"); };
+        o.onerror = function () { rej(o.error); };
+        o.onsuccess = function () { try { var tx = o.result.transaction("kv", "readwrite"), rq = fn(tx.objectStore("kv")); tx.oncomplete = function () { res(rq && rq.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); }; } catch (e) { rej(e); } };
+      } catch (e) { rej(e); }
+    });
+  }
+  var woke = idb(function (st) { return st.get(KEY); }).then(function (big) { if (typeof big === "string" && big && MEMS === null) { MEMS = big; BIG = true; } }).catch(function () {});
+  function read() { try { var v = JSON.parse((MEMS !== null ? MEMS : localStorage.getItem(KEY)) || "null"); if (v && v.order && v.tunes) return v; } catch (e) {} return { order: [], tunes: {} }; }
+  function write(v) {
+    var str = JSON.stringify(v); MEMS = str;
+    if (!BIG) { try { localStorage.setItem(KEY, str); KEPT = true; return; } catch (e) {} }
+    BIG = true;
+    pend = pend.then(function () { return idb(function (st) { return st.put(str, KEY); }); }).then(function () { KEPT = true; try { localStorage.removeItem(KEY); } catch (e) {} }, function () { KEPT = false; });
+  }
+  function settle() { return pend.then(function () {}, function () {}); }
+  function kept() { return settle().then(function () { if (!KEPT) throw plain("This browser is not letting the player keep tunes on this device. Leave private browsing, or allow this site to store data, and try again."); }); }
   // ---- a compressed file (.mxl) is a zip: find the score inside it and unpack it with the browser's own tools
   function unzip(buf) {
     var b = new Uint8Array(buf), dv = new DataView(buf), eo = -1, dec = new TextDecoder("utf-8");
@@ -4372,7 +4395,7 @@ var AAM_MINE = (function () {
     return { tune: tune, notes: notes, model: M };
   }
   return {
-    PDF: PDF, read: read, parse: parse,
+    PDF: PDF, read: read, parse: parse, woke: woke, settle: settle, kept: kept,
     is: function (slug) { return String(slug || "").charAt(0) === "~"; },
     add: function (file) {                                   // -> Promise of { slug, notes }
       if (file.size > 3 * 1048576) return Promise.reject(plain("That file is too large to be a single piece of music."));
@@ -4721,7 +4744,7 @@ function aamLibrary() {
     order.forEach(function (s) { CAT.tunes[s] = v.tunes[s]; });
     if (order.length) CAT.pdfs.push({ id: AAM_MINE.PDF, title: "My music", hash: "", free: true, tunes: order });
   }
-  var go = function (slug) { if (DEMO) { try { window.parent.aamDemoGo(slug); } catch (e) {} return; } location.href = urlFor(slug); };
+  var go = function (slug) { if (DEMO) { try { window.parent.aamDemoGo(slug); } catch (e) {} return; } AAM_MINE.settle().then(function () { location.href = urlFor(slug); }); };
 
   function menu(current) {
     $("lib").hidden = false;
@@ -4769,7 +4792,7 @@ function aamLibrary() {
       err.textContent = "Reading…";
       AAM_MINE.add(f).then(function (r) {
         AAM_TRACK.event("aam_my_music", { how: /\.mxl$/i.test(f.name) ? "mxl" : "musicxml", bars: r.bars });
-        addMine(); go(r.slug);
+        return AAM_MINE.kept().then(function () { addMine(); go(r.slug); });
       }).catch(function (e) { err.textContent = e && e.plain ? e.message : "That file could not be read (" + ((e && e.message) || e) + ")."; });
     };
     // ---- Scan a page (6 Dec 2026): a photo of one page goes to the reader service, which answers with MusicXML and keeps nothing.
@@ -4887,7 +4910,7 @@ function aamLibrary() {
         var nm = sName.value.trim() || "Scanned page";
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars });
-        done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug);
+        return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
       }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
     };
     rm.onclick = function () {
@@ -4895,7 +4918,7 @@ function aamLibrary() {
       try { AAM_MINE.remove(slug); } catch (e) {}
       addMine(); lib.last = null; save();
       var to = (myPdfs()[0] || { tunes: [] }).tunes[0];
-      if (to) go(to); else location.href = location.pathname + (TESTQ ? "?" + TESTQ.slice(1) : "");
+      if (to) go(to); else AAM_MINE.settle().then(function () { location.href = location.pathname + (TESTQ ? "?" + TESTQ.slice(1) : ""); });
     };
   })();
   document.addEventListener("click", function (e) { if (!$("lib").contains(e.target)) open(false); });
@@ -5133,7 +5156,7 @@ function aamLibrary() {
     var qh = q.get("how"), qb = parseInt(q.get("bpm"), 10), qr = /^(\d{1,4})-(\d{1,4})$/.exec(q.get("bars") || "");
     window.AAM_ASSIGN = { slug: want, how: ["play", "learn", "through"].indexOf(qh) >= 0 ? qh : "play", bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   }
-  ready.then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
+  ready.then(function () { return AAM_MINE.woke; }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
     if (r) { grant(r); keep(code, r); }
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;

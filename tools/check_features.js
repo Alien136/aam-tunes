@@ -1141,6 +1141,29 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(seen("0:Bar 1") && seen("1:Bar 2") && seen("1:Bar 3") && seen("1:Bar 4") && seen("2:Bar 5"), "Scan: the block of rests stays lit while each of its bars is counted, then the music goes on (" + lit.slice(0, 8).join(", ") + ")");
     await page.context().close();
   }
+  if (want("room") && /function settle\(\)/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Room for own tunes (12 Dec 2026): when the browser's small store refuses a save, the tunes go to its large store and are there after
+    // a reload; when the browser keeps nothing at all, the page says so in plain words and does not pretend the tune was saved.
+    const x = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-ai.musicxml"), "utf8");
+    const full = () => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "aam-mymusic") throw new DOMException("full", "QuotaExceededError"); return set.call(this, k, v); }; };
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    await page.context().addInitScript(full); await page.reload(); await page.waitForTimeout(1700);
+    const add = pg => pg.evaluate(x => { try { const a = AAM_MINE.addText(x, "Room", { scan: true, inst: "alto", chrom: -9, title: "Room" }); return AAM_MINE.kept().then(() => ({ slug: a.slug, small: localStorage.getItem("aam-mymusic") }), e => ({ slug: a.slug, err: e.message })); } catch (e) { return { thrown: e.message }; } }, x);
+    const A = await add(page);
+    expect(A.slug && !A.err && !A.thrown && A.small === null, "Room: a save the small store refuses goes to the large store, with no \"no room left\" message (" + JSON.stringify(A).slice(0, 160) + ")");
+    await page.goto(page.url().split("?")[0] + "?tune=" + encodeURIComponent(A.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800);
+    const B = await page.evaluate(() => ({ title: (document.querySelector("#aam-play h1, #aam-play [data-r='title']") || {}).textContent || "", n: AAM_MINE.read().order.length, chords: document.querySelectorAll('#aam-play [data-r="score"] svg .abcjs-chord').length }));
+    expect(B.n === 1 && /Room/.test(B.title), "Room: after the page is opened again the tune is there and opens (" + JSON.stringify(B) + ")");
+    const C = await page.evaluate(sl => { AAM_MINE.remove(sl); return AAM_MINE.settle().then(() => 1); }, A.slug); await page.reload(); await page.waitForTimeout(1700);
+    const D = await page.evaluate(() => AAM_MINE.read().order.length);
+    expect(C === 1 && D === 0, "Room: a tune removed from the large store stays removed (" + D + ")");
+    await page.context().close();
+    const p2 = await open({ viewport: { width: 393, height: 760 } }, "flute-beginner-ode-to-joy");
+    await p2.context().addInitScript(full); await p2.context().addInitScript(() => { Object.defineProperty(window, "indexedDB", { get() { return { open() { throw new Error("blocked"); } }; } }); }); await p2.reload(); await p2.waitForTimeout(1700);
+    const E = await add(p2);
+    expect(E.err && /not letting the player keep tunes/.test(E.err), "Room: a browser that keeps nothing is told so in plain words (" + JSON.stringify(E).slice(0, 160) + ")");
+    await p2.context().close();
+  }
   if (want("ai") && /var pageMarks/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // The AI reading (10 Dec 2026): a scanned page may carry <aam-marks>, the chords and road map an AI model read from the same photo. The
     // player uses it only when its bar count for the page is the scanner's, and says so under the music.
