@@ -1486,6 +1486,19 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const CASESO = [["rests", ["scan-mixed-triplet.musicxml"], {}, "a block of three bars of rest in the middle"], ["meters", ["scan-meters.musicxml"], {}, "five changes of meter (3/4, 2/4, 6/8)"], ["twopages", ["scan-p1.musicxml", "scan-p2.musicxml"], {}, "two pages, page turns during the take"],
       ["leadrests", ["scan-lead-rests.musicxml"], { bpm: 99 }, "two bars of rest first, then sixteenths, a triplet and a change of meter, at 99"],
       ["leadrests-phone", ["scan-lead-rests.musicxml"], { bpm: 99, ctx: { viewport: { width: 393, height: 760 }, isMobile: true, hasTouch: true } }, "the same on a phone"]];
+    // A take that is stopped early colours nothing beyond where it stopped (13 Dec 2026; Alex: "i see maybe colored notes that i never got
+    // to"): the second half of a tie took the mark of the last note marked anywhere, so every tied note to the end of the piece was red.
+    if (!process.env.PT_ONLY || process.env.PT_ONLY === "early") await withMic(wav("pt-early", [sil(40)]), {}, async page => {
+      await calibrated(page); await page.goto(URL_OF("sax-beginner-alto-hot-cross-buns")); await page.waitForTimeout(1500);
+      const T = await addOwn(page, [fs.readFileSync(path.join(FXD2, "scan-ties.musicxml"), "utf8")], "early");   // eight bars at 60; three notes tied over a bar line in bars 4 to 8
+      await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
+      await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
+      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(1200);   // the count-in and about a bar and a half
+      const r = await page.evaluate(() => { const notes = [...document.querySelectorAll('#aam-play [data-r="score"] svg .abcjs-note.abcjs-v0')], col = notes.map(e => /pt-(good|time|bad|miss)/.test(e.getAttribute("class") || ""));
+        const firstPlain = col.indexOf(false), strays = firstPlain < 0 ? 0 : col.slice(firstPlain).filter(Boolean).length; return { notes: notes.length, coloured: col.filter(Boolean).length, firstPlain, strays, msg: document.querySelector('[data-r="pt-msg"]').textContent.slice(0, 80) }; });
+      if (process.env.PT_SHOW) console.log("  pt-early " + JSON.stringify(r));
+      expect(r.coloured >= 3 && r.coloured <= 12 && r.strays === 0, "Play it through, stopped early: only the notes the take reached are coloured, none further on (" + JSON.stringify(r) + ")");
+    });
     for (const [name, fx, o, what] of CASESO.filter(c => !process.env.PT_ONLY || c[0] === process.env.PT_ONLY)) {
       const r = await ptOwn(name, fx, o);
       expect(r && r.done && r.sc >= 90 && r.r <= Math.max(0, Math.round(r.n * 0.03)), "Play it through on an own piece, " + what + ": a right take scores 90% or more (" + (r ? r.msg.slice(0, 60) + "; " + r.g + " green, " + r.a + " amber, " + r.r + " red of " + r.n : "no result") + ")");

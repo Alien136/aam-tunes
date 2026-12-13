@@ -2184,7 +2184,7 @@ function aamBoot(TUNE) {
     }
     if (slide) { fr = fr.map(function (f) { return { tick: f.tick - slide, ok: f.ok, midi: f.midi, heard: f.heard, rms: f.rms }; }); last = fr[fr.length - 1].tick + slide; }
     var items = bm.notes.map(function (n, i) {
-      if (seq[i] < 0) return { tie: true };
+      if (seq[i] < 0) return { tie: true, at: tickOf(n), k: n.k };
       if (n.k < r[0] || n.k > r[1]) return null;
       var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : BT(n.k + 1);
       if (s > last) return null;                          // stopped before this note
@@ -2205,13 +2205,16 @@ function aamBoot(TUNE) {
     });
     var offs = items.filter(function (x) { return x && x.on != null && !x.legato; }).map(function (x) { return x.on - x.s; }).sort(function (a, b) { return a - b; });
     var lag = offs.length >= 3 ? offs[Math.floor(offs.length / 2)] : 0; lag = Math.max(-0.1 * tps, Math.min(0.35 * tps, lag));   // a steady delay from the equipment is not the player's fault
-    var n = 0, good = 0, time = 0, bad = 0, miss = 0, lastIt = null;
+    var n = 0, good = 0, time = 0, bad = 0, miss = 0, lastIt = null, lastOk = false;
     items.forEach(function (x, i) {
-      if (!x) return;
-      if (x.tie) { if (lastIt) items[i] = { tie: true, res: lastIt.res }; return; }
+      if (!x) { lastOk = false; return; }
+      // The second half of a tie takes its mark from the note it is tied to, and only when that note was marked. It used to take the mark of
+      // the last note marked ANYWHERE: after a take that stopped early, every tied note to the end of the piece was coloured as missed
+      // (Alex, 13 Dec 2026: "i see maybe colored notes that i never got to").
+      if (x.tie) { items[i] = lastIt && lastOk && x.at <= last && x.k >= r[0] && x.k <= r[1] ? { tie: true, res: lastIt.res } : null; return; }
       if (x.on != null) { var d = x.on - x.s - lag; if (Math.abs(d) > tol) { x.res = "time"; x.late = d > 0; x.secs = Math.abs(d) / tps; } }
       n++; if (x.res === "good") good++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
-      lastIt = x;
+      lastIt = x; lastOk = true;
     });
     if (!n) return null;
     var lastBar = Math.min(r[1], barOfTick(last));
@@ -2445,7 +2448,15 @@ function aamBoot(TUNE) {
     var more = false;
     for (var l = 0, b; (b = lineBox(l)); l++) {
       if (b.bot - b.top < 8) continue;                       // a line with no size to measure says nothing about what fits: never let it pull the cover over the music
-      if (b.top >= vt - 8 && b.bot <= vt + vh + 1) { last = b; more = false; } else if (last) more = true;
+      if (b.top >= vt - 8 && b.bot <= vt + vh + 2.5) { last = b; more = false; } else if (last) more = true;
+    }
+    // While the band plays, the page turner decides which lines make the page, and the cover goes under ITS last line. The two used to
+    // measure separately, a pixel apart, and the box is sized to end exactly on a line: where they disagreed the cover hid the last
+    // line of every page while the band played it (Alex, 13 Dec 2026, his audition piece in Play it through: "the blue bubble is not
+    // on the screen and the measures are missing"; his screen showed two lines and a blank band where the third should be).
+    if (pager.on && pager.page >= 0 && pager.n) {
+      var pEnd = pgFirst(pager.page) + pgCount(pager.page) - 1, pl = lineBox(pEnd);
+      if (pl && pl.bot - pl.top >= 8) { last = pl; more = !!lineBox(pEnd + 1); }
     }
     if (!last) { mask.hidden = true; return; }
     var y = Math.min(vh, last.bot - vt + (more ? 0 : 5));   // right under the last whole line, so the next line's chord names don't peek in
