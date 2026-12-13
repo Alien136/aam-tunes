@@ -1185,16 +1185,19 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-misclef.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
     const bar = ch => ({ n: 1, ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "" });
     const marks = { v: 1, lines: [["F", "C7", "F", "C7"], ["F", "F", "C7", "C7"], ["Bb", "Bb", "F", "F"], ["C7", "C7", "F", "F"]].map(l => ({ piece: true, bars: l.map(bar) })) };
+    marks.lines[2].bars[1].end = "tocoda"; marks.lines[3].bars[0].cd = true;      // To Coda at the end of bar 10, the Coda from bar 13, and no D.C. printed
     const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks></score-partwise>");
     const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Clefs", { scan: true, inst: "flute", chrom: 0, title: "Clefs", scanId: "clefs1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug];
-      const midi = t.sections[0].rh.slice().sort((p, q) => p[0] - q[0]).map(e => e[1]); return { n: t.bars.length, midi, rests: t.sections[0].abc.rh.filter(b => /^[z\d\s\/]+$/.test(b)).length, chords: t.bars.map(b => b.map(c => c.sym).join(" ")), desc: t.sections[0].desc }; }, x);
+      const midi = t.sections[0].rh.slice().sort((p, q) => p[0] - q[0]).map(e => e[1]); const mm = v.src[a.slug]; return { ch: mm.bars.map(b => (b.ch || "-") + (b.end ? "/" + b.end : "") + (b.cd ? "/cd" : "")).join("|"), seq: (t.seq || []).map(k => k + 1).join(" "), n: t.bars.length, midi, rests: t.sections[0].abc.rh.filter(b => /^[z\d\s\/]+$/.test(b)).length, chords: t.bars.map(b => b.map(c => c.sym).join(" ")), desc: t.sections[0].desc }; }, x);
     const want = { C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, Bb4: 70, A4: 69, G4: 67, F4: 65, E4: 64, C5b: 72 };
-    const line2 = ["A4", "G4", "F4", "E4", "F4", "A4", "C5", "A4", "Bb4", "A4", "G4", "F4", "E4", "G4", "C5", "E5"].map(n => want[n]);
+    want["G#4"] = 68;
+    const line2 = ["A4", "G4", "F4", "E4", "F4", "A4", "C5", "A4", "Bb4", "A4", "G4", "F4", "E4", "G#4", "C5", "E5"].map(n => want[n]);
     const line3 = ["F5", "E5", "D5", "C5", "Bb4", "D5", "F5", "D5", "C5", "Bb4", "A4", "G4", "A4", "C5", "F5", "C5"].map(n => want[n]);
     expect(r.rests === 0 && JSON.stringify(r.midi.slice(16, 32)) === JSON.stringify(line2) && JSON.stringify(r.midi.slice(32, 48)) === JSON.stringify(line3) && /read as treble clef/.test(r.desc) && !/piano's cue/.test(r.desc),
-      "Misread clefs: whole lines the scanner put in bass and in alto clef are read as treble by where the notes sit, B flat from the key included, and nothing is blanked (" + r.rests + " rest bars; line 2 " + r.midi.slice(16, 20).join(" ") + "; line 3 " + r.midi.slice(32, 36).join(" ") + ")");
-    expect(r.n === 17 && r.chords.slice(0, 12).join("|") === "F|C7|F|C7|F|F|C7|C7|Bb|Bb|F|F" && /On line 4 of the page the chords/.test(r.desc),
-      "Chords line by line: with one bar too many on the last line, lines 1 to 3 keep their chords and only line 4 is named as left out (" + r.chords.slice(0, 13).join("|") + ")");
+      "Misread clefs: whole lines the scanner put in bass and in alto clef are read as treble by where the notes sit, B flat from the key and a G sharp the scanner wrote only as an alteration included, and nothing is blanked (" + r.rests + " rest bars; line 2 " + r.midi.slice(16, 20).join(" ") + "; line 3 " + r.midi.slice(32, 36).join(" ") + ")");
+    expect(r.ch.split("|").length === 17 && r.chords.slice(0, 12).join("|") === "F|C7|F|C7|F|F|C7|C7|Bb|Bb|F|F" && r.chords.length === 27 && r.chords[22] === "C7" && r.chords[25] === "F" && r.chords[26] === "F" && /On line 4 the scanner found a bar more or fewer/.test(r.desc),
+      "Chords line by line: lines 1 to 3 keep their chords, and the last line, with one bar too many, gets its chords placed by the notes under them and is named to check (" + r.chords.slice(22).join("|") + "; the chords follow the playing order; model " + r.ch + ")");
+    expect(r.seq === "1 2 3 4 5 6 7 8 9 10 11 12 1 2 3 4 5 6 7 8 9 10 13 14 15 16 17" && /No D\.C\. is printed/.test(r.desc), "To Coda and a Coda with no D.C. printed: the form, the top again, and the Coda at To Coda, as a Real Book chart is played (" + r.seq + ")");
     await page.context().close();
   }
   if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {

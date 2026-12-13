@@ -3860,8 +3860,18 @@ var AAM_MINE = (function () {
   // Signs (8 Dec 2026): b.sg the segno is at the start of this bar; b.cd the coda starts here; b.end what is written at the end of the bar:
   // "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". After a D.S. or D.C. the music goes back once and is played the way charts are
   // read: no repeats, the last ending, To Coda and Fine taken. Before the jump, To Coda and Fine are passed by.
+  // A Real Book chart often prints "To Coda" and a Coda with no D.C. or D.S. (13 Dec 2026, Alex's Fly Me to the Moon): the form is played,
+  // then the head again from the top, and the Coda is taken at "To Coda". So when there is a To Coda, a Coda after it, and no D.C. or D.S.
+  // anywhere, the bar before the Coda goes back to the top. Returns that bar, or -1.
+  var impliedDC = function (bars) {
+    if (bars.some(function (b) { return /^d[sc]/.test(b.end || ""); })) return -1;
+    var to = -1; bars.some(function (b, j) { if (b.end === "tocoda") { to = j; return true; } return false; });
+    if (to < 0) return -1;
+    for (var j = to + 1; j < bars.length; j++) if (bars[j].cd) return j - 1 > to ? j - 1 : -1;
+    return -1;
+  };
   var orderOf = function (bars) {                            // the bars in the order they are played: a repeated section twice, its first ending the first time only
-    var out = [], i = 0, start = 0, pass = 1, done = {}, n = bars.length, back = false, leapt = false, sgAt = -1;
+    var out = [], i = 0, start = 0, pass = 1, done = {}, n = bars.length, back = false, leapt = false, sgAt = -1, impl = impliedDC(bars);
     bars.some(function (b, j) { if (b.sg) { sgAt = j; return true; } return false; });
     while (i < n && out.length < n * 6) {
       var b = bars[i];
@@ -3877,7 +3887,7 @@ var AAM_MINE = (function () {
       out.push(i);
       if (b.re && !done[i] && !(i === n - 1 && start === 0)) { done[i] = true; pass = 2; i = start; continue; }      // a repeat of the whole tune is the player's own "play 2x", not written out
       if (b.re && done[i]) { pass = 1; start = i + 1; }
-      if (/^d[sc]/.test(b.end || "") && !leapt) { leapt = back = true; i = b.end.charAt(1) === "s" && sgAt >= 0 ? sgAt : 0; continue; }
+      if ((/^d[sc]/.test(b.end || "") || i === impl) && !leapt) { leapt = back = true; i = /^ds/.test(b.end || "") && sgAt >= 0 ? sgAt : 0; continue; }
       i++;
     }
     return out;
@@ -4315,6 +4325,10 @@ var AAM_MINE = (function () {
             var st = one(el, "pitch > step"), a = Math.round(+one(el, "pitch > alter") || 0), oc = +one(el, "pitch > octave");
             if (typeof cp === "number" && st in STEP && !isNaN(oc)) {      // a misread clef: the same place on the staff, read in treble
               var di = "CDEFGAB".indexOf(st) + 7 * oc + cp, nst = "CDEFGAB".charAt(((di % 7) + 7) % 7), noc = Math.floor(di / 7), acc = ACC[one(el, "accidental")], placeK = nst + noc;
+              // The scanner often writes a printed sharp or flat only as the note's alteration, with no <accidental> (13 Dec 2026: the G sharp in
+              // bar 7 of Alex's Fly Me to the Moon came back as B sharp in bass clef, and was read again as a plain G). An alteration the key
+              // signature does not give to the letter the scanner read is a sign on the page, and it goes with the note to its treble name.
+              if (acc === undefined && a !== keyAlt(st, curF || 0)) acc = a;
               if (acc !== undefined) barAcc[placeK] = acc;
               a = placeK in barAcc ? barAcc[placeK] : keyAlt(nst, curF || 0); st = nst; oc = noc;
             }
@@ -4425,7 +4439,23 @@ var AAM_MINE = (function () {
           var nLines = lines.length ? lines[lines.length - 1] + 1 : 0;
           if (nLines && nLines === mk.lines.length) mk.lines.forEach(function (ln, li) {
             var fl = flatOf(ln), mb = mine.filter(function (b, j) { return lines[j] === li; });
-            if (fl.length && fl.length === mb.length) fl.forEach(function (f, j) { pairs.push([f, mb[j]]); }); else ai.lineMiss = (ai.lineMiss || []).concat([li + 1]);
+            if (fl.length && fl.length === mb.length) fl.forEach(function (f, j) { pairs.push([f, mb[j]]); });
+            else if (fl.length && Math.abs(fl.length - mb.length) === 1) {
+              // One bar more or fewer on this line than the model saw (13 Dec 2026: the scanner split the last whole note of Alex's Coda line
+              // in two, and the Coda's chords and its sign were lost). Every place for the extra bar (or the missing one) is tried, and the one
+              // whose notes are most often tones of the chords placed over them is kept. A bar with no chord of its own keeps the one before.
+              var tonesOf = function (f) { var t = {}; String(f.b.ch || "").split(/\s+/).forEach(function (tk) { var c = chordOf(tk); if (c) [0, 2, 4, 6].forEach(function (k) { t[(c.pc + c.degs[k]) % 12] = 1; }); }); return t; };
+              var fit = function (f, bar) { var t = tonesOf(f), on = 0, all = 0; if (!Object.keys(t).length) return 0; (bar.it || []).forEach(function (x) { if (x.rest || x.midi == null) return; var w = x.d || 1; all += w; if (t[((x.midi % 12) + 12) % 12]) on += w; }); return all ? on / all : 0; };
+              var best = null;
+              for (var g = 0; g < Math.max(fl.length, mb.length); g++) {
+                var pr = [], sc = 0;
+                if (mb.length > fl.length) mb.forEach(function (bar, j) { if (j === g) return; var f = fl[j < g ? j : j - 1]; pr.push([f, bar]); sc += fit(f, bar); });
+                else fl.forEach(function (f, j) { if (j === g) return; var bar = mb[j < g ? j : j - 1]; pr.push([f, bar]); sc += fit(f, bar); });
+                if (!best || sc >= best.sc) best = { sc: sc, pr: pr };      // on a tie the later place wins: a long note at the end of a line is the usual split
+              }
+              best.pr.forEach(function (x) { pairs.push(x); }); ai.lineGuess = (ai.lineGuess || []).concat([li + 1]);
+            }
+            else ai.lineMiss = (ai.lineMiss || []).concat([li + 1]);
           });
         }
         if (!pairs.length) { ai.miss.push(pi + 1); delete ai.lineMiss; return; }
@@ -4491,6 +4521,8 @@ var AAM_MINE = (function () {
       if (lone !== null && !M.edited && !M.cut) notes.push("The repeat at bar " + lone + " goes back to bar 1: no start of the repeat was read. If it starts later, mark it under Chords & repeats.");
     }
     if (M.ai && M.ai.ok && !M.edited) notes.push("The chords, repeats, endings and signs were read from the photo by an AI model: check them against your page, and change them under Chords & repeats.");
+    var iDC = impliedDC(M.bars); if (iDC >= 0) notes.push("No D.C. is printed: as a Real Book chart is played, the player goes back to the top after bar " + (iDC + 1) + " and takes the Coda at To Coda.");
+    if (M.ai && M.ai.lineGuess && M.ai.lineGuess.length) notes.push("On line " + M.ai.lineGuess.join(", ") + " the scanner found a bar more or fewer than the page has; the chords there were placed by the notes under them: check them.");
     if (M.ai && M.ai.lineMiss && M.ai.lineMiss.length) notes.push("On line " + M.ai.lineMiss.join(", ") + " of the page the chords and signs could not be lined up with the bars, so they were left out there: add them under Chords & repeats.");
     if (M.ai && M.ai.miss.length) notes.push("On page " + M.ai.miss.join(", ") + " the chords and signs could not be lined up with the bars, so they were left out: add them under Chords & repeats.");
     if (M.ai && M.ai.bad && !M.edited) notes.push((M.ai.bad === 1 ? "One bar's chords" : M.ai.bad + " bars' chords") + " could not be read and " + (M.ai.bad === 1 ? "was" : "were") + " left empty.");
