@@ -33,7 +33,7 @@ AI_TIMEOUT = int(os.environ.get("AAM_AI_TIMEOUT", "75"))
 AI_PROMPT = """This is a photo of one page of printed music. Read its ROAD MAP and CHORD SYMBOLS only, never the notes. Answer with one JSON object and nothing else:
 
 {"title": "the piece's title or null", "tempo": the metronome number for a quarter note if one is printed (e.g. 128), else null,
- "lines": [ {"piece": true, "bars": [ {"n": 1, "chords": "", "rs": false, "re": false, "ending": 0, "segno": false, "coda": false, "end": ""} ]} ]}
+ "lines": [ {"piece": true, "bars": [ {"n": 1, "chords": "", "rs": false, "re": false, "ending": 0, "segno": false, "coda": false, "end": "", "double": false, "section": ""} ]} ]}
 
 Rules:
 - "lines": every staff line (system) on the page, top to bottom. A grand staff (piano, two staves braced together) is ONE line.
@@ -44,6 +44,8 @@ Rules:
 - "ending": 1 for every bar under a first-ending bracket, 2 for every bar under a second-ending bracket, else 0.
 - "segno": the segno sign is at the start of this bar. "coda": the coda SECTION starts at this bar (the coda sign at the start of the final section), not the "To Coda" jump sign.
 - "end": what is printed at the end of this bar, one of "" , "tocoda" (To Coda, or a coda sign in the body of the piece where the player jumps), "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". "D.C. al Coda" is "dc-coda"; a bare "D.S." is "ds-fine" if the page has a Fine, else "ds-coda"; the same for a bare "D.C.".
+- "double": true when the bar line at the END of this bar is a double bar line (two thin lines, or the thin-thick final bar line), and it is not a repeat sign.
+- "section": the rehearsal letter or name printed at the START of this bar, usually in a box ("A", "B", "Intro"), else "".
 - Count carefully: the number of bars in each line matters more than anything else. If something is unclear, leave it empty rather than guess."""
 
 
@@ -87,8 +89,9 @@ print does not, or misses one), flag the first bar where that happens as "missin
 difference; when in doubt leave it out.
 
 Answer with one JSON object and nothing else:
-{"bars_on_page": number of bars you count on the printed page, "flags": [{"bar": bar number, "kind": "pitch" or "rhythm" or "missing" or "extra" or "other", "sure": 1 to 3}]}
-At most 30 flags. An empty list is a fine answer.
+{"bars_on_page": number of bars you count on the printed page, "flags": [{"bar": bar number, "kind": "pitch" or "rhythm" or "missing" or "extra" or "other", "sure": 1 to 3, "print": "that bar as printed, in the same notation as the reading"}]}
+"kind" is "missing" when the reading has a rest where the print has a note. In "print" write every note and rest of the bar in order, so its lengths add up to
+the bar. At most 30 flags. An empty list is a fine answer.
 
 THE READING:
 """
@@ -132,7 +135,8 @@ def clean_flags(d, bars):
         kind = str(f.get("kind") or "other").lower(); kind = kind if kind in KINDS else "other"
         try: sure = max(1, min(3, int(f.get("sure") or 1)))
         except Exception: sure = 1
-        seen.add(b); out.append([b, kind, sure])
+        pr = re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", str(f.get("print") or ""))[:160].strip()
+        seen.add(b); out.append([b, kind, sure] + ([pr] if pr else []))
     try: n = int(d.get("bars_on_page"))
     except Exception: n = 0
     return {"v": 1, "n": n if 0 < n < 400 else 0, "bars": bars, "flags": out}
@@ -176,7 +180,8 @@ def clean_marks(d):
             ch = re.sub(r"[^A-Za-z0-9#/+. \-]", "", ch)[:60].strip()
             e = str(b.get("end") or "").lower(); en = b.get("ending")
             bars.append({"n": n, "ch": ch, "rs": bool(b.get("rs")), "re": bool(b.get("re")), "v": en if en in (1, 2) else 0,
-                         "sg": bool(b.get("segno")), "cd": bool(b.get("coda")), "end": e if e in ENDS else ""})
+                         "sg": bool(b.get("segno")), "cd": bool(b.get("coda")), "end": e if e in ENDS else "",
+                         "dbl": bool(b.get("double")), "sec": re.sub(r"[^A-Za-z0-9 ]", "", str(b.get("section") or ""))[:12].strip()})
         if bars: lines.append({"piece": ln.get("piece") is not False, "bars": bars})
     t = d.get("tempo"); t = int(t) if isinstance(t, (int, float)) and 30 <= t <= 300 else None
     title = re.sub(r"[<>&\"]", "", str(d.get("title") or ""))[:80].strip() or None
@@ -229,7 +234,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=7, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=8, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
 
 
 @app.errorhandler(413)

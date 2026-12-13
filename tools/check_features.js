@@ -1200,6 +1200,27 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(r.seq === "1 2 3 4 5 6 7 8 9 10 11 12 1 2 3 4 5 6 7 8 9 10 13 14 15 16 17" && /No D\.C\. is printed/.test(r.desc), "To Coda and a Coda with no D.C. printed: the form, the top again, and the Coda at To Coda, as a Real Book chart is played (" + r.seq + ")");
     await page.context().close();
   }
+  if (want("leadfix") && /var fillRests/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Lead sheets, 14 Dec 2026 (Alex: "it makes no sense why you are missing notes like the C# and unable to add double bar lines and codas").
+    // A note the scanner missed is filled from the AI's reading of the bar, into a rest only; double bars and section letters come from the
+    // AI's road map; and Copy scan report puts the reading, the fixes and the AI's answers on the clipboard.
+    const page = await open({ viewport: { width: 1280, height: 900 } }, "flute-beginner-ode-to-joy");
+    const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-rests.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const bar = (ch, o) => Object.assign({ n: 1, ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "", dbl: false, sec: "" }, o || {});
+    const marks = { v: 1, lines: [{ piece: true, bars: [bar("", { sec: "A" }), bar(""), bar("F"), bar("Dm7", { dbl: true })] }, { piece: true, bars: [bar("Gm7", { sec: "B" }), bar("C7"), bar("F"), bar("F")] }] };
+    // bar 1 is a whole-bar rest the page fills with notes; bar 3 has notes and the AI's "print" disagrees: only the rests may change
+    const flags = { v: 1, n: 8, bars: 8, flags: [[1, "missing", 3, "r/h C5/q"], [3, "missing", 3, "B4/q D5/q F5/q"], [7, "missing", 2, "C5/e D5/e"]] };
+    const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks><aam-flags>" + JSON.stringify(flags) + "</aam-flags></score-partwise>");
+    const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "LeadFix", { scan: true, inst: "flute", chrom: 0, title: "LeadFix", scanId: "lf1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug], M = v.src[a.slug];
+      return AAM_MINE.kept().then(() => ({ slug: a.slug, form: t.form, dbl: (t.signs || []).map((o, i) => o.dbl ? i + 1 : 0).filter(Boolean), abc: t.sections[0].abc.rh, desc: t.sections[0].desc, read3: M.bars[2].read, report: AAM_MINE.report(M, "LeadFix", "test") })); }, x);
+    expect(JSON.stringify(r.form) === '[["A",0],["B",4]]' && r.dbl.join() === "4", "Lead sheet: the section letters (A, B) and a double bar line come from the AI's road map (" + JSON.stringify(r.form) + "; double bar after bar " + r.dbl.join() + ")");
+    expect(/c2|C2|c'2|c/.test(r.abc[0]) && !/^[z\d\s\/]+$/.test(r.abc[0]) && r.abc[2] === "A2 c2 e2" && /Bar 1: a note the scanner missed was filled in/.test(r.desc), "Lead sheet: a note the scanner read as a rest is filled from the AI's reading of the bar; a bar whose notes it did read is left alone, and a reading that does not add up is ignored (bar 1 " + r.abc[0] + "; bar 3 " + r.abc[2] + ")");
+    expect(/^AAM scan report · LeadFix · 8 bars/.test(r.report) && /\n1 \| read: r\/h\. \| now: r\/h C5\/q \| AI flag missing3 \| AI filled 1/.test(r.report) && /AI raw: \{"marks"/.test(r.report) && r.read3 === "A4/q C5/q E5/q", "Copy scan report: each bar the scanner read, as it is now, the AI's flag and fill, and the AI's raw answers (" + r.report.split("\n").slice(3, 5).join(" / ") + ")");
+    await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(r.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
+    const btn = await page.evaluate(() => { const b = document.querySelector('[data-r="fx-copy"]'); return !!b && b.getAttribute("aria-label"); });
+    expect(btn === "Copy scan report", "Copy scan report: the button is in the Fix notes panel (" + btn + ")");
+    await page.context().close();
+  }
   if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // The note check's flags (14 Dec 2026): a scanned page may carry <aam-flags>, the bars where an AI model saw the print and the
     // reading differ. The player shows nothing and changes nothing; it keeps each flag on its bar and counts, when bars are put right

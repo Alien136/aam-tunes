@@ -216,6 +216,8 @@
 #aam-play .fx-top .fx-nav { font-size: 22px; line-height: 1; padding: 0 0 3px; } #aam-play .fx-top .fx-nav[disabled] { opacity: .3; }
 #aam-play .fx-where { text-align: center; min-width: 0; } #aam-play .fx-where b { display: block; font: 700 15px var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #aam-play .fx-beats { font: 500 13px var(--body); color: var(--muted); margin-top: -4px; } #aam-play .fx-beats.bad { color: #8a5a00; font-weight: 700; }
+#aam-play .fxp .fx-copied { display: block; font: 500 12px var(--body); color: var(--muted); margin-top: 4px; } #aam-play .fxp .fx-copied:empty { display: none; }
+#aam-play .fxp .fx-report { width: 100%; height: 120px; margin-top: 6px; font: 11px/1.35 var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 6px; } #aam-play .fxp .fx-report[hidden] { display: none; }
 #aam-play .fxp .fx-done { background: var(--accent); border-color: var(--accent); color: #fff; padding: 0 14px; } #aam-play .fxp .fx-cancel { border-color: transparent; color: var(--accent-text); padding: 0 6px; }
 #aam-play .fx-stage { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 2px 8px; min-height: 96px; }
 #aam-play .fx-stage.bad { background: #fff8e6; border-color: #f0cf7a; }
@@ -226,7 +228,7 @@
 #aam-play .fx-name b.nudge { color: #8a5a00; }
 #aam-play .fxp .fx-val { width: 54px; min-height: 50px; padding: 0; } #aam-play .fxp .fx-val[hidden], #aam-play .fx-sel > small[hidden] { display: none; }
 #aam-play .fx-val svg { display: block; } #aam-play .fx-val span { font: 600 12px var(--body); }
-#aam-play .fx-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } #aam-play .fx-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#aam-play .fx-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } #aam-play .fx-row2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #aam-play .fx-row button[data-r="fx-up"], #aam-play .fx-row button[data-r="fx-down"], #aam-play .fx-row button[data-r="fx-add"] { font-size: 19px; }
 #aam-play .fx-row svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .fx-row button[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--accent-text); }
@@ -763,7 +765,10 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="fx-row fx-row2">
         <button type="button" data-r="fx-undo">Undo</button>
         <button type="button" data-r="fx-hear">Hear this bar</button>
+        <button type="button" data-r="fx-copy" aria-label="Copy scan report">Copy report</button>
       </div>
+      <small class="fx-copied" data-r="fx-copied" aria-live="polite"></small>
+      <textarea class="fx-report" data-r="fx-report" readonly hidden aria-label="Scan report"></textarea>
     </div>
     <div class="fxp chp" data-r="chp" hidden>
       <div class="fx-top">
@@ -2335,7 +2340,7 @@ function aamBoot(TUNE) {
     return str;
   }
   var sgOf = function (j) { return (SG && SG[j]) || {}; };
-  var barEnd = function (j) { var s = sgOf(j); return s.re ? ":|" : j === PN - 1 ? "|]" : s.v && sgOf(j + 1).v !== s.v ? "||" : "|"; };      // a double bar closes an ending's bracket
+  var barEnd = function (j) { var s = sgOf(j); return s.re ? ":|" : j === PN - 1 ? "|]" : (s.v && sgOf(j + 1).v !== s.v) || s.dbl ? "||" : "|"; };      // a double bar closes an ending's bracket, and stands where the page prints one      // a double bar closes an ending's bracket
   var endNo = function (j) { var s = sgOf(j); return s.v && sgOf(j - 1).v !== s.v ? String(s.v) : ""; };      // a 1st or 2nd ending starts on this bar
   var barJoin = function (j) {                               // the bar line between bar j and bar j + 1, on one line
     var e = barEnd(j), st = sgOf(j + 1).rs, n = endNo(j + 1);
@@ -3635,6 +3640,16 @@ function aamBoot(TUNE) {
       } catch (e) {}
     };
     $("fx-cancel").onclick = leave;
+    // Copy scan report (14 Dec 2026; Alex: "review my fixes, log them and learn from them"). The reading of this scan as text: for each bar
+    // what the scanner read, what it is now, whether it was put right by hand, what the AI flagged, and the chords and signs; then the AI's
+    // raw answers. It goes to the clipboard of this device only, to paste into a chat with Claude. No photo; nothing is sent anywhere.
+    $("fx-copy").onclick = function () {
+      var M0 = AAM_MINE.srcOf(TUNE.slug); if (!M0 || !M0.bars) return;
+      var R = AAM_MINE.report(M0, TUNE.title, PLAYER_VERSION), box = $("fx-report"), said = $("fx-copied");
+      var shown = function () { box.value = R; box.hidden = false; box.focus(); box.select(); said.textContent = "Select all of it, copy, and paste it to Claude."; };
+      try { navigator.clipboard.writeText(R).then(function () { said.textContent = "Copied (" + M0.bars.length + " bars). Paste it into your chat with Claude."; box.hidden = true; }, shown); } catch (e) { shown(); }
+      AAM_TRACK.event("aam_fix_notes", { how: "report", bars: M0.bars.length });
+    };
     $("fx-done").onclick = function () {
       if (!undo.length) { leave(); return; }
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { nudge(e && e.plain ? e.message : "These changes could not be saved (" + ((e && e.message) || e) + ")."); return; }
@@ -4081,6 +4096,53 @@ var AAM_MINE = (function () {
     return out;
   }
   var KINDS_FL = ["pitch", "rhythm", "missing", "extra", "other"];      // the kinds of difference the note check may flag
+  // A bar in the short text the service and the scan report use: "C5/h. C#4/q", "r/q", "3:E5/e". Lengths: w h q e s t, a dot after them.
+  var LEN_CH = { whole: "w", half: "h", quarter: "q", eighth: "e", "16th": "s", "32nd": "t" }, LEN_Q = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 };
+  var lenText = function (it) {
+    var c = LEN_CH[it.ty], q = c ? LEN_Q[c] * (it.dots === 1 ? 1.5 : it.dots ? 1.75 : 1) * (it.trip ? 2 / 3 : 1) : 0;
+    if (!c || Math.abs(q - (it.d || 0)) > 0.02) { var best = null; ["w", "h", "q", "e", "s", "t"].forEach(function (k) { [1, 1.5].forEach(function (m) { var v = LEN_Q[k] * m; if (Math.abs(v - (it.d || 0)) < 0.02) best = best || k + (m > 1 ? "." : ""); }); }); return best || (Math.round((it.d || 0) * 100) / 100) + "b"; }
+    return c + (it.dots === 1 ? "." : it.dots ? ".." : "");
+  };
+  var noteText = function (it) { return it.rest ? "r" : it.step + (it.alt > 0 ? new Array(it.alt + 1).join("#") : it.alt < 0 ? new Array(-it.alt + 1).join("b") : "") + it.oct; };
+  var barText = function (b) { return (b.it || []).map(function (it) { return (it.trip ? "3:" : "") + noteText(it) + "/" + lenText(it); }).join(" "); };
+  var parseBarText = function (t) {                          // -> [{ s, d, rest, step, alt, oct }] or null when a token cannot be read
+    var out = [], at = 0, ok = true;
+    String(t || "").trim().split(/\s+/).forEach(function (tk) {
+      if (!ok || !tk) return;
+      var trip = /^3:/.test(tk); tk = tk.replace(/^3:/, "").split("+")[0];
+      var m = /^(r|([A-G])(#{1,2}|b{1,2})?(\d))\/([whqest])(\.{0,2})$/.exec(tk); if (!m) { ok = false; return; }
+      var d = LEN_Q[m[5]] * (m[6] === "." ? 1.5 : m[6] === ".." ? 1.75 : 1) * (trip ? 2 / 3 : 1);
+      out.push(m[1] === "r" ? { s: at, d: d, rest: true } : { s: at, d: d, step: m[2], alt: !m[3] ? 0 : m[3].charAt(0) === "#" ? m[3].length : -m[3].length, oct: +m[4] });
+      at += d;
+    });
+    return ok && out.length ? out : null;
+  };
+  var fillRests = function (bar, printText) {               // the AI's notes into the scanner's rests of the same place and length; returns how many
+    var pr = parseBarText(printText), its = bar.it || [], at = 0, total = 0, n = 0; if (!pr) return 0;
+    its.forEach(function (it) { total += it.d || 0; });
+    var ptot = pr.length ? pr[pr.length - 1].s + pr[pr.length - 1].d : 0; if (Math.abs(ptot - total) > 0.03) return 0;
+    var TY = { w: "whole", h: "half", q: "quarter", e: "eighth", s: "16th", t: "32nd" }, out = [];
+    var asItem = function (p, like) {                        // a token of the AI's bar as an item of the reading
+      var k = null, dots = 0; Object.keys(LEN_Q).forEach(function (c) { if (Math.abs(LEN_Q[c] - p.d) < 0.02) { k = c; dots = 0; } else if (!k && Math.abs(LEN_Q[c] * 1.5 - p.d) < 0.02) { k = c; dots = 1; } });
+      if (!k) return null;
+      var o = { rest: !!p.rest, d: p.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) };
+      if (!p.rest) { if (!(p.step in STEP)) return null; o.step = p.step; o.alt = p.alt; o.oct = p.oct; o.midi = 12 * (p.oct + 1) + STEP[p.step] + p.alt; o.ai = 1; }
+      return o;
+    };
+    its.forEach(function (it) {
+      var s0 = at; at += it.d || 0;
+      if (!it.rest || it.trip || it.tup) { out.push(it); return; }
+      // the AI's notes and rests that lie inside this rest: they must start where it starts and fill it exactly
+      var inside = pr.filter(function (x) { return x.s > s0 - 0.02 && x.s + x.d < s0 + it.d + 0.02; }), sum = 0;
+      inside.forEach(function (x) { sum += x.d; });
+      if (!inside.length || Math.abs(inside[0].s - s0) > 0.02 || Math.abs(sum - it.d) > 0.02 || !inside.some(function (x) { return !x.rest; })) { out.push(it); return; }
+      var made = inside.map(function (x) { return asItem(x, it); });
+      if (made.some(function (m) { return !m; })) { out.push(it); return; }
+      made.forEach(function (m) { out.push(m); if (!m.rest) n++; });
+    });
+    if (n) bar.it = out;
+    return n;
+  };
   function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
     var docs = [].concat(text).map(function (t) { return new DOMParser().parseFromString(t, "application/xml"); }), doc = docs[0];      // a scan may be several pages, read one after another
     docs.forEach(function (d) { if (d.querySelector("parsererror") || !d.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML."); });
@@ -4463,8 +4525,10 @@ var AAM_MINE = (function () {
         if (!tempo && mk.tempo >= 30 && mk.tempo <= 300) tempo = mk.tempo;
         pairs.forEach(function (pr) {
           var f = pr[0], bar = pr[1], b = f.b;
-          ["ch", "rs", "re", "v", "sg", "cd", "end"].forEach(function (k) { delete bar[k]; });
+          ["ch", "rs", "re", "v", "sg", "cd", "end", "dbl", "sec"].forEach(function (k) { delete bar[k]; });
           if (!f.piece) { bar.skip = 1; return; }
+          if (f.first && b.sec) bar.sec = String(b.sec).slice(0, 12);
+          if (f.last && b.dbl && !b.re) bar.dbl = 1;
           if (f.first) { if (b.rs) bar.rs = 1; if (b.sg) bar.sg = 1; if (b.cd) bar.cd = 1; if (b.ch) { var row = chordRow(b.ch, bar.bpb); if (row && !row.err) bar.ch = b.ch; else if (row) ai.bad++; } }
           if (f.last) { if (b.re) bar.re = 1; if (b.end) bar.end = b.end; }
           if (b.v === 1) bar.v = 1;
@@ -4474,6 +4538,9 @@ var AAM_MINE = (function () {
       while (bars.length > 1 && bars[bars.length - 1].skip) { bars.pop(); ai.cut++; }
       bars.forEach(function (b) { delete b.skip; });
     }
+    // What the scanner read, bar by bar, before anyone changes it, and what the AI said, kept with the reading for the scan report (Fix notes).
+    if (loose && !piano) bars.forEach(function (b) { if (b.it) b.read = barText(b); });
+    var aiRaw = loose && (pageMarks.some(Boolean) || pageFlags.some(Boolean)) ? { marks: pageMarks, flags: pageFlags } : null;
     var chk = null;
     if (loose && pageFlags.some(Boolean)) {
       chk = { pages: 0, flags: 0, off: 0 };
@@ -4481,12 +4548,20 @@ var AAM_MINE = (function () {
         if (!fg) return;
         var mine = pgBars[pi] || []; chk.pages++;
         if (fg.bars !== mine.length) { chk.off++; return; }                 // the service counted other bars than this reading made of the page: its numbers would point at the wrong bars
-        fg.flags.forEach(function (f) { var bar = mine[f[0] - 1]; if (bar && KINDS_FL.indexOf(f[1]) >= 0) { bar.fl = f[1] + (f[2] >= 1 && f[2] <= 3 ? f[2] : 1); chk.flags++; } });
+        fg.flags.forEach(function (f) {
+          var bar = mine[f[0] - 1]; if (!bar || KINDS_FL.indexOf(f[1]) < 0) return;
+          bar.fl = f[1] + (f[2] >= 1 && f[2] <= 3 ? f[2] : 1); chk.flags++;
+          // A note the scanner missed (14 Dec 2026; Alex: "it makes no sense why you are missing notes like the C#"): the scanner read a rest
+          // where the page prints a note (the C sharp on beat 4 of bar 8 of his Fly Me to the Moon). When the AI flags the bar as "missing" and
+          // its reading of the bar has a note in exactly the place and length of one of the scanner's rests, that note goes in. Only rests are
+          // filled: a note the scanner did read is never changed by the AI. The page says which bars were filled, to check.
+          if (f[1] === "missing" && f[3] && !piano) { var nf = fillRests(bar, f[3]); if (nf) { bar.aiFill = nf; chk.filled = (chk.filled || 0) + 1; } }
+        });
       });
     }
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -4532,6 +4607,8 @@ var AAM_MINE = (function () {
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
     if (M.cues) notes.push("Small cue notes over rests were left out.");
+    var filled = (M.bars || []).map(function (b, i) { return b.aiFill ? i + 1 : 0; }).filter(Boolean);
+    if (filled.length) notes.push((filled.length === 1 ? "Bar " + filled[0] : "Bars " + filled.join(", ")) + ": a note the scanner missed was filled in from the photo by an AI model: check " + (filled.length === 1 ? "it." : "them."));
     if (M.reClef) notes.push("The scanner took the clef of " + (M.reClef === 1 ? "one stretch" : M.reClef + " stretches") + " of the page for another clef; " + (M.reClef === 1 ? "it was" : "they were") + " read as treble clef: check " + (M.reClef === 1 ? "it" : "them") + " against your page.");
     if (M.clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (M.fixed) notes.push(M.fixed === 1 ? "One bar was put right by hand." : M.fixed + " bars were put right by hand.");
@@ -4565,7 +4642,8 @@ var AAM_MINE = (function () {
       if (band && !piano) { delete tune.style; tune.feel = "swing"; }
     }
     if (unfolded) tune.seq = ord;                            // the bars in the order played, as bars of the page (which is the reading: Fix notes and Chords work on it)
-    var signs = bars.map(function (b) { var o = {}; ["rs", "re", "sg", "cd", "end"].forEach(function (f) { if (b[f]) o[f] = b[f]; }); if (b.v === 1) o.v = 1; return o; });
+    var signs = bars.map(function (b) { var o = {}; ["rs", "re", "sg", "cd", "end", "dbl"].forEach(function (f) { if (b[f]) o[f] = b[f]; }); if (b.v === 1) o.v = 1; return o; });
+    bars.forEach(function (b, i) { if (b.sec) tune.form.push([b.sec, i]); });      // (the page draws a letter over page bar f[1], counted from 0)      // the section letters printed in boxes (A, B), over the bar they start
     bars.forEach(function (b, i) { if (b.v === 1 && b.re && bars[i + 1] && !bars[i + 1].v) signs[i + 1].v = 2; });      // the bar after a first ending is the second
     if (signs.some(function (o) { return Object.keys(o).length; })) tune.signs = signs;      // drawn on the page as printed
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
@@ -4650,6 +4728,19 @@ var AAM_MINE = (function () {
       return r;
     },
     chordRow: chordRow, orderOf: orderOf,
+    report: function (M, title, ver) {
+      var bars = M.bars || [], had = bars.some(function (b) { return b.read; }), L = [];
+      L.push("AAM scan report · " + (title || "") + " · " + bars.length + " bars · player " + ver + " · " + new Date().toISOString().slice(0, 16).replace("T", " "));
+      L.push("instrument chrom " + (M.chrom || 0) + (M.reClef ? " · clef re-read in " + M.reClef + " stretch(es)" : "") + (M.ai ? " · AI marks " + JSON.stringify({ ok: M.ai.ok, miss: M.ai.miss, lineGuess: M.ai.lineGuess, lineMiss: M.ai.lineMiss }) : " · no AI marks") + (M.chk ? " · AI check " + JSON.stringify(M.chk) : " · no AI check"));
+      L.push(had ? "Bars that changed, were fixed by hand, or were flagged (read = what the scanner read; now = the bar as it is):" : "This tune was scanned before the scanner's own reading was kept: every bar as it is now (fixed = put right by hand):");
+      bars.forEach(function (b, i) {
+        var now = barText(b), sig = ["sec", "rs", "re", "sg", "cd", "end", "dbl"].filter(function (k) { return b[k]; }).map(function (k) { return k + (b[k] === 1 || b[k] === true ? "" : "=" + b[k]); }).concat(b.v ? ["ending" + b.v] : []);
+        if (had && !(b.fx || b.fl || b.aiFill || (b.read && b.read !== now))) return;
+        L.push((i + 1) + " | " + (had ? "read: " + (b.read || "?") + " | now: " : "") + now + (b.fx ? " | fixed" : "") + (b.fl ? " | AI flag " + b.fl : "") + (b.aiFill ? " | AI filled " + b.aiFill : "") + (b.ch ? " | ch: " + b.ch : "") + (sig.length ? " | " + sig.join(" ") : ""));
+      });
+      if (M.aiRaw) L.push("AI raw: " + JSON.stringify(M.aiRaw));
+      return L.join("\n");
+    },
     renew: function () {
       var v = read(), n = 0;
       (v.order || []).forEach(function (sl) { var t = v.tunes[sl], M = v.src && v.src[sl]; if (!t || !t.road || t.seq || !M) return; try { var r = build(M); r.tune.slug = sl; if (t.scanId) r.tune.scanId = t.scanId; v.tunes[sl] = r.tune; n++; } catch (e) {} });
