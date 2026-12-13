@@ -20,9 +20,9 @@
      style            the style picker lists the band styles, each one sounds, the choice is remembered, exercises have none
      assign           assignment links (test copy only): the teacher's link holds the line, tempo and looped bars and no code; it opens
                       set up that way with a note and a Start button; nonsense in a link changes nothing; a released copy ignores them
-     mine             My music (test copy only): a MusicXML melody from the device, plain or compressed, becomes a tune that is drawn, kept
+     mine             My music: a MusicXML melody from the device, plain or compressed, becomes a tune that is drawn, kept
                       on the device and can be removed; a file the player cannot read whole is refused with the reason and nothing is
-                      kept; Analytics never hears the tune's name; a released copy does not show the button
+                      kept; Analytics never hears the tune's name; a released copy shows the buttons too (v1.8.1)
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
@@ -743,11 +743,16 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const mineOf = page => page.evaluate(() => { const v = JSON.parse(localStorage.getItem("aam-mymusic") || "null"); return v ? v.order.map(s => v.tunes[s]) : []; });
     if (!src.includes("AAM_MINE")) ok.push("My music: not in this copy of the player (skipped)");
     else {
-      // a released copy keeps the button hidden until Alex has tried the feature
+      // a released copy shows own music and scanning (v1.8.1, 13 Dec 2026: v1.8 shipped with them still hidden)
       const ctxR = await b.newContext({ viewport: { width: 390, height: 844 } }); await wire(ctxR);
       await ctxR.route(/release\/player\.html/, r => r.fulfill({ body: src.replace('var PLAYER_VERSION = "test copy"', 'var PLAYER_VERSION = "9.9"'), contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" } }));
       const pr = await ctxR.newPage(); await pr.goto(URL_OF(HCB)); await pr.waitForTimeout(1700); await pr.click('[data-r="lib-btn"]'); await pr.waitForTimeout(200);
-      expect(await pr.evaluate(() => document.querySelector('[data-r="mine"]').hidden && document.querySelector('[data-r="lib-menu"]').textContent.indexOf("Add another PDF") >= 0), "My music: a released copy of the player does not show \"Add my own music\"");
+      const relSees = await pr.evaluate(() => { const vis = e => !!e && !e.hidden && e.getClientRects().length > 0; return { box: vis(document.querySelector('[data-r="mine"]')), add: vis(document.querySelector('[data-r="mine-btn"]')), scan: vis(document.querySelector('[data-r="scan-btn"]')) }; });
+      expect(relSees.box && relSees.add && relSees.scan, "My music: a released copy of the player shows \"Add my own music\" and \"Scan a page\" (" + JSON.stringify(relSees) + ")");
+      const relTune = await pr.evaluate(x => { try { const a = AAM_MINE.addText(x, "Rel", { scan: true, inst: "alto", chrom: -9, title: "Rel", scanId: "rel1" }); return AAM_MINE.kept().then(() => a.slug); } catch (e) { return "ERR " + e.message; } }, fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-ai.musicxml"), "utf8"));
+      await pr.goto(pr.url().split("?")[0] + "?tune=" + encodeURIComponent(relTune)); await pr.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await pr.waitForTimeout(700);
+      const relBtns = await pr.evaluate(() => ({ fix: !document.querySelector('[data-r="fix-btn"]').hidden, ch: !document.querySelector('[data-r="ch-btn"]').hidden, v: (window.AAM_PLAYER_VERSION || "") }));
+      expect(relBtns.fix && relBtns.ch, "My music: a released copy shows Fix notes and Chords & repeats on a scanned tune (" + JSON.stringify(relBtns) + ")");
       await ctxR.close();
     }
     if (src.includes("AAM_MINE") && TEST) {

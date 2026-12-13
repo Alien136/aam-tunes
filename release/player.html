@@ -930,7 +930,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.8 · 2026-12-13 12:02 UTC (after ae26862)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.8.1 · 2026-12-13 13:45 UTC (after df0b5d9)";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "Student home";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
@@ -1584,7 +1584,7 @@ function aamBoot(TUNE) {
   TUNE.sections.forEach(function (s) { views.push({ id: s.id, title: s.tab || short(s.title), sm: s.tab || nick(short(s.title)) }); });
   if (!views.length) views.push({ id: "chords", title: "Chord chart", sm: "Chords" });
   state.view = views[0].id;                                    // a tune opens on the chord chart; an exercise on its first page
-  if (views.length > 1 && TUNE.mine && TUNE.scanId && PLAYER_VERSION === "test copy" && !window.AAM_DEMO && !/piano/.test(TUNE.instrument || "")) root.classList.add("crowded");   // a scanned lead sheet: page tabs AND four buttons; on a phone the tabs get their own line (set before the music is first laid out)
+  if (views.length > 1 && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !/piano/.test(TUNE.instrument || "")) root.classList.add("crowded");   // a scanned lead sheet: page tabs AND four buttons; on a phone the tabs get their own line (set before the music is first laid out)
   if (TUNE.open_on && views.some(function (v) { return v.id === TUNE.open_on; })) state.view = TUNE.open_on;   // unless the tune names its opening page
   state.hear = !!window.AAM_DEMO || TUNE.style === "solo" || TUNE.hear === true;     // the public demo and written piano pieces play the music from the start
   var score = $("score"), measures = [], perShown = 0;
@@ -3443,7 +3443,7 @@ function aamBoot(TUNE) {
   var roadFits = function (src) { return !!src && (ROAD ? !ROAD.some(function (x) { return x >= src.bars.length; }) : src.bars.length === NB); };
   (function () {
     var btn = $("fix-btn"), panel = $("fxp"), stage = $("fx-stage"), F = AAM_MINE.fix;
-    btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);      // piano scans: not yet (a hand is chords and voices, not one line of notes)
+    btn.hidden = !(TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);      // piano scans: not yet (a hand is chords and voices, not one line of notes)
     var M = null, k = 0, sel = null, fresh = false, undo = [], view = null, toks = [], ac = null;
     var FR = { "0.25": "\u00bc", "0.5": "\u00bd", "0.75": "\u00be", "0.33": "\u2153", "0.67": "\u2154" };
     var num = function (x) { var w = Math.floor(x + 1e-6), f = Math.round((x - w) * 100) / 100; if (f >= 0.995) { w++; f = 0; } return f < 0.005 ? String(w) : FR[f] ? (w ? w : "") + FR[f] : String(Math.round(x * 100) / 100); };
@@ -3572,7 +3572,7 @@ function aamBoot(TUNE) {
   // reading (AAM_MINE.saveFix): chord names over the melody, a Chords page, the band playing them, repeats written out in full.
   (function () {
     var btn = $("ch-btn"), panel = $("chp"), inp = $("ch-text"), said = $("ch-said"), hint = $("fx-hint"), hintWas = hint.textContent;
-    btn.hidden = !(PLAYER_VERSION === "test copy" && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);
+    btn.hidden = !(TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !IS_PIANO);
     var M = null, k = 0, dirty = false, shown = false, MARKS = [["ch-rs", "rs"], ["ch-re", "re"], ["ch-v", "v"], ["ch-sg", "sg"], ["ch-cd", "cd"]], endSel = $("ch-end");
     var ring = function () { measures.forEach(function (m, j) { if (m) m.rect.classList.toggle("fx-cur", !!M && modelBar(j) === k); }); };
     var read = function () {                                 // what is typed, said back as it will be played; false when it cannot be read
@@ -4784,7 +4784,7 @@ function aamLibrary() {
   $("lib-close").onclick = function (e) { e.stopPropagation(); open(false); };      // Alex, 6 Dec 2026: with the scan form in it, the list needs a plain way back to the music
   (function () {                                          // My music: in the test copy only, until Alex has tried it with real files
     var box = $("mine"), file = $("mine-file"), err = $("mine-err"), rm = $("mine-rm");
-    if (!box || DEMO || !canStore || PLAYER_VERSION !== "test copy") return;
+    if (!box || DEMO || !canStore) return;                   // released to students in v1.8.1 (13 Dec 2026: Alex said ship; v1.8 still hid it)
     box.hidden = false;
     $("mine-btn").onclick = function () { err.textContent = ""; file.value = ""; file.click(); };
     file.onchange = function () {

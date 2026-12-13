@@ -15,6 +15,16 @@ moves that block under the new version when Alex says "ship".
 
 ### Prevented
 
+## v1.8.1 · 2026-12-13
+
+### Added
+
+### Fixed
+- **Own music and scanning were still hidden on the regular site after v1.8** (13 Dec 2026; Alex: "i dont see the option to scan a photo"). "Add my own music", "Scan a page", Fix notes and Chords & repeats were built to show in the test copy only, and v1.8 was released with that lock still in place. The lock is removed: every student sees them on the regular link. Still test copy only: the beta band styles, the electric bass trial and assignment links.
+
+### Prevented
+- The feature check now opens a copy stamped as a release and expects "Add my own music", "Scan a page", Fix notes and Chords & repeats to be there, so a release cannot hide them again unnoticed.
+
 ## v1.8 · 2026-12-13
 
 ### Fixed
