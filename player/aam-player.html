@@ -190,6 +190,7 @@
 #aam-play .score svg { display: block; overflow: visible; }
 #aam-play .score .hl { fill: transparent; stroke: none; }
 #aam-play .score .tag-t { font: 600 12px var(--body); fill: var(--accent-text); }
+#aam-play .score svg text.bar-n { font: 500 9.5px var(--body); fill: var(--muted); stroke: none; pointer-events: none; }   /* the bar number at the start of each line (14 Dec 2026) */
 #aam-play .score .hl.in-range { fill: var(--range); }
 /* Fix notes (7 Dec 2026): a scanned tune's notes put right by hand. The page marks the bars; the panel at the bottom shows one bar large. */
 #aam-play .score .hl.fx-bad { fill: #fbe3a6; } #aam-play .score .hl.fx-fixed { fill: #d5f0df; } #aam-play .score .hl.fx-cur { stroke: var(--accent); stroke-width: 2; }
@@ -2528,7 +2529,7 @@ function aamBoot(TUNE) {
     }
     // one box per bar (behind the notes) for the now-playing and loop highlights
     var g = document.createElementNS("http://www.w3.org/2000/svg", "g"); svg.insertBefore(g, svg.firstChild);
-    measures = []; var lineY = []; staffTops = [];
+    measures = []; var lineY = [], lineNo = []; staffTops = [];
     var lm = lineMetrics(svg);
     for (var l = 0; l < lm.length; l++) {
       var staffTop = lm[l].staffTop;
@@ -2550,11 +2551,25 @@ function aamBoot(TUNE) {
         r.setAttribute("x", left - 2); r.setAttribute("y", top); r.setAttribute("width", b.x - left + 4); r.setAttribute("height", bot - top);
         r.setAttribute("rx", 6); r.setAttribute("class", "hl"); g.appendChild(r);
         var dm = mm; UU[dm].forEach(function (j) { measures[j] = { rect: r, line: l }; }); mm = UU[dm][0];      // from here mm is the page bar
-        var tag = TUNE.form.filter(function (f) { return f[1] === mm; })[0];
+        var tag = TUNE.form.filter(function (f) { return f[1] === mm; })[0], t = null;
         if (tag) {
-          var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t = document.createElementNS("http://www.w3.org/2000/svg", "text");
           t.setAttribute("x", measures[mm - 1] && measures[mm - 1].line === l ? left + 2 : 0); t.setAttribute("y", lineY[l]);   // on the chord-name line, clear of the staff above
           t.setAttribute("class", "tag-t"); t.textContent = tag[0]; g.appendChild(t);
+        }
+        // The bar number, small, over the clef at the start of every line (Alex, 14 Dec 2026: "measure numbers throughout the player app on
+        // every piece ... a small number at the beginning of each new stave line"). It is the number printed for that bar (a pickup bar
+        // gets none), and it stands after a section letter that begins the same line.
+        if (!lineNo[l]) {
+          lineNo[l] = 1;
+          var num = mm + TUNE.first_bar;
+          if (num >= 1) {
+            var bn = document.createElementNS("http://www.w3.org/2000/svg", "text"), bx = 1;
+            if (t && +t.getAttribute("x") === 0) { try { bx = t.getBBox().width + 7; } catch (e) { bx = 16; } }
+            var clefTop = Math.min.apply(null, q(".abcjs-staff-extra.abcjs-l" + l + ".abcjs-v0").map(function (e) { return e.getBBox().y; }).concat([staffTop]));   // over the clef, not through its curl
+            bn.setAttribute("x", bx); bn.setAttribute("y", t && +t.getAttribute("x") === 0 ? Math.min(lineY[l], clefTop - 3) : Math.min(staffTop - 6, clefTop - 3));
+            bn.setAttribute("class", "bar-n"); bn.textContent = num; g.appendChild(bn);
+          }
         }
         left = b.x + b.width;
       });

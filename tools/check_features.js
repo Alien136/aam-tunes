@@ -1430,6 +1430,67 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(done && sc >= need && r.r <= (bpm <= 100 ? 1 : 3), "Play it through, sixteenth notes at " + bpm + (how ? ", " + (how === "room" ? "slurred in an echoing room" : "slurred") : "") + (delay ? " through a microphone " + delay + " s behind" : "") + ": a right take scores " + need + "% or more (" + sc + "%, " + r.g + " green, " + r.a + " amber, " + r.r + " red; " + evF.length + " notes; tempo shown " + r.bpm + ")");
     });
   }
+  if (want("barnumbers") && /text\.bar-n/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Bar numbers (14 Dec 2026; Alex: "a small number at the beginning of each new stave line", on every piece): one per line, small,
+    // the number of the line's first bar; a pickup bar gets none; a piano system gets one, not one per hand.
+    const seen = async (slug, vp) => { const page = await open(vp, slug); await page.waitForTimeout(600);
+      if (!(await page.$('#aam-play [data-r="score"] svg'))) { const tab = await page.$('#aam-play [data-view]:not([data-view="chords"])'); if (tab) { await tab.click(); await page.waitForTimeout(1200); } }
+      const r = await page.evaluate(() => { const svg = document.querySelector('#aam-play [data-r="score"] svg'), box = svg.getBoundingClientRect();
+        const lines = new Set([...svg.querySelectorAll(".abcjs-staff")].map(e => (e.getAttribute("class").match(/abcjs-l(\d+)/) || [])[1])).size;
+        const ns = [...svg.querySelectorAll("text.bar-n")].map(e => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { n: +e.textContent, h: Math.round(b.height), inside: b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1, size: parseFloat(cs.fontSize) }; });
+        const hits = [...svg.querySelectorAll("text.bar-n")].filter(e => { const b = e.getBoundingClientRect(); return [...svg.querySelectorAll(".abcjs-note, .abcjs-chord, .tag-t, .abcjs-staff-extra")].some(o => { const r = o.getBoundingClientRect(); return r.width && r.height && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1; }); }).length;
+        return { lines, ns, hits }; });
+      await page.context().close(); return r; };
+    const phone = { viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, desk = { viewport: { width: 1100, height: 900 } };
+    const A = await seen("fly-me-to-the-moon-alto", desk), nA = A.ns.map(x => x.n);
+    expect(A.lines >= 4 && A.ns.length === A.lines && nA[0] === 1 && nA.every((n, i) => !i || n > nA[i - 1]) && A.ns.every(x => x.inside && x.size <= 11) && A.hits === 0, "Bar numbers: a study has one small number at the start of every line, rising from 1, clear of the clef, the notes and the section letters (" + nA.join(" ") + "; " + A.lines + " lines; " + A.hits + " touching)");
+    const B = await seen("classical-beethoven-moonlight-2", desk), nB = B.ns.map(x => x.n);
+    expect(B.lines >= 4 && B.ns.length === B.lines - 1 && nB[0] > 1 && B.hits === 0, "Bar numbers: a piano piece has one number for each system, not one for each hand, and none on the line that opens with a pickup bar (" + nB.slice(0, 6).join(" ") + "…; " + B.lines + " systems)");
+    const C = await seen("sax-beginner-alto-hot-cross-buns", phone), nC = C.ns.map(x => x.n);
+    expect(C.ns.length === C.lines && nC[0] === 1 && C.ns.every(x => x.inside) && C.hits === 0, "Bar numbers: on a phone every line of a beginner tune has its number (" + nC.join(" ") + ")");
+  }
+  if (want("ptrests") && /data-r="pt-btn"/.test(fs.readFileSync(FILE_OF, "utf8")) && /function unitsFor/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Play it through on a student's own scanned piece (14 Dec 2026; Alex: "the play it through is still messed up using my audition 1
+    // example": 118 bars, a block of rests first, meter changes, triplets). Each test page is read as a scan, a right take of exactly
+    // the notes it holds is played through the microphone, and every note must be marked where it is played.
+    const FXD2 = path.join(ROOT, "tools", "tests", "mymusic");
+    const addOwn = (page, files, id) => page.evaluate(([x, id]) => { const a = AAM_MINE.addText(x.length === 1 ? x[0] : x, id, { scan: true, inst: "alto", chrom: 0, title: id, scanId: id }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug];
+      return AAM_MINE.kept().then(() => ({ slug: a.slug, rh: t.sections[0].rh.map(e => [e[0], e[1], e[2]]), tempo: t.chart_tempo, meter: t.meter || null, meters: t.meters || null, bars: t.bars.length })); }, [files, id]);
+    const ptOwn = async (name, fixtures, opts) => {
+      opts = opts || {};
+      const files = fixtures.map(f => fs.readFileSync(path.join(FXD2, f), "utf8"));
+      const b0 = await chromium.launch(); let T;
+      try { const c0 = await b0.newContext({ viewport: { width: 1280, height: 800 } }); await wire(c0); const p0 = await c0.newPage(); await p0.goto(URL_OF("sax-beginner-alto-hot-cross-buns")); await p0.waitForTimeout(1500); T = await addOwn(p0, files, name); } finally { await b0.close(); }
+      const bpm = opts.bpm || T.tempo, beat = 60 / bpm, perBar = T.meters ? T.meters[0][1] : T.meter ? T.meter[0] * 4 / T.meter[1] : 4;
+      const ev = T.rh.slice().sort((a, b) => a[0] - b[0]), parts = [sil(2 * perBar * beat + 0.15 + (opts.delay || 0))]; let t = 0;
+      ev.forEach(e => { const st = e[0] * beat; if (st > t + 1e-6) parts.push(sil(st - t)); const len = Math.max(0.06, e[2] * beat - (opts.slur ? 0 : 0.04)); parts.push(tone(e[1], len)); t = st + len; }); parts.push(sil(6));
+      let out = null;
+      await withMic(wav("ptown-" + name, parts), opts.ctx || {}, async page => {
+        await calibrated(page); await page.goto(URL_OF("sax-beginner-alto-hot-cross-buns")); await page.waitForTimeout(1500);
+        const T2 = await addOwn(page, files, name);
+        await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T2.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
+        if (opts.bpm) await page.evaluate(v => { const sl = document.querySelector('#aam-play [data-r="tempo"]'); sl.value = v; sl.dispatchEvent(new Event("input", { bubbles: true })); sl.dispatchEvent(new Event("change", { bubbles: true })); }, opts.bpm);
+        await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
+        await page.click('[data-r="pt-btn"]');
+        const total = (2 * perBar + ev[ev.length - 1][0] + ev[ev.length - 1][2]) * beat * 1000 + 15000;
+        let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < total) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
+        const r = await page.evaluate(() => { const cls = e => (e.getAttribute("class") || ""); const marked = [...document.querySelectorAll(".score .pt-good, .score .pt-time, .score .pt-bad, .score .pt-miss")];
+          const firstBad = marked.findIndex(e => /pt-bad|pt-miss/.test(cls(e)));
+          return { msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length, r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, firstBad, marked: marked.length }; });
+        r.sc = +(/Score (\d+)%/.exec(r.msg) || [0, 0])[1]; r.done = done; r.n = ev.length; r.bars = T.bars; out = r;
+        if (process.env.PT_SHOW) console.log("  ptown " + name + " (" + T.bars + " bars, " + ev.length + " notes, " + bpm + " bpm" + (T.meters ? ", meters " + JSON.stringify(T.meters) : "") + "): " + r.msg.slice(0, 90) + " | g" + r.g + " a" + r.a + " r" + r.r + " first red at " + r.firstBad + " of " + r.marked);
+        if (process.env.PT_SHOT) await page.screenshot({ path: path.join(process.env.PT_SHOT, "ptown-" + name + ".png"), fullPage: false });
+      });
+      return out;
+    };
+    const CASESO = [["rests", ["scan-mixed-triplet.musicxml"], {}, "a block of three bars of rest in the middle"], ["meters", ["scan-meters.musicxml"], {}, "five changes of meter (3/4, 2/4, 6/8)"], ["twopages", ["scan-p1.musicxml", "scan-p2.musicxml"], {}, "two pages, page turns during the take"],
+      ["leadrests", ["scan-lead-rests.musicxml"], { bpm: 99 }, "two bars of rest first, then sixteenths, a triplet and a change of meter, at 99"],
+      ["leadrests-phone", ["scan-lead-rests.musicxml"], { bpm: 99, ctx: { viewport: { width: 393, height: 760 }, isMobile: true, hasTouch: true } }, "the same on a phone"]];
+    for (const [name, fx, o, what] of CASESO.filter(c => !process.env.PT_ONLY || c[0] === process.env.PT_ONLY)) {
+      const r = await ptOwn(name, fx, o);
+      expect(r && r.done && r.sc >= 90 && r.r <= Math.max(0, Math.round(r.n * 0.03)), "Play it through on an own piece, " + what + ": a right take scores 90% or more (" + (r ? r.msg.slice(0, 60) + "; " + r.g + " green, " + r.a + " amber, " + r.r + " red of " + r.n : "no result") + ")");
+    }
+  }
   if (want("micleave") && /function micRelease/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // Leaving the page gives the microphone back (5 Dec): another tab's video call must be able to use it. The page says "Microphone on" while it holds it.
     const leave = (page, hidden) => page.evaluate(h => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, hidden);
