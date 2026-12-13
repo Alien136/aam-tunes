@@ -9,6 +9,14 @@ moves that block under the new version when Alex says "ship".
 
 ## Unreleased
 
+### Added
+
+### Fixed
+
+### Prevented
+
+## v1.8 · 2026-12-13
+
 ### Fixed
 - Graded Repertoire, generator only (13 Dec 2026, not republished: the PDF students download is unchanged): the heading of the three text pages ("How this book works", "What's inside", "Sources") was close to the one in the Welcome and Beginner books but not the same: the title was 27 pt instead of 26, it and the short rule sat 2 and 3 pt lower, and the text began 12 pt further down. The heading now has the same measurements in every book; only the colour of the small line and the rule still follows the strand. Pages 2, 3 and 20 change by a few points; the cover, the 16 music pages and every QR link are untouched.
 - Own tunes: "This device has no room left for another tune" on a computer with few tunes (12 Dec 2026, test copy; Alex, uploading a tune). Own tunes were kept only in the browser's small store, which holds about 5 MB for the whole website and is shared with everything else the site keeps there; any refused save gave that message, whatever the cause. A refused save now moves the tunes to the browser's large store, where they stay (one scanned lead sheet takes about 35 KB). The page waits for the save before it opens the tune. A browser that keeps nothing at all (private browsing, site data blocked) is told so in plain words. Checks: group `room` (4).
