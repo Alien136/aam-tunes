@@ -178,9 +178,11 @@ def cover(c, book, tmp, n):
     c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 10); c.drawString(M, 60, "Alex Attard Music"); c.setFont("Pop", 9.5); c.setFillColor(HexColor(MUTED)); c.drawRightString(W - M, 60, "alexattardmusic.com")
 
 def heading(c, kicker, title, acc):
+    """The series page heading, with the measurements of header() in tools/build_book.py (the Welcome and Beginner books): kicker,
+    26 pt title, short rule, text from 70 pt under the margin. Only the colour of the kicker and the rule is the strand's. Keep the two in step."""
     c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 9); c.drawString(M, H - M - 10, " ".join(kicker.upper()))
-    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 27); c.drawString(M, H - M - 44, title)
-    c.setStrokeColor(HexColor(acc)); c.setLineWidth(2.5); c.line(M, H - M - 57, M + 60, H - M - 57); return H - M - 82
+    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 26); c.drawString(M, H - M - 42, title)
+    c.setStrokeColor(HexColor(acc)); c.setLineWidth(2.5); c.line(M, H - M - 54, M + 60, H - M - 54); return H - M - 70
 
 def howto(c, book, code, first):
     acc = STRANDS.get(book["strand"], AMBER); y = heading(c, "Start here", "How this book works", acc)
@@ -204,7 +206,7 @@ def howto(c, book, code, first):
     para(c, "Ten focused minutes beat an hour of playing through. Pick one piece. Listen once. Play each hand alone on the slowest tempo. Loop the two hardest bars five times each. Then play the whole piece once, hands together, and stop there.", M + 18, y - 30, W - 2 * M - 36, BODY)
 
 def contents(c, book, rows):
-    acc = STRANDS.get(book["strand"], AMBER); y = heading(c, "Level %s" % book["level"], "What's inside", acc) - 6
+    acc = STRANDS.get(book["strand"], AMBER); y = heading(c, "Level %s" % book["level"], "What's inside", acc) - 12
     for i, (p, pg) in enumerate(rows):
         c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 13); c.drawRightString(M + 20, y, str(i + 1))
         c.setFillColor(HexColor(SLATE)); wd = mixed(c, M + 34, y, nice(p["title"]), "Pop-M", 12.5)

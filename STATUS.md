@@ -1105,3 +1105,31 @@ Everything needed to carry on from any conversation is in this repository and in
 - NOT republished: Book 2 is in the player under its own codes; these six pages join 31, 32 and 33 in waiting for Alex's answer
   on republishing (Needs Alex).
 - The 21 Nov list as it stands: only 2 and 7 are open (the footers: they need Alex's word on the edition line). Finding 9 is closed.
+
+## 2026-12-13 · Style pass (Sunday): Graded Repertoire's page heading has the series' measurements
+- Picked by rule 5, then rule 7: Sunday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6, the one In progress, still waits for the pop kit's repository, which is
+  not among this run's repositories; 1.6 and 3.7 wait on other rows; the rest are Ready for Alex, on Hold or live). No FIX lines,
+  Ideas inbox empty, no ticks, no new comments.
+- The 21 Nov list has only the footers left (they need Alex's word), so a book the recent passes had not rebuilt was rendered and
+  looked at page by page: Graded Repertoire Level 1 (20 pages, `tools/make_repertoire_pdf.py`, dummy code).
+- The one fix: `heading()` in `tools/make_repertoire_pdf.py`, the heading of the text pages (2 How this book works, 3 What's
+  inside, 20 Sources). It was a near copy of `header()` in `tools/build_book.py`: title 27 pt at 44 pt under the margin (26 at
+  42 in the other books), rule at 57 (54), text from 82 (70). It now has `header()`'s numbers, and a note says to keep the two in
+  step (it cannot simply import `build_book`, which reads the saxophone edition from the command line when loaded). The colour of
+  the kicker and the rule stays the strand's. The contents list starts 12 pt under the heading's text line instead of 6, so the
+  first title keeps clear of the rule.
+- Checked: built before and after and compared page by page at 70 dpi: only 2, 3 and 20 differ; all three looked at (nothing
+  touches, the QR code on page 2 is where it was). All 20 pages of the book looked at.
+- NOT republished: Graded Repertoire Level 1 is in the player under its own code; pages 2, 3 and 20 join the list waiting for
+  Alex's answer on republishing (Needs Alex).
+- Seen in the same book and left (one fix a night):
+  1. The footer (finding 2 of the 21 Nov list, needs Alex's word): series, level and strand in muted grey, page number in slate
+     at y 27; the other books have "Alex Attard Music" in slate and the number in amber at y 28.
+  2. Second pages of the four two-page pieces (11, 13, 17, 19) begin with a 9 pt grey line "7 · Minuet in G ... (continued)" set
+     above the top margin, where the Welcome Booklet's continuation pages have the kicker and a bold "... (continued)" title.
+     The music is engraved from the top margin down, so a real heading needs room made in the engraving of the second page.
+- Main as found (it includes two session commits of 12 Dec: own tunes moving to the browser's large store, and the Moonlight
+  Sonata's 2nd movement on the Score reader shelf): 420 feature checks clear. The release check (816 tunes) ran while the book
+  was being built beside it and the machine ran short of memory ("Page crashed"): 185 tunes did not open at the wide size (Book
+  2, the saxophone Welcome tunes, the Pas de deux, Winter Wonderland). They were run again alone in five groups: clear.
