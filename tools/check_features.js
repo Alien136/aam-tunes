@@ -1178,6 +1178,31 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(E.err && /not letting the player keep tunes/.test(E.err), "Room: a browser that keeps nothing is told so in plain words (" + JSON.stringify(E).slice(0, 160) + ")");
     await p2.context().close();
   }
+  if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // The note check's flags (14 Dec 2026): a scanned page may carry <aam-flags>, the bars where an AI model saw the print and the
+    // reading differ. The player shows nothing and changes nothing; it keeps each flag on its bar and counts, when bars are put right
+    // by hand, how many of them were flagged. Analytics hears counts only.
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-rests.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const withFlags = f => base.replace("</score-partwise>", "<aam-flags>" + JSON.stringify(f) + "</aam-flags></score-partwise>");
+    const read = (x, id) => page.evaluate(([x, id]) => { try { const a = AAM_MINE.addText(x, id, { scan: true, inst: "alto", chrom: -9, title: id, scanId: id }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), m = v.src[a.slug], t = v.tunes[a.slug];
+      return { slug: a.slug, fl: m.bars.map(b => b.fl || ""), chk: m.chk || null, abc: JSON.stringify(t.sections[0].abc.rh), desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, [x, id]);
+    const P = await read(base, "plain"), A = await read(withFlags({ v: 1, n: 8, bars: 8, flags: [[4, "pitch", 3], [7, "rhythm", 1], [99, "pitch", 2], [5, "nonsense", 2]] }), "flagged");
+    expect(!A.err && A.fl.join(",") === ",,,pitch3,,,rhythm1," && A.chk && A.chk.flags === 2 && A.chk.off === 0, "Note check: each flag is kept on its own bar; a bar number off the page and an unknown kind are dropped (" + (A.err || A.fl.join(",") + " " + JSON.stringify(A.chk)) + ")");
+    expect(!P.err && A.abc === P.abc && A.desc === P.desc, "Note check: the flags change nothing the student sees: the same notes and the same words under the music as without them");
+    const B = await read(withFlags({ v: 1, n: 9, bars: 9, flags: [[4, "pitch", 3]] }), "off");
+    expect(!B.err && B.fl.every(x => !x) && B.chk && B.chk.off === 1 && B.chk.flags === 0, "Note check: when the service counted other bars than this reading has, no flag is placed (they would point at the wrong bars) (" + (B.err || JSON.stringify(B.chk)) + ")");
+    // putting bar 4 right by hand: Analytics hears that one flagged bar was fixed, and no name
+    await page.evaluate(() => { window.__ev = []; window.gtag = function (a, n, p) { if (a === "event") window.__ev.push([n, p]); }; });
+    await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(A.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
+    const sent = await page.evaluate(sl => { window.__ev = []; window.gtag = function (a, n, p) { if (a === "event") window.__ev.push([n, p]); };
+      const M = AAM_MINE.srcOf(sl); M.bars[3].fx = 1; M.bars[5].fx = 1; AAM_MINE.saveFix(sl, M);
+      const fxB = M.bars.filter(b => b.fx); return { fixed: fxB.length, fixedFlagged: fxB.filter(b => b.fl).length, kept: AAM_MINE.srcOf(sl).bars.map(b => b.fl || "").join(",") }; }, A.slug);
+    expect(sent.fixed === 2 && sent.fixedFlagged === 1 && sent.kept === ",,,pitch3,,,rhythm1,", "Note check: after bars are put right by hand the flags are still on their bars, so flagged-and-fixed can be counted (" + JSON.stringify(sent) + ")");
+    const srcTxt = fs.readFileSync(FILE_OF, "utf8");
+    expect(/fixed_flagged: fxB\.filter/.test(srcTxt) && /checked: mdl\.chk \? 1 : 0, flagged: flN/.test(srcTxt), "Note check: saving fixed bars and reading a scan both report their counts (fixed, flagged, flagged and fixed) to Analytics");
+    await page.context().close();
+  }
   if (want("ai") && /var pageMarks/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // The AI reading (10 Dec 2026): a scanned page may carry <aam-marks>, the chords and road map an AI model read from the same photo. The
     // player uses it only when its bar count for the page is the scanner's, and says so under the music.

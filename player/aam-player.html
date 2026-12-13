@@ -3638,7 +3638,8 @@ function aamBoot(TUNE) {
     $("fx-done").onclick = function () {
       if (!undo.length) { leave(); return; }
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { nudge(e && e.plain ? e.message : "These changes could not be saved (" + ((e && e.message) || e) + ")."); return; }
-      AAM_TRACK.event("aam_fix_notes", { how: "save", bars: M.bars.filter(function (b) { return b.fx; }).length });
+      var fxB = M.bars.filter(function (b) { return b.fx; }), flB = M.bars.filter(function (b) { return b.fl; });      // counts only: how many bars were put right, and how many of those the note check had flagged
+      AAM_TRACK.event("aam_fix_notes", { how: "save", bars: fxB.length, checked: M.chk ? 1 : 0, flagged: flB.length, fixed_flagged: fxB.filter(function (b) { return b.fl; }).length, fixed_pitch: fxB.filter(function (b) { return /^pitch/.test(b.fl || ""); }).length, fixed_rhythm: fxB.filter(function (b) { return /^rhythm/.test(b.fl || ""); }).length, total_bars: M.bars.length });
       AAM_MINE.settle().then(function () { location.reload(); });
     };
     window.addEventListener("resize", function () { if (fixer.on) setTimeout(function () { if (fixer.on) { spacer.style.height = (panel.offsetHeight + 40) + "px"; draw(); } }, 120); });
@@ -4069,6 +4070,7 @@ var AAM_MINE = (function () {
     });
     return out;
   }
+  var KINDS_FL = ["pitch", "rhythm", "missing", "extra", "other"];      // the kinds of difference the note check may flag
   function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
     var docs = [].concat(text).map(function (t) { return new DOMParser().parseFromString(t, "application/xml"); }), doc = docs[0];      // a scan may be several pages, read one after another
     docs.forEach(function (d) { if (d.querySelector("parsererror") || !d.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML."); });
@@ -4187,6 +4189,10 @@ var AAM_MINE = (function () {
     // page's staff lines, each with its bars' chord names, repeat signs, endings, segno, coda and "D.S. al Coda" words, the tempo, and which
     // lines belong to another piece. It is used only when its bar count for the page is the scanner's own: then bar j of one is bar j of the other.
     var pageMarks = docs.map(function (d) { var e = d.querySelector("aam-marks"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.lines ? o : null; } catch (x) { return null; } });
+    // The note check (14 Dec 2026): a page may also carry <aam-flags>, the bars where an AI model saw the print and the scanner's reading
+    // differ. Nothing is shown and nothing is changed: each flagged bar only remembers it (`fl`: the kind, and how sure), so that when a
+    // student puts a bar right by hand the player can count whether it was a flagged one. No photo and no name is kept anywhere.
+    var pageFlags = docs.map(function (d) { var e = d.querySelector("aam-flags"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.flags ? o : null; } catch (x) { return null; } });
     var pgBars = [], curPage = 0;
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
       (pgBars[curPage] = pgBars[curPage] || []).push(bar);
@@ -4384,9 +4390,19 @@ var AAM_MINE = (function () {
       while (bars.length > 1 && bars[bars.length - 1].skip) { bars.pop(); ai.cut++; }
       bars.forEach(function (b) { delete b.skip; });
     }
+    var chk = null;
+    if (loose && pageFlags.some(Boolean)) {
+      chk = { pages: 0, flags: 0, off: 0 };
+      pageFlags.forEach(function (fg, pi) {
+        if (!fg) return;
+        var mine = pgBars[pi] || []; chk.pages++;
+        if (fg.bars !== mine.length) { chk.off++; return; }                 // the service counted other bars than this reading made of the page: its numbers would point at the wrong bars
+        fg.flags.forEach(function (f) { var bar = mine[f[0] - 1]; if (bar && KINDS_FL.indexOf(f[1]) >= 0) { bar.fl = f[1] + (f[2] >= 1 && f[2] <= 3 ? f[2] : 1); chk.flags++; } });
+      });
+    }
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -4986,7 +5002,8 @@ function aamLibrary() {
       chain.then(function () {
         var nm = sName.value.trim() || "Scanned page";
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
-        AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars });
+        var mdl = r.model || (AAM_MINE.srcOf && AAM_MINE.srcOf(r.slug)) || {}, flN = (mdl.bars || []).filter(function (b) { return b.fl; }).length;
+        AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
         return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
       }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
     };

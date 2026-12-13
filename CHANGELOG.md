@@ -10,6 +10,7 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Added
+- **The note check: an AI model compares each scan with the photo, and only logs** (14 Dec 2026; reading service version 7 and the test copy; Alex: "add the ai layer and have it log flags for now"). After the scanner has read the notes, a Claude model is shown the photo and the reading, bar by bar, and lists the bars where pitches or note lengths differ. Nothing is shown to the student and no note is changed. The flags ride along with the reading and stay on their bars; when a student puts bars right with Fix notes, Analytics hears counts only (bars fixed, bars flagged, flagged and fixed, by kind). The service logs counts only. No photo, no music and no name is kept: the scan form's promise holds. It adds one model call a page and holds the reply back by at most 40 seconds (`AAM_AI_CHECK_WAIT`); `AAM_AI_CHECK=0` in Cloud Run switches it off. This measures the reader and the model against each other; it does not retrain the reader. Not run against the real model yet (no key in the workshop).
 - **Bar numbers on every piece** (14 Dec 2026, test copy; Alex: "lets just have a small number at the beginning of each new stave line"). Every line of music has the number of its first bar, small and grey, over the clef. It is the number printed for that bar; a line that opens with a pickup bar gets none; a piano system gets one, not one per hand; where a section letter starts the same line, the number stands after it.
 
 ### Fixed

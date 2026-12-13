@@ -69,6 +69,99 @@ def ai_marks(im):
         return None
 
 
+# ---- The note check (14 Dec 2026, version 7). After homr has read the notes, a Claude model is shown the photo AND homr's reading, bar
+# by bar, and lists the bars where the print and the reading differ. Nothing is changed by it and the student sees nothing: the flags
+# ride along with the reading so the player can later count how often a flagged bar was put right by hand. That tells us whether the
+# model's eye is worth showing, and which kinds of bar homr gets wrong. Only counts are logged here: never the music, never the photo.
+AI_CHECK = os.environ.get("AAM_AI_CHECK", "1") != "0"
+AI_CHECK_WAIT = int(os.environ.get("AAM_AI_CHECK_WAIT", "40"))     # seconds the answer may hold the reply back; after that the reading goes out without flags
+KINDS = {"pitch", "rhythm", "missing", "extra", "other"}
+CHECK_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes on that page, bar by bar. Bars are numbered
+from 1 at the top left of the page, in reading order. In the reading a note is written as pitch/length: C5/q is the C above middle C, a quarter note
+(w whole, h half, q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat, as SOUNDING on the staff
+with the key signature already applied; r is a rest; notes joined by + sound together; "3:" before a note marks a triplet; LH: starts the lower staff).
+
+Compare the reading with the print and list the bars where the PITCHES or NOTE LENGTHS of the main notes differ. Ignore grace notes, small cue notes,
+slurs, ties, dynamics, fingerings, words, chord symbols, repeat signs and pencil marks. If the bar numbering itself is out of step (the reading has a bar the
+print does not, or misses one), flag the first bar where that happens as "missing" or "extra" and stop there. Flag a bar only when you can see the
+difference; when in doubt leave it out.
+
+Answer with one JSON object and nothing else:
+{"bars_on_page": number of bars you count on the printed page, "flags": [{"bar": bar number, "kind": "pitch" or "rhythm" or "missing" or "extra" or "other", "sure": 1 to 3}]}
+At most 30 flags. An empty list is a fine answer.
+
+THE READING:
+"""
+LEN = {"whole": "w", "half": "h", "quarter": "q", "eighth": "e", "16th": "s", "32nd": "t", "64th": "t"}
+def reading_text(xml):
+    """homr's reading as short text, one line a bar: '3: A4/q C5/q E5/q'. Returns (text, number of bars)."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(re.sub(r"<aam-marks>.*?</aam-marks>", "", xml, flags=re.S))
+    part = root.find("part")
+    if part is None: return "", 0
+    lines, key = [], 0
+    for i, m in enumerate(part.findall("measure"), start=1):
+        k = m.find("attributes/key/fifths")
+        if k is not None and (k.text or "").strip().lstrip("-").isdigit(): key = int(k.text)
+        toks, staff_now = [], "1"
+        for n in m.findall("note"):
+            if n.find("grace") is not None or n.find("cue") is not None: continue
+            st = (n.findtext("staff") or "1").strip()
+            if st != staff_now: toks.append("LH:" if st == "2" else "RH:"); staff_now = st
+            ln = LEN.get((n.findtext("type") or "").strip(), "?") + "." * len(n.findall("dot"))
+            trip = "3:" if n.find("time-modification") is not None else ""
+            if n.find("rest") is not None: tok = trip + "r/" + ("bar" if ln.startswith("?") else ln)
+            else:
+                step = (n.findtext("pitch/step") or "?").strip(); alt = n.findtext("pitch/alter"); octv = (n.findtext("pitch/octave") or "").strip()
+                try: a = int(float(alt)) if alt is not None else 0
+                except Exception: a = 0
+                tok = trip + step + ("#" * a if a > 0 else "b" * -a) + octv + "/" + ln
+            if n.find("chord") is not None and toks and not toks[-1].endswith(":"): toks[-1] += "+" + tok
+            else: toks.append(tok)
+        lines.append("%d: %s" % (i, " ".join(toks) if toks else "(nothing read)"))
+    return ("key signature: %d %s\n" % (abs(key), "flats" if key < 0 else "sharps") if key else "key signature: none\n") + "\n".join(lines), len(lines)
+
+
+def clean_flags(d, bars):
+    """Only bar numbers on the page, known kinds, 1 to 3 for how sure; one flag a bar."""
+    out, seen = [], set()
+    for f in (d.get("flags") or [])[:30]:
+        try: b = int(f.get("bar"))
+        except Exception: continue
+        if b < 1 or b > bars or b in seen: continue
+        kind = str(f.get("kind") or "other").lower(); kind = kind if kind in KINDS else "other"
+        try: sure = max(1, min(3, int(f.get("sure") or 1)))
+        except Exception: sure = 1
+        seen.add(b); out.append([b, kind, sure])
+    try: n = int(d.get("bars_on_page"))
+    except Exception: n = 0
+    return {"v": 1, "n": n if 0 < n < 400 else 0, "bars": bars, "flags": out}
+
+
+def ai_check(im, xml):
+    """The bars where a Claude model sees the print and homr's reading differ, as a dict, or None. Never raises."""
+    if not AI_KEY or not AI_CHECK: return None
+    try:
+        text, bars = reading_text(xml)
+        if not bars or len(text) > 60000: return None
+        small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
+        body = json.dumps({"model": AI_MODEL, "max_tokens": 3000, "messages": [{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
+            {"type": "text", "text": CHECK_PROMPT + text}]}]}).encode()
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=AI_TIMEOUT))
+        ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        m = re.search(r"\{.*\}", ans, re.S)
+        return clean_flags(json.loads(m.group(0)), bars) if m else None
+    except Exception as e:
+        detail = ""
+        try: detail = e.read().decode("utf-8", "ignore")[:200]
+        except Exception: pass
+        print("ai check failed: %s %s" % (str(e)[:120].replace("\n", " "), detail.replace("\n", " ")), flush=True)      # never the key, never the music
+        return None
+
+
 ENDS = {"", "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine"}
 def clean_marks(d):
     """Only the fields the player knows, in the types it expects; anything else from the model is dropped."""
@@ -136,7 +229,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=6, ai=bool(AI_KEY)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=7, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
 
 
 @app.errorhandler(413)
@@ -195,11 +288,21 @@ def scan():
                 side.join(5)
                 if side.is_alive(): yield " "
             marks = got.get("marks")
+            t1 = time.time(); chk = threading.Thread(target=lambda: got.update(flags=ai_check(im, xml0)), daemon=True); xml0 = xml; chk.start()      # the note check needs homr's reading, so it starts here
+            while chk.is_alive() and time.time() - t1 < AI_CHECK_WAIT:
+                chk.join(5)
+                if chk.is_alive(): yield " "
+            flags = got.get("flags")
             if marks and "</score-partwise>" in xml:
                 blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
-            print("read a page: %d bars, %d notes, %.0f s, marks %s" % (bars, notes, time.time() - t0, "yes" if marks else "no"), flush=True)      # counts only: never the music
-            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), seconds=round(time.time() - t0, 1)))
+            if flags and "</score-partwise>" in xml:
+                xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)
+            kinds = {}
+            for f in (flags or {}).get("flags", []): kinds[f[1]] = kinds.get(f[1], 0) + 1
+            print("read a page: %d bars, %d notes, %.0f s, marks %s, check %s" % (bars, notes, time.time() - t0, "yes" if marks else "no",
+                  ("%d flagged %s, model counts %d bars" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True), flags["n"])) if flags else "no"), flush=True)      # counts only: never the music
+            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
         except Exception as e:
             print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
             yield json.dumps(dict(ok=False, error="The reader had a problem with that page. Try once more; if it happens again, tell your teacher."))
