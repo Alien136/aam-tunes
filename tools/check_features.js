@@ -1178,6 +1178,25 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(E.err && /not letting the player keep tunes/.test(E.err), "Room: a browser that keeps nothing is told so in plain words (" + JSON.stringify(E).slice(0, 160) + ")");
     await p2.context().close();
   }
+  if (want("clefs") && /var clefPlan/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Misread clefs and chords line by line (14 Dec 2026; Alex's Fly Me to the Moon page in the Real Book font: lines came back in bass and
+    // alto clef, were blanked as "the piano's cue", 30 of 38 bars turned to rests; one extra bar on the last line dropped every chord).
+    const page = await open({ viewport: { width: 1280, height: 900 } }, "flute-beginner-ode-to-joy");
+    const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-misclef.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const bar = ch => ({ n: 1, ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "" });
+    const marks = { v: 1, lines: [["F", "C7", "F", "C7"], ["F", "F", "C7", "C7"], ["Bb", "Bb", "F", "F"], ["C7", "C7", "F", "F"]].map(l => ({ piece: true, bars: l.map(bar) })) };
+    const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks></score-partwise>");
+    const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Clefs", { scan: true, inst: "flute", chrom: 0, title: "Clefs", scanId: "clefs1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug];
+      const midi = t.sections[0].rh.slice().sort((p, q) => p[0] - q[0]).map(e => e[1]); return { n: t.bars.length, midi, rests: t.sections[0].abc.rh.filter(b => /^[z\d\s\/]+$/.test(b)).length, chords: t.bars.map(b => b.map(c => c.sym).join(" ")), desc: t.sections[0].desc }; }, x);
+    const want = { C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, Bb4: 70, A4: 69, G4: 67, F4: 65, E4: 64, C5b: 72 };
+    const line2 = ["A4", "G4", "F4", "E4", "F4", "A4", "C5", "A4", "Bb4", "A4", "G4", "F4", "E4", "G4", "C5", "E5"].map(n => want[n]);
+    const line3 = ["F5", "E5", "D5", "C5", "Bb4", "D5", "F5", "D5", "C5", "Bb4", "A4", "G4", "A4", "C5", "F5", "C5"].map(n => want[n]);
+    expect(r.rests === 0 && JSON.stringify(r.midi.slice(16, 32)) === JSON.stringify(line2) && JSON.stringify(r.midi.slice(32, 48)) === JSON.stringify(line3) && /read as treble clef/.test(r.desc) && !/piano's cue/.test(r.desc),
+      "Misread clefs: whole lines the scanner put in bass and in alto clef are read as treble by where the notes sit, B flat from the key included, and nothing is blanked (" + r.rests + " rest bars; line 2 " + r.midi.slice(16, 20).join(" ") + "; line 3 " + r.midi.slice(32, 36).join(" ") + ")");
+    expect(r.n === 17 && r.chords.slice(0, 12).join("|") === "F|C7|F|C7|F|F|C7|C7|Bb|Bb|F|F" && /On line 4 of the page the chords/.test(r.desc),
+      "Chords line by line: with one bar too many on the last line, lines 1 to 3 keep their chords and only line 4 is named as left out (" + r.chords.slice(0, 13).join("|") + ")");
+    await page.context().close();
+  }
   if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // The note check's flags (14 Dec 2026): a scanned page may carry <aam-flags>, the bars where an AI model saw the print and the
     // reading differ. The player shows nothing and changes nothing; it keeps each flag on its bar and counts, when bars are put right

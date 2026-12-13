@@ -4193,9 +4193,9 @@ var AAM_MINE = (function () {
     // differ. Nothing is shown and nothing is changed: each flagged bar only remembers it (`fl`: the kind, and how sure), so that when a
     // student puts a bar right by hand the player can count whether it was a flagged one. No photo and no name is kept anywhere.
     var pageFlags = docs.map(function (d) { var e = d.querySelector("aam-flags"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.flags ? o : null; } catch (x) { return null; } });
-    var pgBars = [], curPage = 0;
+    var pgBars = [], pgLine = [], curPage = 0, lineNow = 0;  // pgLine: the staff line of the page each of its bars was read on (the scanner says where a new line starts)
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
-      (pgBars[curPage] = pgBars[curPage] || []).push(bar);
+      (pgBars[curPage] = pgBars[curPage] || []).push(bar); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow);
       var r = roadNow; roadNow = null; if (!r) return bar;
       if (piano && loose) { pendRs = false; return bar; }      // a scanned piano piece plays straight through: a misread repeat sign could not be switched off there yet
       if (r.rs || pendRs) bar.rs = 1; pendRs = !!r.next; if (r.re) bar.re = 1; if (inEnd === 1) bar.v = 1; if (r.ve) inEnd = 0;
@@ -4209,7 +4209,43 @@ var AAM_MINE = (function () {
       }
       return bar;
     };
+    // A clef the scanner misread (13 Dec 2026; Alex's Fly Me to the Moon page in the handwritten Real Book font: lines 2, 6 and 8 came
+    // back in bass clef and line 5 in alto clef, and the rule below blanked them all as "the piano's cue"). A woodwind part is in treble
+    // clef, so a stretch the scanner put in another clef is read again as treble, by where its notes sit on the staff, whenever that puts
+    // them where the rest of the part lives. A stretch whose notes already sit there as read (a cue line the scanner marked with another
+    // clef) is still left as rests, as before.
+    var clefPlan = new Map(), reClef = 0, keepClef = 0;
+    if (loose && !piano) {
+      var CLEF_BOT = { G: 32, F: 24, C: 28 }, base = [], stretches = [], cur = null, curShift = 0;
+      measures.forEach(function (m) {
+        [].forEach.call(m.children, function (el) {
+          if (el.tagName === "attributes") { var c = el.querySelector("clef"); if (c) { var sg = one(c, "sign"), ln = +one(c, "line") || 2;
+            if (sg === "G") cur = null; else { cur = { notes: [], els: [], shift: sg in CLEF_BOT ? 30 - (CLEF_BOT[sg] - 2 * (ln - 1)) : null }; stretches.push(cur); } } return; }
+          if (el.tagName !== "note" || el.querySelector("grace") || el.querySelector("cue")) return;
+          if (cur) cur.els.push(el);
+          if (el.querySelector("rest")) return;
+          var st0 = one(el, "pitch > step"), oc0 = +one(el, "pitch > octave"); if (!(st0 in STEP) || isNaN(oc0)) return;
+          var md = 12 * (oc0 + 1) + STEP[st0] + Math.round(+one(el, "pitch > alter") || 0);
+          if (cur) cur.notes.push({ md: md, di: "CDEFGAB".indexOf(st0) + 7 * oc0 }); else base.push(md);
+        });
+      });
+      var med = function (a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[b.length >> 1] : null; }, home = med(base);
+      if (home === null) home = 72;                           // nothing in treble on the page: a woodwind part sits about here
+      stretches.forEach(function (sx) {
+        var as = med(sx.notes.map(function (n) { return n.md; })), how = "blank";
+        if (as !== null && sx.shift) {
+          var to = med(sx.notes.map(function (n) { var di = n.di + sx.shift, L = "CDEFGAB".charAt(((di % 7) + 7) % 7); return 12 * (Math.floor(di / 7) + 1) + STEP[L]; }));
+          if (Math.abs(to - home) + 3 < Math.abs(as - home)) how = sx.shift;
+        }
+        if (how === "blank") keepClef++; else reClef++;
+        sx.els.forEach(function (el) { clefPlan.set(el, how); });
+      });
+    }
+    var keyAlt = function (L, f) { return f > 0 && "FCGDAEB".indexOf(L) < f ? 1 : f < 0 && "BEADGCF".indexOf(L) < -f ? -1 : 0; };
+    var ACC = { sharp: 1, flat: -1, natural: 0, "double-sharp": 2, "sharp-sharp": 2, "flat-flat": -2 };
     measures.forEach(function (m, mi) {
+      var barAcc = {};                                        // accidentals written in this bar, by staff place (for notes read again in treble)
+      if (pageTop[mi] >= 0) lineNow = 0; else if (m.querySelector('print[new-system="yes"]')) lineNow++;
       if (roadNow) { pendRs = pendRs || !!roadNow.rs || !!roadNow.next; if (roadNow.ve) inEnd = 0; }      // a measure that made no bar: its marks go on
       roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
@@ -4233,8 +4269,8 @@ var AAM_MINE = (function () {
             bpb = sgn.bpb; time = sgn.kind; sigNow = sgn.sig;
           }
           if (piano) [].forEach.call(el.querySelectorAll("clef"), function (c) { var h = (+c.getAttribute("number") || 1) >= 2 ? 1 : 0, sg = one(c, "sign"); if (sg === "G" || sg === "F") pclef[h] = sg === "G" ? "treble" : "bass"; });      // a hand may change clef: the bar is drawn in the clef its first note is read in
-          var cl = el.querySelector("clef > sign");             // a scan: bars in another clef are the piano's cue (Alex's audition page, 6 Dec 2026) and are left as rests
-          if (cl && !piano) { if (cl.textContent.trim() !== "G") { if (!loose) throw plain("This part is not in treble clef. For now the player reads treble clef."); offClef = true; } else offClef = false; }
+          var cl = el.querySelector("clef > sign");             // a file from a notation app must be in treble clef; a scan's clefs are settled in clefPlan above
+          if (cl && !piano && !loose && cl.textContent.trim() !== "G") throw plain("This part is not in treble clef. For now the player reads treble clef.");
           var tr = el.querySelector("transpose"); if (tr && !piano) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
         } else if (el.tagName === "direction" || el.tagName === "sound") {
           var so = el.tagName === "sound" ? el : el.querySelector("sound[tempo]"), pm = one(el, "metronome > per-minute");
@@ -4270,12 +4306,18 @@ var AAM_MINE = (function () {
         } else if (el.tagName === "note") {
           if (el.querySelector("grace")) { grace++; return; }
           if (el.querySelector("cue")) return;
-          if (offClef && !el.querySelector("rest")) clefCue++;
-          var isRest = !!el.querySelector("rest") || offClef, d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
+          var cp = clefPlan.get(el), offNote = cp === "blank";
+          if (offNote && !el.querySelector("rest")) clefCue++;
+          var isRest = !!el.querySelector("rest") || offNote, d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
           var ty = one(el, "type"), dots = el.querySelectorAll("dot").length;
           it.ty = ty; it.dots = dots; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
           if (!isRest) {
             var st = one(el, "pitch > step"), a = Math.round(+one(el, "pitch > alter") || 0), oc = +one(el, "pitch > octave");
+            if (typeof cp === "number" && st in STEP && !isNaN(oc)) {      // a misread clef: the same place on the staff, read in treble
+              var di = "CDEFGAB".indexOf(st) + 7 * oc + cp, nst = "CDEFGAB".charAt(((di % 7) + 7) % 7), noc = Math.floor(di / 7), acc = ACC[one(el, "accidental")], placeK = nst + noc;
+              if (acc !== undefined) barAcc[placeK] = acc;
+              a = placeK in barAcc ? barAcc[placeK] : keyAlt(nst, curF || 0); st = nst; oc = noc;
+            }
             if (!(st in STEP) || isNaN(oc) || a < -2 || a > 2) throw plain("Bar " + no + " has a note the player cannot read (an unpitched or percussion note).");
             it.step = st; it.alt = a; it.oct = oc; it.midi = 12 * (oc + 1) + STEP[st] + a;
             it.tie = [].some.call(el.querySelectorAll("tie"), function (x) { return x.getAttribute("type") === "start"; });
@@ -4372,13 +4414,25 @@ var AAM_MINE = (function () {
       ai = { ok: 0, miss: [], bad: 0, cut: 0 };
       pageMarks.forEach(function (mk, pi) {
         if (!mk) return;
-        var flat = []; mk.lines.forEach(function (ln) { (ln.bars || []).forEach(function (b) { var n = Math.max(1, +b.n || 1); for (var i = 0; i < n; i++) flat.push({ b: b, first: i === 0, last: i === n - 1, piece: ln.piece !== false }); }); });
-        var mine = pgBars[pi] || [];
-        if (!flat.length || flat.length !== mine.length) { ai.miss.push(pi + 1); return; }
+        var flatOf = function (ln) { var o = []; (ln.bars || []).forEach(function (b) { var n = Math.max(1, +b.n || 1); for (var i = 0; i < n; i++) o.push({ b: b, first: i === 0, last: i === n - 1, piece: ln.piece !== false }); }); return o; };
+        var flat = [], mine = pgBars[pi] || [], lines = pgLine[pi] || [], pairs = [];
+        mk.lines.forEach(function (ln) { flat = flat.concat(flatOf(ln)); });
+        if (flat.length && flat.length === mine.length) flat.forEach(function (f, j) { pairs.push([f, mine[j]]); });
+        else {
+          // The counts differ (13 Dec 2026: the scanner split the last line of Alex's Fly Me to the Moon page into one bar more, and every
+          // chord on the page was dropped). When the model and the scanner see the same number of lines, each line is lined up on its own,
+          // and only a line whose bars differ loses its chords.
+          var nLines = lines.length ? lines[lines.length - 1] + 1 : 0;
+          if (nLines && nLines === mk.lines.length) mk.lines.forEach(function (ln, li) {
+            var fl = flatOf(ln), mb = mine.filter(function (b, j) { return lines[j] === li; });
+            if (fl.length && fl.length === mb.length) fl.forEach(function (f, j) { pairs.push([f, mb[j]]); }); else ai.lineMiss = (ai.lineMiss || []).concat([li + 1]);
+          });
+        }
+        if (!pairs.length) { ai.miss.push(pi + 1); delete ai.lineMiss; return; }
         ai.ok++;
         if (!tempo && mk.tempo >= 30 && mk.tempo <= 300) tempo = mk.tempo;
-        flat.forEach(function (f, j) {
-          var bar = mine[j], b = f.b;
+        pairs.forEach(function (pr) {
+          var f = pr[0], bar = pr[1], b = f.b;
           ["ch", "rs", "re", "v", "sg", "cd", "end"].forEach(function (k) { delete bar[k]; });
           if (!f.piece) { bar.skip = 1; return; }
           if (f.first) { if (b.rs) bar.rs = 1; if (b.sg) bar.sg = 1; if (b.cd) bar.cd = 1; if (b.ch) { var row = chordRow(b.ch, bar.bpb); if (row && !row.err) bar.ch = b.ch; else if (row) ai.bad++; } }
@@ -4404,7 +4458,7 @@ var AAM_MINE = (function () {
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
     var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
-      stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
+      stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
   }
   function build(M) {                                        // the reading -> { tune, notes, model }
@@ -4437,6 +4491,7 @@ var AAM_MINE = (function () {
       if (lone !== null && !M.edited && !M.cut) notes.push("The repeat at bar " + lone + " goes back to bar 1: no start of the repeat was read. If it starts later, mark it under Chords & repeats.");
     }
     if (M.ai && M.ai.ok && !M.edited) notes.push("The chords, repeats, endings and signs were read from the photo by an AI model: check them against your page, and change them under Chords & repeats.");
+    if (M.ai && M.ai.lineMiss && M.ai.lineMiss.length) notes.push("On line " + M.ai.lineMiss.join(", ") + " of the page the chords and signs could not be lined up with the bars, so they were left out there: add them under Chords & repeats.");
     if (M.ai && M.ai.miss.length) notes.push("On page " + M.ai.miss.join(", ") + " the chords and signs could not be lined up with the bars, so they were left out: add them under Chords & repeats.");
     if (M.ai && M.ai.bad && !M.edited) notes.push((M.ai.bad === 1 ? "One bar's chords" : M.ai.bad + " bars' chords") + " could not be read and " + (M.ai.bad === 1 ? "was" : "were") + " left empty.");
     if (M.ai && M.ai.cut) notes.push((M.ai.cut === 1 ? "One bar" : M.ai.cut + " bars") + " of another piece on the page " + (M.ai.cut === 1 ? "was" : "were") + " left out.");
@@ -4445,6 +4500,7 @@ var AAM_MINE = (function () {
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
     if (M.cues) notes.push("Small cue notes over rests were left out.");
+    if (M.reClef) notes.push("The scanner took the clef of " + (M.reClef === 1 ? "one stretch" : M.reClef + " stretches") + " of the page for another clef; " + (M.reClef === 1 ? "it was" : "they were") + " read as treble clef: check " + (M.reClef === 1 ? "it" : "them") + " against your page.");
     if (M.clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (M.fixed) notes.push(M.fixed === 1 ? "One bar was put right by hand." : M.fixed + " bars were put right by hand.");
     if (piano) notes.push("Both hands were read." + (W.oneLine ? " Each hand is drawn as one line of rhythm: a note held under moving notes is drawn short, but it sounds its full length." : ""));
