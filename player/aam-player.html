@@ -240,8 +240,12 @@
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
 #aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
 #aam-play [data-r="pt-btn"][aria-pressed="true"] span { display: none; } #aam-play [data-r="pt-btn"][aria-pressed="true"]::after { content: "Stop"; }
-#aam-play .learn-bar { position: relative; } #aam-play .learn-bar:has(.learn-fing:not([hidden])) { padding-right: 96px; min-height: 178px; align-content: flex-start; }
-#aam-play .learn-fing { position: absolute; right: 10px; top: 8px; width: 74px; display: grid; justify-items: center; gap: 2px; } #aam-play .learn-fing[hidden] { display: none; }
+/* The fingering is a card that drops down from the Learn bar, or from the top of the screen when the bar has scrolled away (13 Dec 2026).
+   It lies OVER the music and never changes the bar's height: it used to make the bar taller, the page was laid out again from its first
+   line, and a student far down a piece was thrown back to the top to see a fingering (Alex: "very confusing"). */
+#aam-play .learn-bar { position: relative; }
+#aam-play .learn-fing { position: fixed; right: 12px; top: 8px; z-index: 65; width: 92px; padding: 8px 8px 6px; display: grid; justify-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 26px rgba(20,23,26,.18); pointer-events: none; }
+#aam-play .learn-fing[hidden] { display: none; }
 #aam-play .learn-fing small { font: 600 10px/1.2 var(--body); color: var(--muted); text-align: center; }
 #aam-play .fg { height: 140px; width: auto; display: block; } #aam-play .fg-split { stroke: var(--muted); stroke-width: 1; }
 #aam-play .fg-k { fill: #fff; stroke: #8a6a3a; stroke-width: 1.2; } #aam-play .fg-k.on { fill: #d4922a; }
@@ -1833,6 +1837,7 @@ function aamBoot(TUNE) {
       var w = r.width + 2 * px, h = r.height + 2 * py;
       line.style.width = w.toFixed(1) + "px"; line.style.height = h.toFixed(1) + "px"; line.style.borderRadius = (Math.min(w, h) / 2.2).toFixed(1) + "px"; line.style.filter = "blur(" + (2.2 * k).toFixed(2) + "px)";
       line.style.transform = "translate(" + (r.left - sr.left - score.clientLeft + score.scrollLeft - px).toFixed(2) + "px," + (r.top - sr.top - score.clientTop + score.scrollTop - py).toFixed(2) + "px)";
+      if (!second) fingPlace(el);                         // the fingering card keeps clear of the note it is about
     } catch (e) {}
   }
   function cloudOff() {
@@ -1948,12 +1953,23 @@ function aamBoot(TUNE) {
   function learnLvlShow() { var b = $("learn-lvl"); b.hidden = IS_PIANO || $("learn-btn").hidden; b.textContent = "Learn level: " + LVL[learnLvl()].name; }      // in the settings, there whenever this tune has Learn
   function learnSay(text, hint) { $("learn-msg").textContent = text; $("learn-hear").hidden = !hint; }
   var fingOn = false; try { fingOn = localStorage.getItem("aam-fing") === "1"; } catch (e) {}
+  function fingPlace(note) {                              // under the Learn bar's right end (its left end when the note to play is under there); at the top of the screen when the bar is out of sight
+    var box = $("learn-fing"), bar = $("learn-bar"); if (!box || box.hidden) return;
+    if (!note || !note.getBoundingClientRect) note = playEl;
+    var r = bar.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, h = box.offsetHeight || 190, w = box.offsetWidth || 110;
+    var top = Math.max(8, Math.min(r.bottom + 6, vh - h - 8)), right = Math.max(8, vw - r.right + 8), left = vw - right - w, side = "right";
+    if (note && note.isConnected) { var n = note.getBoundingClientRect(); if (n.right > left - 14 && n.left < left + w + 14 && n.bottom > top - 6 && n.top < top + h + 6) side = "left"; }
+    box.style.top = Math.round(top) + "px";
+    if (side === "left") { box.style.right = "auto"; box.style.left = Math.round(Math.max(8, r.left + 8)) + "px"; } else { box.style.left = "auto"; box.style.right = Math.round(right) + "px"; }
+    box.setAttribute("data-side", side);
+  }
+  window.addEventListener("scroll", fingPlace, true); window.addEventListener("resize", fingPlace);
   function learnFing() {                                  // the fingering for the note to play: always when the student asked for it, by itself after two misses
     var box = $("learn-fing"), bar = $("learn-bar"), h0 = bar.offsetHeight, t = learn.on ? learnTarget() : null;
     var show = HAS_FING && t != null && (fingOn || learn.misses >= 2), svg = show ? fingerSvg(t + EAR_SHIFT) : "";
     $("learn-fbtn").hidden = !HAS_FING || t == null; $("learn-fbtn").setAttribute("aria-pressed", fingOn ? "true" : "false");
     if (show && svg) { var cap = fingerNote(t + EAR_SHIFT); box.innerHTML = svg + "<small></small>"; box.lastChild.textContent = noteName(t + EAR_SHIFT) + (cap ? " · " + cap : ""); }
-    box.hidden = !(show && svg);
+    box.hidden = !(show && svg); fingPlace();
     if (show && svg && !fingOn && !learn.autoFing) { learn.autoFing = true; AAM_TRACK.event("aam_fingering", { tune: TUNE.slug, how: "after misses" }); }
     if (learn.on && bar.offsetHeight !== h0) { perShown = 0; drawScore(); }                              // the bar changed height: lay the page out again
   }
@@ -2149,6 +2165,23 @@ function aamBoot(TUNE) {
     var tps = PPQ * Tone.Transport.bpm.value / 60, tol = Math.max(0.12 * tps, 0.22 * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
     var c = ear.cal() || { off: 0 }, fr = pt.frames, last = fr[fr.length - 1].tick, r = rng();
     var near = function (f, want) { if (!f || !f.ok) return false; var d = 100 * (f.midi - want) - (c.off || 0); d = ((d % 1200) + 1800) % 1200 - 600; return Math.abs(d) <= 60; };   // the right note in any octave, as the big practice apps do
+    // A microphone that is far behind (13 Dec 2026; Alex: "the mic is having a hard time identifying the notes when i play fast").
+    // Bluetooth earbuds and some laptops deliver the sound a quarter of a second late. On slow notes that only looks late; on fast ones
+    // every note arrives inside the NEXT note's time and was marked wrong (a right take of sixteenth notes at 100 scored 8%). So before
+    // anything is marked, the take is slid against the page to find the delay at which most of what was heard is the note written
+    // there, and the whole take is moved back by that much. The smallest delay that does nearly as well as the best is taken, so music
+    // that repeats (a trill) is not slid a whole figure along; a take that fits where it is stays where it is.
+    var spans = [];
+    bm.notes.forEach(function (n, i) { if (seq[i] < 0 || n.k < r[0] || n.k > r[1]) return; var j = flat.indexOf(n), nx = flat[j + 1]; spans.push({ s: tickOf(n), e: nx ? tickOf(nx) : BT(n.k + 1), want: seq[i] + pt.key }); });
+    var fitAt = function (d) { var hits = 0, q = 0; for (var a = 0; a < fr.length; a++) { var f = fr[a]; if (!f.ok) continue; var t = f.tick - d; while (q < spans.length && spans[q].e <= t) q++; if (q >= spans.length) break; if (t >= spans[q].s && near(f, spans[q].want)) hits++; } return hits; };
+    var slide = 0;
+    if (spans.length >= 4) {
+      var step = 0.01 * tps, fits = [], top = 0;
+      for (var d = -5; d <= 60; d++) { var h = fitAt(d * step); fits.push([d * step, h]); if (h > top) top = h; }
+      var here = fitAt(0);
+      if (top >= 6 && top > 1.15 * here) { var ok = fits.filter(function (x) { return x[1] >= 0.95 * top; }).sort(function (a, b) { return Math.abs(a[0]) - Math.abs(b[0]); }); slide = ok[0][0]; }
+    }
+    if (slide) { fr = fr.map(function (f) { return { tick: f.tick - slide, ok: f.ok, midi: f.midi, heard: f.heard, rms: f.rms }; }); last = fr[fr.length - 1].tick + slide; }
     var items = bm.notes.map(function (n, i) {
       if (seq[i] < 0) return { tie: true };
       if (n.k < r[0] || n.k > r[1]) return null;
@@ -2181,7 +2214,7 @@ function aamBoot(TUNE) {
     });
     if (!n) return null;
     var lastBar = Math.min(r[1], barOfTick(last));
-    return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null };
+    return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
   }
   function ptPaint() {
     $("pt-btn").hidden = !ptCan();
@@ -2199,8 +2232,9 @@ function aamBoot(TUNE) {
     var right = r.good + r.time, msg = "Score " + r.score + "%  ·  " + right + " of " + r.n + " notes right  ·  " + r.good + " in time";
     if (best && best.score > r.score) msg += "  ·  your best " + best.score + "%"; else if (best && r.score > best.score) msg += "  ·  a new best";
     if (r.upTo !== null) msg += "  ·  marked up to bar " + (r.upTo + TUNE.first_bar);
+    if (r.behind >= 0.15) msg += "  ·  your microphone is about " + r.behind.toFixed(1) + " s behind (wireless earbuds do this): the marks allow for it";
     $("pt-msg").textContent = msg; $("pt-key").hidden = false;
-    AAM_TRACK.event("aam_playthrough_done", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", score: r.score, notes: r.n, in_time: r.good, early_late: r.time, wrong: r.bad, missed: r.miss, content_type: "playthrough", content_id: TUNE.slug });
+    AAM_TRACK.event("aam_playthrough_done", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", score: r.score, notes: r.n, in_time: r.good, early_late: r.time, wrong: r.bad, missed: r.miss, mic_behind: r.behind || 0, content_type: "playthrough", content_id: TUNE.slug });
   }
   function ptButtons(take) {
     $("pt-hear").hidden = !take; $("pt-save").hidden = !take; $("pt-again").hidden = !pt.res; $("pt-key").hidden = !pt.res;
@@ -2423,6 +2457,23 @@ function aamBoot(TUNE) {
     if (mq.matches && !score.hidden && Math.abs(score.clientHeight - lastVH) > 40) { perShown = 0; drawScore(); return; }   // a different-sized box: fit the music to it again
     setSnaps(); fitGlove(); if (pager.on) { pagingStart(); markNow(curBar, true); }
   }, 60); });
+  // The music box changed height and nobody said so (13 Dec 2026; Alex: "some of the music staves are getting cut off during the play").
+  // Play it through laid the page out while its bar said "Starting the microphone…" on one line; the count-in message then wrapped to two
+  // or three, the box lost that height, and the last line on the page was cut in half. Any bar above the music can do this, so the box
+  // itself is watched: whenever its height is not the one the page was laid out for, the page is laid out again (a few times at most
+  // in a row, so two heights that chase each other cannot loop).
+  if (window.ResizeObserver) {
+    var boxT = null, boxN = 0, boxAt = 0;
+    new ResizeObserver(function () {
+      if (boxT) return;
+      boxT = setTimeout(function () {
+        boxT = null;
+        if (score.hidden || !score.clientHeight || !lastVH || Math.abs(score.clientHeight - lastVH) <= 4) return;
+        var now = Date.now(); if (now - boxAt > 1500) boxN = 0; boxAt = now; if (++boxN > 4) return;
+        perShown = 0; drawScore(); if (pager.on) { pagingStart(); markNow(curBar, true); }
+      }, 90);
+    }).observe(score);
+  }
   var staffWs = {};
   function staffW(per) {                                   // one staff width for every view, so the notes are the same size on all of them:
     if (staffWs[per]) return staffWs[per];                 // draw each view once off screen and keep the widest

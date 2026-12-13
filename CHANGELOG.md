@@ -12,8 +12,12 @@ moves that block under the new version when Alex says "ship".
 ### Added
 
 ### Fixed
+- **Learn: the fingering no longer throws you back to the top of the piece** (13 Dec 2026, test copy; Alex: "its very confusing to skip back to the beginning to see the fingerings"). Showing a fingering made the Learn bar taller, the page was laid out again from its first line, and a student far down a piece lost their place. The fingering is now a card that drops down from the Learn bar over the music: the bar keeps its height and the page is not touched. The card steps to the other side when the note to play is underneath it.
+- **Staves cut in half during Play it through** (13 Dec 2026, test copy; Alex: "some of the music staves are getting cut off during the play"). The page was laid out while the bar above the music said "Starting the microphone…" on one line; the count-in message then wrapped to two or three lines, the music box lost that height and the last line on the page was cut. The music box itself is now watched: whenever its height is not the one the page was laid out for, the page is laid out again. This covers every bar above the music, not only this one.
+- **Play it through: fast notes through a late microphone** (13 Dec 2026, test copy; Alex: "the mic is having a hard time identifying the notes when i play fast"). Slurred and tongued sixteenth notes were already heard correctly up to 132 beats a minute; what failed was a microphone that is a quarter of a second or more behind (Bluetooth earbuds, some laptops): each note arrived inside the next note's time and was marked wrong (a right take of sixteenths at 100 scored 8%). Before a take is marked it is now slid against the page to find its delay, and moved back by that much; the same takes score 100%. The score line says when the microphone was 0.15 s or more behind. Wrong notes are still red and a single late note is still amber.
 
 ### Prevented
+- New checks: the fingering card (the Learn bar keeps its height, the page is not laid out again); no line cut in half in Play it through at a phone's and a small laptop's size; right takes of sixteenth notes, tongued, slurred and in an echoing room, through microphones up to 0.4 s behind (group `ptfast`).
 
 ## v1.8.1 · 2026-12-13
 

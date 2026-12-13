@@ -196,8 +196,17 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const miss = [sil(1.5), tone(63, 0.9), sil(0.3), tone(64, 0.9), sil(0.3), tone(63, 0.9), sil(2.2)].concat(...hcb.map(m => [tone(m, 0.55), sil(0.12)]), [sil(3)]);
     await withMic(wav("miss", miss), {}, async page => {      // three wrong notes first: the fingering must appear by itself, and Analytics must hear about the session
       await page.addInitScript(() => { window.__ev = []; window.gtag = function (a, n) { if (a === "event") window.__ev.push(n); }; });
-      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(5600);
+      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(900);
+      await page.evaluate(() => { const sc = document.querySelector('#aam-play [data-r="score"]'); sc.querySelector("svg").__kept = 1; window.__barH = document.querySelector('[data-r="learn-bar"]').offsetHeight; });
+      await page.waitForTimeout(4700);
       const f = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-fing"]'); return { shown: !b.hidden, keys: b.querySelectorAll(".fg-k.on").length, cap: (b.querySelector("small") || {}).textContent }; });
+      const drop = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-fing"]').getBoundingClientRect(), bar = document.querySelector('[data-r="learn-bar"]'), r = bar.getBoundingClientRect(), svg = document.querySelector('#aam-play [data-r="score"] svg');
+        return { same: svg.__kept === 1, barH: bar.offsetHeight === window.__barH, under: b.top >= r.bottom - 1, inView: b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= document.documentElement.clientWidth, fixed: getComputedStyle(document.querySelector('[data-r="learn-fing"]')).position }; });
+      expect(drop.same && drop.barH && drop.under && drop.inView && drop.fixed === "fixed", "Learn: the fingering drops down over the music; the Learn bar keeps its height and the page is not laid out again (" + JSON.stringify(drop) + ")");
+      await page.evaluate(() => { const bar = document.querySelector('[data-r="learn-bar"]'); document.documentElement.style.minHeight = "3000px"; window.scrollTo(0, bar.getBoundingClientRect().bottom + window.scrollY + 40); }); await page.waitForTimeout(250);
+      const top = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-fing"]'); const r = b.getBoundingClientRect(), bar = document.querySelector('[data-r="learn-bar"]').getBoundingClientRect(); return { hidden: b.hidden, top: Math.round(r.top), barGone: bar.bottom < 0, barBottom: Math.round(bar.bottom) }; });
+      expect(top.hidden || (top.barGone ? top.top >= 0 && top.top <= 12 : top.top >= top.barBottom - 1), "Learn: the fingering follows the Learn bar, and sits at the top of the screen when the bar is scrolled out of sight (" + JSON.stringify(top) + ")");
+      await page.evaluate(() => window.scrollTo(0, 0));
       expect(f.shown && f.keys === 1 && /^B/.test(f.cap || ""), "Learn: after two misses the fingering for the note appears (written B: one key down) (" + JSON.stringify(f) + ")");
       await page.waitForTimeout(12000);
       const ev = await page.evaluate(() => window.__ev);
@@ -1369,6 +1378,56 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       expect(r.a >= 1 && r.r === 0, "Play it through: a note played 0.38 s late is marked amber (" + r.a + " amber, " + r.r + " red)");
       await page.evaluate(() => document.querySelector(".score .pt-time").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
       expect(/late by/.test(await txt(page, "pt-msg")), "Play it through: tapping an amber note says early or late, and by how much (" + (await txt(page, "pt-msg")) + ")");
+    });
+    // No line of music cut in half (13 Dec 2026): the bar above the music grows when its message wraps, the box loses that height, and the
+    // page must be laid out again for the box as it now is. A two-page own tune, at a phone's size and at a small laptop's.
+    if (/boxT = setTimeout/.test(fs.readFileSync(FILE_OF, "utf8"))) for (const [vw, vh] of [[393, 760], [995, 815]]) await withMic(wav("pt-quiet", [sil(30)]), { viewport: { width: vw, height: vh }, isMobile: vw < 500, hasTouch: vw < 500 }, async page => {
+      const FX = path.join(ROOT, "tools", "tests", "mymusic");
+      await calibrated(page); await page.goto(URL_OF(HCB2)); await page.waitForTimeout(1500);
+      const slug = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Long", { scan: true, inst: "alto", chrom: -9, title: "Long", scanId: "long1" }); return AAM_MINE.kept().then(() => a.slug); }, [fs.readFileSync(path.join(FX, "scan-p1.musicxml"), "utf8"), fs.readFileSync(path.join(FX, "scan-p2.musicxml"), "utf8")]);
+      await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1200);
+      const cutLines = () => page.evaluate(() => { const sc = document.querySelector('#aam-play [data-r="score"]'), box = sc.getBoundingClientRect(), lines = {};
+        sc.querySelectorAll('svg [class*="abcjs-l"]').forEach(e => { const m = (e.getAttribute("class") || "").match(/abcjs-l(\d+)/); if (!m) return; const r = e.getBoundingClientRect(); if (!r.height && !r.width) return; const L = lines[m[1]] = lines[m[1]] || { top: 1e9, bot: -1e9 }; L.top = Math.min(L.top, r.top); L.bot = Math.max(L.bot, r.bottom); });
+        const cut = Object.keys(lines).filter(k => { const L = lines[k]; return L.bot > box.top + 2 && L.top < box.bottom - 2 && (L.top < box.top - 1.5 || L.bot > box.bottom + 1.5); });
+        return { cut, n: Object.keys(lines).length, bar: document.querySelector('[data-r="pt-bar"]').offsetHeight, box: Math.round(box.height) }; });
+      const c0 = await cutLines();
+      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(3500);
+      const c1 = await cutLines();
+      expect(c0.n >= 5 && !c0.cut.length && c1.bar > 0 && c1.box < c0.box && !c1.cut.length, "Play it through at " + vw + " x " + vh + ": with its bar above the music no line is cut in half (" + JSON.stringify(c0) + " then " + JSON.stringify(c1) + ")");
+      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(900);
+      const c2 = await cutLines();
+      expect(!c2.cut.length, "Play it through at " + vw + " x " + vh + ": stopped, still no line cut in half (" + JSON.stringify(c2) + ")");
+    });
+  }
+  if (want("ptfast") && /data-r="pt-btn"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Play it through on fast notes (13 Dec 2026; Alex: "the mic is having a hard time identifying the notes when i play fast"): a line of
+    // sixteenth notes, played right, tongued, slurred and in an echoing room, through a microphone that is on time and through ones
+    // that are up to 0.4 s behind (Bluetooth). Before the take was slid to its delay, 0.25 s behind at 100 scored 8%.
+    const FAST = "sax-book2-alto-chromatic-in-sixteenths", TF = tune(FAST), evF = TF.sections[0].rh.slice().sort((a, b) => a[0] - b[0]);
+    // how: "" tongued (a short gap between notes), "slur" no gap at all, "room" slurred with the room's echo smearing each note into the next
+    const takeF = (bpm, delay, how) => { const beat = 60 / bpm, parts = [sil(8 * beat + 0.15 + delay)]; let t = 0;
+      evF.forEach(e => { const st = e[0] * beat; if (st > t + 1e-6) parts.push(sil(st - t)); const len = how ? e[2] * beat : Math.max(0.05, e[2] * beat - 0.03); parts.push(tone(e[1], len)); t = st + len; });
+      parts.push(sil(5));
+      if (how !== "room") return parts;
+      const n = parts.reduce((a, x) => a + x.length, 0), dry = new Float32Array(n); let o = 0; parts.forEach(x => { dry.set(x, o); o += x.length; });
+      const wet = new Float32Array(n), taps = [[0.045, 0.5], [0.09, 0.35], [0.15, 0.22], [0.23, 0.12]];
+      for (let i = 0; i < n; i++) { let v = dry[i]; for (const [d, g] of taps) { const j = i - Math.round(d * SR); if (j >= 0) v += g * dry[j]; } wet[i] = v * 0.6; }
+      return [wet]; };
+    const got = {};
+    const CASES = process.env.PT_CASES ? JSON.parse(process.env.PT_CASES) : [[100, 0, ""], [132, 0.12, "slur"], [100, 0.25, "slur"], [132, 0.25, "room"], [100, 0.3, ""], [132, 0.4, ""]];
+    for (const [bpm, delay, how] of CASES) await withMic(wav("ptfast-" + bpm + "-" + Math.round(delay * 100) + (how || ""), takeF(bpm, delay, how)), {}, async page => {
+      await calibrated(page); await page.goto(URL_OF(FAST)); await page.waitForTimeout(1800);
+      await page.evaluate(v => { const sl = document.querySelector('#aam-play [data-r="tempo"]'); sl.value = v; sl.dispatchEvent(new Event("input", { bubbles: true })); sl.dispatchEvent(new Event("change", { bubbles: true })); }, bpm);
+      await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
+      await page.click('[data-r="pt-btn"]');
+      let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < 45000) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
+      const r = await page.evaluate(() => ({ msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length, r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, bpm: (document.querySelector('#aam-play [data-r="bpm"]') || {}).textContent }));
+      got[bpm + "/" + delay] = r;
+      if (delay >= 0.25) expect(/your microphone is about 0\.\d s behind/.test(r.msg), "Play it through: a take through a late microphone says so (" + r.msg.slice(-70) + ")");
+      else if (!delay) expect(!/behind/.test(r.msg), "Play it through: a take through a microphone that is on time says nothing about a delay");
+      const sc = +(/Score (\d+)%/.exec(r.msg) || [0, 0])[1], need = bpm <= 100 ? 90 : 80;
+      if (process.env.PT_SHOW) console.log("  ptfast " + bpm + " bpm, delay " + delay + " " + (how || "tongued") + ": " + sc + "% g" + r.g + " a" + r.a + " r" + r.r + " of " + evF.length);
+      expect(done && sc >= need && r.r <= (bpm <= 100 ? 1 : 3), "Play it through, sixteenth notes at " + bpm + (how ? ", " + (how === "room" ? "slurred in an echoing room" : "slurred") : "") + (delay ? " through a microphone " + delay + " s behind" : "") + ": a right take scores " + need + "% or more (" + sc + "%, " + r.g + " green, " + r.a + " amber, " + r.r + " red; " + evF.length + " notes; tempo shown " + r.bpm + ")");
     });
   }
   if (want("micleave") && /function micRelease/.test(fs.readFileSync(FILE_OF, "utf8"))) {
