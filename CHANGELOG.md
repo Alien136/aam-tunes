@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner v17 (Donna Lee, the first new tune after Fly Me)
+Alex scanned a handwritten bebop page (Donna Lee, a 1280x720 screenshot): "a lot of wrong rhythms and a few missing bars".
+- Missing staff: homr found 7 of the 8 staves (it missed line 5, the B section), and the AI then labelled every later line one line early, so from bar 17 the chords sat over the wrong notes. New recover_staves(): where the gap between two staves homr found is about twice the usual spacing (or there is room above the first or below the last), the photo is checked for five evenly spaced staff lines; a staff that is there is cut out, read on its own and its bars put in place, before the line-by-line reading. Donna Lee: 28 -> 32 bars, 8 lines. Nothing is added on Fly Me or the three test tunes (the gate).
+- Bars that do not add up: 12 of Donna Lee's 32 bars came to the wrong number of beats and the main AI pass flagged none. New ai_repair(): only those bars (up to 16) go to the model again with an enlarged picture of each line they are on (effort medium, AAM_AI_REPAIR_EFFORT); a bar it writes out that adds up exactly becomes a "rhythm" flag, sure 3.
+- Player: a bar the scanner read with the wrong number of beats (rawOff, before the player's own triplet or dot guesses) takes the AI's sure bar whole, triplets included, and the page names it to check. A bar that adds up is never replaced this way.
+- Self-test: also stretches bar 10 to 5 beats after the line reading and checks the live repair writes it back ("repair" in the answer).
+- Gate: Donna Lee added as a private page (32 bars). New check in leadfix for the bar rewrite with triplets.
+
 ## 14 Dec 2026 · scanner v16: integration of five sets of fixes (AI answers, phone photos, flat keys and repeats, code review, release gate)
 Five sets of fixes were made side by side from v14 and are joined here into one version, tested together with every test there is (release gate, 76 made-up AI answers, six phone photos of Alex's page, three new pages of our own, the player's feature checks).
 - Fixed (service, AI answers): the AI's signs are read however it writes them ("To Coda", "**tocoda**", "DBL", "Section=A", "re, dbl"). A second answer the AI writes after the first only replaces the bars it rewrites, instead of wiping the page. Where its answer was cut short, or a line came back with no chords, the other AI reading's chords fill those bars; a line whose chords slipped a bar with one left empty is taken from the other reading.

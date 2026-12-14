@@ -410,6 +410,74 @@ def parse_annotation(ans, text, bars):
     return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
 
 
+# ---- Bars that do not add up (14 Dec 2026, Alex's Donna Lee page: a handwritten bebop chart; 12 of 32 bars the scanner read came to the
+# wrong number of beats, and the main AI pass flagged none of them). Those bars only are sent to the model again, with an enlarged picture
+# of each staff line they are on, and the model writes each one out as printed. A bar it gives back that adds up exactly becomes a "rhythm"
+# flag, sure 3, with the bar as printed; the player then uses it in place of the scanner's bar (fixFromPrint) and names it to check.
+REPAIR_EFFORT = os.environ.get("AAM_AI_REPAIR_EFFORT", "medium")
+REPAIR_MAX = 16
+
+
+def bars_off(xml):
+    """[(bar number, line number, place in the line, the reading, beats)] for bars whose length is not the time signature's."""
+    text, n = reading_text(xml, with_lines=True)
+    full = 4.0
+    m = re.search(r"<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>", xml)
+    if m: full = int(m.group(1)) * 4 / int(m.group(2))
+    out, no = [], 0
+    for li, L in enumerate(_bars_by_line(text), 1):
+        for j, b in enumerate(L, 1):
+            no += 1; t = _tokens(b)
+            ln = round(t[-1][0] + t[-1][1], 3) if t else None
+            if ln is None or abs(ln - full) > 0.03: out.append((no, li, j, b, ln))
+    return out, full
+
+
+def ai_repair(src, work, xml, wait):
+    """[[bar, "rhythm", 3, printed]] for bars that do not add up, written out by the model from a close picture of their line. Never raises."""
+    if not AI_KEY or wait < 15: return [], ""
+    try:
+        bad, full = bars_off(xml)
+        if not bad: return [], ""
+        bad = bad[:REPAIR_MAX]
+        boxes = json.load(open(os.path.join(work, "boxes.json")))
+        page = page_frame(os.path.join(work, "page.png"), src)
+        lines = sorted(set(b[1] for b in bad)); content = []
+        for li in lines:
+            if li - 1 >= len(boxes): return [], "repair: lines and staves differ"
+            c, _t = cut_line(page, boxes[li - 1], 1.2, 2.2, 110, 0)
+            buf = io.BytesIO(); c.convert("RGB").save(buf, "JPEG", quality=88)
+            content.append({"type": "text", "text": "Picture of line %d:" % li})
+            content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}})
+        ask = ("Each picture above is one staff line of a page of music. A note-reading program read the bars listed below, and its reading of each does "
+               "not add up to the bar's length (%s quarter notes). For each listed bar, look at that bar in the picture of its line (bars counted from the "
+               "left of the line, a bar is the space between two bar lines) and write it exactly as printed, in the same notation: pitch/length, C5/q is the "
+               "C above middle C, a quarter note (w whole, h half, q quarter, e eighth, s sixteenth; a dot after the length is a dotted note; # sharp, b flat; "
+               "the key signature applied; r a rest; 3: before each note of a triplet; tied notes written as their own lengths). Every note and rest, so the "
+               "lengths add up to the bar. One line per bar: `bar number | the bar as printed`, nothing else.\n\n" % (("%g" % full)))
+        ask += "\n".join("bar %d (line %d, bar %d of the line): the program read %s%s" % (no, li, j, b or "(nothing)", "" if ln is None else " (%g quarter notes)" % ln)
+                          for no, li, j, b, ln in bad)
+        content.append({"type": "text", "text": ask})
+        q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "system": ANNOTATE_SYSTEM.replace("one line per bar", "one line per listed bar"),
+             "messages": [{"role": "user", "content": content}]}
+        if REPAIR_EFFORT and REPAIR_EFFORT != "none" and not _no_effort: q["output_config"] = {"effort": REPAIR_EFFORT}
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=max(10, wait)))
+        ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        want = {b[0] for b in bad}; got = {}
+        for raw in ans.splitlines():
+            m = re.match(r"^\W*(?:bar\s*)?(\d+)\s*[|:]\s*(.+?)\s*$", raw.strip(), re.I)
+            if not m or int(m.group(1)) not in want: continue
+            pr = re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", m.group(2)).strip()
+            t = _tokens(pr)
+            if t and abs(t[-1][0] + t[-1][1] - full) < 0.03: got[int(m.group(1))] = pr      # a later line for the same bar wins
+        return [[no, "rhythm", 3, pr] for no, pr in sorted(got.items())], "repair: %d of %d bars written out" % (len(got), len(bad))
+    except Exception as e:
+        print("ai repair failed: %s" % str(e)[:100], flush=True)
+        return [], "repair: failed"
+
+
 def merge_road(main, other):
     """The lined-up reading's marks, plus the road-map signs the other reading saw and this one missed (fly test10, 14 Dec 2026: the
     lined-up reading missed Fly Me's To Coda, which the other one had found).
@@ -637,7 +705,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=16, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=17, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -812,6 +880,126 @@ def cut_line(page, box, up, dn, target, sharpen=0):
     return im, tilt
 
 
+# ---- A staff homr did not find (14 Dec 2026, Alex's Donna Lee page: homr found 7 of its 8 staves and missed line 5, the B section; the
+# AI then labelled every line after it one line early, so from bar 17 on the chords sat over the wrong notes). Where the gap between two
+# staves homr found is about twice the usual spacing (or there is room for a staff above the first or below the last), the photo is
+# checked for five evenly spaced staff lines there; a staff that is there is cut out, read on its own, and its bars are put in its place.
+
+def _staff_at(gray, y_lo, y_hi, x0, x1, bh):
+    """The centre of a staff (five evenly spaced long dark lines) between rows y_lo and y_hi of a grey picture, or None."""
+    import cv2, numpy as np
+    y_lo, y_hi = max(0, int(y_lo)), min(gray.shape[0], int(y_hi)); x0, x1 = max(0, int(x0)), min(gray.shape[1], int(x1))
+    if y_hi - y_lo < bh or x1 - x0 < 50: return None
+    reg = gray[y_lo:y_hi, x0:x1]
+    b = cv2.adaptiveThreshold(reg, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 15, 10)
+    b = cv2.morphologyEx(b, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (max(9, (x1 - x0) // 40), 1)))
+    prof = b.mean(axis=1) / 255.0; n = len(prof); best = None
+    pk = lambda y: max(prof[max(0, y - 1):min(n, y + 2)]) if 0 <= y < n else 0.0      # a pixel either way
+    for sp in np.arange(bh / 5.5, bh / 3.4, 0.25):      # homr's box is a little taller than the staff itself
+        for c in range(int(2 * sp) + 1, n - int(2 * sp) - 1):
+            sc = min(pk(int(round(c + (i - 2) * sp))) for i in range(5))      # all five lines must be there
+            if sc > 0.3 and (best is None or sc > best[0]): best = (sc, c)
+    return None if best is None else y_lo + best[1]
+
+
+def recover_staves(xml, src, boxes, work, deadline):
+    """(xml, boxes, note): staves homr missed, read on their own and put back in their place. Any failure returns what came in."""
+    import xml.etree.ElementTree as ET, copy, cv2, numpy as np
+    try:
+        if len(boxes) < 2: return xml, boxes, ""
+        page = page_frame(os.path.join(work, "page.png"), src); H, W = page.shape[:2]
+        gray = cv2.cvtColor(np.ascontiguousarray(page), cv2.COLOR_RGB2GRAY)
+        cys = [b[1] * H for b in boxes]; gaps = [b - a for a, b in zip(cys, cys[1:])]
+        s = sorted(gaps)[len(gaps) // 2]; bh = sorted(b[3] for b in boxes)[len(boxes) // 2] * H
+        cx = sorted(b[0] for b in boxes)[len(boxes) // 2]; bw = sorted(b[2] for b in boxes)[len(boxes) // 2]
+        x0, x1 = (cx - bw / 2) * W, (cx + bw / 2) * W
+        found = []      # (index in the full list, box)
+        for i, g in enumerate(gaps):
+            if g > 1.6 * s:
+                for k in range(1, int(round(g / s))):
+                    y = _staff_at(gray, cys[i] + k * s - s / 2, cys[i] + k * s + s / 2, x0, x1, bh)
+                    if y is not None and min(abs(y - c) for c in cys) > 0.6 * s: found.append((i + 1, (cx, y / H, bw, bh / H)))
+        for y_lo, y_hi, at in ((cys[0] - s - s / 2, cys[0] - s + s / 2, 0), (cys[-1] + s - s / 2, cys[-1] + s + s / 2, len(boxes))):
+            y = _staff_at(gray, y_lo, y_hi, x0, x1, bh)
+            if y is not None and min(abs(y - c) for c in cys) > 0.6 * s: found.append((at, (cx, y / H, bw, bh / H)))
+        if not found: return xml, boxes, ""
+        root = ET.fromstring(xml.encode("utf-8")); part = root.find("part"); ms = part.findall("measure")
+        starts = [0] + [i for i, m in enumerate(ms) if i and m.find("print") is not None and m.find("print").get("new-system") == "yes"]
+        if len(starts) != len(boxes): return xml, boxes, "staves: %d found, %d read, none added" % (len(boxes), len(starts))
+        rw = os.path.join(work, "missing"); os.makedirs(rw, exist_ok=True)
+        up, dn, target, sharp = LINE_SIZES[0]
+        for n, (at, box) in enumerate(found):
+            c, t = cut_line(page, box, up, dn, target, sharp)
+            pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200)); pad.save(os.path.join(rw, "M%02d.png" % n))
+        p = subprocess.Popen(["homr", "--no-title", rw], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        while p.poll() is None:
+            if time.time() > deadline: p.kill(); return xml, boxes, "staves: out of time"
+            time.sleep(1)
+        at_state = _attrs_at(ms); tm = root.find(".//time")
+        keyp = None; ks = root.find(".//key/fifths")
+        if ks is not None:
+            try: keyp = int(ks.text)
+            except Exception: keyp = None
+        added = []; new_boxes = list(boxes); ins = {}
+        for n, (at, box) in enumerate(found):
+            fx = os.path.join(rw, "M%02d.musicxml" % n)
+            if not os.path.exists(fx): continue
+            cx_ = carry_key(open(fx, encoding="utf-8").read(), keyp)[0]
+            cms = ET.fromstring(cx_.encode("utf-8")).find("part")
+            cms = cms.findall("measure") if cms is not None else []
+            if not cms or len(cms) > 12: continue
+            cms = [copy.deepcopy(m) for m in cms]
+            first = cms[0]
+            for e in first.findall("print") + first.findall("attributes"): first.remove(e)
+            a0 = ET.fromstring(cx_.encode("utf-8")).find(".//attributes"); att = ET.Element("attributes")
+            for tag in ("divisions", "key", "time", "clef"):
+                e = (tm if tag == "time" and tm is not None else (a0.find(tag) if a0 is not None else None))
+                if e is not None: att.append(copy.deepcopy(e))
+            first.insert(0, att)
+            if at: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
+            ins[at] = cms; added.append((at, len(cms)))
+        if not ins: return xml, boxes, "staves: %d missing, none read" % len(found)
+        out = []
+        for k in range(len(starts) + 1):
+            if k in ins:
+                out += ins[k]
+                if k < len(starts):      # the next line restates the page's divisions, key, time and clef (the inserted line had its own)
+                    m = ms[starts[k]]; st = at_state[starts[k]]
+                    for e in m.findall("attributes"):
+                        for tag in ("divisions", "key", "time", "clef"):
+                            x_ = e.find(tag)
+                            if x_ is not None: st[tag] = x_
+                        m.remove(e)
+                    att = ET.Element("attributes")
+                    for tag in ("divisions", "key", "time", "clef"):
+                        if st.get(tag) is not None: att.append(copy.deepcopy(st[tag]))
+                    pos = 1 if m.find("print") is not None else 0
+                    if k == 0 and m.find("print") is None: pr = ET.Element("print"); pr.set("new-system", "yes"); m.insert(0, pr); pos = 1
+                    m.insert(pos, att)
+            if k < len(starts): out += ms[starts[k]:(starts[k + 1] if k + 1 < len(starts) else len(ms))]
+        for m in ms: part.remove(m)
+        for i, m in enumerate(out, 1): m.set("number", str(i)); part.append(m)
+        for at, box in sorted(found, key=lambda f: -f[0]):
+            if at in ins: new_boxes.insert(at, box)
+        new_boxes.sort(key=lambda b: b[1])
+        note = "staves added: " + ", ".join("line %d (%d bars)" % (at + 1, nb) for at, nb in added)
+        print(note, flush=True)
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"), new_boxes, note
+    except Exception as e:
+        print("recover staves failed: %s" % str(e)[:120], flush=True)
+        return xml, boxes, ""
+
+
+def lines_pass(xml, src, work, deadline):
+    """Missing staves put back, then every line read again on its own: (xml, note)."""
+    boxes = read_boxes(os.path.join(work, "page.txt"))
+    xml, boxes, rec = recover_staves(xml, src, boxes, work, deadline)
+    try: json.dump(boxes, open(os.path.join(work, "boxes.json"), "w"))      # for the bar repair (ai_repair): which strip of the photo each line is
+    except Exception: pass
+    xml, note = line_merge(xml, src, boxes, work, deadline)
+    return xml, (rec + "; " + note) if rec else note
+
+
 def line_merge(xml, src, boxes, work, deadline):
     """(xml, note): the page reading with each line replaced by its best line-by-line reading. Any failure returns the page reading."""
     import xml.etree.ElementTree as ET, copy
@@ -896,6 +1084,19 @@ def line_merge(xml, src, boxes, work, deadline):
         return xml, "lines: failed %s" % str(e)[:80]
 
 
+def knock_len(xml, n):
+    """Double the length of the first note of the n-th bar, so the bar no longer adds up: the self-test of the bar repair (ai_repair)."""
+    ms = list(re.finditer(r"<measure\b.*?</measure>", xml, re.S))
+    if len(ms) < n: return xml
+    m = ms[n - 1]; seg = m.group(0)
+    k = re.search(r"<note\b(?:(?!</note>).)*?<pitch>.*?</note>", seg, re.S)
+    if not k: return xml
+    nt = re.sub(r"<duration>(\d+)</duration>", lambda d: "<duration>%d</duration>" % (2 * int(d.group(1))), k.group(0), count=1)
+    nt = nt.replace("<type>quarter</type>", "<type>half</type>").replace("<type>eighth</type>", "<type>quarter</type>")
+    seg = seg[:k.start()] + nt + seg[k.end():]
+    return xml[:m.start()] + seg + xml[m.end():]
+
+
 @app.route("/selftest", methods=["GET"])
 def selftest():
     if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
@@ -921,7 +1122,7 @@ def selftest():
             if not os.path.exists(out): yield json.dumps({"ok": False, "error": "homr gave no reading"}); return
             xml = knock_out(carry_key(open(out, encoding="utf-8").read())[0], 8)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
             t_l = time.time(); lres = {}
-            th0 = threading.Thread(target=lambda: lres.update(r=line_merge(xml, src, read_boxes(os.path.join(work, "page.txt")), work, time.time() + 200)), daemon=True); th0.start()
+            th0 = threading.Thread(target=lambda: lres.update(r=lines_pass(xml, src, work, time.time() + 200)), daemon=True); th0.start()
             while th0.is_alive(): th0.join(3); yield " "
             xml, line_note = lres.get("r") or (xml, "lines: none"); t_lines = time.time() - t_l
             text, bars = reading_text(xml, with_lines=True)
@@ -948,7 +1149,19 @@ def selftest():
                 else: one["bars_differ"] = "AI %d, scanner %d" % (len(per), bars)
                 if rn == 0: one["ai_answer"] = raw[:8000]
                 results.append(one)
-            yield json.dumps({"ok": True, "lines": line_note, "effort": eff or AI_EFFORT or "default", "model": AI_MODEL, "signs_want": want,
+            # the bar repair, live: bar 10 stretched to 5 beats after the line reading, and the model asked to write it out from the photo
+            rep_res = {}
+            try:
+                tr = time.time(); xr = knock_len(xml, 10); got = {}
+                th = threading.Thread(target=lambda: got.update(r=ai_repair(src, work, xr, 90)), daemon=True); th.start()
+                while th.is_alive() and time.time() - tr < 95: th.join(3); yield " "
+                fx, rn = got.get("r") or ([], "repair: timeout")
+                b10 = next((f[3] for f in fx if f[0] == 10), None)
+                rep_res = {"note": rn, "seconds": round(time.time() - tr), "bar10_printed": "B4/q G4/q F4/q D4/q", "bar10_ai": b10, "right": b10 == "B4/q G4/q F4/q D4/q",
+                           "asked": [b[0] for b in bars_off(xr)[0]]}
+            except Exception as ex:
+                rep_res = {"error": str(ex)[:120]}
+            yield json.dumps({"ok": True, "lines": line_note, "repair": rep_res, "effort": eff or AI_EFFORT or "default", "model": AI_MODEL, "signs_want": want,
                               "seconds": {"scanner": round(t_homr), "lines": round(t_lines), "ai_all_runs": round(time.time() - t1), "total": round(time.time() - t0)},
                               "summary": {"runs": len(results), "signs_right": sum(1 for r in results if r.get("signs_right")), "chords_29": sum(1 for r in results if r.get("chords_right") == "29 of 29")},
                               "runs": results, "reading": text}, indent=1)
@@ -1010,7 +1223,7 @@ def scan():
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
             if LINES_ON:      # every staff line read again on its own, enlarged (see line_merge)
                 t_l = time.time()
-                lm = threading.Thread(target=lambda: got.update(lines=line_merge(xml, src, read_boxes(os.path.join(work, "page.txt")), work, t0 + REQUEST_LIMIT - 70)), daemon=True); lm.start()
+                lm = threading.Thread(target=lambda: got.update(lines=lines_pass(xml, src, work, t0 + REQUEST_LIMIT - 70)), daemon=True); lm.start()
                 while lm.is_alive():
                     lm.join(4)
                     if lm.is_alive(): yield " "
@@ -1031,6 +1244,21 @@ def scan():
                 if chk.is_alive(): yield " "
             a_marks, flags, a_err, _raw = got.get("ann") or (None, None, "timeout after %d s" % int(time.time() - t1), "")
             if a_marks: marks = merge_road(a_marks, marks)      # the reading lined up with homr's bars wins; signs only the other one saw are kept
+            left = REQUEST_LIMIT - (time.time() - t0) - 10
+            if left > 20 and REPAIR_MAX:      # bars that do not add up, written out from a close picture of their line
+                t_r = time.time(); rp = threading.Thread(target=lambda: got.update(rep=ai_repair(src, work, xml, left - 5)), daemon=True); rp.start()
+                while rp.is_alive() and time.time() - t_r < left:
+                    rp.join(4)
+                    if rp.is_alive(): yield " "
+                fixes, rnote = got.get("rep") or ([], "repair: out of time")
+                if rnote: line_note += "; " + rnote + " (%.0f s)" % (time.time() - t_r)
+                if fixes:
+                    nb = xml.count("<measure ")
+                    flags = flags or {"v": 1, "n": nb, "bars": nb, "flags": []}
+                    if flags.get("bars") == nb:
+                        mine = {f[0] for f in fixes}
+                        flags["flags"] = [f for f in flags.get("flags", []) if f[0] not in mine] + fixes
+                        flags["flags"].sort(key=lambda f: f[0])
             if "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-lines>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", line_note)[:200] + "</aam-lines></score-partwise>", 1)
             if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._,;'?!-]", "", a_err)[:400] + "</aam-ai-error></score-partwise>", 1)
             if marks and "</score-partwise>" in xml:
