@@ -31,6 +31,7 @@ for n, f in [("Pop-B", GF + "Poppins-Bold.ttf"), ("Pop-M", GF + "Poppins-Medium.
 pdfmetrics.registerFontFamily("DJ", normal="DJ", bold="DJ-B", italic="DJ-I", boldItalic="DJ-B")
 W, H, M = 612.0, 792.0, 54.0
 HDR = 118.0                                    # points kept clear above the first system of a piece, for its heading
+CONT = 40.0                                    # points kept clear above the first system of its second page, for cont_heading()
 PLAY = "https://alexattardmusic.com/play/"
 METRE = {"2/4": "2/4", "3/4": "3/4", "4/4": "4/4"}
 
@@ -119,7 +120,9 @@ def engrave(p, tmp):
   print-page-number = ##f ragged-bottom = ##f ragged-last-bottom = ##f ragged-last = ##f
   system-count = %(systems)d page-count = %(pages)d
   markup-system-spacing.basic-distance = #4 markup-system-spacing.padding = #1
-  system-system-spacing.basic-distance = #17 system-system-spacing.padding = #3 }
+  system-system-spacing.basic-distance = #17 system-system-spacing.padding = #3
+  oddHeaderMarkup = \markup \unless \on-first-page \pad-to-box #'(0 . 0) #'(0 . %(cont).2f) \null
+  evenHeaderMarkup = \oddHeaderMarkup }
 \header { tagline = ##f }
 \markup \pad-to-box #'(0 . 0) #'(0 . %(gap).2f) \null
 \score {
@@ -131,7 +134,7 @@ def engrave(p, tmp):
   >>
   \layout { \context { \Score \override SpacingSpanner.common-shortest-duration = #(ly:make-moment 1/8) } }
 }
-''' % dict(size=size, systems=systems, pages=pages, gap=gap, key=ly_key(p["key"]), meter=p["meter"], tempo=p["tempo"],
+''' % dict(size=size, systems=systems, pages=pages, gap=gap, cont=CONT * 4 / size, key=ly_key(p["key"]), meter=p["meter"], tempo=p["tempo"],
            rh=ly_hand(p["rh"], p["key"], True), lh=ly_hand(p["lh"], p["key"], False))
     base = os.path.join(tmp, p["slug"]); open(base + ".ly", "w").write(src)
     r = subprocess.run(["lilypond", "-s", "-o", base, base + ".ly"], capture_output=True, text=True)
@@ -183,6 +186,14 @@ def heading(c, kicker, title, acc):
     c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 9); c.drawString(M, H - M - 10, " ".join(kicker.upper()))
     c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 26); c.drawString(M, H - M - 42, title)
     c.setStrokeColor(HexColor(acc)); c.setLineWidth(2.5); c.line(M, H - M - 54, M + 60, H - M - 54); return H - M - 70
+
+def cont_heading(c, p, i, acc):
+    """The top of a piece's second page: the small line and a bold "... (continued)" title, as on the continuation pages of the
+    Welcome Booklet (cont_header() in tools/build_book.py). engrave() keeps CONT points clear for it above the music."""
+    c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 9); c.drawString(M, H - M - 10, " ".join("PIECE %d" % (i + 1)))
+    title = nice(p["title"]) + " (continued)"; size = 17
+    while pdfmetrics.stringWidth(title, "Pop-B", size) > W - 2 * M and size > 12: size -= 0.5
+    c.setFillColor(HexColor(SLATE)); mixed(c, M, H - M - 31, title, "Pop-B", size)
 
 def howto(c, book, code, first):
     acc = STRANDS.get(book["strand"], AMBER); y = heading(c, "Start here", "How this book works", acc)
@@ -273,7 +284,7 @@ def build(book_path, code, out):
             for k, page in enumerate(m.pages):
                 def draw(c, k=k, n=n, i=i, p=p):
                     if k == 0: piece_header(c, p, i, book, code)
-                    else: c.setFillColor(HexColor(MUTED)); mixed(c, M, H - 38, "%d  ·  %s (continued)" % (i + 1, nice(p["title"])), "Pop-M", 9)
+                    else: cont_heading(c, p, i, STRANDS.get(book["strand"], AMBER))
                     footer(c, book, n)
                 page.merge_page(overlay(draw)); wr.add_page(page); n += 1
         wr.add_page(overlay(lambda c: (sources(c, book, pieces), footer(c, book, n))))

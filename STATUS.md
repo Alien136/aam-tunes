@@ -1136,3 +1136,22 @@ Everything needed to carry on from any conversation is in this repository and in
   Sonata's 2nd movement on the Score reader shelf): 420 feature checks clear. The release check (816 tunes) ran while the book
   was being built beside it and the machine ran short of memory ("Page crashed"): 185 tunes did not open at the wide size (Book
   2, the saxophone Welcome tunes, the Pas de deux, Winter Wonderland). They were run again alone in five groups: clear.
+
+## 2026-12-14 · Style pass (Monday): Graded Repertoire's second pages begin with a heading
+- Picked by rule 5, then rule 7: Monday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6, the one In progress, was refused sfzinstruments/WilkinsonAudio.NakedDrums
+  again tonight; 1.6 and 3.7 wait on other rows; the rest are Ready for Alex, on Hold or live). No FIX lines, Ideas inbox empty,
+  no ticks, no new comments.
+- The one fix (item 2 of the list left on 13 Dec): the second page of a two-page piece in `tools/make_repertoire_pdf.py`. It began
+  with a 9 pt grey line set above the top margin. Now `engrave()` gives LilyPond a page header that is empty space on every page
+  but the first (`oddHeaderMarkup`, `CONT` = 40 pt), so the music of the second page starts 40 pt lower, and `cont_heading()` draws
+  in that room what `cont_header()` in `tools/build_book.py` gives the Welcome Booklet's continuation pages: the small spaced
+  line in the strand's colour ("PIECE 7") and the title in bold slate, 17 pt, "... (continued)" (set smaller, down to 12 pt, if a
+  title is wider than the page).
+- Checked: Level 1 built before and after (20 pages both) and compared page by page at 70 dpi. Pages 11, 13, 17 and 19 (the
+  second pages of pieces 7, 8, 11 and 12) differ, and page 16: LilyPond now shares piece 11's ten lines five and five instead of
+  four and six, so its page turn is at bar 21, not 17. Same staff size, still four bars a line. All five pages looked at:
+  nothing touches, the heading is clear of the first bar number. One-page pieces: no page differs by a pixel.
+- NOT republished: Graded Repertoire Level 1 is in the player under its own code; pages 11, 13, 16, 17 and 19 join the list
+  waiting for Alex's answer on republishing (Needs Alex).
+- Still open in this book: the footer (finding 2 of the 21 Nov list, needs Alex's word).
