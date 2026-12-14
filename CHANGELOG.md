@@ -7,6 +7,18 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner v11 and the player's scan tidy (test copy only)
+Alex's Fly Me to the Moon page: "we must have more options than this". All of this works without the AI, so it works on copyrighted pages too.
+- Service v11: after the page is read, every staff line (where homr found it, --write-staff-positions) is cut out of the photo, enlarged to an 80-pixel staff and read again, all lines in one homr run (a folder, so each is read on its own). Line by line the reading that holds the most is kept (bars that add up, a note where the other reading has a rest), and a double bar either reading saw is kept. On Fly Me: bar 8's C sharp and the double bar at bar 16 now come through. AAM_LINES=0 switches it off. The report shows which lines were replaced and how long it took.
+- Player: the scanner's own double bars are kept (not the last bar's).
+- Player: a bar read as notes plus a lone rest voice shorter than the bar keeps its notes (it was treated as a piano cue, and Fly Me's bar 24 lost its notes).
+- Player: twin bars (same chords, notes agreeing in at least half the bar) fill each other in: a rest where the twin has a note, or a half step where only the twin's note is a tone of the chord. Bar 24 gets bar 8's C sharp.
+- Player: a held note split across the last two bars of a line, on a line with one bar more than the AI's chord reading, is joined, so the Coda's end double bar is no longer a bar early.
+- Player: a quarter note or longer against the chord's third (C over A7) is named for the student to check, never changed.
+- Player: a bar running past its time signature only because of rests at its end loses those rests.
+- The AI error reason travels in full (400 characters) into Copy report.
+- New check group "tidy" with a made-up lead sheet (tools/tests/mymusic/scan-tidy.musicxml).
+
 ## 14 Dec 2026 · scanner service v10.1
 - Fly test 6: the bar-by-bar AI pass gave nothing readable on a real page ("only 0 of 38 bars answered"), so chords and the road map came from the older reading (To Coda one bar late) and the C sharp was not filled.
 - When nothing can be read, the error now carries the stop reason and the first words of the answer, and the service asks once more for chords and signs only.

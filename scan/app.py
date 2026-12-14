@@ -213,7 +213,8 @@ def ai_check(im, xml):
 # chords were lost wherever the counts differed. Now the model is shown homr's reading, line by line and bar by bar, and fills in what is
 # printed over EACH of homr's bars, so the two always line up; in the same answer it flags the bars whose notes differ from the print.
 ANNOTATE_WAIT = int(os.environ.get("AAM_AI_ANNOTATE_WAIT", "150"))
-REQUEST_LIMIT = int(os.environ.get("AAM_REQUEST_LIMIT", "280"))      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
+REQUEST_LIMIT = int(os.environ.get("AAM_REQUEST_LIMIT", "280"))
+LINES_ON = os.environ.get("AAM_LINES", "1") != "0"      # line-by-line reading (14 Dec 2026); AAM_LINES=0 switches it off      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
 as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may split one printed bar into two (often a long note at
 the end of a line) or run two printed bars together. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
@@ -407,7 +408,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=10, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=11, lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -438,6 +439,140 @@ def knock_out(xml, n):
     return xml[:m.start()] + seg + xml[m.end():]
 
 
+# ---- Line by line (14 Dec 2026). On Alex's Fly Me to the Moon page homr read the C sharp in bar 8 as a rest and missed the double bar at
+# bar 16 when it read the whole page, and read both right when line 2 and line 4 were cut out and enlarged. So after the page is read, every
+# staff line (where homr found it) is cut out at two sizes and read again, all in one homr run; line by line the reading that holds the most
+# is kept, and a double bar any reading saw is kept. Nothing here uses the AI, so it works the same on any page.
+LINE_SIZES = ((1.0, 2.0, 80),)      # space above and below the staff (in staff heights), and the staff's height in pixels. A second size (1.6, 1.6, 108) was tried on Fly Me and never won
+
+
+def _tokens(bar):
+    """'C4/h. 3:E4/e r/q' -> [(start, length, is_rest, pitch)] in quarter notes."""
+    L = {"w": 4, "h": 2, "q": 1, "e": .5, "s": .25, "t": .125}; out, at = [], 0.0
+    for tk in bar.split():
+        tr = tk.startswith("3:"); tk = tk[2:] if tr else tk
+        m = re.match(r"^([^/]+)/([whqest])(\.{0,2})$", tk)
+        if not m: return None
+        d = L[m.group(2)] * (1.5 if m.group(3) == "." else 1.75 if m.group(3) == ".." else 1) * (2 / 3 if tr else 1)
+        out.append((round(at, 3), round(d, 3), m.group(1) == "r", m.group(1).split("+")[0])); at += d
+    return out
+
+
+def _bars_by_line(text):
+    lines, cur = [], None
+    for x in text.splitlines():
+        if x.startswith("line "): cur = []; lines.append(cur)
+        elif re.match(r"^\d+:", x) and cur is not None: cur.append(x.split(": ", 1)[1] if ": " in x else "")
+    return lines
+
+
+def _line_score(mine, others, full):
+    """How much a reading of one line holds: bars whose lengths add up, and notes where another reading has a rest of the same place."""
+    sc = 0
+    for i, b in enumerate(mine):
+        t = _tokens(b) or []
+        if t and abs(t[-1][0] + t[-1][1] - full) < .02: sc += 2
+        for o in others:
+            u = _tokens(o[i]) if i < len(o) else None
+            if not u: continue
+            us = {(x[0], x[1]): x for x in u}
+            for x in t:
+                y = us.get((x[0], x[1]))
+                if y and x[2] != y[2]: sc += -1 if x[2] else 1
+    return sc
+
+
+def _attrs_at(measures):
+    """The divisions, key, time and clef in force at the start of each measure."""
+    state, out = {}, []
+    for m in measures:
+        out.append(dict(state))
+        for a in m.findall("attributes"):
+            for tag in ("divisions", "key", "time", "clef"):
+                e = a.find(tag)
+                if e is not None: state[tag] = e
+    return out
+
+
+def read_boxes(path):
+    """homr's --write-staff-positions file -> [(cx, cy, w, h)] (fractions of the page), top to bottom."""
+    try:
+        bx = [tuple(float(v) for v in ln.split()[1:5]) for ln in open(path) if len(ln.split()) >= 5]
+        return sorted(bx, key=lambda b: b[1])
+    except Exception:
+        return []
+
+
+def line_merge(xml, src, boxes, work, deadline):
+    """(xml, note): the page reading with each line replaced by its best line-by-line reading. Any failure returns the page reading."""
+    import xml.etree.ElementTree as ET, copy
+    try:
+        root = ET.fromstring(xml.encode("utf-8")); part = root.find("part")
+        ms = part.findall("measure")
+        starts = [0] + [i for i, m in enumerate(ms) if i and m.find("print") is not None and m.find("print").get("new-system") == "yes"]
+        if len(boxes) != len(starts) or len(starts) < 2: return xml, "lines: %d found, %d read" % (len(boxes), len(starts))
+        W, H = src.size; files = []; lw = os.path.join(work, "lines"); os.makedirs(lw, exist_ok=True)      # a folder: homr reads each file on its own (a list of files it joins into one piece)
+        for k, (cx, cy, bw, bh) in enumerate(boxes):
+            sh = bh * H
+            for v, (up, dn, target) in enumerate(LINE_SIZES):
+                top, bot = max(0, int(cy * H - sh / 2 - up * sh)), min(H, int(cy * H + sh / 2 + dn * sh))
+                c = src.crop((0, top, W, bot)); f = target / max(sh, 1)
+                c = c.resize((max(1, round(c.width * f)), max(1, round(c.height * f))), Image.BICUBIC)
+                pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200))
+                fn = os.path.join(lw, "L%02d_%d.png" % (k, v)); pad.save(fn); files.append(fn)
+        p = subprocess.Popen(["homr", "--no-title", lw], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        while p.poll() is None:
+            if time.time() > deadline: p.kill(); return xml, "lines: out of time"
+            time.sleep(1)
+        page_lines = _bars_by_line(reading_text(xml, with_lines=True)[0])
+        tm = root.find(".//time"); full = 4.0
+        if tm is not None:
+            try: full = int(tm.findtext("beats")) * 4 / int(tm.findtext("beat-type"))
+            except Exception: pass
+        keyp = root.findtext(".//key/fifths")
+        new_ms, used = [], []
+        for k in range(len(starts)):
+            a, b = starts[k], (starts[k + 1] if k + 1 < len(starts) else len(ms))
+            cand = [("page", ms[a:b], page_lines[k] if k < len(page_lines) else [], _attrs_at(ms)[a:b])]
+            for v in range(len(LINE_SIZES)):
+                fx = os.path.join(lw, "L%02d_%d.musicxml" % (k, v))
+                if not os.path.exists(fx): continue
+                cx_ = open(fx, encoding="utf-8").read(); cr = ET.fromstring(cx_.encode("utf-8")).find("part")
+                cms = cr.findall("measure") if cr is not None else []
+                if len(cms) != b - a or (keyp is not None and ET.fromstring(cx_.encode("utf-8")).findtext(".//key/fifths") not in (None, keyp)): continue
+                cl = _bars_by_line(reading_text(cx_, with_lines=True)[0]); cl = [x for L in cl for x in L]
+                if len(cl) != b - a: continue
+                cand.append(("size%d" % (v + 1), cms, cl, _attrs_at(cms)))
+            scores = [_line_score(c[2], [o[2] for o in cand if o is not c], full) for c in cand]
+            best = max(range(len(cand)), key=lambda i: (scores[i], -i))
+            name, chosen, _, at = cand[best]; used.append(name)
+            chosen = [copy.deepcopy(m) for m in chosen]
+            for j, m in enumerate(chosen):      # a double bar any reading saw at the end of this bar
+                if m.find("barline[@location='right']/bar-style") is not None: continue
+                for c in cand:
+                    bl = c[1][j].find("barline[@location='right']")
+                    if bl is not None and bl.findtext("bar-style") in ("light-light", "light-heavy", "heavy-heavy"):
+                        m.append(copy.deepcopy(bl)); break
+            first = chosen[0]
+            for e in first.findall("print") + first.findall("attributes"): first.remove(e)
+            att = ET.Element("attributes")
+            st = at[0]
+            for tag in ("divisions", "key", "time", "clef"):
+                e = st.get(tag)
+                src_first = cand[best][1][0].find("attributes/" + tag)
+                if src_first is not None: e = src_first
+                if e is not None: att.append(copy.deepcopy(e))
+            first.insert(0, att)
+            if k: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
+            new_ms += chosen
+        for m in ms: part.remove(m)
+        for i, m in enumerate(new_ms, 1): m.set("number", str(i)); part.append(m)
+        out = ET.tostring(root, encoding="unicode")
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used)
+    except Exception as e:
+        return xml, "lines: failed %s" % str(e)[:80]
+
+
 @app.route("/selftest", methods=["GET"])
 def selftest():
     if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
@@ -449,14 +584,20 @@ def selftest():
             page = os.path.join(work, "page.png"); im = Image.open(SELFTEST).convert("RGB")
             if max(im.size) < MIN_SIDE: k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
             im.save(page)
-            p = subprocess.Popen(["homr", "--no-title", page], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            src = Image.open(SELFTEST).convert("RGB")
+            p = subprocess.Popen(["homr", "--no-title", "--write-staff-positions", page], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
             while p.poll() is None:
                 time.sleep(2); yield " "
                 if time.time() - t0 > TIMEOUT: p.kill(); yield json.dumps({"ok": False, "error": "homr took too long"}); return
             t_homr = time.time() - t0
             out = os.path.join(work, "page.musicxml")
             if not os.path.exists(out): yield json.dumps({"ok": False, "error": "homr gave no reading"}); return
-            xml = knock_out(open(out, encoding="utf-8").read(), 8); text, bars = reading_text(xml, with_lines=True)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
+            xml = knock_out(open(out, encoding="utf-8").read(), 8)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
+            t_l = time.time(); lres = {}
+            th0 = threading.Thread(target=lambda: lres.update(r=line_merge(xml, src, read_boxes(os.path.join(work, "page.txt")), work, time.time() + 200)), daemon=True); th0.start()
+            while th0.is_alive(): th0.join(3); yield " "
+            xml, line_note = lres.get("r") or (xml, "lines: none"); t_lines = time.time() - t_l
+            text, bars = reading_text(xml, with_lines=True)
             got = {}; th = threading.Thread(target=lambda: got.update(a=ai_annotate(im, xml)), daemon=True); th.start(); t1 = time.time()
             while th.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5: th.join(3); yield " "
             marks, flags, err, raw = got.get("a") or (None, None, "timeout", "")
@@ -471,10 +612,11 @@ def selftest():
                 fl = {f[0]: f for f in (flags or {}).get("flags", [])}
                 f8 = fl.get(8) or []
                 score = {"chords_right": "%d of %d" % (ok_ch, len(SELFTEST_TRUTH)), "signs_want": want, "signs_have": have,
-                         "blanked_csharp_bar8": "PUT BACK" if len(f8) > 3 and f8[1] == "missing" and f8[2] == 3 and "C#4/q" in f8[3] else "NOT put back: %s" % (f8 or "no flag"),
+                         "blanked_csharp_bar8": "PUT BACK by the line reading" if "C#4/q" in next((x for x in text.splitlines() if x.startswith("8: ")), "") else "PUT BACK by the AI" if len(f8) > 3 and f8[1] == "missing" and f8[2] == 3 and "C#4/q" in f8[3] else "NOT put back: %s" % (f8 or "no flag"),
                          "notes": {str(k): {"printed": v, "read": next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("%d: " % k)), "?"), "flag": fl.get(k)} for k, v in SELFTEST_NOTES.items()}}
             else: score = {"bars_differ": "scanner %d, page %d" % (bars, len(SELFTEST_TRUTH))}
-            yield json.dumps({"ok": True, "seconds": {"scanner": round(t_homr), "ai": round(time.time() - t1), "total": round(time.time() - t0)},
+            score["bar8_after_lines"] = next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("8: ")), "?")
+            yield json.dumps({"ok": True, "lines": line_note, "seconds": {"scanner": round(t_homr), "lines": round(t_lines), "ai": round(time.time() - t1), "total": round(time.time() - t0)},
                               "model": AI_MODEL, "error": err, "score": score, "reading": text, "ai_answer": raw[:8000], "flags": flags}, indent=1)
         except Exception as e:
             yield json.dumps({"ok": False, "error": str(e)[:200]})
@@ -504,6 +646,7 @@ def scan():
     turn = request.form.get("turn", "0")
     if turn in ("90", "180", "270"): im = im.rotate(-int(turn), expand=True)       # the page turned clockwise by that much
     if min(im.size) < 500: return no("That picture is too small to read. Fill the photo with the page and take it again.")
+    src = im.copy()      # the photo as sent: the lines are cut from it, not from the enlarged copy
     if max(im.size) > MAX_SIDE: im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
     elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
         k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
@@ -517,7 +660,7 @@ def scan():
             got = {}
             side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes
             log = open(os.path.join(work, "homr.log"), "w")
-            p = subprocess.Popen(["homr", "--no-title", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
+            p = subprocess.Popen(["homr", "--no-title", "--write-staff-positions", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
             while p.poll() is None:
                 if time.time() - t0 > TIMEOUT:
                     p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
@@ -531,6 +674,16 @@ def scan():
             xml = open(out, encoding="utf-8").read()
             bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
+            if LINES_ON:      # every staff line read again on its own, enlarged (see line_merge)
+                t_l = time.time()
+                lm = threading.Thread(target=lambda: got.update(lines=line_merge(xml, src, read_boxes(os.path.join(work, "page.txt")), work, t0 + REQUEST_LIMIT - 70)), daemon=True); lm.start()
+                while lm.is_alive():
+                    lm.join(4)
+                    if lm.is_alive(): yield " "
+                xml, line_note = got.get("lines") or (xml, "lines: none")
+                line_note += " (%.0f s)" % (time.time() - t_l)
+                bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
+            else: line_note = "lines: off"
             while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
                 side.join(5)
                 if side.is_alive(): yield " "
@@ -543,7 +696,8 @@ def scan():
                 if chk.is_alive(): yield " "
             a_marks, flags, a_err, _raw = got.get("ann") or (None, None, "timeout after %d s" % int(time.time() - t1), "")
             if a_marks: marks = a_marks                         # the reading lined up with homr's bars wins over the one that counted bars for itself
-            if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", a_err)[:80] + "</aam-ai-error></score-partwise>", 1)
+            if "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-lines>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", line_note)[:200] + "</aam-lines></score-partwise>", 1)
+            if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._,;'?!-]", "", a_err)[:400] + "</aam-ai-error></score-partwise>", 1)
             if marks and "</score-partwise>" in xml:
                 blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
@@ -551,7 +705,7 @@ def scan():
                 xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)
             kinds = {}
             for f in (flags or {}).get("flags", []): kinds[f[1]] = kinds.get(f[1], 0) + 1
-            print("read a page: %d bars, %d notes, %.0f s, marks %s%s, check %s" % (bars, notes, time.time() - t0, "yes" if marks else "no",
+            print("read a page: %d bars, %d notes, %.0f s, %s, marks %s%s, check %s" % (bars, notes, time.time() - t0, line_note, "yes" if marks else "no",
                   " (lined up)" if a_marks else (" (counted, annotate: %s)" % a_err),
                   ("%d flagged %s" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True))) if flags else "no"), flush=True)      # counts only: never the music
             yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
