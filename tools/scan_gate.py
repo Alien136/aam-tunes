@@ -14,8 +14,9 @@ What it does, in one run:
      runs fresh every time, so a change to app.py is always tested; a change to what homr is shown is read again.
   3. Puts each reading through the test player (player/aam-player.html, AAM_MINE.addText as a scan) once per recorded AI answer, with that
      answer's marks and flags inside the MusicXML as the service sends them, and once with no AI marks. One browser for all of it.
-  4. Checks the truth (format below) and prints a table: page x answer -> points passed, failures named.
-  5. Runs the player's scan feature checks: node tools/check_features.js --only tidy,ai,leadfix,flags,clefs.
+  4. Checks the truth (format below) and prints a table: page x answer -> points passed, failures named. A "service" row checks the
+     line-start, bar-repair and repeat-sign rules of scan/app.py on made-up readings (service_checks: homr, the photo and the AI stood in for).
+  5. Runs the player's scan feature checks: node tools/check_features.js --only tidy,ai,leadfix,flags,clefs,tuplets.
   Exits 1 on any failure (2 when it could not run). The copyrighted pages' music is never printed beyond the few notes a failure names.
 
 Truth format (<name>.truth.json). Bars are numbered from 1 as printed. Every key is optional except "bars".
@@ -23,7 +24,8 @@ Truth format (<name>.truth.json). Bars are numbered from 1 as printed. Every key
    "title": "free text", "meter": "4/4", "key": "C",                 informational only
    "bars": 38,                                                        how many bars the player must end up with
    "notes": [                                                         one point each. A token is a pitch "C#4", "Bb3", "r" (a rest), with an
-     {"bar": 8, "ends": "C4/h. C#4/q"},                               optional length "/w /h /q /e /s /t" + dots, "3:" before it for a triplet;
+     {"bar": 8, "ends": "C4/h. C#4/q"},                               optional length "/w /h /q /e /s /t" + dots, "3:" before it for a triplet
+                                                                      ("5:" for a quintuplet, 5 in the time of 4);
      {"bar": 12, "ends": "B3"},                                       without a length only the pitch is compared. MIDI numbers work too: [59].
      {"bar": 7, "has": "G#4"},                                        "ends": the bar's last notes; "starts": its first; "is": the whole bar;
      {"bar": 37, "is": "C5/w"}],                                      "has": each token somewhere in the bar. Pitches compare as sounds (C#4 = Db4).
@@ -52,7 +54,7 @@ import argparse, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys,
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_PAGES = os.path.join(ROOT, "tools", "tests", "scanpages")
 SCAN_PHRASE = "study with alex music"
-FEATURE_GROUPS = "tidy,ai,leadfix,flags,clefs"
+FEATURE_GROUPS = "tidy,ai,leadfix,flags,clefs,tuplets"
 NOAI_DEFAULT = ["bars", "notes", "unchanged"]
 SIGN_KINDS = ["tocoda", "coda", "segno", "ds", "dc", "fine", "rs", "re", "ending1", "ending2"]
 
@@ -229,6 +231,108 @@ def load_scanner():
     return A
 
 
+def service_checks(A):
+    """Made-up readings (no photo, no homr: both are stood in for) through the service's line-start and bar-repair rules (15 Dec 2026, Alex's
+    Donna Lee test2: a recovered line came back with an empty first measure, and the bar repair's numbers ran a bar early from there).
+    -> [(point, ok, detail)]"""
+    import numpy as np
+    from PIL import Image
+    P = []
+    att = lambda div=2, extra="": "<attributes><divisions>%d</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef>%s</attributes>" % (div, extra)
+    nt = lambda st, o, dur, ty, v="1", rest=False: "<note>%s<duration>%d</duration><voice>%s</voice><type>%s</type></note>" % ("<rest/>" if rest else "<pitch><step>%s</step><octave>%d</octave></pitch>" % (st, o), dur, v, ty)
+    q4 = lambda st="C": "".join(nt(st, 5, 2, "quarter") for _ in range(4))      # divisions 2: a quarter is 2
+    doc = lambda ms: '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">%s</part></score-partwise>' % "".join('<measure number="%d">%s</measure>' % (i + 1, m) for i, m in enumerate(ms))
+    NS = '<print new-system="yes"/>'
+    # 1. lengths as the player counts them: a second voice of rests that fills the bar beside notes is the part (cue notes); a rest voice
+    #    shorter than the bar beside notes that fill it is dropped; an empty measure is no bar
+    two = q4() + "<backup><duration>8</duration></backup>" + nt("", 0, 8, "whole", "2", True)
+    short = q4() + "<backup><duration>8</duration></backup>" + nt("", 0, 2, "quarter", "2", True)
+    x = doc([att() + two, short, "", q4() + nt("D", 5, 1, "eighth")])
+    L = A.player_lengths(x)
+    P.append(("player_lengths: two voices, an empty measure, a long bar", L == [4.0, 4.0, None, 4.5], str(L)))
+    # 2. bars_off: an empty measure at a line start is never sent and is not counted as the line's bar 1
+    x = doc([att() + q4(), q4() + "<backup><duration>8</duration></backup>" + nt("", 0, 8, "whole", "2", True), NS + att(), q4("E") + nt("F", 5, 1, "eighth"), q4("G")])
+    off, full = A.bars_off(x)
+    P.append(("bars_off: a two-voice bar the player reads as 4 beats is not sent; past an empty line-start measure the line's bar 1 is the first real one",
+              [(o[0], o[1], o[2]) for o in off] == [(4, 2, 1)], str([(o[0], o[1], o[2], o[4]) for o in off])))
+    # 3. recover_staves: a line found and read on its own, homr writing an empty first measure for its bar line, clef and key
+    saved = (A.page_frame, A.cut_line, A._staff_at, A.subprocess.Popen)
+    def run_recover(lead_page, cut_lead, cut_first, bl=True):
+        work = tempfile.mkdtemp(prefix="gate-svc-")
+        try:
+            lines = [[att() + q4("C"), q4("D")], [NS + att() + q4("D"), q4("C")], [NS + att() + q4("E"), q4("F") + ('<barline location="right"><bar-style>light-heavy</bar-style></barline>' if bl else "")], [NS + att() + q4("A"), q4("B")]]
+            if lead_page: lines = [[L[0].split("<note>")[0]] + ["<note>" + L[0].split("<note>", 1)[1]] + L[1:] for L in lines]
+            page = doc([m for L in lines for m in L])
+            boxes = [(0.5, 0.1, 0.8, 0.05), (0.5, 0.2, 0.8, 0.05), (0.5, 0.3, 0.8, 0.05), (0.5, 0.5, 0.8, 0.05)]      # line 4 of 5 not found
+            cut = ([att() + '<barline location="right"><bar-style>light-light</bar-style></barline>'] if cut_lead else []) + [(att() if not cut_lead else "") + cut_first, q4("G")]
+            class FakeHomr:
+                def __init__(self, args, cwd=None, **kw):
+                    d = [a for a in args[1:] if not str(a).startswith("-")][0]
+                    for f in os.listdir(d):
+                        if f.endswith(".png"): open(os.path.join(d, f[:-4] + ".musicxml"), "w").write(doc(cut))
+                def poll(self): return 0
+                def kill(self): pass
+            A.page_frame = lambda p, s: np.full((1000, 800, 3), 255, np.uint8)
+            A.cut_line = lambda page, box, up, dn, target, sharp=0: (Image.new("RGB", (200, 60), "white"), 0.0)
+            A._staff_at = lambda gray, lo, hi, x0, x1, bh: 400.0 if lo <= 400 <= hi else None
+            A.subprocess.Popen = FakeHomr
+            return A.recover_staves(page, None, boxes, work, time.time() + 60)
+        finally:
+            A.page_frame, A.cut_line, A._staff_at, A.subprocess.Popen = saved; shutil.rmtree(work, ignore_errors=True)
+    def info(x):
+        import xml.etree.ElementTree as ET
+        ms = ET.fromstring(x.encode()).find("part").findall("measure")
+        return ms, [A._empty_measure(m) for m in ms]
+    x, bx, note = run_recover(False, True, q4("F"))
+    ms, emp = info(x)
+    ok = len(ms) == 10 and not any(emp) and ms[6].find("print") is not None and ms[6].find("attributes/divisions") is not None and ms[5].findtext("barline/bar-style") == "light-heavy"
+    P.append(("recover_staves: the added line's empty first measure is dropped (10 bars, not 11; its first real bar opens the line with the page's divisions)", ok, "%s; %d measures, empty %s" % (note, len(ms), [i + 1 for i, e in enumerate(emp) if e])))
+    x2, _b, note2 = run_recover(False, True, q4("F"), bl=False)
+    ms2, _e = info(x2)
+    P.append(("recover_staves: a double bar homr put on that empty measure ends the bar before the line", len(ms2) == 10 and ms2[5].findtext("barline/bar-style") == "light-light", note2))
+    x, bx, note = run_recover(False, False, nt("", 0, 8, "whole", rest=True))
+    ms, emp = info(x)
+    P.append(("recover_staves: a first bar of rests is a real bar and stays", len(ms) == 10 and ms[6].find("note/rest") is not None, "%s; %d measures" % (note, len(ms))))
+    x, bx, note = run_recover(True, True, q4("F"))
+    ms, emp = info(x)
+    P.append(("recover_staves: on a page whose own lines open with an empty measure, the added line keeps its own", len(ms) == 15 and emp[9], "%s; %d measures, empty %s" % (note, len(ms), [i + 1 for i, e in enumerate(emp) if e])))
+    # 4. line_merge: a cut-out line read with an empty first measure is still a candidate (without it)
+    work = tempfile.mkdtemp(prefix="gate-svc-")
+    try:
+        page = doc([att() + q4("C") + nt("C", 5, 1, "eighth"), q4("D"), NS + att() + q4("E"), q4("F")])      # line 1's bar 1 is 4 1/2 beats
+        good = doc([att() + '<barline location="right"><bar-style>light-light</bar-style></barline>', q4("C"), q4("D")])
+        class FakeHomr2:
+            def __init__(self, args, cwd=None, **kw):
+                d = [a for a in args[1:] if not str(a).startswith("-")][0]
+                for f in os.listdir(d):
+                    if f.endswith(".png"): open(os.path.join(d, f[:-4] + ".musicxml"), "w").write(good if "_L00" in f else doc([att() + q4("E"), q4("F")]))
+            def poll(self): return 0
+            def kill(self): pass
+        A.page_frame = lambda p, s: np.full((1000, 800, 3), 255, np.uint8)
+        A.cut_line = lambda page, box, up, dn, target, sharp=0: (Image.new("RGB", (200, 60), "white"), 0.0)
+        A.subprocess.Popen = FakeHomr2
+        x, note = A.line_merge(page, None, [(0.5, 0.2, 0.8, 0.05), (0.5, 0.4, 0.8, 0.05)], work, time.time() + 60)
+        ms, emp = info(x)
+        L = A.player_lengths(x)
+        P.append(("line_merge: a line read with an empty first measure is used without it (4 bars, each 4 beats)", len(ms) == 4 and L == [4.0] * 4 and note.startswith("lines: size"), "%s; %s" % (note, L)))
+    finally:
+        A.page_frame, A.cut_line, A._staff_at, A.subprocess.Popen = saved; shutil.rmtree(work, ignore_errors=True)
+    # 5. merge_road and repeat signs (15 Dec 2026): two AI readings of a made-up 12-bar page, three lines of four bars, the same chords.
+    def road(signs):
+        bar = lambda n, o: dict({"n": 1, "ch": ["C", "Dm7", "G7", "C"][n % 4], "rs": False, "re": False, "v": 0, "sg": False, "cd": False, "end": "", "dbl": False, "sec": ""}, **o)
+        return {"lines": [{"piece": True, "bars": [bar(i * 4 + k, signs.get(i * 4 + k + 1, {})) for k in range(4)]} for i in range(3)]}
+    at = lambda m, k: [i + 1 for i, b in enumerate(b for L in m["lines"] for b in L["bars"]) if b.get(k)]
+    m = A.merge_road(road({5: {"rs": True}, 8: {"re": True}}), road({4: {"re": True}, 5: {"rs": True}, 6: {"re": True}, 8: {"re": True}}))
+    P.append(("merge_road: an end repeat only the other reading saw is taken where the main reading has no repeat sign before it back to the top (bar 4), "
+              "not inside the main reading's own repeat (bar 6)", at(m, "re") == [4, 8] and at(m, "rs") == [5], "re %s, rs %s" % (at(m, "re"), at(m, "rs"))))
+    m = A.merge_road(road({}), road({9: {"rs": True, "sec": "B"}}))
+    P.append(("merge_road: a start repeat only the other reading saw, with no end repeat or 1st ending after it, is a double bar on the bar before",
+              at(m, "rs") == [] and at(m, "dbl") == [8], "rs %s, dbl %s" % (at(m, "rs"), at(m, "dbl"))))
+    m = A.merge_road(road({}), road({5: {"rs": True}, 8: {"re": True}}))
+    P.append(("merge_road: a start repeat with its end repeat, both only in the other reading, are taken", at(m, "rs") == [5] and at(m, "re") == [8], "rs %s, re %s" % (at(m, "rs"), at(m, "re"))))
+    return P
+
+
 def scan_page(A, client, image):
     with open(image, "rb") as f:
         r = client.post("/scan", data={"code": SCAN_PHRASE, "image": (f, os.path.basename(image))}, content_type="multipart/form-data")
@@ -261,13 +365,13 @@ LQ = {"w": 4, "h": 2, "q": 1, "e": .5, "s": .25, "t": .125}
 def token(tk):
     """'C#4/h.' -> (midi or 'r', length in quarters or None); 59 -> (59, None)."""
     if isinstance(tk, int): return tk, None
-    tk = str(tk).strip(); trip = tk.startswith("3:"); tk = tk[2:] if trip else tk
+    tk = str(tk).strip(); tup = {"3:": 2 / 3, "5:": 4 / 5}.get(tk[:2], 1); tk = tk[2:] if tup != 1 else tk      # 3: triplet, 5: quintuplet (5 in the time of 4)
     m = re.match(r"^(r|[A-Ga-g])(#{0,2}|b{0,2})(-?\d)?(?:/([whqest])(\.{0,2}))?$", tk)
     if not m: raise ValueError("cannot read note %r in the truth" % tk)
     if m.group(1) == "r": p = "r"
     else: p = 12 * (int(m.group(3)) + 1) + PC[m.group(1).upper()] + len(m.group(2)) * (1 if "#" in m.group(2) else -1)
     ln = None
-    if m.group(4): ln = LQ[m.group(4)] * (1.5 if m.group(5) == "." else 1.75 if m.group(5) == ".." else 1) * (2 / 3 if trip else 1)
+    if m.group(4): ln = LQ[m.group(4)] * (1.5 if m.group(5) == "." else 1.75 if m.group(5) == ".." else 1) * tup
     return p, ln
 
 
@@ -399,6 +503,7 @@ def main():
     print("scan gate: %d page(s): %s; scanner %s, homr %s" % (len(pages), ", ".join("%s (%s, %d answer%s)" % (p["name"], p["where"], len(p["answers"]), "" if len(p["answers"]) == 1 else "s") for p in pages),
                                                              re.search(r"version=(\d+)", open(os.path.join(ROOT, "scan", "app.py")).read()).group(1), CachedHomr.version), flush=True)
     jobs, meta, rows = [], {}, []
+    rows.append(("service", "made-up lines", service_checks(A)))      # the line-start and bar-repair rules, without a photo or homr
     for p in pages:
         if p["name"] == "selftest": p["truth"] = selftest_truth(A)
         if not p["image"]: rows.append((p["name"], "-", [("page image found", False, "no .png/.jpg beside the truth")])); continue

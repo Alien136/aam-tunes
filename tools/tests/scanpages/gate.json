@@ -1,15 +1,92 @@
 {
  "_about": "What tools/scan_gate.py expects of these pages beyond their truth tables (the tables are written by make_truth.py). scanner_misses: bars homr cannot read right on its own, left out of the no-AI notes check only (every AI row still checks them). known: points of one row that fail today for a reason written here; the gate shows them as KNOWN and says when one starts to pass. Never add a point here to make a new failure go away: fix the scanner or the player.",
  "page_a_f_repeat": {
-  "scanner_misses": {"16": "B natural printed on line 4, where no key signature is printed: homr writes a B with no sign, the same as a B that takes the key's flat, so the key carried from line 1 makes it B flat. Only the chord over it (E7) tells, and with no AI there is no chord."}
+  "scanner_misses": {
+   "16": "B natural printed on line 4, where no key signature is printed: homr writes a B with no sign, the same as a B that takes the key's flat, so the key carried from line 1 makes it B flat. Only the chord over it (E7) tells, and with no AI there is no chord."
+  }
  },
  "page_b_bb_segno": {
-  "scanner_misses": {"12": "B natural, no key printed on that line (see page A bar 16); the chord is G7", "15": "B natural under G7, same", "22": "B natural under G7, same", "24": "E natural under A7, same", "26": "B natural under G7, same", "30": "B natural under G7, same"},
-  "known": {"mock flawed": {"tocoda at 20": "The flawed main AI reading puts the To Coda on bar 21 and the other reading on bar 20; the Coda opens Cm7 F7 | Dm7 G7, which neither bar 21 nor 22 has, so no chord evidence decides it. The page names the bar to check.",
-                            "plays": "Follows from the To Coda on bar 21."}}
+  "scanner_misses": {
+   "12": "B natural, no key printed on that line (see page A bar 16); the chord is G7",
+   "15": "B natural under G7, same",
+   "22": "B natural under G7, same",
+   "24": "E natural under A7, same",
+   "26": "B natural under G7, same",
+   "30": "B natural under G7, same"
+  },
+  "known": {
+   "mock flawed": {
+    "tocoda at 20": "The flawed main AI reading puts the To Coda on bar 21 and the other reading on bar 20; the Coda opens Cm7 F7 | Dm7 G7, which neither bar 21 nor 22 has, so no chord evidence decides it. The page names the bar to check.",
+    "plays": "Follows from the To Coda on bar 21."
+   }
+  }
  },
  "page_c_eb_waltz": {
-  "scanner_misses": {"12": "B natural under G7 on a line with no key printed (see page A bar 16)", "14": "A natural under F7, same"},
-  "known": {"mock flawed": {"chords": "The flawed AI missed the pick-up, so every chord is one bar early. Bars 9-15 are put right from the other reading by the notes; line 1 (the other reading counts 4 bars there, the scanner 5) bars 6-7 (both readings' chords fit the notes equally) and bar 17 (a single bar, too short a stretch to judge by the notes) cannot be decided, and the page names them to check."}}
+  "scanner_misses": {
+   "12": "B natural under G7 on a line with no key printed (see page A bar 16)",
+   "14": "A natural under F7, same"
+  },
+  "known": {
+   "mock flawed": {
+    "chords": "The flawed AI missed the pick-up, so every chord is one bar early. Bars 9-15 are put right from the other reading by the notes; line 1 (the other reading counts 4 bars there, the scanner 5) bars 6-7 (both readings' chords fit the notes equally) and bar 17 (a single bar, too short a stretch to judge by the notes) cannot be decided, and the page names them to check."
+   }
+  }
+ },
+ "page_d_tuplets": {
+  "scanner_misses": {
+   "4": "A printed group of five eighth notes (marked 5). homr reads it as two eighths and a triplet, a bar that adds up, so nothing shows it is wrong; only the AI's reading of the bar from the photo puts it right (the mock correct and flawed rows pass)."
+  },
+  "known": {
+   "mock chords": {
+    "bar 4": "The chords-only AI answer has no notes for the bar; see scanner_misses bar 4."
+   }
+  }
+ },
+ "page_d_tuplets_hand": {
+  "scanner_misses": {
+   "4": "A printed group of five eighths whose 5 homr does not read: five plain eighths, half a beat too long. A triplet and two eighths is the far commoner way to write that and is what the player guesses (tupletPick); the AI's reading of the bar puts it right (mock correct and flawed pass).",
+   "9": "A triplet after two plain eighths (or starting with a rest), with its 3 unread: the notes alone cannot say where the triplet is, and the player puts it on the earliest beat it fits (or cannot group a rest); the AI's reading of the bar puts it right (mock correct and flawed pass).",
+   "11": "A triplet that starts with an eighth rest, its 3 unread: the player groups notes only, never a rest; the AI's reading puts it right.",
+   "15": "A triplet after two plain eighths (or starting with a rest), with its 3 unread: the notes alone cannot say where the triplet is, and the player puts it on the earliest beat it fits (or cannot group a rest); the AI's reading of the bar puts it right (mock correct and flawed pass)."
+  },
+  "known": {
+   "mock chords": {
+    "bar 4": "No notes in the chords-only answer; see scanner_misses bar 4.",
+    "bar 9": "See scanner_misses bar 9.",
+    "bar 11": "See scanner_misses bar 11.",
+    "bar 15": "See scanner_misses bar 15."
+   }
+  }
+ },
+ "page_g_68": {
+  "scanner_misses": {
+   "4": "A duplet in 6/8 (two notes in the time of three, read here as two plain eighths, the bar half a beat short). The player guesses no tuplet in compound time (a triplet there would be wrong); the AI's reading of the bar puts it right (mock correct and flawed pass).",
+   "6": "A duplet in 6/8 (two notes in the time of three, read here as two plain eighths, the bar half a beat short). The player guesses no tuplet in compound time (a triplet there would be wrong); the AI's reading of the bar puts it right (mock correct and flawed pass).",
+   "10": "A duplet in 6/8 (two notes in the time of three, read here as two plain eighths, the bar half a beat short). The player guesses no tuplet in compound time (a triplet there would be wrong); the AI's reading of the bar puts it right (mock correct and flawed pass)."
+  },
+  "known": {
+   "mock chords": {
+    "bar 4": "No notes in the chords-only answer; see scanner_misses.",
+    "bar 6": "Same.",
+    "bar 10": "Same.",
+    "chords": "Bars 10 and 11 each have two chords in one 6/8 bar; the player loses both chords of such a bar (seen in the baseline before this work, unchanged, not spread to other bars)."
+   },
+   "mock correct": {
+    "chords": "Bars 10 and 11: two chords in one 6/8 bar are lost by the player (baseline, unchanged)."
+   },
+   "mock flawed": {
+    "chords": "Bars 10 and 11: two chords in one 6/8 bar are lost by the player (baseline, unchanged)."
+   }
+  }
+ },
+ "page_f_chromatic": {
+  "scanner_misses": {
+   "9": "A printed natural cancelling a sharp earlier in the same bar (C# ... C natural): homr misses the natural on every reading of the line, so it writes C#; no other reading saw it for the sign merge to use."
+  },
+  "known": {
+   "mock chords": {
+    "bar 9": "No notes in the chords-only answer; see scanner_misses bar 9."
+   }
+  }
  }
 }

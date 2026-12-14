@@ -4112,10 +4112,14 @@ var AAM_MINE = (function () {
     var out = [], at = 0, ok = true;
     String(t || "").trim().split(/\s+/).forEach(function (tk) {
       if (!ok || !tk) return;
-      var trip = /^3:/.test(tk); tk = tk.replace(/^3:/, "").split("+")[0];
+      // "3:" a triplet note; "5:", "6:", "7:", "9:" a note of a group of that many in the time of 4 (8 for 9), as the scan service writes them
+      var tu = /^(\d):/.exec(tk), TUPN = { 3: 2, 5: 4, 6: 4, 7: 4, 9: 8 }; if (tu && !(tu[1] in TUPN)) { ok = false; return; }
+      tk = tk.replace(/^\d:/, "").split("+")[0];
       var m = /^(r|([A-G])(#{1,2}|b{1,2})?(\d))\/([whqest])(\.{0,2})$/.exec(tk); if (!m) { ok = false; return; }
-      var d = LEN_Q[m[5]] * (m[6] === "." ? 1.5 : m[6] === ".." ? 1.75 : 1) * (trip ? 2 / 3 : 1);
-      out.push(m[1] === "r" ? { s: at, d: d, rest: true } : { s: at, d: d, step: m[2], alt: !m[3] ? 0 : m[3].charAt(0) === "#" ? m[3].length : -m[3].length, oct: +m[4] });
+      var d = LEN_Q[m[5]] * (m[6] === "." ? 1.5 : m[6] === ".." ? 1.75 : 1) * (tu ? TUPN[tu[1]] / +tu[1] : 1);
+      var o = m[1] === "r" ? { s: at, d: d, rest: true } : { s: at, d: d, step: m[2], alt: !m[3] ? 0 : m[3].charAt(0) === "#" ? m[3].length : -m[3].length, oct: +m[4] };
+      if (tu && tu[1] !== "3") o.tup = [+tu[1], TUPN[tu[1]]];
+      out.push(o);
       at += d;
     });
     return ok && out.length ? out : null;
@@ -4125,20 +4129,52 @@ var AAM_MINE = (function () {
   //  - a bar where the AI is sure (3) of a wrong pitch, and its bar has the same notes and lengths as the scanner's except one or two notes a
   //    whole step or less away (a notehead put on the wrong line or space, often on ledger lines): those pitches are taken.
   // Anything bigger is left for the student, and the page names every bar the AI changed.
-  var fixFromPrint = function (bar, printText, sure) {
+  // Which tuplets a scan missed (15 Dec 2026, Alex: "It's a triplet on beat 3 and 2 eighth notes on beat 4; the reader is seeing it as a 5-tuplet").
+  // sols: the groupings that make a bar add up, each a list of [first item, 3 or 5, the notes' length]. The scanner gives no beams or note places,
+  // so the choice is made the way a musician reads, by how tuplets are written:
+  //  - a tuplet normally fills one beat: three eighths in a quarter, five sixteenths in a quarter. Three sixteenths (half a beat), three quarters
+  //    or five eighths (two beats) are rarer;
+  //  - a triplet is far more common than a quintuplet;
+  //  - a tuplet starts on a beat (one shorter than a beat on its own part of the beat), so the plain notes after it stay on the beat's grid;
+  //  - the fewer groups the better; between groupings still alike, a triplet that turns round a note (E F E, the bebop turn) is the likelier,
+  //    and then the earliest.
+  // Returns the chosen grouping, or null when there is none.
+  var tupletPick = function (items, sols, beat) {
+    if (!sols.length) return null;
+    var best = null, bestC = Infinity;
+    sols.forEach(function (sol) {
+      var at = {}, cost = 0, pos = 0; sol.forEach(function (g) { at[g[0]] = g; });
+      for (var i = 0; i < items.length; ) {
+        var g = at[i];
+        if (g) {
+          var span = (g[1] - 1) * g[2], grid = Math.min(span, beat), n = items.slice(i, i + g[1]);
+          cost += 1 + (g[1] === 5 ? 1 : 0) + (Math.abs(span - beat) < 0.01 ? 0 : 2);
+          if (Math.abs(pos / grid - Math.round(pos / grid)) > 0.01) cost += 3;
+          if (g[1] === 3 && n[0].midi != null && n[0].midi === n[2].midi && n[1].midi !== n[0].midi && Math.abs(n[1].midi - n[0].midi) <= 2) cost -= 0.5;
+          pos += span; i += g[1]; continue;
+        }
+        if (!items[i].trip && !items[i].tup && Math.abs(pos * 8 - Math.round(pos * 8)) > 0.01) cost += 1;      // a plain note pushed off the beat's grid
+        pos += items[i].d; i++;
+      }
+      if (cost < bestC - 0.01) { bestC = cost; best = sol; }
+    });
+    return best;
+  };
+  var fixFromPrint = function (bar, printText, sure, kind) {
     var pr = parseBarText(printText), its = bar.it || [], total = 0; if (!pr || !its.length) return 0;
     its.forEach(function (it) { total += it.d || 0; });
     var ptot = pr[pr.length - 1].s + pr[pr.length - 1].d, sg = /^(\d+)\/(\d+)$/.exec(bar.sig || ""), full = sg ? +sg[1] * 4 / +sg[2] : total;
     var TY = { w: "whole", h: "half", q: "quarter", e: "eighth", s: "16th", t: "32nd" };
     // ... and (Donna Lee, 14 Dec 2026) a bar the scanner read with the wrong number of beats, where the AI is sure and its bar adds up: the
     // scanner's reading was wrong whatever the player guessed from it, so the AI's bar is used whole and the page names it to check.
-    if ((its.every(function (it) { return it.rest; }) || (bar.rawOff && sure >= 3)) && pr.some(function (x) { return !x.rest; }) && Math.abs(ptot - full) < 0.03) {      // (a bar of rests may be short: the scanner lost the rest of it)
+    if ((its.every(function (it) { return it.rest; }) || (bar.rawOff && sure >= 3 && (bar.rawOff === 1 || kind === "rhythm"))) && pr.some(function (x) { return !x.rest; }) && Math.abs(ptot - full) < 0.03) {      // (a bar of rests may be short: the scanner lost the rest of it)
       var made = [], ok = true;
       pr.forEach(function (x) {
         var k = null, dots = 0, tri = false; Object.keys(LEN_Q).forEach(function (c) { if (Math.abs(LEN_Q[c] - x.d) < 0.02) { k = c; dots = 0; } else if (!k && Math.abs(LEN_Q[c] * 1.5 - x.d) < 0.02) { k = c; dots = 1; } });
-        if (!k) Object.keys(LEN_Q).forEach(function (c) { if (!k && Math.abs(LEN_Q[c] * 2 / 3 - x.d) < 0.02) { k = c; tri = true; } });      // a triplet note (bebop is full of them: Donna Lee)
+        if (x.tup) { k = null; dots = 0; Object.keys(LEN_Q).forEach(function (c) { if (!k && Math.abs(LEN_Q[c] * x.tup[1] / x.tup[0] - x.d) < 0.02) k = c; }); }      // a group of five and the like, as the AI wrote it
+        else if (!k) Object.keys(LEN_Q).forEach(function (c) { if (!k && Math.abs(LEN_Q[c] * 2 / 3 - x.d) < 0.02) { k = c; tri = true; } });      // a triplet note (bebop is full of them: Donna Lee)
         if (!k || (!x.rest && !(x.step in STEP))) { ok = false; return; }
-        var o = { rest: !!x.rest, d: x.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) }; if (tri) o.trip = TY[k];
+        var o = { rest: !!x.rest, d: x.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) }; if (tri) o.trip = TY[k]; if (x.tup) o.tup = x.tup.slice();
         if (!x.rest) { o.step = x.step; o.alt = x.alt; o.oct = x.oct; o.midi = 12 * (x.oct + 1) + STEP[x.step] + x.alt; o.ai = 1; }
         made.push(o);
       });
@@ -4239,12 +4275,31 @@ var AAM_MINE = (function () {
         bars[j].sec = b.sec; delete b.sec; (out.secMoved = out.secMoved || []).push([i + 1, j + 1]); return true;
       });
     });
+    // A start repeat with nothing to go back to it (15 Dec 2026, Alex's Donna Lee: "a repeat sign at the start of section B instead of a
+    // standard double bar line"; the AI took the double bar printed after the clef and key at the start of line 5 for a start repeat).
+    // A forward repeat is only half a sign: written music always closes it with an end repeat, or with a 1st ending (whose end repeat the
+    // reader may have missed). So, looking from each start repeat to the next one:
+    //  - an end repeat comes first: a real repeat, left as it is;
+    //  - a 1st ending comes first, with no end repeat: a real repeat; the end repeat goes on the 1st ending's last bar, where it is printed;
+    //  - neither: it is not a repeat. It is drawn as the double bar it most likely is, at the end of the bar before (a section starts there;
+    //    a double bar at the start of a line is the same bar line as the one closing the line before, so nothing is drawn at the line start).
+    // Nothing is played twice without an end repeat in any case: this only changes what is drawn, and lets the play order stand as read.
+    var keepDbl = [];      // the double bars put where a lone start repeat stood: not "only the AI saw" (below)
+    bars.forEach(function (b, i) {
+      if (!b.rs) return;
+      var j = i, v1 = -1;
+      for (; j < n; j++) { if (j > i && bars[j].rs) { j = n; break; } if (bars[j].re) break; if (bars[j].v === 1 && v1 < 0) v1 = j; }
+      if (j < n) return;
+      if (v1 >= 0) { var k = v1; while (k + 1 < n && bars[k + 1].v === 1 && !bars[k + 1].rs) k++; bars[k].re = 1; delete bars[k].dbl; (out.endRep = out.endRep || []).push(k + 1); return; }
+      delete b.rs; (out.loneRs = out.loneRs || []).push(i + 1);
+      if (i > 0 && !bars[i - 1].re && i - 1 < n - 1) { bars[i - 1].dbl = 1; keepDbl[i - 1] = true; }
+    });
     // A double bar only the AI saw, where the scanner saw others on the page, is kept only where a section starts (a letter, the Coda, a
     // repeat, a segno after it) or a sign ends the bar (adversarial: extra double bars at 8, 24 and 37 of Fly Me, and the Coda line's double
     // bar put on bar 37 when the AI counted that line a bar short).
     if (seen.some(function (s, i) { return s && i < n - 1; })) bars.forEach(function (b, i) {
       var nx = bars[i + 1];
-      if (!b.dbl || seen[i] || i === n - 1 || b.end || (nx && (nx.sec || nx.cd || nx.rs || nx.sg))) return;
+      if (!b.dbl || seen[i] || keepDbl[i] || i === n - 1 || b.end || (nx && (nx.sec || nx.cd || nx.rs || nx.sg))) return;
       delete b.dbl; (out.undbl = out.undbl || []).push(i + 1);
     });
     bars.forEach(function (b, i) {
@@ -4337,7 +4392,7 @@ var AAM_MINE = (function () {
         return false;
       });
     });
-    return out.dbl || out.trim.length || out.twin.length || out.clash.length || out.kn.length || out.coda || out.codaMoved || out.codaAt || out.codaFound || out.codaDropped || out.undbl || out.secMoved || out.lineChords ? out : null;
+    return out.dbl || out.trim.length || out.twin.length || out.clash.length || out.kn.length || out.coda || out.codaMoved || out.codaAt || out.codaFound || out.codaDropped || out.undbl || out.secMoved || out.lineChords || out.loneRs || out.endRep ? out : null;
   };
   var fillRests = function (bar, printText) {               // the AI's notes into the scanner's rests of the same place and length; returns how many
     var pr = parseBarText(printText), its = bar.it || [], at = 0, total = 0, n = 0; if (!pr) return 0;
@@ -4394,9 +4449,40 @@ var AAM_MINE = (function () {
     // A scanner misreads time signatures and misses some (Alex's audition page, 6 Dec 2026: a 2/4 bar read as 3/4, a 3/4 and a 2/4 not seen at all), but it
     // reads the notes well, and the notes say how long each bar is. So for a scan the meters are settled first, from both: a signature that was read
     // stands unless the bars after it mostly add up to another length, and where no signature was read a run of bars of another length is a change.
+    var pageFlags = docs.map(function (d) { var e = d.querySelector("aam-flags"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.flags ? o : null; } catch (x) { return null; } });
+    // Which measure each AI flag is about (15 Dec 2026, Alex's Donna Lee test2). The service numbers a page's flags by its measures, an empty
+    // measure counted (the player keeps its place, see pgBars). Its bar repair asked the model for "bar j of the line"; before v2 it counted
+    // an empty measure homr wrote at a line start (its reading of the bar line, clef and key) as the line's bar 1, and the model, looking at
+    // the picture, wrote out the printed bar 1 for it and bar 2 for the next: on such a line every written-out bar was one measure early
+    // (bar 18's notes went onto bar 17, and bar 17's onto nothing). For a v1 answer those flags move one measure on, within their line.
+    // flagAt[page] = [[place in the page, flag, measure index]].
+    var flagAt = [], aiLen = {};
+    if (loose) (function () {
+      var pages = [], pg = -1;
+      measures.forEach(function (m, mi) { if (pageTop[mi] >= 0) pg = pageTop[mi]; if (pg >= 0) (pages[pg] = pages[pg] || []).push(mi); });
+      var hollow = function (m) { return ![].some.call(m.children, function (el) { return el.tagName === "forward" || (el.tagName === "note" && !el.querySelector("grace") && !el.querySelector("cue")); }); };
+      pageFlags.forEach(function (fg, pi) {
+        var idx = pages[pi] || []; if (!fg || !fg.flags || fg.bars !== idx.length) return;
+        var line = [], ln = 0; idx.forEach(function (mi, j) { if (j && measures[mi].querySelector('print[new-system="yes"]')) ln++; line.push(ln); });
+        var used = {}, out = [];
+        fg.flags.filter(function (f) { return f && f[0] >= 1 && f[0] <= idx.length; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (f) {
+          var j = f[0] - 1;
+          if (!(fg.v >= 2) && f[1] === "rhythm" && f[2] >= 3 && f[3]) {
+            var s0 = j; while (s0 > 0 && line[s0 - 1] === line[j]) s0--;
+            if (hollow(measures[idx[s0]]) && j + 1 < idx.length && line[j + 1] === line[j] && !used[j + 1]) j++;
+          }
+          if (used[j]) return; used[j] = 1; out.push([j, f, idx[j]]);
+        });
+        flagAt[pi] = out.reverse();
+        // A bar the model wrote out, sure, is as long as the model wrote it: the meters below are settled with that length, not the scanner's
+        // misreading (Donna Lee: bars 1 and 4 read as 4 1/2 beats made the opening a 9/8 stretch, bar 20 read as 3 beats a 3/4 one, and then
+        // the AI's 4-beat bars "did not fit" and none was used).
+        if (!piano) out.forEach(function (x) { var f = x[1]; if (f[2] < 3 || !f[3]) return; var pr = parseBarText(f[3]); if (pr && pr.some(function (q) { return !q.rest; })) aiLen[x[2]] = pr[pr.length - 1].s + pr[pr.length - 1].d; });
+      });
+    })();
     var plan = null, inferred = 0;
     if (loose) (function () {
-      var pd = 1, tots = [], sigs = [], ons = [], n = measures.length;
+      var pd = 1, tots = [], sigs = [], ons = [], n = measures.length, rdSig = null;
       measures.forEach(function (m, mi) {
         if (pageTop[mi] >= 0) pd = 1;
         var t = 0, list = [], sg = null, second = false, ext = 0;
@@ -4412,6 +4498,14 @@ var AAM_MINE = (function () {
           else if (el.tagName === "forward") t += (+one(el, "duration") || 0) / pd;
           else if (el.tagName === "note" && !el.querySelector("grace") && !el.querySelector("cue") && !el.querySelector("chord")) { var d = (+one(el, "duration") || 0) / pd; list.push([t, d, !!el.querySelector("rest")]); t += d; }
         });
+        if (sg && sg.bpb) rdSig = sg;
+        if (aiLen[mi] !== undefined && rdSig && Math.abs(aiLen[mi] - rdSig.bpb) < 0.03) t = aiLen[mi];      // the AI's sure bar fills the printed meter: that is its length
+        // A bar half a beat too long for a 4/4 (or 2/4, 3/4) that was read, with three equal eighth notes in a row in it: a triplet whose 3 the
+        // scanner missed (the mark it misses most) explains it, and is guessed below (tupletPick); it is no sign of 9/8 (15 Dec 2026: Alex's
+        // Donna Lee and our hand-written page D, where runs of such bars turned the page into 9/8 and 4/4 by turns, and no triplet was found).
+        if (!piano && !aiLen.hasOwnProperty(mi) && rdSig && !rdSig.kind && Math.abs(t - rdSig.bpb - 0.5) < 0.01 && list.some(function (o, k) {
+          var g = list.slice(k, k + 3); return g.length === 3 && g.every(function (x) { return !x[2] && Math.abs(x[1] - 0.5) < 0.01; });
+        })) t = rdSig.bpb;
         tots.push(Math.round((piano ? ext : t) * 1000) / 1000); sigs.push(sg); ons.push(list);
       });
       var fits = function (x) { return [1.5, 2, 3, 4, 4.5, 6].indexOf(x) >= 0; }, near = function (a, b) { return Math.abs(a - b) < 0.01; };
@@ -4471,6 +4565,7 @@ var AAM_MINE = (function () {
           var rp = el.querySelector("repeat"), en = el.querySelector("ending");
           if (rp) { if (rp.getAttribute("direction") === "forward") { if (seen) r.next = true; else r.rs = true; } else r.re = true; }
           else if (loose && (el.getAttribute("location") || "right") === "right" && /^(light-light|light-heavy|heavy-heavy)$/.test(one(el, "bar-style") || "")) r.dbl = true;      // a double bar the scanner saw (14 Dec 2026: bar 16 of Alex's Fly Me to the Moon)
+          else if (loose && el.getAttribute("location") === "left" && /^(light-light|light-heavy|heavy-light|heavy-heavy)$/.test(one(el, "bar-style") || "")) r.ldbl = true;      // a double bar at the START of a measure (after the clef and key of a line) is the bar line that ends the bar before (15 Dec 2026, Donna Lee)
           if (en && !loose) { if (en.getAttribute("type") === "start") r.vs = /(^|[ ,])1([ ,]|$)/.test(en.getAttribute("number") || "") ? 1 : 2; else r.ve = true; }
         } else if (tg === "harmony" && !loose) { var sy = harmonyOf(el); if (sy) r.hs.push([t, sy]); }
         if (!loose && (tg === "direction" || tg === "sound")) {
@@ -4487,11 +4582,12 @@ var AAM_MINE = (function () {
     // The note check (14 Dec 2026): a page may also carry <aam-flags>, the bars where an AI model saw the print and the scanner's reading
     // differ. Nothing is shown and nothing is changed: each flagged bar only remembers it (`fl`: the kind, and how sure), so that when a
     // student puts a bar right by hand the player can count whether it was a flagged one. No photo and no name is kept anywhere.
-    var pageFlags = docs.map(function (d) { var e = d.querySelector("aam-flags"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.flags ? o : null; } catch (x) { return null; } });
+    // (pageFlags is read above, where the meters are settled: see flagAt)
     var pgBars = [], pgLine = [], curPage = 0, lineNow = 0;  // pgLine: the staff line of the page each of its bars was read on (the scanner says where a new line starts)
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
       (pgBars[curPage] = pgBars[curPage] || []).push(bar); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow);
       var r = roadNow; roadNow = null; if (!r) return bar;
+      if (r.ldbl && !piano) { var pbs0 = (pgBars[curPage] || []).filter(Boolean), pb0 = pbs0[pbs0.length - 2]; if (pb0 && !pb0.re) pb0.sdbl = 1; }      // the bar just pushed is this one: the one before it ends in the double bar
       if (piano && loose) { pendRs = false; return bar; }      // a scanned piano piece plays straight through: a misread repeat sign could not be switched off there yet
       if (r.rs || pendRs) bar.rs = 1; pendRs = !!r.next; if (r.re) bar.re = 1; if (inEnd === 1) bar.v = 1; if (r.ve) inEnd = 0;
       if (r.sg) bar.sg = 1; if (r.cd) bar.cd = 1; if (r.end) bar.end = r.end; if (r.dbl) bar.sdbl = 1;
@@ -4669,11 +4765,15 @@ var AAM_MINE = (function () {
         // count, which is the scan service's count: without it, the AI's flags for the whole page were thrown away as "counted other bars"
         // and the chords were placed line by line with a guess. Its repeat sign or double bar goes on the bar before, where it is printed.
         var pbs = (pgBars[curPage] || []).filter(Boolean), pb = pbs[pbs.length - 1];
-        if (pb && roadNow) { if (roadNow.re) pb.re = 1; else if (roadNow.dbl) pb.sdbl = 1; roadNow.re = false; roadNow.dbl = false; }
+        if (pb && roadNow) { if (roadNow.re) pb.re = 1; else if (roadNow.dbl || roadNow.ldbl) pb.sdbl = 1; roadNow.re = false; roadNow.dbl = false; roadNow.ldbl = false; }
         (pgBars[curPage] = pgBars[curPage] || []).push(null); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow);
         return;
       }
       var vs = []; items.forEach(function (i) { if (vs.indexOf(i.v) < 0) vs.push(i.v); });
+      // A scanned bar with no <backup> has its notes one after another, whatever voice numbers the scanner wrote on them: they are one line
+      // (15 Dec 2026, Alex's Donna Lee page: a bar came as its first note in voice 2 and the other seven in voice 1, and keeping "the first
+      // voice" kept one eighth note and lost the rest of the bar, a printed natural with it).
+      if (vs.length > 1 && loose && !m.querySelector("backup")) vs = [vs[0]];
       if (vs.length > 1) {                                   // two voices on the staff. A scan cannot tell small cue notes from real ones: where one voice is all rests, the rests are the player's part
         if (!loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
         var byv = vs.map(function (v) { return items.filter(function (i) { return i.v === v; }); }), sounds = byv.map(function (g) { return g.some(function (i) { return !i.rest; }); });
@@ -4701,26 +4801,39 @@ var AAM_MINE = (function () {
       };
       if (loose && compound && total > bpb + 0.01) dropDot();
       var total0 = total;                                    // the scanner's own length, before any guess below (a bar it read wrong may be rewritten from the photo by the AI, see fixFromPrint)
+      // A tuplet the scanner marked itself is kept as read, but its bar counts as doubtful (rawOff below): the tuplet number is what a scanner
+      // reads worst. It reads a 3 as a 5 (15 Dec 2026, Alex's Donna Lee bar 1: a triplet and two eighths came as a group of five) and a 5 as a 3
+      // (our page D bar 4), and the bar still adds up. The AI's sure reading of such a bar from the photo replaces it (fixFromPrint); with no
+      // AI the scanner's reading stands. (rawOff "t": only a rhythm flag replaces such a bar; 1, a bar of the wrong length: any sure flag.)
+      var readTup = items.some(function (x) { return x.trip || x.tup; });
       if (loose && total > bpb + 0.01) {                     // a scan often misses the little 3 or 5 over a group: find the groups that make the bar add up
-        var cands = [], pickd = null;
+        // Several groupings may add up (15 Dec 2026, Alex's Donna Lee bar 1: a half rest, a triplet on beat 3 and two eighths on beat 4, read as
+        // five eighths; "all five as a quintuplet" adds up as well as "the first three as a triplet", and the first one found, the quintuplet,
+        // was taken). Every grouping that adds up is found and the one a musician would read is kept (tupletPick). The bar stays marked as
+        // read wrong (rawOff), so the AI's reading of it from the photo still replaces the guess.
+        var cands = [], sols = [], pickd = null;
         for (var ci = 0; ci < items.length; ci++) [5, 3].forEach(function (c) {
           var g = items.slice(ci, ci + c);
           if (c === 3 && compound && g.length === c && Math.abs(g[0].d - 0.5) < 1e-6) return;
+          // in 6/8 and its kin a group must fit the dotted-quarter beat a whole number of times (a sixteenth triplet fills an eighth); a
+          // quintuplet over two quarter notes, or five sixteenths over one, has no place there and the bar is left for the AI
+          if (compound && g.length === c && Math.abs(1.5 / ((c - 1) * g[0].d) - Math.round(1.5 / ((c - 1) * g[0].d))) > 0.01) return;
           if (g.length === c && g.every(function (x) { return !x.rest && !x.trip && !x.tup && x.w && x.w === g[0].w && Math.abs(x.d - g[0].d) < 1e-6; })) cands.push([ci, c, g[0].d]);
         });
         (function dfs(k, chosen, saved) {
-          if (pickd) return;
-          if (Math.abs(total - saved - bpb) < 0.01) { pickd = chosen.slice(); return; }
+          if (sols.length >= 400) return;
+          if (Math.abs(total - saved - bpb) < 0.01) { sols.push(chosen.slice()); return; }
           for (var j = k; j < cands.length; j++) {
             var c = cands[j], lastc = chosen[chosen.length - 1]; if (lastc && c[0] < lastc[0] + lastc[1]) continue;
             if (saved + c[2] > total - bpb + 0.01) continue;                                            // each group gives back one note's length
             chosen.push(c); dfs(j + 1, chosen, saved + c[2]); chosen.pop();
           }
         })(0, [], 0);
+        pickd = tupletPick(items, sols, compound ? 1.5 : 1);
         if (pickd) { pickd.forEach(function (c) { items.slice(c[0], c[0] + c[1]).forEach(function (x) { if (c[1] === 3 && x.ty in TRIP) x.trip = x.ty; else x.tup = c[1] === 3 ? [3, 2] : [5, 4]; x.d = x.d * (c[1] - 1) / c[1]; }); }); guessed++; total = sum(); }
         else if (!compound) dropDot();
       }
-      bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive, rawOff: loose && Math.abs(total0 - bpb) > 0.02 ? 1 : undefined }));
+      bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive, rawOff: loose && Math.abs(total0 - bpb) > 0.02 ? 1 : loose && readTup ? "t" : undefined }));
     });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
     var ai = null, altOf = [];
@@ -4836,16 +4949,16 @@ var AAM_MINE = (function () {
       pageFlags.forEach(function (fg, pi) {
         if (!fg) return;
         var mine = pgBars[pi] || []; chk.pages++;      // an empty measure's place is kept in mine (null), as the service counts it
-        if (fg.bars !== mine.length) { chk.off++; return; }                 // the service counted other bars than this reading made of the page: its numbers would point at the wrong bars
-        fg.flags.forEach(function (f) {
-          var bar = mine[f[0] - 1]; if (!bar || KINDS_FL.indexOf(f[1]) < 0) return;
+        if (fg.bars !== mine.length || !flagAt[pi]) { chk.off++; return; }                 // the service counted other bars than this reading made of the page: its numbers would point at the wrong bars
+        flagAt[pi].forEach(function (x) {
+          var f = x[1], bar = mine[x[0]]; if (!bar || KINDS_FL.indexOf(f[1]) < 0) return;
           bar.fl = f[1] + (f[2] >= 1 && f[2] <= 3 ? f[2] : 1); chk.flags++;
           // A note the scanner missed (14 Dec 2026; Alex: "it makes no sense why you are missing notes like the C#"): the scanner read a rest
           // where the page prints a note (the C sharp on beat 4 of bar 8 of his Fly Me to the Moon). When the AI flags the bar as "missing" and
           // its reading of the bar has a note in exactly the place and length of one of the scanner's rests, that note goes in. Only rests are
           // filled: a note the scanner did read is never changed by the AI. The page says which bars were filled, to check.
           if (f[1] === "missing" && f[3] && !piano) { var nf = fillRests(bar, f[3]); if (nf) { bar.aiFill = nf; chk.filled = (chk.filled || 0) + 1; } }
-          if (f[3] && !piano && !bar.aiFill && f[2] >= 2) { var nr = fixFromPrint(bar, f[3], f[2]); if (nr) { bar.aiFill = nr; chk.filled = (chk.filled || 0) + 1; } }
+          if (f[3] && !piano && !bar.aiFill && f[2] >= 2) { var nr = fixFromPrint(bar, f[3], f[2], f[1]); if (nr) { bar.aiFill = nr; chk.filled = (chk.filled || 0) + 1; } }
           // No bar is ever joined to the one before (14 Dec 2026, fly test8): the "split long note" at the end of Alex's Fly Me to the Moon
           // was two tied whole notes the page really prints, and joining them deleted his last bar. An "extra" flag is only kept for the log.
         });
@@ -4910,6 +5023,8 @@ var AAM_MINE = (function () {
     if (aErr) notes.push("The AI's bar-by-bar check did not come through this time (" + aErr.split(" (")[0].slice(0, 60) + "): the chords and signs come from a rougher reading and missed notes were not filled. Scan the page again, or put them right under Chords & repeats and Fix notes.");
     if (M.tidy && M.tidy.codaMoved) notes.push("The To Coda read after bar " + M.tidy.codaMoved[0] + " was moved to after bar " + M.tidy.codaMoved[1] + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
     if (M.tidy && M.tidy.coda) notes.push("No To Coda was read: it was put after bar " + M.tidy.coda + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
+    if (M.tidy && M.tidy.loneRs && !M.edited) notes.push((M.tidy.loneRs.length === 1 ? "Bar " + M.tidy.loneRs[0] : "Bars " + M.tidy.loneRs.join(", ")) + ": a start repeat was read with no end repeat after it, so it is shown as a double bar and played once. If the page repeats there, mark the end of the repeat under Chords & repeats.");
+    if (M.tidy && M.tidy.endRep && !M.edited) notes.push("An end repeat was put at the end of the 1st ending (bar " + M.tidy.endRep.join(", ") + "): a start repeat and a 1st ending were read, but no end repeat. Check it under Chords & repeats.");
     if (M.tidy && M.tidy.twin.length) notes.push(M.tidy.twin.map(function (p) { return "Bar " + p[0] + " was filled in from bar " + p[1]; }).join("; ") + " (the same chords and notes, printed twice): check " + (M.tidy.twin.length === 1 ? "it." : "them."));
     if (M.tidy && M.tidy.trim.length) notes.push((M.tidy.trim.length === 1 ? "Bar " + M.tidy.trim[0] : "Bars " + M.tidy.trim.join(", ")) + " ran past the time signature; the extra rest at the end was taken out.");
     if (M.tidy && M.tidy.kn && M.tidy.kn.length) notes.push((M.tidy.kn.length === 1 ? "Bar " + M.tidy.kn[0] : "Bars " + M.tidy.kn.join(", ")) + ": no key signature is printed on that line, and the chord over a note there has it natural, so it was read natural: check against your page.");

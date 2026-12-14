@@ -1,0 +1,217 @@
+{
+ "page": "page_f_chromatic.png",
+ "source": "page_f_chromatic.ly",
+ "original": true,
+ "key": "F",
+ "time": "4/4",
+ "bar_count": 12,
+ "bars_per_line": [
+  4,
+  4,
+  4
+ ],
+ "pickup": false,
+ "tricky": {
+  "1": "B natural then B flat (flat printed) in one bar, G#",
+  "2": "C# carried to the second C# of the bar (no sign)",
+  "3": "C natural: back to the key after the bar line",
+  "4": "B natural carried to the second B",
+  "5": "courtesy flat in parentheses on B (in the key anyway), Ab, Eb",
+  "6": "Db, Ab, a plain repeated flat on the second Ab",
+  "7": "A and D back to the key after Ab/Db; F# carried",
+  "8": "courtesy natural in parentheses on F",
+  "9": "C# then C natural (sign printed); C4 an octave lower takes no sharp",
+  "10": "Eb, Gb",
+  "11": "B natural then B flat; second Ab carried"
+ },
+ "seq": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": "Fmaj7",
+   "signs": "section=A",
+   "notes": "C5/e B4/e Bb4/e A4/e G4/e G#4/e A4/e C5/e",
+   "midi": [
+    72,
+    71,
+    70,
+    69,
+    67,
+    68,
+    69,
+    72
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": "Em7b5 A7",
+   "signs": "",
+   "notes": "D5/e C#5/e D5/e E5/e F5/e E5/e C#5/e A4/e",
+   "midi": [
+    74,
+    73,
+    74,
+    76,
+    77,
+    76,
+    73,
+    69
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": "Dm7",
+   "signs": "",
+   "notes": "D5/q C5/e A4/e F4/q C5/q",
+   "midi": [
+    74,
+    72,
+    69,
+    65,
+    72
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": "Gm7 C7",
+   "signs": "",
+   "notes": "G4/e A4/e B4/e C5/e D5/e B4/e C5/q",
+   "midi": [
+    67,
+    69,
+    71,
+    72,
+    74,
+    71,
+    72
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": "F7",
+   "signs": "",
+   "notes": "Bb4/q A4/e Ab4/e G4/e F4/e Eb4/e D4/e",
+   "midi": [
+    70,
+    69,
+    68,
+    67,
+    65,
+    63,
+    62
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": "Bbm6",
+   "signs": "",
+   "notes": "D5/e Db5/e C5/e Bb4/e Ab4/e G4/e Ab4/e F4/e",
+   "midi": [
+    74,
+    73,
+    72,
+    70,
+    68,
+    67,
+    68,
+    65
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": "Am7 D7",
+   "signs": "",
+   "notes": "A4/e C5/e D5/e F#5/e A5/e F#5/e Eb5/e D5/e",
+   "midi": [
+    69,
+    72,
+    74,
+    78,
+    81,
+    78,
+    75,
+    74
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": "Gm7",
+   "signs": "dbl",
+   "notes": "G5/e F5/e D5/e Bb4/e A4/q G4/q",
+   "midi": [
+    79,
+    77,
+    74,
+    70,
+    69,
+    67
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": "C7",
+   "signs": "section=B",
+   "notes": "C5/e C#5/e D5/e C5/e Bb4/e G4/e E4/e C4/e",
+   "midi": [
+    72,
+    73,
+    74,
+    72,
+    70,
+    67,
+    64,
+    60
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": "F7",
+   "signs": "",
+   "notes": "Eb5/e C5/e A4/e Gb4/e F4/q r/q",
+   "midi": [
+    75,
+    72,
+    69,
+    66,
+    65,
+    "r"
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": "Bb7",
+   "signs": "",
+   "notes": "D5/e B4/e C5/e Ab4/e Bb4/q Ab4/q",
+   "midi": [
+    74,
+    71,
+    72,
+    68,
+    70,
+    68
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": "Fmaj7",
+   "signs": "",
+   "notes": "F4/w",
+   "midi": [
+    65
+   ]
+  }
+ ]
+}

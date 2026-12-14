@@ -3,6 +3,7 @@
 Everything needed to carry on from any conversation is in this repository and in the saved skills (`lead-sheet`, `starter-book`).
 
 ## What is live
+- 15 Dec 2026: scanner service v18 (tuplets, bar lines, bar numbering after empty measures, accidentals across line readings; see CHANGELOG) and the player's scan changes, committed locally only: not pushed, needs a push and a Cloud Build run. `tools/scan_gate.py` passes 46 of 46 rows (15 known failures, each named in `tools/tests/scanpages/gate.json`).
 - 14 Dec 2026: scanner service v16 (integration of the AI-answer, phone-photo, flat-key/repeat and code-review fixes, see CHANGELOG) and the player's scan changes on the test copy, committed locally only: not pushed, needs a push and a Cloud Build run. `tools/scan_gate.py` passes (23 of 23 rows, 3 known failures named in `tools/tests/scanpages/gate.json`).
 - 14 Dec 2026: scanner service v11 (line-by-line reading) and the player's scan tidy (twin bars, split notes, scanner double bars) on the test copy. Needs a Cloud Build run.
 - 14 Dec 2026: scanner service v10 pushed (line-per-bar AI answer, /selftest, visible AI failures). Needs a Cloud Build run.

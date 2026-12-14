@@ -1,0 +1,182 @@
+{
+ "page": "page_g_68.png",
+ "source": "page_g_68.ly",
+ "original": true,
+ "key": "G",
+ "time": "6/8",
+ "bar_count": 12,
+ "bars_per_line": [
+  4,
+  4,
+  4
+ ],
+ "pickup": false,
+ "tricky": {
+  "1": "three plain eighths beamed (not a triplet)",
+  "3": "dotted eighth, sixteenth",
+  "4": "duplet (2 in the time of 3, marked 2) then dotted quarter",
+  "6": "three eighths then a duplet",
+  "9": "six plain eighths in two beams of three",
+  "10": "G#, then a duplet",
+  "11": "dotted eighth, sixteenth, eighth, quarter, eighth"
+ },
+ "seq": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": "G",
+   "signs": "section=A",
+   "notes": "D5/e B4/e G4/e D5/q B4/e",
+   "midi": [
+    74,
+    71,
+    67,
+    74,
+    71
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": "C",
+   "signs": "",
+   "notes": "C5/q. E5/q.",
+   "midi": [
+    72,
+    76
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": "D7",
+   "signs": "",
+   "notes": "D5/e. E5/s D5/e C5/e B4/e A4/e",
+   "midi": [
+    74,
+    76,
+    74,
+    72,
+    71,
+    69
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": "G",
+   "signs": "",
+   "notes": "B4/e. D5/e. G5/q.",
+   "midi": [
+    71,
+    74,
+    79
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": "Em",
+   "signs": "",
+   "notes": "G5/q F#5/e E5/q D5/e",
+   "midi": [
+    79,
+    78,
+    76,
+    74
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": "Am7",
+   "signs": "",
+   "notes": "C5/e B4/e A4/e G4/e. E4/e.",
+   "midi": [
+    72,
+    71,
+    69,
+    67,
+    64
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": "D7",
+   "signs": "",
+   "notes": "F#4/q. A4/q C5/e",
+   "midi": [
+    66,
+    69,
+    72
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": "G",
+   "signs": "dbl",
+   "notes": "G4/h.",
+   "midi": [
+    67
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": "C",
+   "signs": "section=B",
+   "notes": "E5/e D5/e C5/e B4/e C5/e D5/e",
+   "midi": [
+    76,
+    74,
+    72,
+    71,
+    72,
+    74
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": "Bm7 E7",
+   "signs": "",
+   "notes": "B4/e A4/e G#4/e B4/e. E5/e.",
+   "midi": [
+    71,
+    69,
+    68,
+    71,
+    76
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": "Am7 D7",
+   "signs": "",
+   "notes": "C5/e. B4/s A4/e F#4/q A4/e",
+   "midi": [
+    72,
+    71,
+    69,
+    66,
+    69
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": "G",
+   "signs": "",
+   "notes": "G4/q. r/q.",
+   "midi": [
+    67,
+    "r"
+   ]
+  }
+ ]
+}

@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -1233,6 +1233,68 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       return M.bars.map(b => b.it.map(i => i.rest ? "r" : i.midi).join(" ")); }, xB2);
     expect(rB2.length === 9 && rB2[7] === "72 67", "Scan tidy: a closing rest whose twin goes on into the same chord is filled from it (bar 8 " + rB2[7] + ")");
     expect(rB[0] === "60 63 67 72" && rB[2] === "60 64 67 72" && rB[7] === "72 r","Scan tidy: twin bars that differ on purpose stay as printed: a blue note with its printed flat, and a closing rest against a pick-up note (bar 1 " + rB[0] + "; bar 8 " + rB[7] + ")");
+    // voice numbers with no <backup> (15 Dec 2026, Alex's Donna Lee page): the scanner put the first note in voice 2 and the rest in voice 1, one after
+    // another; the bar is one line of eight notes, its B natural (in F) kept. A bar with a real second voice (a <backup>) still keeps one voice.
+    const nt = (st, oc, v, alt) => '<note><pitch><step>' + st + '</step>' + (alt ? '<alter>' + alt + '</alter>' : '') + '<octave>' + oc + '</octave></pitch><duration>1</duration><voice>' + v + '</voice><type>eighth</type></note>';
+    const xV = '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions><key><fifths>-1</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>' +
+      nt("A", 4, 2) + [["C", 5], ["B", 4], ["G", 4], ["E", 4], ["G", 4], ["B", 4], ["D", 5]].map(p => nt(p[0], p[1], 1)).join("") + '</measure><measure number="2">' +
+      [["C", 5], ["A", 4], ["F", 4], ["A", 4]].map(p => nt(p[0], p[1], 1, 0)).join("") + '<backup><duration>4</duration></backup><note><rest/><duration>4</duration><voice>2</voice><type>half</type></note>' +
+      [["F", 4], ["B", 4, -1]].map(p => '<note><pitch><step>' + p[0] + '</step>' + (p[2] ? '<alter>-1</alter>' : '') + '<octave>' + p[1] + '</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type></note>').join("") + '</measure></part></score-partwise>';
+    const rV = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Voices", { scan: true, inst: "flute", chrom: 0, title: "Voices", scanId: "vo1" }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.map(b => b.it.map(i => i.rest ? "r" : i.midi).join(" ")); }, xV);
+    expect(rV[0] === "69 72 71 67 64 67 71 74" && rV.length === 2 && rV[1].split(" ").length < 8, "Scan tidy: a bar whose notes follow one another under two voice numbers (no backup) is one line, its B natural kept; a bar with a real second voice still keeps one (bar 1 " + rV[0] + "; bar 2 " + rV[1] + ")");
+    await page.context().close();
+  }
+  if (want("tidy") && /loneRs/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Bar lines and repeats (15 Dec 2026, Alex's Donna Lee: "a repeat sign at the start of section B instead of a standard double bar line").
+    // A made-up 12-bar scan, three lines of four bars (original notes: plain scales). A start repeat with no end repeat after it is a double
+    // bar; a real pair stays a repeat; a double bar at the start of a line is the bar line ending the line before; a start repeat with a
+    // 1st ending and no end repeat read gets its end repeat at the end of the 1st ending.
+    const page = await open({ viewport: { width: 1280, height: 900 } }, "flute-beginner-ode-to-joy");
+    const bar = (ch, o) => Object.assign({ n: 1, ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "", dbl: false, sec: "" }, o || {});
+    const SC = ["C5", "D5", "E5", "F5", "G5", "A5", "G5", "F5"];
+    const scan = (left, right) => '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">' +
+      Array.from({ length: 12 }, (_, i) => '<measure number="' + (i + 1) + '">' + (i % 4 === 0 && i ? '<print new-system="yes" />' : "") +
+        (i === 0 ? '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>' : "") +
+        ((left || {})[i + 1] || "") + [0, 1, 2, 3].map(k => { const p = SC[(i + k) % 8]; return '<note><pitch><step>' + p[0] + '</step><octave>' + p[1] + '</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>'; }).join("") +
+        ((right || {})[i + 1] || "") + '</measure>').join("") + '</part></score-partwise>';
+    const withMarks = (x, lines) => x.replace("</score-partwise>", "<aam-marks>" + JSON.stringify({ v: 1, lines: lines.map(L => ({ piece: true, bars: L })) }) + "</aam-marks></score-partwise>");
+    const line = (o) => [0, 1, 2, 3].map(k => bar(["C", "Dm7", "G7", "C"][k], (o || {})[k]));
+    const run = (x, nm) => page.evaluate(([x, nm]) => { const a = AAM_MINE.addText(x, nm, { scan: true, inst: "flute", chrom: 0, title: nm, scanId: nm }); const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug], M = AAM_MINE.srcOf(a.slug);
+      const at = f => (t.signs || []).map((o, i) => o[f] ? i + 1 : 0).filter(Boolean).join();
+      return { slug: a.slug, rs: at("rs"), re: at("re"), dbl: at("dbl"), seq: (t.seq || M.bars.map((_, i) => i)).map(i => i + 1).join(" "), sec: M.bars.map((b, i) => b.sec ? b.sec + "@" + (i + 1) : "").filter(Boolean).join(), desc: t.sections[0].desc }; }, [x, nm]);
+    const plain = "1 2 3 4 5 6 7 8 9 10 11 12";
+    // 1. the AI reads the start-of-line double bar (with its section letter) as a start repeat; no end repeat anywhere
+    const r1 = await run(withMarks(scan(), [line({ 0: { sec: "A" }, 3: { dbl: true } }), line({ 0: { rs: true, sec: "B" } }), line()]), "BarsLone");
+    expect(r1.rs === "" && r1.dbl === "4" && r1.seq === plain && r1.sec === "A@1,B@5" && /Bar 5: a start repeat was read with no end repeat after it/.test(r1.desc),
+      "Bar lines: a start repeat with no end repeat after it (the AI's reading of a double bar at the start of a line) is a double bar ending the bar before, and the piece plays straight through (rs " + r1.rs + "; dbl " + r1.dbl + "; " + r1.seq + ")");
+    // ... and with no double bar read at the end of the line before, the double bar is put there
+    const r1b = await run(withMarks(scan(), [line(), line({ 0: { rs: true, sec: "B" } }), line()]), "BarsLone2");
+    expect(r1b.rs === "" && r1b.dbl === "4" && r1b.seq === plain, "Bar lines: a lone start repeat becomes the double bar at the end of the bar before it (rs " + r1b.rs + "; dbl " + r1b.dbl + ")");
+    // the bars as drawn: a double bar at the end of bar 4, and nothing at the start of the next line
+    await page.addInitScript(() => { const iv = setInterval(() => { if (window.ABCJS && !window.ABCJS.__b) { const o = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (el, s) { if (el && el.getAttribute && el.getAttribute("data-r") === "score-in") window.__abc = s; return o.apply(this, arguments); }; window.ABCJS.__b = 1; clearInterval(iv); } }, 1); });
+    await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(r1.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
+    const drawn = { svgs: await page.evaluate(() => document.querySelectorAll('#aam-play [data-r="score"] svg').length) }, abc = await page.evaluate(() => window.__abc || "");
+    const rows = abc.split("\n").filter(l => /\|/.test(l) && !/^[A-Z%]:|^%%/.test(l));
+    expect(drawn.svgs > 0 && rows.length >= 2 && !/\|:|::/.test(abc) && rows.some(l => /\|\|\s*$/.test(l.trim())) && !rows.some(l => /^\s*\|\|/.test(l)),
+      "Bar lines: drawn as a double bar (||) at the end of bar 4 and nothing at the start of the next line, no repeat sign (" + rows.map(l => l.trim().slice(0, 3) + "..." + l.trim().slice(-4)).join(" / ") + ")");
+    // 2. a real repeat pair stays a repeat and is played twice
+    const r2 = await run(withMarks(scan(), [line(), line({ 0: { rs: true }, 3: { re: true } }), line()]), "BarsPair");
+    expect(r2.rs === "5" && r2.re === "8" && r2.seq === "1 2 3 4 5 6 7 8 5 6 7 8 9 10 11 12" && !/start repeat was read with no end repeat/.test(r2.desc),
+      "Bar lines: a start repeat with its end repeat stays a repeat and the bars are played twice (rs " + r2.rs + "; re " + r2.re + "; " + r2.seq + ")");
+    // 3. the scanner's own bar lines: a double bar ending line 1 and the same double bar again at the start of line 2 (after the clef and key),
+    //    and a forward repeat the scanner wrote at the start of line 3 with no end repeat: one double bar each, no repeat
+    const L = '<barline location="left"><bar-style>light-light</bar-style></barline>', R = '<barline location="right"><bar-style>light-light</bar-style></barline>', F = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward" /></barline>';
+    const r3 = await run(scan({ 5: L, 9: F }, { 4: R }), "BarsLeft");
+    expect(r3.rs === "" && r3.dbl === "4,8" && r3.seq === plain, "Bar lines: a double bar the scanner reads at the start of a line is the one ending the line before (one double bar, after bar 4), and its lone forward repeat at a line start is a double bar too (rs " + r3.rs + "; dbl " + r3.dbl + ")");
+    const r3b = await run(scan({ 5: L }), "BarsLeft2");
+    expect(r3b.dbl === "4", "Bar lines: a double bar read only at the start of a line still ends the bar before it (dbl " + r3b.dbl + ")");
+    // 4. a start repeat with a 1st and 2nd ending: a repeat. With its end repeat read, as printed; without it, the end repeat goes on the 1st ending's last bar
+    const e1 = await run(withMarks(scan(), [line(), line({ 0: { rs: true }, 2: { v: 1 }, 3: { v: 1, re: true } }), line({ 0: { v: 2 } })]), "BarsEnd1");
+    const e2 = await run(withMarks(scan(), [line(), line({ 0: { rs: true }, 2: { v: 1 }, 3: { v: 1 } }), line({ 0: { v: 2 } })]), "BarsEnd2");
+    const endSeq = "1 2 3 4 5 6 7 8 5 6 9 10 11 12";
+    expect(e1.rs === "5" && e1.re === "8" && e1.seq === endSeq && e2.rs === "5" && e2.re === "8" && e2.seq === endSeq && /An end repeat was put at the end of the 1st ending \(bar 8\)/.test(e2.desc),
+      "Bar lines: a start repeat with 1st and 2nd endings stays a repeat; a missed end repeat is put at the end of the 1st ending (" + e1.seq + " / " + e2.seq + "; re " + e2.re + ")");
     await page.context().close();
   }
   if (want("leadfix") && /var fillRests/.test(fs.readFileSync(FILE_OF, "utf8"))) {
@@ -1285,6 +1347,87 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       "Lead sheet: empty measures the scanner made of bar lines keep their place in the count: the AI's notes fill bars after them, chords stay on their bars, and their double bar and end-repeat end the bar before (" + JSON.stringify(rE) + ")");
     await page.context().close();
   }
+  if (want("tuplets") && /var tupletPick/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Tuplets a scan missed (15 Dec 2026, Alex on his Donna Lee: "It's a triplet on beat 3 and 2 eighth notes on beat 4; the reader is seeing it
+    // as a 5-tuplet"). When several groupings make a bar add up, the one a musician would read is kept. Made-up notes, our own.
+    const page = await open({ viewport: { width: 1280, height: 900 } }, "flute-beginner-ode-to-joy");
+    const LQ = { w: [240, "whole"], h: [120, "half"], q: [60, "quarter"], e: [30, "eighth"], s: [15, "16th"] };      // in divisions of 60 to the quarter
+    const note = (tk, tm) => { const [p, l] = tk.split("/"), dot = l.endsWith("."), [d0, ty] = LQ[l[0]], d = dot ? d0 * 3 / 2 : d0, tn = tm === 5 ? 4 : 2;
+      return "<note>" + (p === "r" ? "<rest/>" : "<pitch><step>" + p[0] + "</step><octave>" + p.slice(-1) + "</octave></pitch>") + "<duration>" + (tm ? d * tn / tm : d) + "</duration><voice>1</voice><type>" + ty + "</type>" + (dot ? "<dot/>" : "") +
+        (tm ? "<time-modification><actual-notes>" + tm + "</actual-notes><normal-notes>" + tn + "</normal-notes></time-modification>" : "") + "</note>"; };
+    // a bar: "C5/e D5/e"; "5:" or "3:" before a note: the scanner itself marked it as one of five in the time of four, or of a triplet
+    const xmlOf = (bars, sig, extra) => '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">' +
+      bars.map((b, i) => '<measure number="' + (i + 1) + '">' + (i ? "" : '<attributes><divisions>60</divisions><key><fifths>0</fifths></key><time><beats>' + sig[0] + '</beats><beat-type>' + sig[1] + '</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>') +
+        b.split(" ").map(t => note(t.replace(/^[35]:/, ""), /^[35]:/.test(t) ? +t[0] : 0)).join("") + "</measure>").join("") + "</part>" + (extra || "") + "</score-partwise>";
+    // every test bar is followed by a bar that adds up, as on a real page (several bars running long in a row are taken as a change of meter)
+    const spaced = bars => bars.flatMap(b => [b, "C5/w"]);
+    const read = (x, id) => page.evaluate(([x, id]) => { const a = AAM_MINE.addText(x, id, { scan: true, inst: "flute", chrom: 0, title: id, scanId: id }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.filter((b, k) => k % 2 === 0).map(b => b.it.map(i => (i.trip ? "3:" : i.tup ? i.tup[0] + ":" : "") + (i.rest ? "r" : i.step + i.oct) + "/" + Math.round(i.d * 1000) / 1000).join(" ") + (b.rawOff ? " (off)" : "") + (b.aiFill ? " (ai)" : "")); }, [x, id]);
+    const four = await read(xmlOf(spaced([
+      "r/h C5/e D5/e E5/e G5/e F5/e",                 // 1: Alex's case: a half rest, a triplet on beat 3 and two eighths on beat 4 (read as five eighths)
+      "C5/q D5/q E5/q F5/s G5/s A5/s B5/s C6/s",      // 2: five sixteenths on beat 4: a real quintuplet
+      "C5/q D5/e E5/e F5/e G5/h",                     // 3: a triplet on beat 2
+      "C5/e D5/e E5/e F5/e E5/e G5/h",                // 4: a triplet on beat 2 that turns round its note, after two eighths
+      "A4/e B4/e C5/e D5/q E5/e F5/e G5/e A5/q",      // 5: two triplets, on beats 1 and 3
+      "C5/e D5/e E5/e F5/e G5/e A5/e B5/h",           // 6: two triplets, on beats 1 and 2
+      "r/h 5:C5/e 5:D5/e 5:E5/e 5:G5/e 5:F5/e",       // 7: a group of five the scanner marked itself: kept as read (it may be a real one), the bar marked doubtful for the AI
+      "C5/e D5/e E5/e F5/e G5/h"]), [4, 4]), "Tup4");
+    const want4 = ["r/2 3:C5/0.333 3:D5/0.333 3:E5/0.333 G5/0.5 F5/0.5 (off)", "C5/1 D5/1 E5/1 5:F5/0.2 5:G5/0.2 5:A5/0.2 5:B5/0.2 5:C6/0.2 (off)",
+      "C5/1 3:D5/0.333 3:E5/0.333 3:F5/0.333 G5/2 (off)", "C5/0.5 D5/0.5 3:E5/0.333 3:F5/0.333 3:E5/0.333 G5/2 (off)",
+      "3:A4/0.333 3:B4/0.333 3:C5/0.333 D5/1 3:E5/0.333 3:F5/0.333 3:G5/0.333 A5/1 (off)", "3:C5/0.333 3:D5/0.333 3:E5/0.333 3:F5/0.333 3:G5/0.333 3:A5/0.333 B5/2 (off)",
+      "r/2 5:C5/0.4 5:D5/0.4 5:E5/0.4 5:G5/0.4 5:F5/0.4 (off)", "C5/0.5 D5/0.5 E5/0.5 F5/0.5 G5/2"];
+    const bad4 = want4.map((w, i) => four[i] === w ? "" : "bar " + (i + 1) + ": " + four[i]).filter(Boolean);
+    expect(four.length === 8 && !bad4.length, "Tuplets: a missed 3 is put where a musician reads it: a triplet on a beat (beat 3 then two eighths, not a quintuplet), five sixteenths on a beat stay a quintuplet, triplets on beat 2 and two in a bar, a group of five the scanner marked is kept as read, and each such bar still counts as read wrong (" + (bad4.join("; ") || "all as printed") + ")");
+    // 6/8: three eighth notes already fill a beat. A bar one eighth too long is left for the AI (no quintuplet over two quarter notes is made up),
+    // a bar that adds up is left alone, and a sixteenth triplet (one eighth note's time) is still found
+    const six = await read(xmlOf(["C5/e D5/e E5/e F5/e G5/e A5/e B5/e", "C5/h.", "C5/q. D5/e E5/e F5/e", "C5/h.", "C5/s D5/s E5/s F5/e G5/e A5/q.", "C5/h."], [6, 8]), "Tup68");
+    expect(six[0] === "C5/0.5 D5/0.5 E5/0.5 F5/0.5 G5/0.5 A5/0.5 B5/0.5 (off)" && six[1] === "C5/1.5 D5/0.5 E5/0.5 F5/0.5" && six[2] === "3:C5/0.167 3:D5/0.167 3:E5/0.167 F5/0.5 G5/0.5 A5/1.5 (off)",
+      "Tuplets: 6/8 is left in compound time: no triplet or quintuplet is made up over its beats, and a sixteenth triplet is still found (" + six.join(" | ") + ")");
+    // the AI's reading of the bar from the photo, sure and adding up, still replaces the guess (and the scanner's own group of five)
+    const fl = { v: 1, n: 4, bars: 4, flags: [[1, "rhythm", 3, "r/h 3:C5/e 3:D5/e 3:E5/e G5/e F5/e"], [3, "rhythm", 3, "r/h 3:C5/e 3:D5/e 3:E5/e G5/e F5/e"]] };
+    const ai = await read(xmlOf(spaced(["r/h C5/e D5/e E5/e G5/e F5/e", "r/h 5:C5/e 5:D5/e 5:E5/e 5:G5/e 5:F5/e"]), [4, 4], "<aam-flags>" + JSON.stringify(fl) + "</aam-flags>"), "TupAI");
+    expect(ai.length === 2 && ai.every(b => b === "r/2 3:C5/0.333 3:D5/0.333 3:E5/0.333 G5/0.5 F5/0.5 (off) (ai)"), "Tuplets: the AI's sure bar from the photo replaces a guessed bar and a group of five the scanner marked (" + ai.join(" | ") + ")");
+    // The tuplet number is what a scanner reads worst, in both directions (our page D bar 4: a printed group of five read as two eighths and a
+    // triplet, a bar that adds up). A bar with a tuplet the scanner marked takes the AI's sure RHYTHM reading (written with "5:"), never a
+    // pitch flag's; a bar of five plain eighths too long takes the AI's group of five over the guessed triplet.
+    const q5 = "5:E5/e 5:D5/e 5:C5/e 5:B4/e 5:A4/e G4/h";
+    const fl5 = { v: 2, n: 6, bars: 6, flags: [[1, "rhythm", 3, q5], [3, "pitch", 3, q5], [5, "rhythm", 3, "r/h 5:C5/e 5:D5/e 5:E5/e 5:G5/e 5:F5/e"]] };
+    const ai5 = await read(xmlOf(spaced(["E5/e D5/e 3:C5/e 3:B4/e 3:A4/e G4/h", "E5/e D5/e 3:C5/e 3:B4/e 3:A4/e G4/h", "r/h C5/e D5/e E5/e G5/e F5/e"]), [4, 4], "<aam-flags>" + JSON.stringify(fl5) + "</aam-flags>"), "TupAI5");
+    expect(ai5[0] === "5:E5/0.4 5:D5/0.4 5:C5/0.4 5:B4/0.4 5:A4/0.4 G4/2 (off) (ai)" && ai5[1] === "E5/0.5 D5/0.5 3:C5/0.333 3:B4/0.333 3:A4/0.333 G4/2 (off)" && ai5[2] === "r/2 5:C5/0.4 5:D5/0.4 5:E5/0.4 5:G5/0.4 5:F5/0.4 (off) (ai)",
+      "Tuplets: the AI's sure group of five replaces a triplet the scanner marked in a bar that adds up (a rhythm flag only, not a pitch flag) and a guessed triplet (" + ai5.join(" | ") + ")");
+    // A run of bars half a beat too long under a 4/4 that was read is a run of missed triplets when each has three equal eighths in a row, not
+    // a change to 9/8 (our hand-written page D and Alex's Donna Lee: the page turned 9/8 and 4/4 by turns and no triplet was found). Bars
+    // half a beat too long with no such run (a dotted half, a quarter, an eighth) are still taken as 9/8, as before.
+    const meters = (x, id) => page.evaluate(([x, id]) => { const a = AAM_MINE.addText(x, id, { scan: true, inst: "flute", chrom: 0, title: id, scanId: id }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.map(b => (b.sig || b.bpb) + " " + b.it.map(i => (i.trip ? "3:" : i.tup ? i.tup[0] + ":" : "") + "/" + Math.round(i.d * 1000) / 1000).join(" ")); }, [x, id]);
+    const run98 = await meters(xmlOf(["C5/e D5/e E5/e F5/q G5/h", "r/h C5/e D5/e E5/e G5/e F5/e", "C5/q D5/q E5/e F5/e G5/e A5/q", "C5/w"], [4, 4]), "Tup98");
+    expect(run98.every(b => /^4\/4 /.test(b)) && run98[0] === "4/4 3:/0.333 3:/0.333 3:/0.333 /1 /2" && run98[1] === "4/4 /2 3:/0.333 3:/0.333 3:/0.333 /0.5 /0.5" && run98[2] === "4/4 /1 /1 3:/0.333 3:/0.333 3:/0.333 /1",
+      "Tuplets: bars half a beat too long under a 4/4 that was read, each with three eighths in a row, stay in 4/4 with the triplet found (" + run98.join(" | ") + ")");
+    const real98 = await meters(xmlOf(["C5/h. D5/q E5/e", "C5/h. D5/q E5/e", "C5/h. D5/q E5/e", "C5/h. D5/q E5/e"], [4, 4]), "Tup98b");
+    expect(real98.every(b => /^9\/8 /.test(b)), "Tuplets: bars half a beat too long with no three eighths in a row are still taken as 9/8 (" + real98.join(" | ") + ")");
+    await page.context().close();
+  }
+  if (want("leadfix") && fs.existsSync(path.join(ROOT, "tools", "tests", "signtest.py")) && /def merge_signs/.test(fs.readFileSync(path.join(ROOT, "scan", "app.py"), "utf8"))) {
+    // Sharps, flats and naturals across line readings (15 Dec 2026, Alex's Donna Lee page: "some accidental issues here and there"): the scan
+    // service takes a sign another reading of the line saw (by vote: ties to the sign), carries it through the bar, drops a key change homr
+    // made up mid-line, and sends bars whose readings differ in a pitch to the AI's bar repair as "pitch" bars. Made-up readings, in Python.
+    let res = null, err = "";
+    try { const o = require("child_process").execFileSync("python3", [path.join(ROOT, "tools", "tests", "signtest.py")], { cwd: ROOT, encoding: "utf8", timeout: 120000 }).trim().split("\n"); res = JSON.parse(o[o.length - 1]); }
+    catch (e) { err = String(e.message || e).slice(0, 200); }
+    const W = { "taken and carried": "a natural only another reading saw is taken, and holds for the same note later in the bar",
+      "carry stops at a restored flat": "the natural stops where that reading reads the key's flat again (a printed flat after it)",
+      "outvoted sign left": "a sign one reading of three saw, against two that read the key's note, is left out (a courtesy natural read as a sharp)",
+      "sign wins a tie": "one reading with a sign against the kept one without: the sign is taken",
+      "different signs left": "two readings with different signs on one note: left as read, the bar marked for the AI",
+      "own sign kept": "a sign the kept reading saw itself is never taken away",
+      "a run of one is not used": "a note lined up on its own, out of context, is not used",
+      "agreeing bars unmarked": "bars where the readings agree are not marked",
+      "mid-line key dropped": "a key change homr made up in the middle of a cut-out line is dropped, the notes keep their pitches",
+      "repair asks about the marked bar": "the AI bar repair asks about a marked bar that adds up, after the bars that do not",
+      "repair answers a pitch flag": "the AI's answer for it comes back as a sure pitch flag (the player takes at most two pitches a whole step or less from it)" };
+    expect(res && !err, "Scan signs: the service's check ran (" + (err || "ok") + ")");
+    if (res) Object.keys(W).forEach(k => expect(res[k] && res[k][0], "Scan signs: " + W[k] + " (" + (res[k] ? res[k][1] : "not run") + ")"));
+  }
   if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // The note check's flags (14 Dec 2026): a scanned page may carry <aam-flags>, the bars where an AI model saw the print and the
     // reading differ. The player shows nothing and changes nothing; it keeps each flag on its bar and counts, when bars are put right
@@ -1292,6 +1435,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
     const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-rests.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
     const withFlags = f => base.replace("</score-partwise>", "<aam-flags>" + JSON.stringify(f) + "</aam-flags></score-partwise>");
+    // every test bar is followed by a bar that adds up, as on a real page (several bars running long in a row are taken as a change of meter)
+    const spaced = bars => bars.flatMap(b => [b, "C5/w"]);
     const read = (x, id) => page.evaluate(([x, id]) => { try { const a = AAM_MINE.addText(x, id, { scan: true, inst: "alto", chrom: -9, title: id, scanId: id }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), m = v.src[a.slug], t = v.tunes[a.slug];
       return { slug: a.slug, fl: m.bars.map(b => b.fl || ""), chk: m.chk || null, abc: JSON.stringify(t.sections[0].abc.rh), desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, [x, id]);
     const P = await read(base, "plain"), A = await read(withFlags({ v: 1, n: 8, bars: 8, flags: [[4, "pitch", 3], [7, "rhythm", 1], [99, "pitch", 2], [5, "nonsense", 2]] }), "flagged");
@@ -1307,6 +1452,35 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const fxB = M.bars.filter(b => b.fx); return { fixed: fxB.length, fixedFlagged: fxB.filter(b => b.fl).length, kept: AAM_MINE.srcOf(sl).bars.map(b => b.fl || "").join(",") }; }, A.slug);
     expect(sent.fixed === 2 && sent.fixedFlagged === 1 && sent.kept === ",,,pitch3,,,rhythm1,", "Note check: after bars are put right by hand the flags are still on their bars, so flagged-and-fixed can be counted (" + JSON.stringify(sent) + ")");
     const srcTxt = fs.readFileSync(FILE_OF, "utf8");
+    // AI bars on the right bars (15 Dec 2026, Alex's Donna Lee test2: a line the scanner first missed came back with an empty first
+    // measure, and of 11 bars the AI wrote out one was used). Made-up notes. Line 1: three bars; line 2: an empty measure (homr's reading of
+    // the line start), then three bars. The service counts 7 measures; the player makes 6 bars.
+    const N = (p, ty, dur, tri) => '<note>' + (p === "r" ? "<rest/>" : '<pitch><step>' + p[0] + '</step><octave>' + p[1] + '</octave></pitch>') + '<duration>' + dur + '</duration><voice>1</voice><type>' + ty + '</type>' + (tri ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : "") + '</note>';
+    const ATT = '<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
+    const q4 = ps => ps.map(p => N(p, "quarter", 2)).join(""), e9 = ps => ps.map(p => N(p, "eighth", 1)).join("");      // e9: nine eighths, 4 1/2 beats
+    const doc = ms => '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">' + ms.map((m, i) => '<measure number="' + (i + 1) + '">' + m + '</measure>').join("") + '</part></score-partwise>';
+    const NS = '<print new-system="yes"/>';
+    const page7 = doc([ATT + q4(["C5", "E5", "G5", "E5"]), e9(["D5", "E5", "F5", "G5", "A5", "G5", "F5", "E5", "D5"]), q4(["C5", "D5", "E5", "F5"]),
+      NS + ATT, e9(["G5", "F5", "E5", "D5", "C5", "D5", "E5", "F5", "G5"]), e9(["A5", "G5", "F5", "E5", "D5", "C5", "B4", "A4", "G4"]), q4(["C5", "G4", "E4", "C4"])]);
+    const AI2 = "D5/e E5/e 3:F5/e 3:G5/e 3:A5/e G5/q F5/q", AI5 = "3:G5/e 3:F5/e 3:E5/e D5/q C5/h", AI6 = "A5/q 3:G5/e 3:F5/e 3:E5/e D5/h";
+    const run = (x, id) => page.evaluate(([x, id]) => { try { const a = AAM_MINE.addText(x, id, { scan: true, inst: "flute", chrom: 0, title: id, scanId: id }); const M = AAM_MINE.srcOf(a.slug);
+      return { n: M.bars.length, b: M.bars.map(b => b.it.map(i => (i.rest ? "r" : i.step + i.oct) + (i.trip ? "3" : "")).join(" ")), fl: M.bars.map(b => b.fl || ""), fill: M.bars.map(b => b.aiFill || 0), sig: M.bars.map(b => b.sig), chk: M.chk || null }; } catch (e) { return { err: e.message }; } }, [x, id]);
+    const fx = (x, f) => x.replace("</score-partwise>", "<aam-flags>" + JSON.stringify(f) + "</aam-flags></score-partwise>");
+    const WANT = ["C5 E5 G5 E5", "D5 E5 F53 G53 A53 G5 F5", "C5 D5 E5 F5", "G53 F53 E53 D5 C5", "A5 G53 F53 E53 D5", "C5 G4 E4 C4"];
+    const F2 = await run(fx(page7, { v: 2, n: 7, bars: 7, flags: [[2, "rhythm", 3, AI2], [5, "rhythm", 3, AI5], [6, "rhythm", 3, AI6]] }), "across");
+    expect(!F2.err && F2.n === 6 && F2.b.join(" | ") === WANT.join(" | ") && F2.fl.join(",") === ",rhythm3,,rhythm3,rhythm3," && F2.chk.filled === 3,
+      "AI bars: flags numbered by the service's measures land on their bars across an empty measure (measures 5 and 6 are bars 4 and 5), and each sure written-out bar is used (" + JSON.stringify(F2.err || F2.b) + ")");
+    // the same page answered by a service before v2: its bar repair counted the empty measure as the line's bar 1, so the bars it wrote out
+    // there are numbered one measure early (printed bar 1 of the line as measure 4, the empty one; bar 2 as measure 5)
+    const F1 = await run(fx(page7, { v: 1, n: 7, bars: 7, flags: [[2, "rhythm", 3, AI2], [4, "rhythm", 3, AI5], [5, "rhythm", 3, AI6]] }), "legacy");
+    expect(!F1.err && F1.b.join(" | ") === WANT.join(" | ") && F1.fl.join(",") === ",rhythm3,,rhythm3,rhythm3,",
+      "AI bars: a recovered line opening with an empty measure, answered by a v1 bar repair (one measure early there): its bars go one measure on, to the bars they were written from (" + JSON.stringify(F1.err || F1.b) + ")");
+    // two opening bars read as 4 1/2 beats (they would make the opening a 9/8 stretch and the AI's 4-beat bars "not fit"), both written out
+    // by the AI with triplets: the page stays in 4/4 and both are used
+    const pg9 = doc([ATT + e9(["C5", "D5", "E5", "F5", "G5", "F5", "E5", "D5", "C5"]), e9(["E5", "F5", "G5", "A5", "B5", "A5", "G5", "F5", "E5"]), q4(["D5", "C5", "B4", "C5"])]);
+    const M9 = await run(fx(pg9, { v: 2, n: 3, bars: 3, flags: [[1, "rhythm", 3, "3:C5/e 3:D5/e 3:E5/e F5/q G5/q 3:F5/e 3:E5/e 3:D5/e"], [2, "rhythm", 3, "E5/q 3:F5/e 3:G5/e 3:A5/e B5/h"]] }), "meter");
+    expect(!M9.err && M9.sig.join() === "4/4,4/4,4/4" && M9.b[0] === "C53 D53 E53 F5 G5 F53 E53 D53" && M9.b[1] === "E5 F53 G53 A53 B5" && M9.fill.join() === "8,5,0",
+      "AI bars: a bar the scanner read with the wrong number of beats is replaced by the AI's sure bar with triplets, even where those misread bars would have made the player guess another meter (" + JSON.stringify(M9.err || [M9.sig, M9.b]) + ")");
     expect(/fixed_flagged: fxB\.filter/.test(srcTxt) && /checked: mdl\.chk \? 1 : 0, flagged: flN/.test(srcTxt), "Note check: saving fixed bars and reading a scan both report their counts (fixed, flagged, flagged and fixed) to Analytics");
     await page.context().close();
   }

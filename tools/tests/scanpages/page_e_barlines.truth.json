@@ -1,0 +1,319 @@
+{
+ "page": "page_e_barlines.png",
+ "source": "page_e_barlines.ly",
+ "original": true,
+ "key": "G",
+ "time": "4/4",
+ "bar_count": 24,
+ "bars_per_line": [
+  4,
+  4,
+  5,
+  3,
+  4,
+  4
+ ],
+ "pickup": false,
+ "tricky": {
+  "4": "lone end repeat: back to the top",
+  "8": "double bar at the end of line 2, drawn AGAIN at the start of line 3 (B): not a repeat",
+  "12": "mid-line double bar, C boxed mid-line",
+  "16": "double bar at the end of a line, start repeat at the start of the next",
+  "21": "1st ending 21-22 with end repeat at 22",
+  "23": "2nd ending 23-24, final bar"
+ },
+ "seq": [
+  0,
+  1,
+  2,
+  3,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  16,
+  17,
+  18,
+  19,
+  22,
+  23
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": "Gmaj7",
+   "signs": "section=A",
+   "notes": "B4/q D5/q F#5/q D5/q",
+   "midi": [
+    71,
+    74,
+    78,
+    74
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": "Em7",
+   "signs": "",
+   "notes": "E5/h B4/h",
+   "midi": [
+    76,
+    71
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": "Am7",
+   "signs": "",
+   "notes": "C5/q E5/q A5/q G5/q",
+   "midi": [
+    72,
+    76,
+    81,
+    79
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": "D7",
+   "signs": "re",
+   "notes": "F#5/h. r/q",
+   "midi": [
+    78,
+    "r"
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": "Gmaj7",
+   "signs": "",
+   "notes": "G5/q F#5/q D5/q B4/q",
+   "midi": [
+    79,
+    78,
+    74,
+    71
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": "Cmaj7",
+   "signs": "",
+   "notes": "C5/h E5/h",
+   "midi": [
+    72,
+    76
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": "Am7 D7",
+   "signs": "",
+   "notes": "A4/q C5/q D5/q F#5/q",
+   "midi": [
+    69,
+    72,
+    74,
+    78
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": "G6",
+   "signs": "dbl",
+   "notes": "G5/w",
+   "midi": [
+    79
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": "Bm7",
+   "signs": "section=B",
+   "notes": "D5/q F#5/q A5/q F#5/q",
+   "midi": [
+    74,
+    78,
+    81,
+    78
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": "E7",
+   "signs": "",
+   "notes": "G#5/h E5/h",
+   "midi": [
+    80,
+    76
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": "Am7",
+   "signs": "",
+   "notes": "C5/q B4/q A4/q G4/q",
+   "midi": [
+    72,
+    71,
+    69,
+    67
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": "D7",
+   "signs": "dbl",
+   "notes": "F#4/w",
+   "midi": [
+    66
+   ]
+  },
+  {
+   "bar": 13,
+   "chords": "Cmaj7",
+   "signs": "section=C",
+   "notes": "E5/q G5/q E5/q C5/q",
+   "midi": [
+    76,
+    79,
+    76,
+    72
+   ]
+  },
+  {
+   "bar": 14,
+   "chords": "Cm6",
+   "signs": "",
+   "notes": "Eb5/h C5/h",
+   "midi": [
+    75,
+    72
+   ]
+  },
+  {
+   "bar": 15,
+   "chords": "Bm7 E7",
+   "signs": "",
+   "notes": "D5/q B4/q G#4/q E4/q",
+   "midi": [
+    74,
+    71,
+    68,
+    64
+   ]
+  },
+  {
+   "bar": 16,
+   "chords": "Am7 D7",
+   "signs": "dbl",
+   "notes": "A4/h. r/q",
+   "midi": [
+    69,
+    "r"
+   ]
+  },
+  {
+   "bar": 17,
+   "chords": "Gmaj7",
+   "signs": "section=D rs",
+   "notes": "B4/q A4/q G4/q D4/q",
+   "midi": [
+    71,
+    69,
+    67,
+    62
+   ]
+  },
+  {
+   "bar": 18,
+   "chords": "Em7",
+   "signs": "",
+   "notes": "E4/h G4/h",
+   "midi": [
+    64,
+    67
+   ]
+  },
+  {
+   "bar": 19,
+   "chords": "Am7",
+   "signs": "",
+   "notes": "A4/q C5/q E5/q C5/q",
+   "midi": [
+    69,
+    72,
+    76,
+    72
+   ]
+  },
+  {
+   "bar": 20,
+   "chords": "D7",
+   "signs": "",
+   "notes": "D5/w",
+   "midi": [
+    74
+   ]
+  },
+  {
+   "bar": 21,
+   "chords": "Bm7 E7",
+   "signs": "e1",
+   "notes": "F#5/h E5/h",
+   "midi": [
+    78,
+    76
+   ]
+  },
+  {
+   "bar": 22,
+   "chords": "Am7 D7",
+   "signs": "e1 re",
+   "notes": "D5/h. r/q",
+   "midi": [
+    74,
+    "r"
+   ]
+  },
+  {
+   "bar": 23,
+   "chords": "D7",
+   "signs": "e2",
+   "notes": "C5/q A4/q F#4/q D4/q",
+   "midi": [
+    72,
+    69,
+    66,
+    62
+   ]
+  },
+  {
+   "bar": 24,
+   "chords": "G6",
+   "signs": "e2",
+   "notes": "G4/w",
+   "midi": [
+    67
+   ]
+  }
+ ]
+}

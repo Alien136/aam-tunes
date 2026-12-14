@@ -1,0 +1,271 @@
+{
+ "page": "page_d_tuplets_hand.jpg",
+ "source": "page_d_tuplets_hand.ly",
+ "original": true,
+ "key": "C",
+ "time": "4/4",
+ "bar_count": 16,
+ "bars_per_line": [
+  4,
+  4,
+  4,
+  4
+ ],
+ "pickup": false,
+ "tricky": {
+  "1": "triplet on beat 1",
+  "2": "Alex's Donna Lee bar 1 shape: half rest, triplet on beat 3, two eighths on beat 4 (separate beams)",
+  "3": "two triplets in one bar",
+  "4": "a real quintuplet: 5 eighths in 2 beats, marked 5, one beam",
+  "5": "plain eighths",
+  "6": "quarter-note triplet (bracket)",
+  "7": "straight eighths from the off-beat (swing written straight)",
+  "8": "5 notes in beats 3-4 that are NOT a tuplet (e e s s e)",
+  "9": "two eighths on beat 3, triplet on beat 4 (Alex's shape reversed)",
+  "10": "triplet + two eighths under ONE beam of five, marked 3",
+  "11": "triplet starting with a rest",
+  "12": "triplet on beat 2",
+  "13": "syncopation e q e h",
+  "14": "triplet on beat 4 after a dotted half",
+  "15": "two eighths then a triplet then a half",
+  "_": "hand-style photo of page D: NO 3 and no bracket on the triplets except bar 10; bar 4 keeps its 5"
+ },
+ "seq": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": "Cmaj7",
+   "signs": "section=A",
+   "notes": "3:G4/e 3:A4/e 3:B4/e C5/q E5/h",
+   "midi": [
+    67,
+    69,
+    71,
+    72,
+    76
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": "Am7",
+   "signs": "",
+   "notes": "r/h 3:E5/e 3:D5/e 3:C5/e B4/e A4/e",
+   "midi": [
+    "r",
+    76,
+    74,
+    72,
+    71,
+    69
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": "Dm7 G7",
+   "signs": "",
+   "notes": "3:F4/e 3:A4/e 3:C5/e 3:E5/e 3:D5/e 3:C5/e B4/h",
+   "midi": [
+    65,
+    69,
+    72,
+    76,
+    74,
+    72,
+    71
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": "Cmaj7",
+   "signs": "",
+   "notes": "5:E5/e 5:D5/e 5:C5/e 5:B4/e 5:A4/e G4/h",
+   "midi": [
+    76,
+    74,
+    72,
+    71,
+    69,
+    67
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": "Fmaj7",
+   "signs": "",
+   "notes": "A4/e C5/e E5/e G5/e F5/e E5/e D5/e C5/e",
+   "midi": [
+    69,
+    72,
+    76,
+    79,
+    77,
+    76,
+    74,
+    72
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": "Bm7b5 E7",
+   "signs": "",
+   "notes": "3:D5/q 3:C5/q 3:B4/q G#4/h",
+   "midi": [
+    74,
+    72,
+    71,
+    68
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": "Am7 D7",
+   "signs": "",
+   "notes": "r/e A4/e C5/e E5/e G5/q F#5/e E5/e",
+   "midi": [
+    "r",
+    69,
+    72,
+    76,
+    79,
+    78,
+    76
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": "G7",
+   "signs": "dbl",
+   "notes": "G4/q B4/q D5/e F5/e A5/s G5/s F5/e",
+   "midi": [
+    67,
+    71,
+    74,
+    77,
+    81,
+    79,
+    77
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": "Em7",
+   "signs": "section=B",
+   "notes": "r/h B4/e C5/e 3:D5/e 3:E5/e 3:G5/e",
+   "midi": [
+    "r",
+    71,
+    72,
+    74,
+    76,
+    79
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": "A7",
+   "signs": "",
+   "notes": "E5/q C#5/q 3:A4/e 3:B4/e 3:A4/e G4/e E4/e",
+   "midi": [
+    76,
+    73,
+    69,
+    71,
+    69,
+    67,
+    64
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": "Dm7",
+   "signs": "",
+   "notes": "3:r/e 3:F5/e 3:E5/e D5/e C5/e A4/q F4/q",
+   "midi": [
+    "r",
+    77,
+    76,
+    74,
+    72,
+    69,
+    65
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": "G7",
+   "signs": "",
+   "notes": "D5/q 3:F5/e 3:E5/e 3:D5/e B4/h",
+   "midi": [
+    74,
+    77,
+    76,
+    74,
+    71
+   ]
+  },
+  {
+   "bar": 13,
+   "chords": "Cmaj7",
+   "signs": "",
+   "notes": "E5/e D5/q C5/e A4/h",
+   "midi": [
+    76,
+    74,
+    72,
+    69
+   ]
+  },
+  {
+   "bar": 14,
+   "chords": "Fmaj7",
+   "signs": "",
+   "notes": "C5/h. 3:A4/e 3:B4/e 3:C5/e",
+   "midi": [
+    72,
+    69,
+    71,
+    72
+   ]
+  },
+  {
+   "bar": 15,
+   "chords": "Dm7 G7",
+   "signs": "",
+   "notes": "D5/e E5/e 3:F5/e 3:E5/e 3:D5/e B4/h",
+   "midi": [
+    74,
+    76,
+    77,
+    76,
+    74,
+    71
+   ]
+  },
+  {
+   "bar": 16,
+   "chords": "C6",
+   "signs": "",
+   "notes": "C5/w",
+   "midi": [
+    72
+   ]
+  }
+ ]
+}

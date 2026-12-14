@@ -25,7 +25,7 @@ def mapping(truth, text):
 def flag_for(read, printed):
     if read == printed: return ""
     rt, pt = read.split(), printed.split()
-    ln = lambda t: t.split("/")[1] if "/" in t else ""
+    ln = lambda t: (t[:2] if re.match(r"^\d:", t) else "") + (t.split("/")[1] if "/" in t else "")      # a triplet's 3: is part of its length: a lost 3 is a rhythm slip
     if len(rt) == len(pt) and all(ln(a) == ln(b) for a, b in zip(rt, pt)):
         if any(a.startswith("r/") and not b.startswith("r/") for a, b in zip(rt, pt)): return "missing 3"
         return "pitch 3"
@@ -47,6 +47,7 @@ def road_json(truth, mode):
         if P.startswith("page_a"): lines[0]["bars"][0]["rs"] = False                       # the start repeat not seen
         if P.startswith("page_b"): lines[6]["bars"][3]["end"] = ""                         # D.S. al Coda not seen by this reading
         if P.startswith("page_c"): lines[0]["bars"] = lines[0]["bars"][1:]                 # the pickup not counted as a bar
+        if P.startswith("page_e"): lines[2]["bars"][0]["rs"] = True                         # the double bar drawn at the start of B's line read as a start repeat (Alex's Donna Lee, bar 17)
     return json.dumps({"title": None, "tempo": None, "lines": lines})
 
 def annotate(truth, text, mode):
@@ -80,5 +81,8 @@ def annotate(truth, text, mode):
             sign(10, "section=B", (9, "section=B")); sign(1, "", None)
             for n in ns:
                 if rows[n][2]: rows[n][2] = ""; rows[n][3] = ""; break                        # one wrong bar not flagged
+        if P.startswith("page_e"):
+            rows[inv[9]][1] = (rows[inv[9]][1] + " rs").strip()                            # the same slip in this reading too: the || at the start of B's line taken for a start repeat
+            sign(4, "re")                                                                    # the lone end repeat (back to the top) not seen by this reading
     out = ["TITLE: " + truth["page"], "TEMPO: none"] + ["%d | %s | %s | %s | %s" % (n, *rows[n]) for n in sorted(rows)]
     return "\n".join(out)

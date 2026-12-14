@@ -41,6 +41,7 @@ Rules:
 - "bars": every bar of the line, left to right. A pick-up bar counts as a bar. "n" is 1, except for a multi-bar rest (a thick bar with a number over it): one entry with "n" equal to that number.
 - "chords": the chord symbols printed over that bar, as plain text separated by spaces, e.g. "Am7", "Dm7 G7". Write them like this: Cmaj7 (for a triangle or M7), Cm7 (for C-7 or Cmi7), Cm7b5 (for a slashed circle), Cdim7 (for a small circle), C7b9, C7#9, C6, Csus, C/E, with # and b for sharps and flats. Two chords in a bar of four beats are assumed to take two beats each; if they do not, write one token per beat and use "." for a beat where the chord before goes on, e.g. "C . . G7". No chord printed: "".
 - "rs": a start-repeat sign (thick-thin bar line with two dots after it) at the START of this bar. "re": an end-repeat sign (dots, thin-thick) at the END of this bar.
+  A double bar line with no dots after the clef and key at the start of a line is not "rs": it is the same bar line as the end of the line before, so it is "double" on that line's last bar.
 - "ending": 1 for every bar under a first-ending bracket, 2 for every bar under a second-ending bracket, else 0.
 - "segno": the segno sign is at the start of this bar. "coda": the coda SECTION starts at this bar (the coda sign at the start of the final section), not the "To Coda" jump sign.
 - "end": what is printed at the end of this bar, one of "" , "tocoda" (To Coda, or a coda sign in the body of the piece where the player jumps; a coda sign printed at the START of a bar means the jump is at the end of the bar BEFORE it), "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". "D.C. al Coda" is "dc-coda"; a bare "D.S." is "ds-fine" if the page has a Fine, else "ds-coda"; the same for a bare "D.C.".
@@ -81,7 +82,7 @@ KINDS = {"pitch", "rhythm", "missing", "extra", "other"}
 CHECK_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes on that page, bar by bar. Bars are numbered
 from 1 at the top left of the page, in reading order. In the reading a note is written as pitch/length: C5/q is the C above middle C, a quarter note
 (w whole, h half, q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat, as SOUNDING on the staff
-with the key signature already applied; r is a rest; notes joined by + sound together; "3:" before a note marks a triplet; LH: starts the lower staff).
+with the key signature already applied; r is a rest; notes joined by + sound together; "3:" before a note marks a triplet, "5:" a group of five; LH: starts the lower staff).
 
 Compare the reading with the print and list the bars where the PITCHES or NOTE LENGTHS of the main notes differ. Ignore grace notes, small cue notes,
 slurs, ties, dynamics, fingerings, words, chord symbols, repeat signs and pencil marks. If the bar numbering itself is out of step (the reading has a bar the
@@ -148,7 +149,10 @@ def reading_text(xml, with_lines=False):
             st = (n.findtext("staff") or "1").strip()
             if st != staff_now: toks.append("LH:" if st == "2" else "RH:"); staff_now = st
             ln = LEN.get((n.findtext("type") or "").strip(), "?") + "." * len(n.findall("dot"))
-            trip = "3:" if n.find("time-modification") is not None else ""
+            # "3:" a triplet note; another group homr marked ("5:" five in the time of four) is written with its own number (15 Dec 2026: a
+            # quintuplet was shown to the model as five triplet notes)
+            tmo = n.find("time-modification"); ta = (tmo.findtext("actual-notes") or "").strip() if tmo is not None else ""
+            trip = "" if tmo is None else "3:" if ta in ("3", "") else ta + ":" if ta in TUP_NORMAL else "3:"
             if n.find("rest") is not None: tok = trip + "r/" + ("bar" if ln.startswith("?") else ln)
             else:
                 step = (n.findtext("pitch/step") or "?").strip(); alt = n.findtext("pitch/alter"); octv = (n.findtext("pitch/octave") or "").strip()
@@ -313,12 +317,13 @@ REQUEST_LIMIT = int(os.environ.get("AAM_REQUEST_LIMIT", "280"))
 AI_MAX_TOKENS = int(os.environ.get("AAM_AI_MAX_TOKENS", "16000"))
 AI_EFFORT = os.environ.get("AAM_AI_EFFORT", "low")      # "" leaves the model's own default
 _no_effort = []
+SIGNS_ON = os.environ.get("AAM_SIGNS", "1") != "0"      # signs one line reading saw taken into the kept one (15 Dec 2026, see merge_signs)
 LINES_ON = os.environ.get("AAM_LINES", "1") != "0"      # line-by-line reading (14 Dec 2026); AAM_LINES=0 switches it off      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
 as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may run two printed bars together or add one.
 A note tied across a bar line is two printed bars. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
 q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat as printed, the key signature applied;
-r is a rest; "3:" marks a triplet note; + joins notes that sound together).
+r is a rest; "3:" marks a triplet note, "5:" a note of a group of five; + joins notes that sound together).
 
 For EVERY bar of the reading write ONE line, in this exact form, with four | signs:
 bar number | chords | signs | flag | print
@@ -331,6 +336,7 @@ bar number | chords | signs | flag | print
   tocoda (the player jumps to the coda at the END of this bar: a coda sign or "To Coda" in the body of the piece; a coda sign printed at the START of a
   bar means the jump is at the end of the bar BEFORE it)   fine   ds-coda ds-fine dc-coda dc-fine (D.S./D.C. at the end of the bar)
   dbl (the bar line at the END of the bar is a double bar line, not a repeat)   other (the bar belongs to another piece on the page)
+  A double bar with no dots after the clef and key at the start of a line is NOT rs: it is the bar line ending the line before, so write dbl on that bar.
 - flag: empty when the bar's notes match the print. Otherwise one of: pitch, rhythm, missing (the reading has a rest where the print has a note),
   extra (a bar that is not on the page at all; a note held across a bar line, tied, is two real bars), other; then a space and 1, 2 or 3 for how sure.
   Ignore grace notes, slurs, ties, dynamics, lyrics and pencil marks.
@@ -414,22 +420,81 @@ def parse_annotation(ans, text, bars):
 # wrong number of beats, and the main AI pass flagged none of them). Those bars only are sent to the model again, with an enlarged picture
 # of each staff line they are on, and the model writes each one out as printed. A bar it gives back that adds up exactly becomes a "rhythm"
 # flag, sure 3, with the bar as printed; the player then uses it in place of the scanner's bar (fixFromPrint) and names it to check.
+# Bars that do add up but whose line readings differed in a pitch (marked by merge_signs, 15 Dec 2026) are sent after them, up to REPAIR_MAX
+# in all; an answer for one comes back as a "pitch" flag, sure 3, and the player takes from it at most two pitches a whole step or less away,
+# the rhythm as read (fixFromPrint): a sign the scanner missed or took from the wrong reading is put right, nothing bigger.
 REPAIR_EFFORT = os.environ.get("AAM_AI_REPAIR_EFFORT", "medium")
 REPAIR_MAX = 16
 
 
-def bars_off(xml):
-    """[(bar number, line number, place in the line, the reading, beats)] for bars whose length is not the time signature's."""
+def _empty_measure(m):
+    """A measure with no note and no rest in it (grace notes and cue notes aside): the player makes no bar of it."""
+    return not any(n.find("grace") is None and n.find("cue") is None for n in m.findall("note"))
+
+
+def player_lengths(xml):
+    """Each measure's length in quarter notes as the player counts it (None: an empty measure, of which the player makes no bar). The player
+    takes one voice of a bar with two (see aam-player.html, 'two voices on the staff'): a rest voice shorter than the bar beside notes that
+    fill it is dropped; a rest voice beside notes that do not is kept (cue notes); otherwise the first voice. Lengths come from <duration>, as
+    the player reads them (15 Dec 2026: the bar repair counted both voices' notes from the reading text, and sent bars the player never
+    thought wrong, while the player kept the AI's bar off them)."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(re.sub(r"<aam-(marks|flags)>.*?</aam-(marks|flags)>", "", xml, flags=re.S)); part = root.find("part")
+    if part is None: return []
+    m0 = re.search(r"<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>", xml)
+    full = int(m0.group(1)) * 4 / int(m0.group(2)) if m0 else 4.0
+    out, div = [], 1
+    for m in part.findall("measure"):
+        items, last = [], None
+        for el in m:
+            if el.tag == "attributes" and el.findtext("divisions"):
+                try: div = int(el.findtext("divisions")) or 1
+                except Exception: pass
+            elif el.tag == "forward":
+                items.append([last[0] if last else "1", float(el.findtext("duration") or 0) / div, True])
+            elif el.tag == "note" and el.find("grace") is None and el.find("cue") is None and el.find("chord") is None:
+                last = [(el.findtext("voice") or "1").strip(), float(el.findtext("duration") or 0) / div, el.find("rest") is not None]; items.append(last)
+        if not items: out.append(None); continue
+        vs = []
+        for it in items:
+            if it[0] not in vs: vs.append(it[0])
+        if len(vs) > 1 and m.find("backup") is not None:      # with no <backup> the notes follow one another: one line, whatever voice numbers they carry (the player too)
+            byv = [[it for it in items if it[0] == v] for v in vs]
+            sounds = [any(not it[2] for it in g) for g in byv]
+            ln = lambda g: sum(it[1] for it in g)
+            si = sounds.index(True) if True in sounds else -1; ri = sounds.index(False) if False in sounds else -1
+            if ri >= 0 and si >= 0 and ln(byv[ri]) < full - 0.02 and abs(ln(byv[si]) - full) < 0.03: items = byv[si]
+            elif ri >= 0 and si >= 0: items = byv[ri]
+            else: items = byv[0]
+        out.append(round(sum(it[1] for it in items), 3))
+    return out
+
+
+def bars_off(xml, pitch=False):
+    """[(bar number, line number, place in the line, the reading, beats)] for bars whose length is not the time signature's, and bars
+    with a group of five or more that homr marked as a tuplet; with pitch, for the other bars that line_merge marked aam-pitch (its
+    readings differ in a pitch, see merge_signs). Lengths are measured as the player measures them (player_lengths), so the service and the player agree on which bars do not add up. The place in the line counts
+    the bars printed there: an empty measure homr wrote (a line start's bar line, clef and key) is skipped and never sent (15 Dec 2026,
+    Alex's Donna Lee test2: line 5 came back with an empty first measure, the model was asked for "bar 1 of the line" at that empty
+    measure and "bar 2" for the line's first real bar, wrote out printed bars 1 and 2, and each landed a bar early in the player)."""
     text, n = reading_text(xml, with_lines=True)
     full = 4.0
     m = re.search(r"<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>", xml)
     if m: full = int(m.group(1)) * 4 / int(m.group(2))
+    marked = {i for i, mm in enumerate(re.findall(r"<measure\b[^>]*>", xml), 1) if 'aam-pitch="1"' in mm} if pitch else set()
+    lens = player_lengths(xml)
     out, no = [], 0
     for li, L in enumerate(_bars_by_line(text), 1):
-        for j, b in enumerate(L, 1):
-            no += 1; t = _tokens(b)
-            ln = round(t[-1][0] + t[-1][1], 3) if t else None
-            if ln is None or abs(ln - full) > 0.03: out.append((no, li, j, b, ln))
+        j = 0
+        for b in L:
+            no += 1
+            ln = lens[no - 1] if no - 1 < len(lens) else None
+            if ln is None: continue      # an empty measure: no bar of the page
+            j += 1
+            # a group of five (or six, seven) homr marked itself is asked about too, though it adds up: a triplet beside plain notes is far
+            # more common than a quintuplet, and homr reads a 3 as a 5 (15 Dec 2026, Alex's Donna Lee bar 1)
+            off = abs(ln - full) > 0.03 or bool(re.search(r"(^|\s)[5-9]:", b))
+            if (off and not pitch) or (pitch and not off and no in marked): out.append((no, li, j, b, ln))
     return out, full
 
 
@@ -438,8 +503,10 @@ def ai_repair(src, work, xml, wait):
     if not AI_KEY or wait < 15: return [], ""
     try:
         bad, full = bars_off(xml)
-        if not bad: return [], ""
         bad = bad[:REPAIR_MAX]
+        pit = bars_off(xml, pitch=True)[0][:REPAIR_MAX - len(bad)]      # bars whose line readings differ in a pitch (a sign one saw), after those
+        if not bad and not pit: return [], ""
+        kind = {b[0]: "rhythm" for b in bad}; kind.update({b[0]: "pitch" for b in pit}); bad = sorted(bad + pit)
         boxes = json.load(open(os.path.join(work, "boxes.json")))
         page = page_frame(os.path.join(work, "page.png"), src)
         lines = sorted(set(b[1] for b in bad)); content = []
@@ -449,13 +516,25 @@ def ai_repair(src, work, xml, wait):
             buf = io.BytesIO(); c.convert("RGB").save(buf, "JPEG", quality=88)
             content.append({"type": "text", "text": "Picture of line %d:" % li})
             content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}})
+        # The two checks (15 Dec 2026, Alex's Donna Lee bar 1: printed as a half rest, a triplet and two eighth notes, it came back from the model
+        # as a half rest and four eighth notes, one note lost and no triplet, and it added up, so it was taken).
         ask = ("Each picture above is one staff line of a page of music. A note-reading program read the bars listed below, and its reading of each does "
-               "not add up to the bar's length (%s quarter notes). For each listed bar, look at that bar in the picture of its line (bars counted from the "
+               "not add up to the bar's length (%s quarter notes), holds a group it read as five, or two of its readings of the bar differ in a sharp, "
+               "flat or natural. For each listed bar, look at that bar in the picture of its line (bars counted from the "
                "left of the line, a bar is the space between two bar lines) and write it exactly as printed, in the same notation: pitch/length, C5/q is the "
                "C above middle C, a quarter note (w whole, h half, q quarter, e eighth, s sixteenth; a dot after the length is a dotted note; # sharp, b flat; "
                "the key signature applied; r a rest; 3: before each note of a triplet; tied notes written as their own lengths). Every note and rest, so the "
-               "lengths add up to the bar. One line per bar: `bar number | the bar as printed`, nothing else.\n\n" % (("%g" % full)))
-        ask += "\n".join("bar %d (line %d, bar %d of the line): the program read %s%s" % (no, li, j, b or "(nothing)", "" if ln is None else " (%g quarter notes)" % ln)
+               "lengths add up to the bar. One line per bar: `bar number | the bar as printed`, nothing else.\n"
+               "Two checks before you answer each bar:\n"
+               "- Tuplet numbers: look above and below every group of notes for a small 3 (often with a bracket or a slur over the group). The program "
+               "nearly always misses it. Mark each note of such a group with 3:. Three eighth notes under a 3 fill one beat. "
+               "A group the program read as five (5:) is checked the same way: it is often a triplet beside plain notes.\n"
+               "- Count the noteheads in the bar in the picture and make your bar have exactly that many notes. The program's count is given after its "
+               "reading; where yours differs, look at the bar again before you answer.\n\n" % (("%g" % full)))
+        heads = lambda b: sum(1 for tk in (b or "").split() if not re.sub(r"^\d:", "", tk).startswith(("r/", "LH:", "RH:")))
+        why = lambda no, ln: (" (its readings differ in a sharp, flat or natural: check every sign in the bar, and the key signature)" if kind[no] == "pitch"
+                              else "" if ln is None else " (%g quarter notes)" % ln)
+        ask += "\n".join("bar %d (line %d, bar %d of the line): the program read %s%s, %d notes" % (no, li, j, b or "(nothing)", why(no, ln), heads(b))
                           for no, li, j, b, ln in bad)
         content.append({"type": "text", "text": ask})
         q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "system": ANNOTATE_SYSTEM.replace("one line per bar", "one line per listed bar"),
@@ -472,7 +551,7 @@ def ai_repair(src, work, xml, wait):
             pr = re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", m.group(2)).strip()
             t = _tokens(pr)
             if t and abs(t[-1][0] + t[-1][1] - full) < 0.03: got[int(m.group(1))] = pr      # a later line for the same bar wins
-        return [[no, "rhythm", 3, pr] for no, pr in sorted(got.items())], "repair: %d of %d bars written out" % (len(got), len(bad))
+        return [[no, kind[no], 3, pr] for no, pr in sorted(got.items())], "repair: %d of %d bars written out" % (len(got), len(bad)) + (" (%d for a sign)" % len(pit) if pit else "")
     except Exception as e:
         print("ai repair failed: %s" % str(e)[:100], flush=True)
         return [], "repair: failed"
@@ -487,7 +566,8 @@ def merge_road(main, other):
     both have as many lines. A pair of lines with the same bar count whose chords mostly differ is not the same line, and nothing is taken.
     A To Coda, Coda, segno, D.S. or D.C. is taken only when the main reading has none of that kind on the whole page; double bars are added
     bar by bar, and a section letter only when the main reading has no letter of that name. Start and end repeats are taken when the main
-    reading has none on the page, a first or second ending when it has none of that number or has one on the bar beside it. Chords are
+    reading has none on the page (an end repeat also where the main reading has no repeat sign since the last end repeat or the top) (a start repeat only when an end repeat or a 1st ending closes it; else it is taken as a double bar on the
+    bar before), a first or second ending when it has none of that number or has one on the bar beside it. Chords are
     taken for bars the main reading never answered (its answer cut short) and for a line where it gave no chord at all; such a line whose
     bar count is one off is taken whole from the other reading, and the player lines it up by the notes (adversarial a19/a32). Where the two
     readings disagree (two or more bars of a line with other chords, or a To Coda, D.S., segno or Coda in another bar) the bar is marked
@@ -526,7 +606,19 @@ def merge_road(main, other):
             m1 = [i for i, (a, b) in enumerate(pairs) if f(a)]; m2 = [i for i, (a, b) in enumerate(pairs) if f(b)]
             if m1 and m2 and m1 != m2:
                 for i in m1: pairs[i][0]["q"] = ((pairs[i][0].get("q") or "") + " road").strip()
-        added, first = 0, 1
+        added, first, took_rs = 0, 1, []
+
+        def open_back(a):
+            """True when the main reading has no repeat sign from the last end repeat before bar a (or the top) up to a: an end repeat the other
+            reading saw there closes a stretch the main reading left with no repeat at all, and is taken (15 Dec 2026, critic's page E: a lone
+            end repeat at bar 4, back to the top, missed by one reading while the page's other repeat, 17-20, was seen by both)."""
+            fl = [x for L in ml for x in L["bars"]]
+            i = next((k for k, x in enumerate(fl) if x is a), None)
+            if i is None or a.get("rs"): return False
+            for x in reversed(fl[:i]):
+                if x.get("re"): return True
+                if x.get("rs"): return False
+            return True
         for li, L1 in enumerate(ml):
             B1 = L1["bars"]; nums = list(range(first, first + len(B1))); first += len(B1)
             if not 0 <= li + shift < len(ol): continue
@@ -549,6 +641,8 @@ def merge_road(main, other):
                         if b.get("cd"): has["cd"] = True
                         if b.get("sg"): has["sg"] = True
                         if b.get("sec"): letters.add(b["sec"])
+                    own_rs = bool(B1 and B1[0].get("rs"))      # the main reading's own start repeat on the line's first bar stays as it is
+                    took_rs.extend(b for j, b in enumerate(nl) if b.get("rs") and not (j == 0 and own_rs))
                     L1["bars"] = nl; added += 1
                 continue
             R1, R2 = [b.get("ch") or "" for b in B1], [b.get("ch") or "" for b in B2]
@@ -562,8 +656,8 @@ def merge_road(main, other):
             c = agree(B1, B2)
             if not copy_ok or (c[1] and 2 * c[0] < c[1]): continue      # this pair of lines does not hold the same chords: not the same line
             for a, b, n in zip(B1, B2, nums):
-                if b.get("rs") and no_rs and not a.get("rs"): a["rs"] = True; added += 1
-                if b.get("re") and no_re and not a.get("re"): a["re"] = True; a["dbl"] = False; added += 1
+                if b.get("rs") and no_rs and not a.get("rs"): a["rs"] = True; took_rs.append(a); added += 1
+                if b.get("re") and not a.get("re") and (no_re or open_back(a)): a["re"] = True; a["dbl"] = False; added += 1
                 k = b.get("v") or 0
                 if k in (1, 2) and not a.get("v"):
                     j = next((i for i, x in enumerate(allb) if x is a), None)
@@ -576,6 +670,21 @@ def merge_road(main, other):
                 if b.get("dbl") and not a.get("dbl") and not a.get("re"): a["dbl"] = True; added += 1
                 if b.get("sec") and not a.get("sec") and b["sec"] not in letters: a["sec"] = b["sec"]; letters.add(b["sec"]); added += 1
                 if b.get("ch") and not a.get("ch") and (bare or n in miss): a["ch"] = b["ch"]; added += 1
+        # A start repeat taken from the other reading must be closed: by an end repeat or a 1st ending after it, before the next start repeat
+        # (15 Dec 2026, Alex's Donna Lee: a double bar at the start of a line, after the clef and key, read as a start repeat). A start repeat
+        # alone is not a repeat: it most likely is a double bar, so it is taken as a double bar on the bar before (the player's rule too).
+        if took_rs:
+            flat = [b for L in ml for b in L["bars"]]
+            for a in took_rs:
+                i = next((k for k, x in enumerate(flat) if x is a), None)
+                if i is None: continue
+                closed = False
+                for x in flat[i:]:
+                    if x is not a and x.get("rs"): break
+                    if x.get("re") or x.get("v") == 1: closed = True; break
+                if not closed:
+                    a["rs"] = False; added -= 1
+                    if i > 0 and not flat[i - 1].get("re") and not flat[i - 1].get("dbl"): flat[i - 1]["dbl"] = True; added += 1      # the bar line it stood on, as the double bar it most likely is
         if added: print("road map: %d sign(s) or chord(s) taken from the other reading" % added, flush=True)
     except Exception as ex:
         print("road map merge failed: %s" % str(ex)[:80], flush=True)
@@ -705,7 +814,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=17, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=18, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -745,14 +854,20 @@ LINE_SIZES = ((1.0, 2.0, 80, 0), (1.0, 2.0, 80, 2))      # space above and below
 # bar 16 ran together and no reading saw it; the same cut sharpened (unsharp mask, 2 px) showed it, and on the clean page it changed nothing.
 
 
+TUP_NORMAL = {"3": 2, "5": 4, "6": 4, "7": 4, "9": 8}      # a group of n notes in the time of this many
+
+
 def _tokens(bar):
-    """'C4/h. 3:E4/e r/q' -> [(start, length, is_rest, pitch)] in quarter notes."""
+    """'C4/h. 3:E4/e 5:F4/s r/q' -> [(start, length, is_rest, pitch)] in quarter notes."""
     L = {"w": 4, "h": 2, "q": 1, "e": .5, "s": .25, "t": .125}; out, at = [], 0.0
     for tk in bar.split():
-        tr = tk.startswith("3:"); tk = tk[2:] if tr else tk
+        tu = re.match(r"^(\d):", tk); k = 1.0
+        if tu:
+            if tu.group(1) not in TUP_NORMAL: return None
+            k = TUP_NORMAL[tu.group(1)] / int(tu.group(1)); tk = tk[2:]
         m = re.match(r"^([^/+]+)/([whqest])(\.{0,2})(?:\+\S*)?$", tk)      # "C4/q+E4/q": notes sounding together count as one
         if not m: return None
-        d = L[m.group(2)] * (1.5 if m.group(3) == "." else 1.75 if m.group(3) == ".." else 1) * (2 / 3 if tr else 1)
+        d = L[m.group(2)] * (1.5 if m.group(3) == "." else 1.75 if m.group(3) == ".." else 1) * k
         out.append((round(at, 3), round(d, 3), m.group(1) == "r", m.group(1).split("+")[0])); at += d
     return out
 
@@ -791,6 +906,100 @@ def _attrs_at(measures):
                 e = a.find(tag)
                 if e is not None: state[tag] = e
     return out
+
+
+# ---- Sharps, flats and naturals one reading saw and the kept one did not (15 Dec 2026, Alex's Donna Lee page: "some accidental issues here
+# and there"). homr misses many signs on a small handwritten page, and each reading misses different ones: the reading kept for a line (by
+# rhythm and rests, see _line_score) lacked flats, sharps and naturals that another reading of the same line had, bar after bar.
+# On that page, where one reading had a sign on a note and another had the key's own note, the sign was right in 7 of the 8 places the print
+# could be checked; homr drops signs far more often than it invents them. The one wrong: a courtesy natural at the start of a bar (after
+# the bar before ended on that note sharpened) that one reading of three took for a sharp, against two that read none. So after a line's reading is
+# chosen, its notes are lined up with the other readings of the same line, bar by bar, by their letters (only runs of two or more notes in a
+# row that agree count); where the kept note has the key's own note (no sign) and another reading has a sign on it, the sign is taken when
+# at least as many readings saw it as read the key's note (the kept one counts), and it goes on to the same note later in the bar as a
+# printed sign does, until a sign of its own or the reading that saw it reads that note otherwise. Readings with different signs on one note
+# (E sharp and E flat) leave it as read. A bar where lined-up readings differ in any sign is marked aam-pitch="1": the AI's bar repair
+# (ai_repair) is asked to write it out from the picture, and the player takes at most two pitches a whole step or less from that (fixFromPrint).
+def _pitched(m):
+    """A measure's notes that carry a pitch, the first of each chord only, no grace notes: [(element, step, octave, alter)]."""
+    out = []
+    for n in m.findall("note"):
+        if n.find("chord") is not None or n.find("grace") is not None or n.find("rest") is not None: continue
+        p = n.find("pitch")
+        if p is None: continue
+        st = (p.findtext("step") or "").strip(); oc = (p.findtext("octave") or "").strip()
+        if st not in "CDEFGAB" or not st or not oc.lstrip("-").isdigit(): continue
+        try: a = int(float(p.findtext("alter") or 0))
+        except Exception: a = 0
+        out.append((n, st, int(oc), a))
+    return out
+
+
+def _set_alter(n, a):
+    import xml.etree.ElementTree as ET
+    p = n.find("pitch"); al = p.find("alter")
+    if a == 0:
+        if al is not None: p.remove(al)
+        return
+    if al is None:
+        al = ET.Element("alter"); kids = list(p); p.insert(1 if kids and kids[0].tag == "step" else 0, al)
+    al.text = str(a)
+
+
+def merge_signs(chosen, others, fifths):
+    """chosen: the kept reading's measures of one line (changed in place); others: the other readings' measures of the same line (same bar
+    count). Returns (signs taken, bars marked)."""
+    import difflib
+    taken, marked = 0, 0
+    for j, m in enumerate(chosen):
+        for k in m.findall("attributes/key"):      # a key change the kept reading has (the page's own) holds from its bar on
+            try: fifths = int((k.findtext("fifths") or "").strip())
+            except Exception: pass
+        mine = _pitched(m)
+        if not mine: continue
+        pairs, bar_hit = [], False
+        for o in others:
+            if j >= len(o): continue
+            theirs = _pitched(o[j])
+            sm = difflib.SequenceMatcher(None, [(x[1], x[2]) for x in mine], [(y[1], y[2]) for y in theirs], autojunk=False)
+            pair = {}
+            for blk in sm.get_matching_blocks():
+                if blk.size < 2: continue
+                for t in range(blk.size): pair[blk.a + t] = theirs[blk.b + t][3]
+            if any(pair[i] != mine[i][3] for i in pair): bar_hit = True
+            pairs.append(pair)
+        if bar_hit: m.set("aam-pitch", "1"); marked += 1
+        done = set()
+        for i, (n, st, oc, a) in enumerate(mine):
+            kd = _keyalt(st, fifths)
+            if i in done or a != kd: continue
+            got = {p[i] for p in pairs if i in p and p[i] != kd}
+            if len(got) != 1: continue      # no reading saw a sign here, or two saw different ones: left as read
+            s_ = got.pop(); src = [p for p in pairs if p.get(i) == s_]
+            if len(src) < 1 + sum(1 for p in pairs if p.get(i) == kd): continue      # more readings saw the key's note than the sign: a natural read as a sharp
+            _set_alter(n, s_); n.attrib.pop("aam-key", None); taken += 1; done.add(i)
+            for k in range(i + 1, len(mine)):      # the sign holds for the same note to the end of the bar ...
+                n2, st2, oc2, a2 = mine[k]
+                if (st2, oc2) != (st, oc): continue
+                if a2 != kd or any(k in p and p[k] != s_ for p in src): break      # ... until a sign of its own, or the reading that saw it reads it otherwise
+                if a2 != s_: _set_alter(n2, s_); n2.attrib.pop("aam-key", None); taken += 1
+                done.add(k)
+    return taken, marked
+
+
+def drop_line_keys(measures, fifths):
+    """A key change in the middle of a cut-out line that the page reading does not have: homr's reading of a sign (Donna Lee: a natural sign
+    in a bar came back as a change to C major for the rest of the line, and the player drew a new key signature there). The notes keep
+    the pitches homr wrote. Returns how many were dropped."""
+    n = 0
+    for m in measures[1:]:
+        for at in m.findall("attributes"):
+            k = at.find("key")
+            if k is None: continue
+            try: f = int((k.findtext("fifths") or "").strip())
+            except Exception: continue
+            if f != fifths: at.remove(k); n += 1
+    return n
 
 
 def read_boxes(path):
@@ -902,6 +1111,36 @@ def _staff_at(gray, y_lo, y_hi, x0, x1, bh):
     return None if best is None else y_lo + best[1]
 
 
+def _drop_lead_empty(cms):
+    """(measures, right bar line or None): a cut-out line's reading without the empty first measure homr sometimes writes for the bar line,
+    clef and key at the start of a line (15 Dec 2026, Alex's Donna Lee test2: the recovered line 5 came back as 5 measures, the first
+    empty, and every flag after it on the page pointed a bar off). Only an EMPTY first measure (no note, no rest) of two or more goes; its
+    print, attributes and a start repeat move to the next measure, and a double bar or end repeat it carries is handed back for the bar
+    before the line (where it is printed). The caller decides whether the page reading's own lines start that way (then nothing is dropped)."""
+    import xml.etree.ElementTree as ET, copy
+    if len(cms) < 2 or not _empty_measure(cms[0]): return cms, None
+    m0, m1 = cms[0], cms[1]
+    have = {e.tag for a in m1.findall("attributes") for e in a}
+    att = ET.Element("attributes")
+    for a in m0.findall("attributes"):
+        for e in a:
+            if e.tag not in have and att.find(e.tag) is None: att.append(copy.deepcopy(e))
+    pos = 0
+    if m0.find("print") is not None and m1.find("print") is None: m1.insert(0, copy.deepcopy(m0.find("print"))); pos = 1
+    elif m1.find("print") is not None: pos = 1
+    if len(att): m1.insert(pos, att)
+    right = None
+    for bl in m0.findall("barline"):
+        loc = bl.get("location") or "right"
+        if loc == "left" and bl.find("repeat") is not None and m1.find("barline[@location='left']") is None:
+            nb = copy.deepcopy(bl); i = len([e for e in m1 if e.tag in ("print", "attributes")]); m1.insert(i, nb)
+        elif loc == "right" and (bl.find("repeat") is not None or (bl.findtext("bar-style") or "") in ("light-light", "light-heavy", "heavy-heavy")):
+            if bl.find("repeat") is not None and bl.find("repeat").get("direction") == "forward":
+                if m1.find("barline[@location='left']") is None: nb = copy.deepcopy(bl); nb.set("location", "left"); m1.insert(len([e for e in m1 if e.tag in ("print", "attributes")]), nb)
+            else: right = copy.deepcopy(bl)
+    return cms[1:], right
+
+
 def recover_staves(xml, src, boxes, work, deadline):
     """(xml, boxes, note): staves homr missed, read on their own and put back in their place. Any failure returns what came in."""
     import xml.etree.ElementTree as ET, copy, cv2, numpy as np
@@ -940,7 +1179,8 @@ def recover_staves(xml, src, boxes, work, deadline):
         if ks is not None:
             try: keyp = int(ks.text)
             except Exception: keyp = None
-        added = []; new_boxes = list(boxes); ins = {}
+        added = []; new_boxes = list(boxes); ins = {}; rights = {}
+        lead_empty = any(_empty_measure(ms[i]) for i in starts)      # this page's own reading opens its lines with an empty measure: the added lines keep theirs
         for n, (at, box) in enumerate(found):
             fx = os.path.join(rw, "M%02d.musicxml" % n)
             if not os.path.exists(fx): continue
@@ -949,12 +1189,15 @@ def recover_staves(xml, src, boxes, work, deadline):
             cms = cms.findall("measure") if cms is not None else []
             if not cms or len(cms) > 12: continue
             cms = [copy.deepcopy(m) for m in cms]
+            if not lead_empty: cms, rights[at] = _drop_lead_empty(cms)      # homr's empty measure for the line start's bar line, clef and key
             first = cms[0]
-            for e in first.findall("print") + first.findall("attributes"): first.remove(e)
-            a0 = ET.fromstring(cx_.encode("utf-8")).find(".//attributes"); att = ET.Element("attributes")
+            a0 = ET.fromstring(cx_.encode("utf-8")).find(".//attributes"); own = first.findall("attributes"); att = ET.Element("attributes")
             for tag in ("divisions", "key", "time", "clef"):
-                e = (tm if tag == "time" and tm is not None else (a0.find(tag) if a0 is not None else None))
+                e = next((a.find(tag) for a in own if a.find(tag) is not None), None)      # the line's first bar's own (an empty measure dropped before it gave it its own)
+                if e is None: e = a0.find(tag) if a0 is not None else None
+                if tag == "time" and tm is not None: e = tm
                 if e is not None: att.append(copy.deepcopy(e))
+            for e in first.findall("print") + first.findall("attributes"): first.remove(e)
             first.insert(0, att)
             if at: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
             ins[at] = cms; added.append((at, len(cms)))
@@ -962,6 +1205,7 @@ def recover_staves(xml, src, boxes, work, deadline):
         out = []
         for k in range(len(starts) + 1):
             if k in ins:
+                if rights.get(k) is not None and out and out[-1].find("barline[@location='right']") is None: out[-1].append(rights[k])      # a double bar read at the line start ends the bar before
                 out += ins[k]
                 if k < len(starts):      # the next line restates the page's divisions, key, time and clef (the inserted line had its own)
                     m = ms[starts[k]]; st = at_state[starts[k]]
@@ -1028,7 +1272,7 @@ def line_merge(xml, src, boxes, work, deadline):
             try: full = int(tm.findtext("beats")) * 4 / int(tm.findtext("beat-type"))
             except Exception: pass
         page_at = _attrs_at(ms)
-        new_ms, used = [], []
+        new_ms, used, signs_taken, keys_dropped = [], [], 0, 0
         for k in range(len(starts)):
             a, b = starts[k], (starts[k + 1] if k + 1 < len(starts) else len(ms))
             cand = [("page", ms[a:b], page_lines[k] if k < len(page_lines) else [], page_at[a:b])]
@@ -1047,6 +1291,13 @@ def line_merge(xml, src, boxes, work, deadline):
                 except Exception: continue      # e.g. half written when time ran out
                 cms = cr.findall("measure") if cr is not None else []
                 ck = (ET.fromstring(cx_.encode("utf-8")).findtext(".//key/fifths") or "0").strip()
+                if len(cms) == b - a + 1 and not _empty_measure(ms[a]):      # homr's empty measure for the line start (see _drop_lead_empty): the reading without it
+                    cms2, _r = _drop_lead_empty([copy.deepcopy(m) for m in cms])
+                    if len(cms2) == b - a:
+                        r2 = ET.fromstring(cx_.encode("utf-8")); p2 = r2.find("part")
+                        for m in p2.findall("measure"): p2.remove(m)
+                        for m in cms2: p2.append(m)
+                        cms = cms2; cx_ = ET.tostring(r2, encoding="unicode")
                 if len(cms) != b - a or ck != kl: continue
                 cl = _bars_by_line(reading_text(cx_, with_lines=True)[0]); cl = [x for L in cl for x in L]
                 if len(cl) != b - a: continue
@@ -1055,6 +1306,11 @@ def line_merge(xml, src, boxes, work, deadline):
             best = max(range(len(cand)), key=lambda i: (scores[i], -i))
             name, chosen, _, at = cand[best]; used.append(name)
             chosen = [copy.deepcopy(m) for m in chosen]
+            try: kf = int(kl)
+            except Exception: kf = 0
+            if name != "page": keys_dropped += drop_line_keys(chosen, kf)
+            if SIGNS_ON:
+                tk, mk = merge_signs(chosen, [c[1] for c in cand if c is not cand[best]], kf); signs_taken += tk
             for j, m in enumerate(chosen):      # a double bar any reading saw at the end of this bar
                 if m.find("barline[@location='right']/bar-style") is not None: continue
                 for c in cand:
@@ -1079,7 +1335,8 @@ def line_merge(xml, src, boxes, work, deadline):
         for i, m in enumerate(new_ms, 1): m.set("number", str(i)); part.append(m)
         out = ET.tostring(root, encoding="unicode")
         tl = max((abs(t) for t in tilts), default=0)
-        return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used) + (" tilt %.1f" % tl if tl >= .2 else "") + (" (out of time)" if late else "")
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used) + (" tilt %.1f" % tl if tl >= .2 else "") + (" (out of time)" if late else "") + (
+            " signs %d" % signs_taken if signs_taken else "") + (" keys dropped %d" % keys_dropped if keys_dropped else "")
     except Exception as e:
         return xml, "lines: failed %s" % str(e)[:80]
 
@@ -1264,6 +1521,7 @@ def scan():
             if marks and "</score-partwise>" in xml:
                 blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
+            if flags: flags["v"] = 2      # v2 (15 Dec 2026): the bar repair counts a line's printed bars only (bars_off), so every flag is on its own measure; v1's repair flags on a line opening with an empty measure sit one measure early, and the player moves them
             if flags and "</score-partwise>" in xml:
                 xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)
             kinds = {}
