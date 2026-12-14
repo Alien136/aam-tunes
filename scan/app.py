@@ -498,12 +498,18 @@ def bars_off(xml, pitch=False):
     return out, full
 
 
+def repair_order(bad, full):
+    """Bars of the wrong length first, then bars that add up but hold a group of five or more (critic 15 Dec 2026: a page of sextuplets
+    used up the repair's 16 bars and the one bar that really did not add up was left out)."""
+    return sorted(bad, key=lambda b: b[4] is not None and abs(b[4] - full) <= 0.03)
+
+
 def ai_repair(src, work, xml, wait):
     """[[bar, "rhythm", 3, printed]] for bars that do not add up, written out by the model from a close picture of their line. Never raises."""
     if not AI_KEY or wait < 15: return [], ""
     try:
         bad, full = bars_off(xml)
-        bad = bad[:REPAIR_MAX]
+        bad = repair_order(bad, full)[:REPAIR_MAX]      # bars of the wrong length first, then bars that only hold a group of five or more (critic 15 Dec 2026)
         pit = bars_off(xml, pitch=True)[0][:REPAIR_MAX - len(bad)]      # bars whose line readings differ in a pitch (a sign one saw), after those
         if not bad and not pit: return [], ""
         kind = {b[0]: "rhythm" for b in bad}; kind.update({b[0]: "pitch" for b in pit}); bad = sorted(bad + pit)
@@ -675,9 +681,11 @@ def merge_road(main, other):
         # alone is not a repeat: it most likely is a double bar, so it is taken as a double bar on the bar before (the player's rule too).
         if took_rs:
             flat = [b for L in ml for b in L["bars"]]
+            heads = [L["bars"][0] for L in ml if L["bars"]]
             for a in took_rs:
                 i = next((k for k, x in enumerate(flat) if x is a), None)
                 if i is None: continue
+                if not any(a is h for h in heads): continue      # mid-line: a real start repeat whose end may be on the next page (the player checks across pages)
                 closed = False
                 for x in flat[i:]:
                     if x is not a and x.get("rs"): break
@@ -973,6 +981,9 @@ def merge_signs(chosen, others, fifths):
         for i, (n, st, oc, a) in enumerate(mine):
             kd = _keyalt(st, fifths)
             if i in done or a != kd: continue
+            # the kept reading's own earlier note of this name and octave had a sign: its key's note here is a printed natural it saw, which a
+            # reading that missed it carries on as the sign (critic 15 Dec 2026: C5 C#5 D5 C5 in C, the natural undone by two readings)
+            if next((x[3] for x in reversed(mine[:i]) if (x[1], x[2]) == (st, oc)), kd) != kd: continue
             got = {p[i] for p in pairs if i in p and p[i] != kd}
             if len(got) != 1: continue      # no reading saw a sign here, or two saw different ones: left as read
             s_ = got.pop(); src = [p for p in pairs if p.get(i) == s_]
@@ -987,18 +998,23 @@ def merge_signs(chosen, others, fifths):
     return taken, marked
 
 
-def drop_line_keys(measures, fifths):
+def drop_line_keys(measures, fifths, page=None):
     """A key change in the middle of a cut-out line that the page reading does not have: homr's reading of a sign (Donna Lee: a natural sign
     in a bar came back as a change to C major for the rest of the line, and the player drew a new key signature there). The notes keep
     the pitches homr wrote. Returns how many were dropped."""
     n = 0
+    real = set()      # key changes the page reading has on this line itself: a real change of key, kept (critic 15 Dec 2026)
+    for m in (page or [])[1:]:
+        for k in m.findall("attributes/key"):
+            try: real.add(int((k.findtext("fifths") or "").strip()))
+            except Exception: pass
     for m in measures[1:]:
         for at in m.findall("attributes"):
             k = at.find("key")
             if k is None: continue
             try: f = int((k.findtext("fifths") or "").strip())
             except Exception: continue
-            if f != fifths: at.remove(k); n += 1
+            if f != fifths and f not in real: at.remove(k); n += 1
     return n
 
 
@@ -1308,7 +1324,7 @@ def line_merge(xml, src, boxes, work, deadline):
             chosen = [copy.deepcopy(m) for m in chosen]
             try: kf = int(kl)
             except Exception: kf = 0
-            if name != "page": keys_dropped += drop_line_keys(chosen, kf)
+            if name != "page": keys_dropped += drop_line_keys(chosen, kf, cand[0][1])
             if SIGNS_ON:
                 tk, mk = merge_signs(chosen, [c[1] for c in cand if c is not cand[best]], kf); signs_taken += tk
             for j, m in enumerate(chosen):      # a double bar any reading saw at the end of this bar

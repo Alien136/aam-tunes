@@ -101,4 +101,31 @@ check("repair asks about the marked bar", "bar 2 (line 1, bar 2 of the line)" in
       and "bar 4 " not in txt and "bar 1 " not in txt, note)
 check("repair answers a pitch flag", fixes == [[2, "pitch", 3, "G4/e A4/e Bb4/e C5/e D5/e E5/e F5/e G5/e"], [3, "rhythm", 3, "A4/e Bb4/e C5/e D5/e E5/e F5/e G5/q"]] and "(1 for a sign)" in note,
       json.dumps(fixes))
+# ---- the critic's review of v18 (15 Dec 2026): four cases v18 got wrong for other music
+import copy as _cp
+kept = [bar("C5 C#5 D5 C5 E5 F5 G5 A5")]       # printed: a natural on the second C; the other readings missed it and carry the sharp
+A.merge_signs(kept, [[bar("C5 C#5 D5 C#5 E5 F5 G5 A5")], [bar("C5 C#5 D5 C#5 E5 F5 G5 A5")]], 0)
+check("natural the kept reading got right stays", names(kept[0]) == "C5 C#5 D5 C5 E5 F5 G5 A5", names(kept[0]))
+line = [bar("C5 D5", 0), bar("C5 D5"), bar("G4 F#4", 1), bar("F#5 E5")]
+ch = _cp.deepcopy(line); n = A.drop_line_keys(ch, 0, _cp.deepcopy(line))
+check("a real key change the page reading also has is kept", n == 0 and [k.findtext("fifths") for k in ch[2].iter("key")] == ["1"], "dropped %s" % n)
+fake = _cp.deepcopy(line); fake[2] = bar("G4 F4", 0); ch = _cp.deepcopy(line); n = A.drop_line_keys(ch, 0, fake)
+check("a key change only the line reading made up is dropped", n == 1, "dropped %s" % n)
+def _nt(step, o, d, ty, tm=None):
+    s_ = "<note><pitch><step>%s</step><octave>%d</octave></pitch><duration>%d</duration><voice>1</voice><type>%s</type>" % (step, o, d, ty)
+    if tm: s_ += "<time-modification><actual-notes>%d</actual-notes><normal-notes>4</normal-notes></time-modification>" % tm
+    return s_ + "</note>"
+ms_ = []
+for i in range(1, 21):
+    body = "".join(_nt("CDEFGA"[k], 5, 10, "16th", 6) for k in range(6)) + _nt("G", 5, 60, "quarter") * 3 if i <= 16 else (_nt("C", 5, 30, "eighth") * 3 + _nt("D", 5, 60, "quarter") * 3 if i == 18 else _nt("C", 5, 240, "whole"))
+    pre = '<attributes><divisions>60</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>' if i == 1 else ('<print new-system="yes"/>' if (i - 1) % 5 == 0 else "")
+    ms_.append('<measure number="%d">%s%s</measure>' % (i, pre, body))
+x_ = '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">' + "".join(ms_) + "</part></score-partwise>"
+_bad, _full = A.bars_off(x_); sent = [b[0] for b in A.repair_order(_bad, _full)[:A.REPAIR_MAX]]
+check("a bar of the wrong length is sent to the repair before bars that only hold real tuplets", sent[:1] == [18], str(sent[:5]))
+CH_ = ["C", "F", "G7", "C", "Am", "Dm", "G7", "C"]
+def _road(rs_at=None):
+    return {"lines": [{"bars": [dict({"ch": CH_[li * 4 + j]}, **({"rs": True} if li * 4 + j + 1 == rs_at else {})) for j in range(4)]} for li in range(2)]}
+r_ = A.merge_road(_road(), _road(rs_at=3)); b3 = r_["lines"][0]["bars"][2]
+check("a start repeat in the middle of a line (its end repeat on a later page) is kept", bool(b3.get("rs")), json.dumps(b3))
 print(json.dumps(out))

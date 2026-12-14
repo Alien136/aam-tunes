@@ -1359,6 +1359,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const xmlOf = (bars, sig, extra) => '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1">' +
       bars.map((b, i) => '<measure number="' + (i + 1) + '">' + (i ? "" : '<attributes><divisions>60</divisions><key><fifths>0</fifths></key><time><beats>' + sig[0] + '</beats><beat-type>' + sig[1] + '</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>') +
         b.split(" ").map(t => note(t.replace(/^[35]:/, ""), /^[35]:/.test(t) ? +t[0] : 0)).join("") + "</measure>").join("") + "</part>" + (extra || "") + "</score-partwise>";
+    // a 9/8 stretch whose time signature the scanner missed (critic, 15 Dec 2026): dotted quarters, no note crossing beat 1.5 or 3, so no
+    // triplets are made up and the bars keep their length (v18 had forced 4/4 and invented triplets)
+    const r98 = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Run98", { scan: true, inst: "flute", chrom: 0, title: "Run98", scanId: "r98" }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.slice(4).map(b => (b.it || []).some(i => i.trip || i.tup) ? "T" : String(Math.round((b.it || []).reduce((s, i) => s + (i.d || 0), 0) * 100) / 100)).join(" "); },
+      xmlOf(["C5/w", "C5/w", "C5/w", "C5/w", "C5/q. D5/e E5/e F5/e G5/q.", "C5/q. D5/e E5/e F5/e G5/q.", "C5/q. D5/e E5/e F5/e G5/q.", "A5/q. G5/e F5/e E5/e D5/q."], [4, 4]));
+    expect(r98 === "4.5 4.5 4.5 4.5", "Tuplets: a 9/8 stretch with its time signature missed keeps its dotted rhythms, no made-up triplets (" + r98 + ")");
     // every test bar is followed by a bar that adds up, as on a real page (several bars running long in a row are taken as a change of meter)
     const spaced = bars => bars.flatMap(b => [b, "C5/w"]);
     const read = (x, id) => page.evaluate(([x, id]) => { const a = AAM_MINE.addText(x, id, { scan: true, inst: "flute", chrom: 0, title: id, scanId: id }); const M = AAM_MINE.srcOf(a.slug);

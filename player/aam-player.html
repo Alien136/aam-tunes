@@ -4503,7 +4503,10 @@ var AAM_MINE = (function () {
         // A bar half a beat too long for a 4/4 (or 2/4, 3/4) that was read, with three equal eighth notes in a row in it: a triplet whose 3 the
         // scanner missed (the mark it misses most) explains it, and is guessed below (tupletPick); it is no sign of 9/8 (15 Dec 2026: Alex's
         // Donna Lee and our hand-written page D, where runs of such bars turned the page into 9/8 and 4/4 by turns, and no triplet was found).
-        if (!piano && !aiLen.hasOwnProperty(mi) && rdSig && !rdSig.kind && Math.abs(t - rdSig.bpb - 0.5) < 0.01 && list.some(function (o, k) {
+        // ... unless every note keeps inside dotted-quarter beats (none crosses 1 1/2 or 3): that bar reads as 9/8, a change of meter whose
+        // signature the scanner missed (critic 15 Dec 2026: C. D E F G. bars after a 4/4 page turned into 4/4 with made-up triplets)
+        if (!piano && !aiLen.hasOwnProperty(mi) && rdSig && !rdSig.kind && Math.abs(t - rdSig.bpb - 0.5) < 0.01 && (rdSig.bpb !== 4 || list.some(function (o) {
+          return [1.5, 3].some(function (B) { return o[0] < B - 0.01 && o[0] + o[1] > B + 0.01; }); })) && list.some(function (o, k) {
           var g = list.slice(k, k + 3); return g.length === 3 && g.every(function (x) { return !x[2] && Math.abs(x[1] - 0.5) < 0.01; });
         })) t = rdSig.bpb;
         tots.push(Math.round((piano ? ext : t) * 1000) / 1000); sigs.push(sg); ons.push(list);

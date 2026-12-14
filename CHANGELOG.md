@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 15 Dec 2026 · scanner v18, critic's review fixes (same version)
+A critic reviewed the merged v18 for other music before release and found five things it would have broken; all fixed, each with a check:
+- merge_signs no longer undoes a natural the kept reading got right (C5 C#5 D5 C5 in C).
+- drop_line_keys keeps a key change the page reading also has (a real change of key mid-line).
+- Repair order: bars of the wrong length go to the AI repair before bars that only hold real tuplets (repair_order()).
+- merge_road converts a lone start repeat to a double bar only at the start of a line (a mid-line start repeat may end on a later page).
+- The missed-triplet rule in 4/4 only fires when a note crosses beat 1 1/2 or 3, so a 9/8 stretch with its time signature missed keeps its dotted rhythms.
+
 ## 15 Dec 2026 · scanner v18 (Donna Lee follow-up: tuplets, bar lines, bar numbering, accidentals)
 Alex's second scan of his handwritten Donna Lee: a triplet and two eighths read as a group of five, the double bar at the start of B read as a start repeat, the AI's written-out bars landing one bar early on line 5, and missed accidentals. Each is fixed by a general rule, tested on four new pages of our own (tuplets, a hand-style photo, bar lines, chromatic bebop lines, 6/8).
 - Fixed (player, tuplets): when a bar is too long because the scanner missed a 3, every grouping that adds up is weighed the way a musician reads (a triplet fills a beat and starts on one; triplets are far commoner than groups of five), instead of the first one found. A 4/4 bar half a beat too long with three eighths in a row is a missed triplet, no longer a reason to switch the page to 9/8 (the hand-style test page went 9/8 and 4/4 by turns). A tuplet the scanner marked itself is kept, but the AI's sure reading of that bar from the photo replaces it (the scanner reads a 3 as a 5 and a 5 as a 3), and the AI's "5:" groups are now understood. In 6/8 no triplet is made up.
