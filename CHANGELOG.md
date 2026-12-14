@@ -7,6 +7,13 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner service v10 (test copy only)
+- The AI's bar-by-bar reading is now one plain line per bar instead of JSON. Fly test 5 lost the whole page to one bad character in the JSON ("Expecting ',' delimiter"); now a bad line loses only that bar.
+- Chord spellings from the AI are put into the player's form (D-7 → Dm7, triangle → maj7, ø → m7b5); bracketed chords are dropped.
+- The AI's wait never runs past the request limit (AAM_REQUEST_LIMIT, 280 s), so a slow answer can't cost the whole reading.
+- New /selftest address runs the whole reading on our own lead sheet (scan/selftest.png, engraved from selftest.ly, our own melody) and returns timings, the scanner's reading, the AI's raw answer and a score against the known answer.
+- The player says under the music when the AI's bar-by-bar check did not come through, and why, instead of quietly using the rougher reading.
+
 ## Unreleased
 
 ### Added

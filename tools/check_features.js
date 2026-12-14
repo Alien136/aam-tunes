@@ -1226,6 +1226,8 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(/^AAM scan report · LeadFix · 8 bars/.test(r.report) && /\n1 \| read: r\/h\. \| now: r\/h C5\/q \| AI flag missing3 \| AI filled 1/.test(r.report) && /AI raw: \{"marks"/.test(r.report) && r.read3 === "A4/q C5/q E5/q", "Copy scan report: each bar the scanner read, as it is now, the AI's flag and fill, and the AI's raw answers (" + r.report.split("\n").slice(3, 5).join(" / ") + ")");
     await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(r.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(900);
     const btn = await page.evaluate(() => { const b = document.querySelector('[data-r="fx-copy"]'); return !!b && b.getAttribute("aria-label"); });
+    const r4 = await page.evaluate(x => { const a = AAM_MINE.addText(x, "AiErr", { scan: true, inst: "flute", chrom: 0, title: "AiErr", scanId: "ae1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")); return v.tunes[a.slug].sections[0].desc; }, base.replace("</score-partwise>", "<aam-ai-error>timeout after 150 s</aam-ai-error></score-partwise>"));
+    expect(/bar-by-bar check did not come through this time \(timeout after 150 s\)/.test(r4), "Lead sheet: when the AI's bar-by-bar reading fails, the page says so and why, instead of passing off the rougher reading");
     expect(btn === "Copy scan report", "Copy scan report: the button is in the Fix notes panel (" + btn + ")");
     await page.context().close();
   }

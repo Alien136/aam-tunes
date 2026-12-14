@@ -3,6 +3,7 @@
 Everything needed to carry on from any conversation is in this repository and in the saved skills (`lead-sheet`, `starter-book`).
 
 ## What is live
+- 14 Dec 2026: scanner service v10 pushed (line-per-bar AI answer, /selftest, visible AI failures). Needs a Cloud Build run.
 - Player: `player/aam-player.html` is the block pasted into the Elementor HTML widget on alexattardmusic.com/play. The site has the latest version (start_key, http/https fix, booklets, key change, page turn).
 - Library: `index.json` + `tunes/`. PDFs and codes:
   - G.I. piano, F Blues piano (earlier codes, see index.json ids `gi-piano`, `fblues-piano`)

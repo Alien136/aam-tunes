@@ -212,86 +212,111 @@ def ai_check(im, xml):
 # homr on almost every lead sheet (the model merged bars on the lines where chords sit close; homr split long notes at line ends), and
 # chords were lost wherever the counts differed. Now the model is shown homr's reading, line by line and bar by bar, and fills in what is
 # printed over EACH of homr's bars, so the two always line up; in the same answer it flags the bars whose notes differ from the print.
-ANNOTATE_WAIT = int(os.environ.get("AAM_AI_ANNOTATE_WAIT", "150"))   # seconds the reply may wait for it; after that the parallel road-map reading is used
+ANNOTATE_WAIT = int(os.environ.get("AAM_AI_ANNOTATE_WAIT", "150"))
+REQUEST_LIMIT = int(os.environ.get("AAM_REQUEST_LIMIT", "280"))      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
 as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may split one printed bar into two (often a long note at
 the end of a line) or run two printed bars together. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
 q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat as printed, the key signature applied;
 r is a rest; "3:" marks a triplet note; + joins notes that sound together).
 
-For EVERY bar of the reading give what is printed over and around that bar, and check its notes against the print:
-- "chords": the chord symbols over that bar, in order, separated by one space, in this spelling: C, Cm, C7, Cmaj7, Cm7, Cm7b5, Cdim7, C6, Cm6, C9,
-  C7b9, C7#9, C13, Csus4, Bb7, F#m7, C/E. A minor 7 written "C-7" or "Cmi7" is "Cm7"; a triangle is maj7; a slashed circle is m7b5. Ignore chords in
-  brackets or parentheses (alternatives). If the machine split one printed bar into two, give the first part the chord(s) printed at its start and the
-  second part those printed over its notes (often the same chord again). A bar with no chord printed gets "".
-- "rs": a start-repeat sign at the start of the bar. "re": an end-repeat sign at the end. "ending": 1 or 2 under a first or second ending bracket, else 0.
-- "segno": the segno sign is at this bar. "coda": the CODA SECTION starts at this bar (the coda sign at the start of the separate last section), not
-  the jump sign in the body of the piece. "end": "tocoda" at the end of the bar where the player jumps to the coda (a coda sign or "To Coda" in the body
-  of the piece: when the coda sign sits at the START of a bar, the jump is at the end of the bar BEFORE it), "fine", "ds-coda", "ds-fine", "dc-coda",
-  "dc-fine" for D.S./D.C. al Coda/al Fine at the end of the bar, else "".
-- "double": the bar line at the END of the bar is a double bar line (two thin lines or thin-thick), not a repeat. "section": a boxed rehearsal letter
-  at the start of the bar ("A", "B"), else "". "other": true when the bar belongs to another piece on the page (music above the title, or after the end).
-- "flag": "" when the notes match the print. Otherwise "pitch", "rhythm", "missing" (the reading has a rest where the print has a note), "extra" (this
-  bar is the second half of a printed bar the machine split, or a bar not on the page) or "other". Ignore grace notes, slurs, ties, dynamics, lyrics and
-  pencil marks. "sure": 1 to 3 when flagged. "print": when flagged, the bar as printed in the same notation, every note and rest so the lengths add up.
+For EVERY bar of the reading write ONE line, in this exact form, with four | signs:
+bar number | chords | signs | flag | print
+- chords: the chord symbols printed over that bar, in order, separated by one space, spelled C Cm C7 Cmaj7 Cm7 Cm7b5 Cdim7 C6 Cm6 C9 C7b9 C7#9 C13
+  Csus4 Bb7 F#m7 C/E. A minor 7 printed "C-7" or "Cmi7" is Cm7; a triangle is maj7; a slashed circle is m7b5. Ignore chords in brackets or parentheses.
+  If the machine split one printed bar into two, give each part the chord printed over its notes (often the same chord twice). No chord: leave it empty.
+- signs: any of these words, separated by spaces, or empty:
+  section=A (a boxed rehearsal letter at the start of the bar)   rs (start-repeat sign at the start)   re (end-repeat sign at the end)
+  e1 or e2 (under a first or second ending bracket)   segno   coda (the CODA SECTION starts here: the coda sign at the start of the separate last section)
+  tocoda (the player jumps to the coda at the END of this bar: a coda sign or "To Coda" in the body of the piece; a coda sign printed at the START of a
+  bar means the jump is at the end of the bar BEFORE it)   fine   ds-coda ds-fine dc-coda dc-fine (D.S./D.C. at the end of the bar)
+  dbl (the bar line at the END of the bar is a double bar line, not a repeat)   other (the bar belongs to another piece on the page)
+- flag: empty when the bar's notes match the print. Otherwise one of: pitch, rhythm, missing (the reading has a rest where the print has a note),
+  extra (this bar is the second half of a printed bar the machine split, or not on the page), other; then a space and 1, 2 or 3 for how sure.
+  Ignore grace notes, slurs, ties, dynamics, lyrics and pencil marks.
+- print: when flagged, the bar as printed, in the machine's notation, every note and rest so the lengths add up. Otherwise empty.
 
-Also give "title" (the piece's title, or "") and "tempo" (a metronome mark as a number, else null).
-Answer with one JSON object and nothing else:
-{"title": "", "tempo": null, "bars": [{"bar": 1, "chords": "", "rs": false, "re": false, "ending": 0, "segno": false, "coda": false, "end": "", "double": false, "section": "", "other": false, "flag": "", "sure": 0, "print": ""}]}
+First write two lines: TITLE: the piece's title   and   TEMPO: a metronome number, or none. Then one line per bar, nothing else.
+Example lines:
+8 | Am7 A7 | | missing 3 | C4/h. C#4/q
+16 | Bm7b5 E7 | dbl | |
+19 | Em7 | | |
+24 | C6 | dbl | |
+25 | Em7 | coda | |
 
 THE READING:
 """
 
 
+SIGN_WORDS = {"rs", "re", "e1", "e2", "segno", "coda", "dbl", "other"}
+
+
+def parse_annotation(ans, text, bars):
+    """The model's lines -> (marks, flags, error). One bad line loses only that bar (a JSON answer lost the whole page to one stray
+    character: 'Expecting , delimiter', fly test5, 14 Dec 2026). Bars the model left out get nothing."""
+    line_at, ln = [], 0
+    for x in text.splitlines():
+        if x.startswith("line "): ln = int(x.split()[1])
+        elif re.match(r"^\d+:", x): line_at.append(ln)
+    title, tempo, got = None, None, {}
+    for raw in ans.splitlines():
+        r = re.sub(r"^[-*•\s]*(?:bar\s*)?", "", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …" or "Bar 8 | …" too
+        if r.upper().startswith("TITLE:"): title = r[6:].strip()[:80] or None; continue
+        if r.upper().startswith("TEMPO:"):
+            mt = re.search(r"\d+", r); tempo = int(mt.group(0)) if mt and 30 <= int(mt.group(0)) <= 300 else None; continue
+        parts = [x.strip() for x in r.split("|")]
+        if len(parts) < 2 or not re.match(r"^\d+$", parts[0]): continue
+        n = int(parts[0])
+        if not 1 <= n <= bars or n in got: continue
+        while len(parts) < 5: parts.append("")
+        chords, signs, flag, pr = parts[1], parts[2].split(), parts[3].split(), "|".join(parts[4:]).strip()
+        chords = " ".join(re.sub(r"(?<=[A-G#b])(?:-|mi|min)(?=\d|$)", "m", re.sub(r"(?<=[A-G#b])(?:△|\^|Δ|M)7", "maj7", c)).replace("ø7", "m7b5").replace("ø", "m7b5")
+                          for c in chords.replace("(", " (").split() if not c.startswith("("))
+        b = {"chords": chords, "rs": "rs" in signs, "re": "re" in signs, "ending": 1 if "e1" in signs else 2 if "e2" in signs else 0,
+             "segno": "segno" in signs, "coda": "coda" in signs, "double": "dbl" in signs, "other": "other" in signs,
+             "end": next((w for w in signs if w in ENDS and w), ""), "section": next((w.split("=", 1)[1] for w in signs if w.lower().startswith("section=")), "")}
+        if flag and flag[0].lower() in KINDS:
+            try: sure = max(1, min(3, int(flag[1]))) if len(flag) > 1 else 1
+            except Exception: sure = 1
+            b["flag"] = [flag[0].lower(), sure, re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", pr)[:160].strip()]
+        got[n] = b
+    if len(got) < max(1, bars // 2): return None, None, "only %d of %d bars answered" % (len(got), bars)
+    lines, flags, others = [], [], []
+    for i in range(1, bars + 1):
+        b = got.get(i, {})
+        one = clean_marks({"lines": [{"bars": [{**b, "n": 1}]}]})["lines"][0]["bars"][0]
+        while len(lines) < line_at[i - 1]: lines.append({"piece": True, "bars": []}); others.append(0)
+        lines[line_at[i - 1] - 1]["bars"].append(one); others[line_at[i - 1] - 1] += 1 if b.get("other") else 0
+        if b.get("flag"): flags.append([i] + b["flag"][:2] + ([b["flag"][2]] if b["flag"][2] else []))
+    for L, o in zip(lines, others): L["piece"] = not (L["bars"] and o == len(L["bars"]))
+    marks = {"v": 1, "title": title, "tempo": tempo, "lines": lines}
+    return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
+
+
 def ai_annotate(im, xml):
     """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises."""
-    if not AI_KEY: return None, None, "no key"
+    if not AI_KEY: return None, None, "no key", ""
     try:
         text, bars = reading_text(xml, with_lines=True)
-        if not bars or len(text) > 60000: return None, None, "no reading"
+        if not bars or len(text) > 60000: return None, None, "no reading", ""
         small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
-        body = json.dumps({"model": AI_MODEL, "max_tokens": 12000, "messages": [{"role": "user", "content": [
+        body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
             {"type": "text", "text": ANNOTATE_PROMPT + text}]}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
                                      headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=ANNOTATE_WAIT))
         ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
-        m = re.search(r"\{.*\}", ans, re.S)
-        if not m: return None, None, "no json (stop: %s)" % out.get("stop_reason")
-        d = json.loads(m.group(0))
-        lines_of = [int(x.split()[1]) for x in text.splitlines() if x.startswith("line ")]
-        line_at, ln = [], 0
-        for x in text.splitlines():
-            if x.startswith("line "): ln = int(x.split()[1])
-            elif re.match(r"^\d+:", x): line_at.append(ln)
-        got = {}
-        for b in d.get("bars") or []:
-            try: got[int(b.get("bar"))] = b
-            except Exception: pass
-        lines, flags = [], []
-        for i in range(1, bars + 1):
-            b = got.get(i, {})
-            one = clean_marks({"lines": [{"bars": [{**b, "n": 1}]}]})["lines"][0]["bars"][0]
-            while len(lines) < line_at[i - 1]: lines.append({"piece": True, "bars": [], "other": 0})
-            L = lines[line_at[i - 1] - 1]; L["bars"].append(one); L["other"] += 1 if b.get("other") else 0
-            kind = str(b.get("flag") or "").lower()
-            if kind in KINDS:
-                try: sure = max(1, min(3, int(b.get("sure") or 1)))
-                except Exception: sure = 1
-                pr = re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", str(b.get("print") or ""))[:160].strip()
-                flags.append([i, kind, sure] + ([pr] if pr else []))
-        for L in lines: L["piece"] = not (L["bars"] and L.pop("other") == len(L["bars"])); L.pop("other", None)
-        tempo = d.get("tempo")
-        marks = {"v": 1, "title": str(d.get("title") or "")[:80] or None, "tempo": tempo if isinstance(tempo, (int, float)) and 30 <= tempo <= 300 else None, "lines": lines}
-        return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, None
+        marks, flags, err = parse_annotation(ans, text, bars)
+        if out.get("stop_reason") == "max_tokens" and not err: err = "answer cut short"
+        return marks, flags, err, ans
     except Exception as e:
         detail = ""
         try: detail = e.read().decode("utf-8", "ignore")[:200]
         except Exception: pass
         why = ("timeout" if "timed out" in str(e) else str(e)[:80]).replace("\n", " ")
         print("ai annotate failed: %s %s" % (why, detail.replace("\n", " ")), flush=True)      # never the key, never the music
-        return None, None, why
+        return None, None, why, ""
 
 
 ENDS = {"", "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine"}
@@ -362,11 +387,66 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=9, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=10, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
 def too_big(_e): return no("That photo is too large. Take it again at normal quality, one page at a time.", 413)
+
+
+# ---- Self-test (14 Dec 2026). Runs the whole reading on a lead sheet of our own (selftest.png, engraved from selftest.ly: no one's
+# copyrighted music) and returns the timings, the scanner's reading, the model's raw answer and a score against the known answer, so the
+# live pipeline can be checked without anyone scanning a page. Needs the scan phrase; counts against its pages for the day.
+SELFTEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "selftest.png")
+SELFTEST_TRUTH = {   # bar -> (chords, signs) as printed on selftest.png
+    1: ("Am7", "section=A"), 2: ("Dm7", ""), 3: ("G7", ""), 4: ("Cmaj7 C7", ""), 5: ("Fmaj7", ""), 6: ("Bm7b5", ""), 7: ("E7", ""), 8: ("Am7 A7", ""),
+    9: ("Dm7", ""), 10: ("G7", ""), 11: ("Cmaj7", ""), 12: ("Em7 A7", ""), 13: ("Dm7", ""), 14: ("G7", ""), 15: ("C6", ""), 16: ("Bm7b5 E7", "dbl"),
+    17: ("Am7", "section=B"), 18: ("Dm7", "tocoda"), 19: ("Em7", ""), 20: ("A7", ""), 21: ("Dm7", ""), 22: ("G7", ""), 23: ("C6", ""), 24: ("C6", "dbl"),
+    25: ("Em7", "coda"), 26: ("A7", ""), 27: ("Dm7 G7", ""), 28: ("C6", ""), 29: ("", "")}
+SELFTEST_NOTES = {8: "C4/h. C#4/q", 12: "G4/h. C#4/q", 7: "G#4/q B4/q D5/q E5/e D5/e", 20: "G4/h. G#4/q"}
+
+
+@app.route("/selftest", methods=["GET"])
+def selftest():
+    if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
+    if not os.path.exists(SELFTEST): return no("No self-test page in this build.", 404)
+
+    def run():
+        t0 = time.time(); work = tempfile.mkdtemp(prefix="aam-self-")
+        try:
+            page = os.path.join(work, "page.png"); im = Image.open(SELFTEST).convert("RGB")
+            if max(im.size) < MIN_SIDE: k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            im.save(page)
+            p = subprocess.Popen(["homr", "--no-title", page], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            while p.poll() is None:
+                time.sleep(2); yield " "
+                if time.time() - t0 > TIMEOUT: p.kill(); yield json.dumps({"ok": False, "error": "homr took too long"}); return
+            t_homr = time.time() - t0
+            out = os.path.join(work, "page.musicxml")
+            if not os.path.exists(out): yield json.dumps({"ok": False, "error": "homr gave no reading"}); return
+            xml = open(out, encoding="utf-8").read(); text, bars = reading_text(xml, with_lines=True)
+            got = {}; th = threading.Thread(target=lambda: got.update(a=ai_annotate(im, xml)), daemon=True); th.start(); t1 = time.time()
+            while th.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5: th.join(3); yield " "
+            marks, flags, err, raw = got.get("a") or (None, None, "timeout", "")
+            per = [b for L in (marks or {}).get("lines", []) for b in L["bars"]]
+            score = {}
+            if len(per) == bars:
+                ok_ch = sum(1 for i, b in enumerate(per, 1) if i in SELFTEST_TRUTH and b["ch"] == SELFTEST_TRUTH[i][0])
+                want = {"dbl": [i for i, t in SELFTEST_TRUTH.items() if "dbl" in t[1]], "coda": [i for i, t in SELFTEST_TRUTH.items() if "coda" == t[1]],
+                        "tocoda": [i for i, t in SELFTEST_TRUTH.items() if t[1] == "tocoda"], "sec": [i for i, t in SELFTEST_TRUTH.items() if "section" in t[1]]}
+                have = {"dbl": [i for i, b in enumerate(per, 1) if b.get("dbl")], "coda": [i for i, b in enumerate(per, 1) if b.get("cd")],
+                        "tocoda": [i for i, b in enumerate(per, 1) if b.get("end") == "tocoda"], "sec": [i for i, b in enumerate(per, 1) if b.get("sec")]}
+                fl = {f[0]: f for f in (flags or {}).get("flags", [])}
+                score = {"chords_right": "%d of %d" % (ok_ch, len(SELFTEST_TRUTH)), "signs_want": want, "signs_have": have,
+                         "notes": {str(k): {"printed": v, "read": next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("%d: " % k)), "?"), "flag": fl.get(k)} for k, v in SELFTEST_NOTES.items()}}
+            else: score = {"bars_differ": "scanner %d, page %d" % (bars, len(SELFTEST_TRUTH))}
+            yield json.dumps({"ok": True, "seconds": {"scanner": round(t_homr), "ai": round(time.time() - t1), "total": round(time.time() - t0)},
+                              "model": AI_MODEL, "error": err, "score": score, "reading": text, "ai_answer": raw[:8000], "flags": flags}, indent=1)
+        except Exception as e:
+            yield json.dumps({"ok": False, "error": str(e)[:200]})
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    return cors(app.response_class(run(), mimetype="application/json"))
 
 
 @app.route("/scan", methods=["POST", "OPTIONS"])
@@ -423,10 +503,11 @@ def scan():
             marks = got.get("marks")
             t1 = time.time(); xml0 = xml
             chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check
-            while chk.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5:
+            budget = min(ANNOTATE_WAIT + 5, max(30, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost
+            while chk.is_alive() and time.time() - t1 < budget:
                 chk.join(5)
                 if chk.is_alive(): yield " "
-            a_marks, flags, a_err = got.get("ann") or (None, None, "timeout")
+            a_marks, flags, a_err, _raw = got.get("ann") or (None, None, "timeout after %d s" % int(time.time() - t1), "")
             if a_marks: marks = a_marks                         # the reading lined up with homr's bars wins over the one that counted bars for itself
             if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", a_err)[:80] + "</aam-ai-error></score-partwise>", 1)
             if marks and "</score-partwise>" in xml:

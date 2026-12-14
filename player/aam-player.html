@@ -4652,6 +4652,8 @@ var AAM_MINE = (function () {
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
     if (M.cues) notes.push("Small cue notes over rests were left out.");
+    var aErr = M.aiRaw && (M.aiRaw.errors || []).filter(Boolean)[0];      // no silent fallback (14 Dec 2026): say when the AI's bar-by-bar reading did not come through
+    if (aErr) notes.push("The AI's bar-by-bar check did not come through this time (" + aErr + "): the chords and signs come from a rougher reading and missed notes were not filled. Scan the page again, or put them right under Chords & repeats and Fix notes.");
     if (M.chk && M.chk.joined) notes.push((M.chk.joined === 1 ? "A long note the scanner split in two was" : M.chk.joined + " long notes the scanner split in two were") + " joined back into one bar.");
     var filled = (M.bars || []).map(function (b, i) { return b.aiFill ? i + 1 : 0; }).filter(Boolean);
     if (filled.length) notes.push((filled.length === 1 ? "Bar " + filled[0] : "Bars " + filled.join(", ")) + ": notes the scanner missed or misread were put right from the photo by an AI model: check " + (filled.length === 1 ? "it." : "them."));
