@@ -4117,6 +4117,41 @@ var AAM_MINE = (function () {
     });
     return ok && out.length ? out : null;
   };
+  // Two more cases where the AI's reading of a bar is used (14 Dec 2026, Alex's Fly Me to the Moon, bars 24 and 12):
+  //  - a bar the scanner read as nothing but rests, where the AI reads notes that fill the bar: the AI's bar is used whole;
+  //  - a bar where the AI is sure (3) of a wrong pitch, and its bar has the same notes and lengths as the scanner's except one or two notes a
+  //    whole step or less away (a notehead put on the wrong line or space, often on ledger lines): those pitches are taken.
+  // Anything bigger is left for the student, and the page names every bar the AI changed.
+  var fixFromPrint = function (bar, printText, sure) {
+    var pr = parseBarText(printText), its = bar.it || [], total = 0; if (!pr || !its.length) return 0;
+    its.forEach(function (it) { total += it.d || 0; });
+    var ptot = pr[pr.length - 1].s + pr[pr.length - 1].d, sg = /^(\d+)\/(\d+)$/.exec(bar.sig || ""), full = sg ? +sg[1] * 4 / +sg[2] : total;
+    var TY = { w: "whole", h: "half", q: "quarter", e: "eighth", s: "16th", t: "32nd" };
+    if (its.every(function (it) { return it.rest; }) && pr.some(function (x) { return !x.rest; }) && Math.abs(ptot - full) < 0.03) {      // (a bar of rests may be short: the scanner lost the rest of it)
+      var made = [], ok = true;
+      pr.forEach(function (x) {
+        var k = null, dots = 0; Object.keys(LEN_Q).forEach(function (c) { if (Math.abs(LEN_Q[c] - x.d) < 0.02) { k = c; dots = 0; } else if (!k && Math.abs(LEN_Q[c] * 1.5 - x.d) < 0.02) { k = c; dots = 1; } });
+        if (!k || (!x.rest && !(x.step in STEP))) { ok = false; return; }
+        var o = { rest: !!x.rest, d: x.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) };
+        if (!x.rest) { o.step = x.step; o.alt = x.alt; o.oct = x.oct; o.midi = 12 * (x.oct + 1) + STEP[x.step] + x.alt; o.ai = 1; }
+        made.push(o);
+      });
+      if (!ok) return 0;
+      bar.it = made; return made.filter(function (o) { return !o.rest; }).length;
+    }
+    if (Math.abs(ptot - total) > 0.03 || sure < 3 || pr.length !== its.length) return 0;
+    var diff = [];
+    for (var i = 0; i < its.length; i++) {
+      var it = its[i], x = pr[i];
+      if (!!it.rest !== !!x.rest || Math.abs((it.d || 0) - x.d) > 0.02) return 0;
+      if (it.rest || !(x.step in STEP)) continue;
+      var m2 = 12 * (x.oct + 1) + STEP[x.step] + x.alt;
+      if (m2 !== it.midi) { if (Math.abs(m2 - it.midi) > 2) return 0; diff.push([it, x, m2]); }
+    }
+    if (!diff.length || diff.length > 2) return 0;
+    diff.forEach(function (d) { d[0].step = d[1].step; d[0].alt = d[1].alt; d[0].oct = d[1].oct; d[0].midi = d[2]; d[0].ai = 1; });
+    return diff.length;
+  };
   var fillRests = function (bar, printText) {               // the AI's notes into the scanner's rests of the same place and length; returns how many
     var pr = parseBarText(printText), its = bar.it || [], at = 0, total = 0, n = 0; if (!pr) return 0;
     its.forEach(function (it) { total += it.d || 0; });
@@ -4540,7 +4575,8 @@ var AAM_MINE = (function () {
     }
     // What the scanner read, bar by bar, before anyone changes it, and what the AI said, kept with the reading for the scan report (Fix notes).
     if (loose && !piano) bars.forEach(function (b) { if (b.it) b.read = barText(b); });
-    var aiRaw = loose && (pageMarks.some(Boolean) || pageFlags.some(Boolean)) ? { marks: pageMarks, flags: pageFlags } : null;
+    var aiErr = docs.map(function (d) { var e = d.querySelector("aam-ai-error"); return e ? e.textContent.slice(0, 80) : null; });
+    var aiRaw = loose && (pageMarks.some(Boolean) || pageFlags.some(Boolean) || aiErr.some(Boolean)) ? { marks: pageMarks, flags: pageFlags, errors: aiErr } : null;
     var chk = null;
     if (loose && pageFlags.some(Boolean)) {
       chk = { pages: 0, flags: 0, off: 0 };
@@ -4556,9 +4592,18 @@ var AAM_MINE = (function () {
           // its reading of the bar has a note in exactly the place and length of one of the scanner's rests, that note goes in. Only rests are
           // filled: a note the scanner did read is never changed by the AI. The page says which bars were filled, to check.
           if (f[1] === "missing" && f[3] && !piano) { var nf = fillRests(bar, f[3]); if (nf) { bar.aiFill = nf; chk.filled = (chk.filled || 0) + 1; } }
+          if (f[3] && !piano && !bar.aiFill && f[2] >= 2) { var nr = fixFromPrint(bar, f[3], f[2]); if (nr) { bar.aiFill = nr; chk.filled = (chk.filled || 0) + 1; } }
+          // A long note the scanner split in two at the end of a line (14 Dec 2026: bars 37 and 38 of Alex's Fly Me to the Moon, one printed
+          // C whole note read as two): when the AI says the bar is "extra" and it holds the same single note as the bar before, it goes.
+          if (f[1] === "extra" && f[2] >= 2 && !piano) {
+            var prev = mine[f[0] - 2], one = function (b) { var ns = (b && b.it || []).filter(function (x) { return !x.rest; }); return ns.length === 1 && (b.it || []).length === 1 ? ns[0] : null; };
+            var p1 = one(prev), p2 = one(bar);
+            if (p1 && p2 && p1.midi === p2.midi) { bar.drop = 1; chk.joined = (chk.joined || 0) + 1; if (!prev.ch && bar.ch) prev.ch = bar.ch; if (bar.dbl) prev.dbl = 1; ["end", "re"].forEach(function (k) { if (bar[k] && !prev[k]) prev[k] = bar[k]; }); }
+          }
         });
       });
     }
+    if (chk && chk.joined) bars = bars.filter(function (b) { return !b.drop; });
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
     var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
@@ -4607,8 +4652,9 @@ var AAM_MINE = (function () {
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
     if (M.cues) notes.push("Small cue notes over rests were left out.");
+    if (M.chk && M.chk.joined) notes.push((M.chk.joined === 1 ? "A long note the scanner split in two was" : M.chk.joined + " long notes the scanner split in two were") + " joined back into one bar.");
     var filled = (M.bars || []).map(function (b, i) { return b.aiFill ? i + 1 : 0; }).filter(Boolean);
-    if (filled.length) notes.push((filled.length === 1 ? "Bar " + filled[0] : "Bars " + filled.join(", ")) + ": a note the scanner missed was filled in from the photo by an AI model: check " + (filled.length === 1 ? "it." : "them."));
+    if (filled.length) notes.push((filled.length === 1 ? "Bar " + filled[0] : "Bars " + filled.join(", ")) + ": notes the scanner missed or misread were put right from the photo by an AI model: check " + (filled.length === 1 ? "it." : "them."));
     if (M.reClef) notes.push("The scanner took the clef of " + (M.reClef === 1 ? "one stretch" : M.reClef + " stretches") + " of the page for another clef; " + (M.reClef === 1 ? "it was" : "they were") + " read as treble clef: check " + (M.reClef === 1 ? "it" : "them") + " against your page.");
     if (M.clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (M.fixed) notes.push(M.fixed === 1 ? "One bar was put right by hand." : M.fixed + " bars were put right by hand.");

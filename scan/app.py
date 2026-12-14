@@ -96,14 +96,50 @@ the bar. At most 30 flags. An empty list is a fine answer.
 THE READING:
 """
 LEN = {"whole": "w", "half": "h", "quarter": "q", "eighth": "e", "16th": "s", "32nd": "t", "64th": "t"}
-def reading_text(xml):
-    """homr's reading as short text, one line a bar: '3: A4/q C5/q E5/q'. Returns (text, number of bars)."""
+def reading_text(xml, with_lines=False):
+    """homr's reading as short text, one line a bar: '3: A4/q C5/q E5/q', with 'line 2' headers when with_lines.
+    A stretch homr put in a clef other than treble is named as if in treble (by staff place) when that puts its notes where the rest of
+    the part lives: the player does the same, and the model must see the names the player will use. Returns (text, number of bars)."""
     import xml.etree.ElementTree as ET
-    root = ET.fromstring(re.sub(r"<aam-marks>.*?</aam-marks>", "", xml, flags=re.S))
+    root = ET.fromstring(re.sub(r"<aam-(marks|flags)>.*?</aam-(marks|flags)>", "", xml, flags=re.S))
     part = root.find("part")
     if part is None: return "", 0
-    lines, key = [], 0
-    for i, m in enumerate(part.findall("measure"), start=1):
+    L7, STEPN = "CDEFGAB", {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+    BOT = {"G": 32, "F": 24, "C": 28}
+    measures = part.findall("measure")
+    # first pass: which stretch every note is in, and whether the stretch is re-read
+    stretch_of, stretches, base, cur = {}, [], [], None
+    for m in measures:
+        for el in list(m):
+            if el.tag == "attributes":
+                c = el.find("clef")
+                if c is not None:
+                    sg = (c.findtext("sign") or "G").strip(); ln = int((c.findtext("line") or "2").strip() or 2)
+                    cur = None if sg == "G" else {"shift": (30 - (BOT[sg] - 2 * (ln - 1))) if sg in BOT else None, "md": [], "di": []}
+                    if cur is not None: stretches.append(cur)
+                continue
+            if el.tag != "note" or el.find("rest") is not None or el.find("grace") is not None: continue
+            st = (el.findtext("pitch/step") or "").strip(); oc = el.findtext("pitch/octave")
+            if st not in STEPN or oc is None: continue
+            try: a = int(float(el.findtext("pitch/alter") or 0))
+            except Exception: a = 0
+            md = 12 * (int(oc) + 1) + STEPN[st] + a
+            if cur is not None: stretch_of[id(el)] = cur; cur["md"].append(md); cur["di"].append(L7.index(st) + 7 * int(oc))
+            else: base.append(md)
+    med = lambda v: sorted(v)[len(v) // 2] if v else None
+    home = med(base) or 72
+    for sx in stretches:
+        sx["use"] = 0
+        a = med(sx["md"])
+        if a is not None and sx["shift"]:
+            to = med([12 * ((d + sx["shift"]) // 7 + 1) + STEPN[L7[(d + sx["shift"]) % 7]] for d in sx["di"]])
+            if abs(to - home) + 3 < abs(a - home): sx["use"] = sx["shift"]
+    lines, key, line_no = [], 0, 0
+    for i, m in enumerate(measures, start=1):
+        pr = m.find("print")
+        if i == 1 or (pr is not None and (pr.get("new-system") == "yes" or pr.get("new-page") == "yes")):
+            line_no += 1
+            if with_lines: lines.append("line %d" % line_no)
         k = m.find("attributes/key/fifths")
         if k is not None and (k.text or "").strip().lstrip("-").isdigit(): key = int(k.text)
         toks, staff_now = [], "1"
@@ -118,11 +154,17 @@ def reading_text(xml):
                 step = (n.findtext("pitch/step") or "?").strip(); alt = n.findtext("pitch/alter"); octv = (n.findtext("pitch/octave") or "").strip()
                 try: a = int(float(alt)) if alt is not None else 0
                 except Exception: a = 0
+                sx = stretch_of.get(id(n))
+                if sx and sx["use"] and step in STEPN and octv.isdigit():
+                    d = L7.index(step) + 7 * int(octv) + sx["use"]; nstep = L7[d % 7]; noct = str(d // 7)
+                    kf = (1 if key > 0 and "FCGDAEB".index(step) < key else -1 if key < 0 and "BEADGCF".index(step) < -key else 0)
+                    kn = (1 if key > 0 and "FCGDAEB".index(nstep) < key else -1 if key < 0 and "BEADGCF".index(nstep) < -key else 0)
+                    a = a if a != kf else kn; step, octv = nstep, noct
                 tok = trip + step + ("#" * a if a > 0 else "b" * -a) + octv + "/" + ln
             if n.find("chord") is not None and toks and not toks[-1].endswith(":"): toks[-1] += "+" + tok
             else: toks.append(tok)
         lines.append("%d: %s" % (i, " ".join(toks) if toks else "(nothing read)"))
-    return ("key signature: %d %s\n" % (abs(key), "flats" if key < 0 else "sharps") if key else "key signature: none\n") + "\n".join(lines), len(lines)
+    return ("key signature: %d %s\n" % (abs(key), "flats" if key < 0 else "sharps") if key else "key signature: none\n") + "\n".join(lines), len(measures)
 
 
 def clean_flags(d, bars):
@@ -164,6 +206,92 @@ def ai_check(im, xml):
         except Exception: pass
         print("ai check failed: %s %s" % (str(e)[:120].replace("\n", " "), detail.replace("\n", " ")), flush=True)      # never the key, never the music
         return None
+
+
+# ---- One AI pass over homr's own bars (14 Dec 2026, version 9). Two calls that each counted the page's bars for themselves disagreed with
+# homr on almost every lead sheet (the model merged bars on the lines where chords sit close; homr split long notes at line ends), and
+# chords were lost wherever the counts differed. Now the model is shown homr's reading, line by line and bar by bar, and fills in what is
+# printed over EACH of homr's bars, so the two always line up; in the same answer it flags the bars whose notes differ from the print.
+ANNOTATE_WAIT = int(os.environ.get("AAM_AI_ANNOTATE_WAIT", "150"))   # seconds the reply may wait for it; after that the parallel road-map reading is used
+ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
+as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may split one printed bar into two (often a long note at
+the end of a line) or run two printed bars together. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
+q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat as printed, the key signature applied;
+r is a rest; "3:" marks a triplet note; + joins notes that sound together).
+
+For EVERY bar of the reading give what is printed over and around that bar, and check its notes against the print:
+- "chords": the chord symbols over that bar, in order, separated by one space, in this spelling: C, Cm, C7, Cmaj7, Cm7, Cm7b5, Cdim7, C6, Cm6, C9,
+  C7b9, C7#9, C13, Csus4, Bb7, F#m7, C/E. A minor 7 written "C-7" or "Cmi7" is "Cm7"; a triangle is maj7; a slashed circle is m7b5. Ignore chords in
+  brackets or parentheses (alternatives). If the machine split one printed bar into two, give the first part the chord(s) printed at its start and the
+  second part those printed over its notes (often the same chord again). A bar with no chord printed gets "".
+- "rs": a start-repeat sign at the start of the bar. "re": an end-repeat sign at the end. "ending": 1 or 2 under a first or second ending bracket, else 0.
+- "segno": the segno sign is at this bar. "coda": the CODA SECTION starts at this bar (the coda sign at the start of the separate last section), not
+  the jump sign in the body of the piece. "end": "tocoda" at the end of the bar where the player jumps to the coda (a coda sign or "To Coda" in the body
+  of the piece: when the coda sign sits at the START of a bar, the jump is at the end of the bar BEFORE it), "fine", "ds-coda", "ds-fine", "dc-coda",
+  "dc-fine" for D.S./D.C. al Coda/al Fine at the end of the bar, else "".
+- "double": the bar line at the END of the bar is a double bar line (two thin lines or thin-thick), not a repeat. "section": a boxed rehearsal letter
+  at the start of the bar ("A", "B"), else "". "other": true when the bar belongs to another piece on the page (music above the title, or after the end).
+- "flag": "" when the notes match the print. Otherwise "pitch", "rhythm", "missing" (the reading has a rest where the print has a note), "extra" (this
+  bar is the second half of a printed bar the machine split, or a bar not on the page) or "other". Ignore grace notes, slurs, ties, dynamics, lyrics and
+  pencil marks. "sure": 1 to 3 when flagged. "print": when flagged, the bar as printed in the same notation, every note and rest so the lengths add up.
+
+Also give "title" (the piece's title, or "") and "tempo" (a metronome mark as a number, else null).
+Answer with one JSON object and nothing else:
+{"title": "", "tempo": null, "bars": [{"bar": 1, "chords": "", "rs": false, "re": false, "ending": 0, "segno": false, "coda": false, "end": "", "double": false, "section": "", "other": false, "flag": "", "sure": 0, "print": ""}]}
+
+THE READING:
+"""
+
+
+def ai_annotate(im, xml):
+    """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises."""
+    if not AI_KEY: return None, None, "no key"
+    try:
+        text, bars = reading_text(xml, with_lines=True)
+        if not bars or len(text) > 60000: return None, None, "no reading"
+        small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
+        body = json.dumps({"model": AI_MODEL, "max_tokens": 12000, "messages": [{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
+            {"type": "text", "text": ANNOTATE_PROMPT + text}]}]}).encode()
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=ANNOTATE_WAIT))
+        ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        m = re.search(r"\{.*\}", ans, re.S)
+        if not m: return None, None, "no json (stop: %s)" % out.get("stop_reason")
+        d = json.loads(m.group(0))
+        lines_of = [int(x.split()[1]) for x in text.splitlines() if x.startswith("line ")]
+        line_at, ln = [], 0
+        for x in text.splitlines():
+            if x.startswith("line "): ln = int(x.split()[1])
+            elif re.match(r"^\d+:", x): line_at.append(ln)
+        got = {}
+        for b in d.get("bars") or []:
+            try: got[int(b.get("bar"))] = b
+            except Exception: pass
+        lines, flags = [], []
+        for i in range(1, bars + 1):
+            b = got.get(i, {})
+            one = clean_marks({"lines": [{"bars": [{**b, "n": 1}]}]})["lines"][0]["bars"][0]
+            while len(lines) < line_at[i - 1]: lines.append({"piece": True, "bars": [], "other": 0})
+            L = lines[line_at[i - 1] - 1]; L["bars"].append(one); L["other"] += 1 if b.get("other") else 0
+            kind = str(b.get("flag") or "").lower()
+            if kind in KINDS:
+                try: sure = max(1, min(3, int(b.get("sure") or 1)))
+                except Exception: sure = 1
+                pr = re.sub(r"[^A-Ga-gr0-9#/.+: whqest]", "", str(b.get("print") or ""))[:160].strip()
+                flags.append([i, kind, sure] + ([pr] if pr else []))
+        for L in lines: L["piece"] = not (L["bars"] and L.pop("other") == len(L["bars"])); L.pop("other", None)
+        tempo = d.get("tempo")
+        marks = {"v": 1, "title": str(d.get("title") or "")[:80] or None, "tempo": tempo if isinstance(tempo, (int, float)) and 30 <= tempo <= 300 else None, "lines": lines}
+        return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, None
+    except Exception as e:
+        detail = ""
+        try: detail = e.read().decode("utf-8", "ignore")[:200]
+        except Exception: pass
+        why = ("timeout" if "timed out" in str(e) else str(e)[:80]).replace("\n", " ")
+        print("ai annotate failed: %s %s" % (why, detail.replace("\n", " ")), flush=True)      # never the key, never the music
+        return None, None, why
 
 
 ENDS = {"", "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine"}
@@ -234,7 +362,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=8, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=9, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK))
 
 
 @app.errorhandler(413)
@@ -293,11 +421,14 @@ def scan():
                 side.join(5)
                 if side.is_alive(): yield " "
             marks = got.get("marks")
-            t1 = time.time(); chk = threading.Thread(target=lambda: got.update(flags=ai_check(im, xml0)), daemon=True); xml0 = xml; chk.start()      # the note check needs homr's reading, so it starts here
-            while chk.is_alive() and time.time() - t1 < AI_CHECK_WAIT:
+            t1 = time.time(); xml0 = xml
+            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check
+            while chk.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5:
                 chk.join(5)
                 if chk.is_alive(): yield " "
-            flags = got.get("flags")
+            a_marks, flags, a_err = got.get("ann") or (None, None, "timeout")
+            if a_marks: marks = a_marks                         # the reading lined up with homr's bars wins over the one that counted bars for itself
+            if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", a_err)[:80] + "</aam-ai-error></score-partwise>", 1)
             if marks and "</score-partwise>" in xml:
                 blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
@@ -305,8 +436,9 @@ def scan():
                 xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)
             kinds = {}
             for f in (flags or {}).get("flags", []): kinds[f[1]] = kinds.get(f[1], 0) + 1
-            print("read a page: %d bars, %d notes, %.0f s, marks %s, check %s" % (bars, notes, time.time() - t0, "yes" if marks else "no",
-                  ("%d flagged %s, model counts %d bars" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True), flags["n"])) if flags else "no"), flush=True)      # counts only: never the music
+            print("read a page: %d bars, %d notes, %.0f s, marks %s%s, check %s" % (bars, notes, time.time() - t0, "yes" if marks else "no",
+                  " (lined up)" if a_marks else (" (counted, annotate: %s)" % a_err),
+                  ("%d flagged %s" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True))) if flags else "no"), flush=True)      # counts only: never the music
             yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
         except Exception as e:
             print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
