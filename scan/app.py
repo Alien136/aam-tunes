@@ -219,8 +219,8 @@ AI_EFFORT = os.environ.get("AAM_AI_EFFORT", "low")      # "" leaves the model's 
 _no_effort = []
 LINES_ON = os.environ.get("AAM_LINES", "1") != "0"      # line-by-line reading (14 Dec 2026); AAM_LINES=0 switches it off      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
-as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may split one printed bar into two (often a long note at
-the end of a line) or run two printed bars together. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
+as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may run two printed bars together or add one.
+A note tied across a bar line is two printed bars. Notes are written pitch/length: C5/q is the C above middle C, a quarter note (w whole, h half,
 q quarter, e eighth, s sixteenth, t thirty-second; a dot after the length is a dotted note; # sharp, b flat as printed, the key signature applied;
 r is a rest; "3:" marks a triplet note; + joins notes that sound together).
 
@@ -228,7 +228,7 @@ For EVERY bar of the reading write ONE line, in this exact form, with four | sig
 bar number | chords | signs | flag | print
 - chords: the chord symbols printed over that bar, in order, separated by one space, spelled C Cm C7 Cmaj7 Cm7 Cm7b5 Cdim7 C6 Cm6 C9 C7b9 C7#9 C13
   Csus4 Bb7 F#m7 C/E. A minor 7 printed "C-7" or "Cmi7" is Cm7; a triangle is maj7; a slashed circle is m7b5. Ignore chords in brackets or parentheses.
-  If the machine split one printed bar into two, give each part the chord printed over its notes (often the same chord twice). No chord: leave it empty.
+  A bar with no chord of its own (a note held on from the bar before) repeats the chord before it. No chord: leave it empty.
 - signs: any of these words, separated by spaces, or empty:
   section=A (a boxed rehearsal letter at the start of the bar)   rs (start-repeat sign at the start)   re (end-repeat sign at the end)
   e1 or e2 (under a first or second ending bracket)   segno   coda (the CODA SECTION starts here: the coda sign at the start of the separate last section)
@@ -236,7 +236,7 @@ bar number | chords | signs | flag | print
   bar means the jump is at the end of the bar BEFORE it)   fine   ds-coda ds-fine dc-coda dc-fine (D.S./D.C. at the end of the bar)
   dbl (the bar line at the END of the bar is a double bar line, not a repeat)   other (the bar belongs to another piece on the page)
 - flag: empty when the bar's notes match the print. Otherwise one of: pitch, rhythm, missing (the reading has a rest where the print has a note),
-  extra (this bar is the second half of a printed bar the machine split, or not on the page), other; then a space and 1, 2 or 3 for how sure.
+  extra (a bar that is not on the page at all; a note held across a bar line, tied, is two real bars), other; then a space and 1, 2 or 3 for how sure.
   Ignore grace notes, slurs, ties, dynamics, lyrics and pencil marks.
 - print: when flagged, the bar as printed, in the machine's notation, every note and rest so the lengths add up. Otherwise empty.
 

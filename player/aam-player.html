@@ -4587,9 +4587,6 @@ var AAM_MINE = (function () {
       bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive }));
     });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
-    var heldOne = function (b) { var it = b && b.it || []; return it.length === 1 && !it[0].rest ? it[0] : null; };
-    var untie = function (b) { var it = b && b.it || [], x = it[it.length - 1]; if (x) { delete x.tie; delete x.ts; } };      // a joined bar's held note no longer ties on (fly test8, 14 Dec 2026: the last C tied to the removed bar)
-    var heldTwice = function (a, b) { var x = heldOne(a), y = heldOne(b); return !!(x && y && x.midi === y.midi && Math.abs((x.d || 0) - (y.d || 0)) < 0.02); };
     var ai = null;
     if (loose && !piano && pageMarks.some(Boolean)) {
       ai = { ok: 0, miss: [], bad: 0, cut: 0 };
@@ -4607,12 +4604,6 @@ var AAM_MINE = (function () {
           if (nLines && nLines === mk.lines.length) mk.lines.forEach(function (ln, li) {
             var fl = flatOf(ln), mb = mine.filter(function (b, j) { return lines[j] === li; });
             if (fl.length && fl.length === mb.length) fl.forEach(function (f, j) { pairs.push([f, mb[j]]); });
-            else if (fl.length && mb.length === fl.length + 1 && heldTwice(mb[mb.length - 2], mb[mb.length - 1])) {
-              // The scanner split the last held note of the line in two (14 Dec 2026: the Coda of Alex's Fly Me to the Moon, one C whole note read
-              // as bars 37 and 38, so the end double bar landed a bar early). The two bars become one and the line lines up bar for bar.
-              var lastB = mb[mb.length - 1], keepB = mb[mb.length - 2]; lastB.drop = 1; if (lastB.sdbl) keepB.sdbl = 1; if (!(lastB.it[0].tie || lastB.it[0].ts)) untie(keepB);
-              fl.forEach(function (f, j) { pairs.push([f, mb[j]]); }); ai.joined = (ai.joined || 0) + 1;
-            }
             else if (fl.length && Math.abs(fl.length - mb.length) === 1) {
               // One bar more or fewer on this line than the model saw (13 Dec 2026: the scanner split the last whole note of Alex's Coda line
               // in two, and the Coda's chords and its sign were lost). Every place for the extra bar (or the missing one) is tried, and the one
@@ -4670,17 +4661,11 @@ var AAM_MINE = (function () {
           // filled: a note the scanner did read is never changed by the AI. The page says which bars were filled, to check.
           if (f[1] === "missing" && f[3] && !piano) { var nf = fillRests(bar, f[3]); if (nf) { bar.aiFill = nf; chk.filled = (chk.filled || 0) + 1; } }
           if (f[3] && !piano && !bar.aiFill && f[2] >= 2) { var nr = fixFromPrint(bar, f[3], f[2]); if (nr) { bar.aiFill = nr; chk.filled = (chk.filled || 0) + 1; } }
-          // A long note the scanner split in two at the end of a line (14 Dec 2026: bars 37 and 38 of Alex's Fly Me to the Moon, one printed
-          // C whole note read as two): when the AI says the bar is "extra" and it holds the same single note as the bar before, it goes.
-          if (f[1] === "extra" && f[2] >= 2 && !piano) {
-            var prev = mine[f[0] - 2], one = function (b) { var ns = (b && b.it || []).filter(function (x) { return !x.rest; }); return ns.length === 1 && (b.it || []).length === 1 ? ns[0] : null; };
-            var p1 = one(prev), p2 = one(bar);
-            if (p1 && p2 && p1.midi === p2.midi) { bar.drop = 1; chk.joined = (chk.joined || 0) + 1; if (!(p2.tie || p2.ts)) untie(prev); if (!prev.ch && bar.ch) prev.ch = bar.ch; if (bar.dbl) prev.dbl = 1; ["end", "re"].forEach(function (k) { if (bar[k] && !prev[k]) prev[k] = bar[k]; }); }
-          }
+          // No bar is ever joined to the one before (14 Dec 2026, fly test8): the "split long note" at the end of Alex's Fly Me to the Moon
+          // was two tied whole notes the page really prints, and joining them deleted his last bar. An "extra" flag is only kept for the log.
         });
       });
     }
-    bars = bars.filter(function (b) { return !b.drop; });
     var tidy = loose && !piano ? tidyScan(bars) : null;
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
@@ -4735,8 +4720,6 @@ var AAM_MINE = (function () {
     if (M.tidy && M.tidy.twin.length) notes.push(M.tidy.twin.map(function (p) { return "Bar " + p[0] + " was filled in from bar " + p[1]; }).join("; ") + " (the same chords and notes, printed twice): check " + (M.tidy.twin.length === 1 ? "it." : "them."));
     if (M.tidy && M.tidy.trim.length) notes.push((M.tidy.trim.length === 1 ? "Bar " + M.tidy.trim[0] : "Bars " + M.tidy.trim.join(", ")) + " ran past the time signature; the extra rest at the end was taken out.");
     if (M.tidy && M.tidy.clash.length) notes.push((M.tidy.clash.length === 1 ? "Bar " + M.tidy.clash[0] + " holds a note" : "Bars " + M.tidy.clash.join(", ") + " hold a note") + " against the chord's third (a missed sharp or flat, or a blue note): check against your page.");
-    if (M.ai && M.ai.joined) notes.push("A long note the scanner split in two at the end of a line was joined back into one bar.");
-    if (M.chk && M.chk.joined) notes.push((M.chk.joined === 1 ? "A long note the scanner split in two was" : M.chk.joined + " long notes the scanner split in two were") + " joined back into one bar.");
     var filled = (M.bars || []).map(function (b, i) { return b.aiFill ? i + 1 : 0; }).filter(Boolean);
     if (filled.length) notes.push((filled.length === 1 ? "Bar " + filled[0] : "Bars " + filled.join(", ")) + ": notes the scanner missed or misread were put right from the photo by an AI model: check " + (filled.length === 1 ? "it." : "them."));
     if (M.reClef) notes.push("The scanner took the clef of " + (M.reClef === 1 ? "one stretch" : M.reClef + " stretches") + " of the page for another clef; " + (M.reClef === 1 ? "it was" : "they were") + " read as treble clef: check " + (M.reClef === 1 ? "it" : "them") + " against your page.");

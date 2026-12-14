@@ -1202,20 +1202,19 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
   }
   if (want("tidy") && /var tidyScan/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // After a scan, without the AI (14 Dec 2026, Alex's Fly Me to the Moon): a double bar the scanner saw, a bar read as notes plus a lone
-    // rest voice, twin bars (the same chords and notes printed twice) filling each other in, and a held note split across two bars joined.
+    // rest voice, twin bars (the same chords and notes printed twice) filling each other in, and a note held across two bars kept as two.
     const page = await open({ viewport: { width: 1280, height: 900 } }, "flute-beginner-ode-to-joy");
     const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-tidy.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
     const bar = (ch, o) => Object.assign({ n: 1, ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "", dbl: false, sec: "" }, o || {});
-    const marks = { v: 1, lines: [{ piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6")] }, { piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6", { dbl: true })] }] };
+    const marks = { v: 1, lines: [{ piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6")] }, { piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6"), bar("", { dbl: true })] }] };
     const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks><aam-lines>lines: page size1 (9 s)</aam-lines></score-partwise>");
     const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Tidy", { scan: true, inst: "flute", chrom: 0, title: "Tidy", scanId: "td1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug], M = AAM_MINE.srcOf(a.slug);
       return { end: t.sections[0].abc.rh[t.sections[0].abc.rh.length - 1], n: M.bars.length, b6: M.bars[5] && M.bars[5].it.map(i => i.rest ? "r" : i.midi).join(" "), ch8: M.bars[7] && M.bars[7].ch, dbl: (t.signs || []).map((o, i) => o.dbl ? i + 1 : 0).filter(Boolean), desc: t.sections[0].desc, report: AAM_MINE.report(M, "Tidy", "test") }; }, x);
-    expect(r.n === 8, "Scan tidy: a held note the scanner split across the last two bars of a line is joined, so the line lines up with the AI's chords (" + r.n + " bars)");
-    expect(!/-\s*$/.test(r.end || "-"), "Scan tidy: the joined bar's note no longer ties on to the bar that was removed (" + r.end + ")");
-    expect(r.ch8 === "C6", "Scan tidy: after the join every chord lands on its own bar (bar 8: " + r.ch8 + ")");
+    expect(r.n === 9, "Scan tidy: a note held across the last two bars of a line stays two bars, as printed (" + r.n + " bars)");
+    expect(r.ch8 === "C6", "Scan tidy: every chord lands on its own bar (bar 8: " + r.ch8 + ")");
     expect(r.b6 === "60 61", "Scan tidy: a bar read as notes plus a lone rest voice keeps its notes, and its twin bar gives it the sharp it lost (bar 6: " + r.b6 + ")");
     expect(r.dbl.indexOf(4) >= 0, "Scan tidy: a double bar the scanner saw stands (double bars after " + r.dbl.join(",") + ")");
-    expect(/Bar 6 was filled in from bar 2/.test(r.desc) && /joined back into one bar/.test(r.desc), "Scan tidy: the page says which bar was filled from its twin and that a split note was joined");
+    expect(/Bar 6 was filled in from bar 2/.test(r.desc) && !/joined back/.test(r.desc), "Scan tidy: the page says which bar was filled from its twin");
     expect(/tidy \{"dbl":1,"trim":\[\],"twin":\[\[6,2\]\]/.test(r.report) && /lines: page size1/.test(r.report) && /\n6 \| read: C4\/h\. C4\/q \| now: C4\/h\. C#4\/q \| from bar 2/.test(r.report), "Scan tidy: Copy report names the twin fill, the line-by-line reading and the bar's before and after");
     await page.context().close();
   }
@@ -1236,7 +1235,7 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(r2[0] === "E5 E5" && r2[1] === "A4 C5 F5" && r2[2] === "E5 F5 E5 D5", "Lead sheet: a bar read as only rests takes the AI's notes, a sure pitch a step away is put right, and a pitch far away is left for the student (" + r2.join(" | ") + ")");
     const split = '<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>M</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note><pitch><step>E</step><octave>5</octave></pitch><duration>2</duration><type>half</type></note><note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><type>half</type></note></measure><measure number="2"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure><measure number="3"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure></part><aam-flags>{"v":1,"n":3,"bars":3,"flags":[[3,"extra",3]]}</aam-flags></score-partwise>';
     const r3 = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Split", { scan: true, inst: "flute", chrom: 0, title: "Split", scanId: "sp1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug]; return { n: v.src[a.slug].bars.length, desc: t.sections[0].desc }; }, split);
-    expect(r3.n === 2 && /split in two was joined back/.test(r3.desc), "Lead sheet: a long note the scanner split into two bars, which the AI calls extra, is joined back into one bar (" + r3.n + " bars)");
+    expect(r3.n === 3 && !/joined back/.test(r3.desc), "Lead sheet: a note held across two bars stays two bars even when the AI calls the second one extra (14 Dec 2026: the last bar of Alex's Coda was deleted) (" + r3.n + " bars)");
     const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks><aam-flags>" + JSON.stringify(flags) + "</aam-flags></score-partwise>");
     const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "LeadFix", { scan: true, inst: "flute", chrom: 0, title: "LeadFix", scanId: "lf1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug], M = v.src[a.slug];
       return AAM_MINE.kept().then(() => ({ slug: a.slug, form: t.form, dbl: (t.signs || []).map((o, i) => o.dbl ? i + 1 : 0).filter(Boolean), abc: t.sections[0].abc.rh, desc: t.sections[0].desc, read3: M.bars[2].read, report: AAM_MINE.report(M, "LeadFix", "test") })); }, x);

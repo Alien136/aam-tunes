@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · no more bar joining (Alex: "the piece has 38 bars not 37, the last bar is missing")
+- The "long note split in two at the end of a line" was never a scanner fault: Fly Me's Coda really prints C6 as two tied whole notes (6 bars). Both joining rules (the AI "extra" flag, v9; the line-count join, v11) are removed: a note held across a bar line stays two bars. An "extra" flag is kept for the log only.
+- The AI prompt no longer tells the model that long notes at line ends are split bars; a tied note across a bar line is two printed bars.
+
 ## 14 Dec 2026 · scanner v12 (fly test8: "it's almost 100%")
 - The AI's first answer on Alex's page ran out of room before writing a line ("stop: max_tokens; answer began: nothing"): its thinking counts toward max_tokens. It is now asked to think little (output_config effort "low", AAM_AI_EFFORT) and given 16000 tokens (AAM_AI_MAX_TOKENS); if the effort setting is refused, it asks once more without it. Not a copyright refusal after all.
 - Player: when a split held note is joined, the kept note no longer ties on to the removed bar (the last C of the Coda drew a tie to nothing).
