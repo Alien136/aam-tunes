@@ -4168,6 +4168,22 @@ var AAM_MINE = (function () {
   var isTone = function (c, midi) { if (!c) return false; var pc = ((midi % 12) + 12) % 12; return [0, 2, 4, 6].some(function (k) { return (c.pc + c.degs[k]) % 12 === pc; }); };
   var tidyScan = function (bars) {
     var out = { dbl: 0, trim: [], twin: [], clash: [] };
+    // A Coda with no To Coda and no D.C. or D.S. (fly test10, 14 Dec 2026: the AI missed the coda sign over bar 27 and the tune ran straight
+    // into the Coda). A Coda opens with the chords of the bars it replaces, so the last stretch before it whose chords match the Coda's first
+    // two or more is where the player leaves: To Coda goes on the bar before it. (Fly Me: Em7 A7 Dm7 G7 at bars 27-30 and 33-36, so bar 26.)
+    var ci = -1; bars.some(function (b, i) { if (b.cd && i > 0) { ci = i; return true; } return false; });
+    // A To Coda one bar away from that place is moved to it (the other AI reading has put it a bar late, fly test6).
+    if (ci > 2 && !bars.some(function (b) { return /^d[sc]/.test(b.end || ""); })) {
+      var cc = bars.slice(ci, ci + 4).map(function (b) { return b.ch || ""; }), tc = -1;
+      bars.forEach(function (b, i) { if (b.end === "tocoda" && i < ci) tc = tc < 0 ? i : -2; });      // -2: more than one, left alone
+      for (var g = ci - 2; g >= 1; g--) {
+        var k = 0; while (k < cc.length && g + k < ci && cc[k] && bars[g + k].ch === cc[k]) k++;
+        if (k < 2) continue;
+        if (tc === -1 && !bars[g - 1].end) { bars[g - 1].end = "tocoda"; out.coda = g; }
+        else if (tc >= 0 && Math.abs(tc - (g - 1)) === 1 && !bars[g - 1].end) { delete bars[tc].end; bars[g - 1].end = "tocoda"; out.codaMoved = [tc + 1, g]; }
+        break;
+      }
+    }
     bars.forEach(function (b, i) { if (b.sdbl) { if (!b.re && !b.dbl && i < bars.length - 1) { b.dbl = 1; out.dbl++; } delete b.sdbl; } });      // the last bar ends the piece anyway
     bars.forEach(function (b, i) {
       var it = b.it || [], sg = /^(\d+)\/(\d+)$/.exec(b.sig || ""), full = sg ? +sg[1] * 4 / +sg[2] : b.bpb, tot = 0; if (!it.length || !full) return;
@@ -4212,7 +4228,7 @@ var AAM_MINE = (function () {
         return false;
       });
     });
-    return out.dbl || out.trim.length || out.twin.length || out.clash.length ? out : null;
+    return out.dbl || out.trim.length || out.twin.length || out.clash.length || out.coda || out.codaMoved ? out : null;
   };
   var fillRests = function (bar, printText) {               // the AI's notes into the scanner's rests of the same place and length; returns how many
     var pr = parseBarText(printText), its = bar.it || [], at = 0, total = 0, n = 0; if (!pr) return 0;
@@ -4717,6 +4733,8 @@ var AAM_MINE = (function () {
     if (M.cues) notes.push("Small cue notes over rests were left out.");
     var aErr = M.aiRaw && (M.aiRaw.errors || []).filter(Boolean)[0];      // no silent fallback (14 Dec 2026): say when the AI's bar-by-bar reading did not come through
     if (aErr) notes.push("The AI's bar-by-bar check did not come through this time (" + aErr.split(" (")[0].slice(0, 60) + "): the chords and signs come from a rougher reading and missed notes were not filled. Scan the page again, or put them right under Chords & repeats and Fix notes.");
+    if (M.tidy && M.tidy.codaMoved) notes.push("The To Coda read after bar " + M.tidy.codaMoved[0] + " was moved to after bar " + M.tidy.codaMoved[1] + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
+    if (M.tidy && M.tidy.coda) notes.push("No To Coda was read: it was put after bar " + M.tidy.coda + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
     if (M.tidy && M.tidy.twin.length) notes.push(M.tidy.twin.map(function (p) { return "Bar " + p[0] + " was filled in from bar " + p[1]; }).join("; ") + " (the same chords and notes, printed twice): check " + (M.tidy.twin.length === 1 ? "it." : "them."));
     if (M.tidy && M.tidy.trim.length) notes.push((M.tidy.trim.length === 1 ? "Bar " + M.tidy.trim[0] : "Bars " + M.tidy.trim.join(", ")) + " ran past the time signature; the extra rest at the end was taken out.");
     if (M.tidy && M.tidy.clash.length) notes.push((M.tidy.clash.length === 1 ? "Bar " + M.tidy.clash[0] + " holds a note" : "Bars " + M.tidy.clash.join(", ") + " hold a note") + " against the chord's third (a missed sharp or flat, or a blue note): check against your page.");

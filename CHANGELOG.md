@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner v14 (fly test10: the To Coda was lost)
+- On fly test10 the AI's lined-up reading worked first time and missed the coda sign over bar 27; it replaced the other reading, which had found it, so the tune ran straight into the Coda.
+- Service: the other AI reading's road-map signs are kept where the lined-up one has none of that kind (To Coda, Coda, segno, D.S./D.C., Fine), and its double bars and section letters are added, line by line where both have the same bars.
+- Player: a Coda with no To Coda (and no D.C./D.S.) gets one before the last stretch whose chords match the Coda's first two or more; a To Coda one bar from that place is moved to it. The page says so.
+- Workshop truth check for Alex's page now runs every recorded AI answer (tests 6, 8, 10 and a merge) and checks the play order: 4 of 4 answers pass 13 of 13.
+
 ## 14 Dec 2026 · scanner v12.1
 - Live self-test on v12: with low effort the model wrote an answer, then a corrected one in full; the reader kept the first (26 of 29 chords, To Coda a bar late). The reader now starts over at a second TITLE line and lets a later line for a bar win.
 - Prompt: a bar with no chord printed is left empty again (v12 told the model to repeat the chord before).

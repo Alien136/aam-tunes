@@ -1215,6 +1215,12 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     expect(r.b6 === "60 61", "Scan tidy: a bar read as notes plus a lone rest voice keeps its notes, and its twin bar gives it the sharp it lost (bar 6: " + r.b6 + ")");
     expect(r.dbl.indexOf(4) >= 0, "Scan tidy: a double bar the scanner saw stands (double bars after " + r.dbl.join(",") + ")");
     expect(/Bar 6 was filled in from bar 2/.test(r.desc) && !/joined back/.test(r.desc), "Scan tidy: the page says which bar was filled from its twin");
+    // a Coda with no To Coda read (fly test10): the To Coda goes before the bars whose chords open the Coda
+    const marksC = { v: 1, lines: [{ piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6")] }, { piece: true, bars: [bar("Dm7"), bar("Am7 A7", { cd: true }), bar("G7"), bar("C6"), bar("", { dbl: true })] }] };
+    const xC = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marksC) + "</aam-marks></score-partwise>");
+    const rC = await page.evaluate(x => { const a = AAM_MINE.addText(x, "TidyC", { scan: true, inst: "flute", chrom: 0, title: "TidyC", scanId: "td2" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug], M = AAM_MINE.srcOf(a.slug);
+      return { ends: M.bars.map(b => b.end || "").join(","), seq: (t.seq || []).join(","), desc: t.sections[0].desc }; }, xC);
+    expect(rC.ends.split(",")[0] === "tocoda" && rC.seq.startsWith("0,1,2,3,4,0,5") && /No To Coda was read: it was put after bar 1/.test(rC.desc), "Scan tidy: a Coda with no To Coda read gets one where the bars have the Coda's opening chords, and the tune goes back to the top and on to the Coda (" + rC.ends + " / " + rC.seq + ")");
     expect(/tidy \{"dbl":1,"trim":\[\],"twin":\[\[6,2\]\]/.test(r.report) && /lines: page size1/.test(r.report) && /\n6 \| read: C4\/h\. C4\/q \| now: C4\/h\. C#4\/q \| from bar 2/.test(r.report), "Scan tidy: Copy report names the twin fill, the line-by-line reading and the bar's before and after");
     await page.context().close();
   }

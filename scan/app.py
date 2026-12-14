@@ -305,6 +305,34 @@ def parse_annotation(ans, text, bars):
     return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
 
 
+def merge_road(main, other):
+    """The lined-up reading's marks, plus the road-map signs the other reading saw and this one missed (fly test10, 14 Dec 2026: the
+    lined-up reading missed Fly Me's To Coda, which the other one had found). Only lines with the same number of bars in both are used.
+    A To Coda, Coda, segno, D.S. or D.C. is taken only when the main reading has none of that kind on the whole page; double bars and
+    section letters are added bar by bar."""
+    if not other or not main: return main
+    try:
+        allb = [b for L in main["lines"] for b in L["bars"]]
+        has = {"tocoda": any(b.get("end") == "tocoda" for b in allb), "dsdc": any(str(b.get("end") or "").startswith(("ds", "dc")) for b in allb),
+               "fine": any(b.get("end") == "fine" for b in allb), "cd": any(b.get("cd") for b in allb), "sg": any(b.get("sg") for b in allb)}
+        added = 0
+        for L1, L2 in zip(main["lines"], other.get("lines") or []):
+            if len(L1["bars"]) != len(L2.get("bars") or []): continue
+            for a, b in zip(L1["bars"], L2["bars"]):
+                e = b.get("end") or ""
+                if e and not a.get("end"):
+                    kind = "tocoda" if e == "tocoda" else "fine" if e == "fine" else "dsdc"
+                    if not has[kind]: a["end"] = e; has[kind] = True; added += 1
+                if b.get("cd") and not has["cd"] and not a.get("cd"): a["cd"] = True; has["cd"] = True; added += 1
+                if b.get("sg") and not has["sg"] and not a.get("sg"): a["sg"] = True; has["sg"] = True; added += 1
+                if b.get("dbl") and not a.get("dbl") and not a.get("re"): a["dbl"] = True; added += 1
+                if b.get("sec") and not a.get("sec"): a["sec"] = b["sec"]; added += 1
+        if added: print("road map: %d sign(s) taken from the other reading" % added, flush=True)
+    except Exception as ex:
+        print("road map merge failed: %s" % str(ex)[:80], flush=True)
+    return main
+
+
 def ai_annotate(im, xml):
     """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises."""
     if not AI_KEY: return None, None, "no key", ""
@@ -424,7 +452,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=13, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=14, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -711,7 +739,7 @@ def scan():
                 chk.join(5)
                 if chk.is_alive(): yield " "
             a_marks, flags, a_err, _raw = got.get("ann") or (None, None, "timeout after %d s" % int(time.time() - t1), "")
-            if a_marks: marks = a_marks                         # the reading lined up with homr's bars wins over the one that counted bars for itself
+            if a_marks: marks = merge_road(a_marks, marks)      # the reading lined up with homr's bars wins; signs only the other one saw are kept
             if "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-lines>" + re.sub(r"[^A-Za-z0-9 :()._-]", "", line_note)[:200] + "</aam-lines></score-partwise>", 1)
             if a_err and "</score-partwise>" in xml: xml = xml.replace("</score-partwise>", "<aam-ai-error>" + re.sub(r"[^A-Za-z0-9 :()._,;'?!-]", "", a_err)[:400] + "</aam-ai-error></score-partwise>", 1)
             if marks and "</score-partwise>" in xml:
