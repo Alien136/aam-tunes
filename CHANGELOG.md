@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner service v10.1
+- Fly test 6: the bar-by-bar AI pass gave nothing readable on a real page ("only 0 of 38 bars answered"), so chords and the road map came from the older reading (To Coda one bar late) and the C sharp was not filled.
+- When nothing can be read, the error now carries the stop reason and the first words of the answer, and the service asks once more for chords and signs only.
+- Answers set out as a table (| 8 | Am7 | …), or numbered "8." or "Bar 8", are read.
+- The model is told what the app is: a teacher's practice app checking a scan of the user's own copy.
+- The older reading now also puts a coda sign at the start of a bar as a jump at the end of the bar before it.
+- The self-test blanks bar 8's C sharp before the AI sees the reading and scores whether the AI puts it back.
+
 ## 14 Dec 2026 · scanner service v10 (test copy only)
 - The AI's bar-by-bar reading is now one plain line per bar instead of JSON. Fly test 5 lost the whole page to one bad character in the JSON ("Expecting ',' delimiter"); now a bad line loses only that bar.
 - Chord spellings from the AI are put into the player's form (D-7 → Dm7, triangle → maj7, ø → m7b5); bracketed chords are dropped.

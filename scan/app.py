@@ -43,7 +43,7 @@ Rules:
 - "rs": a start-repeat sign (thick-thin bar line with two dots after it) at the START of this bar. "re": an end-repeat sign (dots, thin-thick) at the END of this bar.
 - "ending": 1 for every bar under a first-ending bracket, 2 for every bar under a second-ending bracket, else 0.
 - "segno": the segno sign is at the start of this bar. "coda": the coda SECTION starts at this bar (the coda sign at the start of the final section), not the "To Coda" jump sign.
-- "end": what is printed at the end of this bar, one of "" , "tocoda" (To Coda, or a coda sign in the body of the piece where the player jumps), "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". "D.C. al Coda" is "dc-coda"; a bare "D.S." is "ds-fine" if the page has a Fine, else "ds-coda"; the same for a bare "D.C.".
+- "end": what is printed at the end of this bar, one of "" , "tocoda" (To Coda, or a coda sign in the body of the piece where the player jumps; a coda sign printed at the START of a bar means the jump is at the end of the bar BEFORE it), "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine". "D.C. al Coda" is "dc-coda"; a bare "D.S." is "ds-fine" if the page has a Fine, else "ds-coda"; the same for a bare "D.C.".
 - "double": true when the bar line at the END of this bar is a double bar line (two thin lines, or the thin-thick final bar line), and it is not a repeat sign.
 - "section": the rehearsal letter or name printed at the START of this bar, usually in a box ("A", "B", "Intro"), else "".
 - Count carefully: the number of bars in each line matters more than anything else. If something is unclear, leave it empty rather than guess."""
@@ -248,6 +248,13 @@ THE READING:
 """
 
 
+ANNOTATE_SYSTEM = ("You are the reading check inside a music teacher's practice app. A student or teacher photographed their own copy of a page of sheet "
+                   "music so they can practise from it in the app; a note-reading program has already read it. Your job is to check that reading bar by "
+                   "bar against the photo. Answer only in the line format asked for, one line per bar, with no table, no heading and no other text.")
+LITE_FROM = "- print: when flagged, the bar as printed, in the machine's notation, every note and rest so the lengths add up. Otherwise empty."
+LITE_TO = "- print: always leave empty this time; still flag bars that differ from the print."
+
+
 SIGN_WORDS = {"rs", "re", "e1", "e2", "segno", "coda", "dbl", "other"}
 
 
@@ -260,7 +267,7 @@ def parse_annotation(ans, text, bars):
         elif re.match(r"^\d+:", x): line_at.append(ln)
     title, tempo, got = None, None, {}
     for raw in ans.splitlines():
-        r = re.sub(r"^[-*•\s]*(?:bar\s*)?", "", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …" or "Bar 8 | …" too
+        r = re.sub(r"^[-*•|\s]*(?:bar\s*)?(\d+)\s*[.:)]?\s*(?=\|)", r"\1 ", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …", "Bar 8 | …", "| 8 | … |", "8. | …"
         if r.upper().startswith("TITLE:"): title = r[6:].strip()[:80] or None; continue
         if r.upper().startswith("TEMPO:"):
             mt = re.search(r"\d+", r); tempo = int(mt.group(0)) if mt and 30 <= int(mt.group(0)) <= 300 else None; continue
@@ -300,15 +307,28 @@ def ai_annotate(im, xml):
         text, bars = reading_text(xml, with_lines=True)
         if not bars or len(text) > 60000: return None, None, "no reading", ""
         small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
-        body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
-            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
-            {"type": "text", "text": ANNOTATE_PROMPT + text}]}]}).encode()
-        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
-                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-        out = json.load(urllib.request.urlopen(req, timeout=ANNOTATE_WAIT))
-        ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        pic = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}
+        t0 = time.time()
+
+        def ask(prompt):
+            body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "system": ANNOTATE_SYSTEM,
+                               "messages": [{"role": "user", "content": [pic, {"type": "text", "text": prompt + text}]}]}).encode()
+            req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
+                                         headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+            out = json.load(urllib.request.urlopen(req, timeout=max(20, ANNOTATE_WAIT - (time.time() - t0))))
+            return "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text"), out.get("stop_reason") or ""
+
+        ans, stop = ask(ANNOTATE_PROMPT)
         marks, flags, err = parse_annotation(ans, text, bars)
-        if out.get("stop_reason") == "max_tokens" and not err: err = "answer cut short"
+        if marks is None:      # nothing usable (fly test6, 14 Dec 2026: "only 0 of 38 bars answered"): say what came back, then ask once for chords and signs only
+            err = "%s (stop: %s; answer began: %s)" % (err, stop, re.sub(r"\s+", " ", ans)[:160] or "nothing")
+            if time.time() - t0 < ANNOTATE_WAIT - 30:
+                ans2, stop2 = ask(ANNOTATE_PROMPT.replace(LITE_FROM, LITE_TO))
+                m2, f2, e2 = parse_annotation(ans2, text, bars)
+                if m2 is not None:
+                    return m2, f2, "notes not checked: first answer unreadable, %s" % err, ans + "\n----\n" + ans2
+                err += "; retry: %s (stop: %s; began: %s)" % (e2, stop2, re.sub(r"\s+", " ", ans2)[:120] or "nothing")
+        elif stop == "max_tokens" and not err: err = "answer cut short"
         return marks, flags, err, ans
     except Exception as e:
         detail = ""
@@ -406,6 +426,18 @@ SELFTEST_TRUTH = {   # bar -> (chords, signs) as printed on selftest.png
 SELFTEST_NOTES = {8: "C4/h. C#4/q", 12: "G4/h. C#4/q", 7: "G#4/q B4/q D5/q E5/e D5/e", 20: "G4/h. G#4/q"}
 
 
+def knock_out(xml, n):
+    """Turn the last pitched note of the n-th bar into a rest: the scanner's commonest miss, so the self-test checks the AI puts it back."""
+    ms = list(re.finditer(r"<measure\b.*?</measure>", xml, re.S))
+    if len(ms) < n: return xml
+    m = ms[n - 1]; seg = m.group(0)
+    notes = list(re.finditer(r"<note\b(?:(?!</note>).)*?<pitch>.*?</pitch>.*?</note>", seg, re.S))
+    if not notes: return xml
+    k = notes[-1]; nt = re.sub(r"<pitch>.*?</pitch>", "<rest/>", k.group(0), flags=re.S); nt = re.sub(r"<accidental>.*?</accidental>|<tie[^>]*/>|<notations>.*?</notations>", "", nt, flags=re.S)
+    seg = seg[:k.start()] + nt + seg[k.end():]
+    return xml[:m.start()] + seg + xml[m.end():]
+
+
 @app.route("/selftest", methods=["GET"])
 def selftest():
     if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
@@ -424,7 +456,7 @@ def selftest():
             t_homr = time.time() - t0
             out = os.path.join(work, "page.musicxml")
             if not os.path.exists(out): yield json.dumps({"ok": False, "error": "homr gave no reading"}); return
-            xml = open(out, encoding="utf-8").read(); text, bars = reading_text(xml, with_lines=True)
+            xml = knock_out(open(out, encoding="utf-8").read(), 8); text, bars = reading_text(xml, with_lines=True)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
             got = {}; th = threading.Thread(target=lambda: got.update(a=ai_annotate(im, xml)), daemon=True); th.start(); t1 = time.time()
             while th.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5: th.join(3); yield " "
             marks, flags, err, raw = got.get("a") or (None, None, "timeout", "")
@@ -437,7 +469,9 @@ def selftest():
                 have = {"dbl": [i for i, b in enumerate(per, 1) if b.get("dbl")], "coda": [i for i, b in enumerate(per, 1) if b.get("cd")],
                         "tocoda": [i for i, b in enumerate(per, 1) if b.get("end") == "tocoda"], "sec": [i for i, b in enumerate(per, 1) if b.get("sec")]}
                 fl = {f[0]: f for f in (flags or {}).get("flags", [])}
+                f8 = fl.get(8) or []
                 score = {"chords_right": "%d of %d" % (ok_ch, len(SELFTEST_TRUTH)), "signs_want": want, "signs_have": have,
+                         "blanked_csharp_bar8": "PUT BACK" if len(f8) > 3 and f8[1] == "missing" and f8[2] == 3 and "C#4/q" in f8[3] else "NOT put back: %s" % (f8 or "no flag"),
                          "notes": {str(k): {"printed": v, "read": next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("%d: " % k)), "?"), "flag": fl.get(k)} for k, v in SELFTEST_NOTES.items()}}
             else: score = {"bars_differ": "scanner %d, page %d" % (bars, len(SELFTEST_TRUTH))}
             yield json.dumps({"ok": True, "seconds": {"scanner": round(t_homr), "ai": round(time.time() - t1), "total": round(time.time() - t0)},
