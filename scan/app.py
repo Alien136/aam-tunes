@@ -167,6 +167,102 @@ def reading_text(xml, with_lines=False):
     return ("key signature: %d %s\n" % (abs(key), "flats" if key < 0 else "sharps") if key else "key signature: none\n") + "\n".join(lines), len(measures)
 
 
+# ---- The key and clef printed on the first line only (14 Dec 2026, v15). A Real Book page prints the clef and key signature on its first
+# line and nowhere else. homr reads each line on its own: where none is printed it writes a key of no sharps or flats (and often a bass
+# clef), so every flat of the key was lost from line 2 on (test pages in F, Bb and Eb: 6 of 24, 17 of 32 and 8 of 17 bars wrong), and the
+# line-by-line re-read was refused on every such page (its key "differed"). A key of none at the start of a line, while a key with sharps or
+# flats is in force, is taken as not printed: the key in force goes on, and every note there that had no sign of its own is given it. A line
+# homr read in another clef is put in treble by where its notes sit, when that puts them where the rest of the part lives (the rule the
+# player and reading_text used, now applied once, here). A real change to C major at the start of a line would be read in the old key: the
+# AI's note check flags those bars. Piano (two staves) is left as read.
+def _keyalt(L, f): return 1 if f > 0 and "FCGDAEB".index(L) < f else -1 if f < 0 and "BEADGCF".index(L) < -f else 0
+
+
+def carry_key(xml, key_in=None):
+    """(xml, note). key_in: the key in force before this reading starts (a line cut out of the page). Any failure returns xml as it was."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(xml.encode("utf-8")); part = root.find("part")
+        if part is None or part.find("measure/attributes/staves") is not None or any((n.findtext("staff") or "1").strip() != "1" for n in part.iter("note")): return xml, ""
+        L7, STEPN, BOT = "CDEFGAB", {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}, {"G": 32, "F": 24, "C": 28}
+        ms = part.findall("measure")
+        # the clef stretches, and which are read again in treble (as reading_text decides)
+        stretch_of, stretches, base, cur = {}, [], [], None
+        for m in ms:
+            for el in list(m):
+                if el.tag == "attributes":
+                    c = el.find("clef")
+                    if c is not None:
+                        sg = (c.findtext("sign") or "G").strip(); ln = int((c.findtext("line") or "2").strip() or 2)
+                        cur = None if sg == "G" else {"shift": (30 - (BOT[sg] - 2 * (ln - 1))) if sg in BOT else None, "md": [], "di": [], "clefs": [c]}
+                        if cur is not None: stretches.append(cur)
+                    continue
+                if el.tag != "note" or el.find("rest") is not None: continue
+                st = (el.findtext("pitch/step") or "").strip(); oc = el.findtext("pitch/octave")
+                if st not in STEPN or oc is None: continue
+                try: a = int(float(el.findtext("pitch/alter") or 0))
+                except Exception: a = 0
+                md = 12 * (int(oc) + 1) + STEPN[st] + a
+                if cur is not None: stretch_of[id(el)] = cur; cur["md"].append(md); cur["di"].append(L7.index(st) + 7 * int(oc))
+                else: base.append(md)
+        med = lambda v: sorted(v)[len(v) // 2] if v else None
+        home = med(base) or 72
+        for sx in stretches:
+            sx["use"] = 0; a = med(sx["md"])
+            if a is not None and sx["shift"]:
+                to = med([12 * ((d + sx["shift"]) // 7 + 1) + STEPN[L7[(d + sx["shift"]) % 7]] for d in sx["di"]])
+                if abs(to - home) + 3 < abs(a - home): sx["use"] = sx["shift"]
+        read_key, true_key, kept, reclef = 0, (key_in or 0), 0, 0
+        for i, m in enumerate(ms):
+            pr = m.find("print"); new_line = i == 0 or (pr is not None and pr.get("new-system") == "yes")
+            for k in m.findall("attributes/key"):
+                try: f = int((k.findtext("fifths") or "0").strip())
+                except Exception: continue
+                read_key = f
+                if f == 0 and true_key != 0 and new_line and (i > 0 or key_in):      # not printed: the key in force goes on
+                    k.find("fifths").text = str(true_key); kept += 1
+                else: true_key = f
+            for c in m.findall("attributes/clef"):
+                sx = next((s for s in stretches if c in s["clefs"]), None)
+                if sx and sx["use"]:
+                    for ch in list(c): c.remove(ch)
+                    ET.SubElement(c, "sign").text = "G"; ET.SubElement(c, "line").text = "2"; reclef += 1
+            if read_key == true_key and not any(stretch_of.get(id(n), {}).get("use") for n in m.findall("note")): continue
+            signs = {}
+            for n in m.findall("note"):
+                p = n.find("pitch")
+                if p is None: continue
+                st = (p.findtext("step") or "").strip(); oc = (p.findtext("octave") or "").strip()
+                if st not in STEPN or not oc.lstrip("-").isdigit(): continue
+                try: a = int(float(p.findtext("alter") or 0))
+                except Exception: a = 0
+                acc = a if a != _keyalt(st, read_key) else None                   # a sign printed on the note (homr writes no <accidental>)
+                sx = stretch_of.get(id(n)); d = L7.index(st) + 7 * int(oc) + (sx["use"] if sx and sx["use"] else 0)
+                ns, no = L7[d % 7], d // 7
+                kv = _keyalt(ns, true_key)
+                if acc is not None:
+                    # a flat (or sharp) printed where the key already has one only cancels a natural earlier in the bar: a natural homr
+                    # could not see, as no key was printed (test page A, bar 13: B natural, then B flat)
+                    if acc == kv and kv and read_key != true_key:
+                        for q in signs.get(("k", ns, no), []):
+                            pq = q.find("pitch"); al = pq.find("alter")
+                            if al is not None: pq.remove(al)
+                            q.attrib.pop("aam-key", None)
+                    signs[(ns, no)] = acc; signs[("k", ns, no)] = []
+                na = signs.get((ns, no), kv)
+                for ch in list(p): p.remove(ch)
+                ET.SubElement(p, "step").text = ns
+                if na: ET.SubElement(p, "alter").text = str(na)
+                ET.SubElement(p, "octave").text = str(no)
+                if (ns, no) not in signs and kv and read_key != true_key:          # the key's sign, carried from the first line: the player may
+                    n.set("aam-key", "1"); signs.setdefault(("k", ns, no), []).append(n)      # check it against the chord
+        if not kept and not reclef: return xml, ""
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"), "key kept on %d line(s), %d clef(s) read as treble" % (kept, reclef)
+    except Exception as e:
+        print("carry_key failed: %s" % str(e)[:80], flush=True)
+        return xml, ""
+
+
 def clean_flags(d, bars):
     """Only bar numbers on the page, known kinds, 1 to 3 for how sure; one flag a bar."""
     out, seen = [], set()
@@ -262,6 +358,15 @@ LITE_TO = "- print: always leave empty this time; still flag bars that differ fr
 SIGN_WORDS = {"rs", "re", "e1", "e2", "segno", "coda", "dbl", "other"}
 
 
+def sign_words(t):
+    """The signs column as the prompt's words, however the model dressed them (adversarial a26/a27: "**tocoda**", "To Coda", "Coda",
+    "DBL", "Section=A" were all lost, and the To Coda with them)."""
+    t = re.sub(r"[*`_\[\]()]", " ", t)
+    t = re.sub(r"\bto[\s-]*coda\b", "tocoda", t, flags=re.I); t = re.sub(r"\bd\.?\s*([sc])\.?\s*(?:al\s*)?-?\s*(coda|fine)\b", r"d\1-\2", t, flags=re.I)
+    t = re.sub(r"\bdouble(?:\s*bar(?:\s*line)?)?\b", "dbl", t, flags=re.I); t = re.sub(r"\bsection\s*[:=]?\s*", "section=", t, flags=re.I)
+    return [w if w.startswith("section=") else w.lower() for w in (x.strip(".") for x in re.split(r"[\s,;]+", t)) if w]      # "re, dbl" too
+
+
 def parse_annotation(ans, text, bars):
     """The model's lines -> (marks, flags, error). One bad line loses only that bar (a JSON answer lost the whole page to one stray
     character: 'Expecting , delimiter', fly test5, 14 Dec 2026). Bars the model left out get nothing."""
@@ -272,8 +377,8 @@ def parse_annotation(ans, text, bars):
     title, tempo, got = None, None, {}
     for raw in ans.splitlines():
         r = re.sub(r"^[-*•|\s]*(?:bar\s*)?(\d+)\s*[.:)]?\s*(?=\|)", r"\1 ", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …", "Bar 8 | …", "| 8 | … |", "8. | …"
-        if r.upper().startswith("TITLE:"):      # the model sometimes writes its answer, then a corrected one in full (14 Dec 2026): the last one counts
-            title = r[6:].strip()[:80] or None; got = {}; continue
+        if r.upper().startswith("TITLE:"):      # the model sometimes writes its answer, then a corrected one (14 Dec 2026): its lines count, bar by bar.
+            title = r[6:].strip()[:80] or None; continue      # A rewrite of only some bars must not wipe the rest (it lost a whole page, adversarial a24)
         if r.upper().startswith("TEMPO:"):
             mt = re.search(r"\d+", r); tempo = int(mt.group(0)) if mt and 30 <= int(mt.group(0)) <= 300 else None; continue
         parts = [x.strip() for x in r.split("|")]
@@ -281,7 +386,7 @@ def parse_annotation(ans, text, bars):
         n = int(parts[0])
         if not 1 <= n <= bars: continue      # a bar written twice: the later line counts
         while len(parts) < 5: parts.append("")
-        chords, signs, flag, pr = parts[1], parts[2].split(), parts[3].split(), "|".join(parts[4:]).strip()
+        chords, signs, flag, pr = parts[1], sign_words(parts[2]), parts[3].replace(",", " ").split(), "|".join(parts[4:]).strip()      # "re, dbl" and "missing, 3" too
         chords = " ".join(re.sub(r"(?<=[A-G#b])(?:-|mi|min)(?=\d|$)", "m", re.sub(r"(?<=[A-G#b])(?:△|\^|Δ|M)7", "maj7", c)).replace("ø7", "m7b5").replace("ø", "m7b5")
                           for c in chords.replace("(", " (").split() if not c.startswith("("))
         b = {"chords": chords, "rs": "rs" in signs, "re": "re" in signs, "ending": 1 if "e1" in signs else 2 if "e2" in signs else 0,
@@ -301,40 +406,119 @@ def parse_annotation(ans, text, bars):
         lines[line_at[i - 1] - 1]["bars"].append(one); others[line_at[i - 1] - 1] += 1 if b.get("other") else 0
         if b.get("flag"): flags.append([i] + b["flag"][:2] + ([b["flag"][2]] if b["flag"][2] else []))
     for L, o in zip(lines, others): L["piece"] = not (L["bars"] and o == len(L["bars"]))
-    marks = {"v": 1, "title": title, "tempo": tempo, "lines": lines}
+    marks = {"v": 1, "title": title, "tempo": tempo, "lines": lines, "miss": [i for i in range(1, bars + 1) if i not in got]}      # miss: for merge_road only
     return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
 
 
 def merge_road(main, other):
     """The lined-up reading's marks, plus the road-map signs the other reading saw and this one missed (fly test10, 14 Dec 2026: the
-    lined-up reading missed Fly Me's To Coda, which the other one had found). Only lines with the same number of bars in both are used.
-    A To Coda, Coda, segno, D.S. or D.C. is taken only when the main reading has none of that kind on the whole page; double bars and
-    section letters are added bar by bar."""
+    lined-up reading missed Fly Me's To Coda, which the other one had found).
+    Lines are paired first (v16): the two readings count lines each their own way (the other one may list a line homr never read, or a
+    coda after a gap as a line of its own), and a lead sheet has four bars on nearly every line, so "same number of bars" alone put a To
+    Coda one line off. Lines are paired with the shift (0, +-1, +-2 lines) that makes their chords agree; with no chords to go by, only when
+    both have as many lines. A pair of lines with the same bar count whose chords mostly differ is not the same line, and nothing is taken.
+    A To Coda, Coda, segno, D.S. or D.C. is taken only when the main reading has none of that kind on the whole page; double bars are added
+    bar by bar, and a section letter only when the main reading has no letter of that name. Start and end repeats are taken when the main
+    reading has none on the page, a first or second ending when it has none of that number or has one on the bar beside it. Chords are
+    taken for bars the main reading never answered (its answer cut short) and for a line where it gave no chord at all; such a line whose
+    bar count is one off is taken whole from the other reading, and the player lines it up by the notes (adversarial a19/a32). Where the two
+    readings disagree (two or more bars of a line with other chords, or a To Coda, D.S., segno or Coda in another bar) the bar is marked
+    "q" for the student to check; nothing is changed by that."""
+    miss = set(main.pop("miss", None) or []) if main else set()
     if not other or not main: return main
     try:
         allb = [b for L in main["lines"] for b in L["bars"]]
         has = {"tocoda": any(b.get("end") == "tocoda" for b in allb), "dsdc": any(str(b.get("end") or "").startswith(("ds", "dc")) for b in allb),
                "fine": any(b.get("end") == "fine" for b in allb), "cd": any(b.get("cd") for b in allb), "sg": any(b.get("sg") for b in allb)}
-        added = 0
-        for L1, L2 in zip(main["lines"], other.get("lines") or []):
-            if len(L1["bars"]) != len(L2.get("bars") or []): continue
-            for a, b in zip(L1["bars"], L2["bars"]):
+        letters = {b.get("sec") for b in allb if b.get("sec")}
+        no_rs, no_re = not any(b.get("rs") for b in allb), not any(b.get("re") for b in allb)
+        no_v = {k: not any(b.get("v") == k for b in allb) for k in (1, 2)}
+        kind = lambda e: "tocoda" if e == "tocoda" else "fine" if e == "fine" else "dsdc"
+        ol, ml = other.get("lines") or [], main["lines"]
+        first_ch = lambda b: (b.get("ch") or "").split()[0] if b.get("ch") else ""
+
+        def agree(B1, B2):
+            pr = [(first_ch(a), first_ch(b)) for a, b in zip(B1, B2) if first_ch(a) and first_ch(b)]
+            return sum(x == y for x, y in pr), len(pr)
+        best = None
+        for d in (0, 1, -1, 2, -2):
+            prs = [(L1, ol[i + d]) for i, L1 in enumerate(ml) if 0 <= i + d < len(ol) and len(L1["bars"]) == len(ol[i + d].get("bars") or [])]
+            ok = sum(agree(a["bars"], b.get("bars") or [])[0] for a, b in prs); n = sum(agree(a["bars"], b.get("bars") or [])[1] for a, b in prs)
+            if n and 2 * ok >= n and (best is None or ok > best[1]): best = (d, ok)
+        copy_ok = True
+        if best is None:      # no shift makes the chords agree: lines are paired as they stand only when both have as many lines, and then
+            if len(ol) != len(ml): return main      # nothing is taken from the other reading; its disagreeing chords are only passed on
+            copy_ok = not any(agree(L1["bars"], L2.get("bars") or [])[1] for L1, L2 in zip(ml, ol)); best = (0, 0)
+        shift = best[0]
+        # where the two readings put a To Coda, D.S., segno or Coda in other bars (only lines of the same length are compared)
+        pairs = [(a, b) for i, L1 in enumerate(ml) if 0 <= i + shift < len(ol) and len(L1["bars"]) == len(ol[i + shift].get("bars") or [])
+                 for a, b in zip(L1["bars"], ol[i + shift]["bars"])]
+        kinds = {"tocoda": lambda x: x.get("end") == "tocoda", "dsdc": lambda x: str(x.get("end") or "")[:2] in ("ds", "dc"), "sg": lambda x: bool(x.get("sg")), "cd": lambda x: bool(x.get("cd"))}
+        for f in kinds.values():
+            m1 = [i for i, (a, b) in enumerate(pairs) if f(a)]; m2 = [i for i, (a, b) in enumerate(pairs) if f(b)]
+            if m1 and m2 and m1 != m2:
+                for i in m1: pairs[i][0]["q"] = ((pairs[i][0].get("q") or "") + " road").strip()
+        added, first = 0, 1
+        for li, L1 in enumerate(ml):
+            B1 = L1["bars"]; nums = list(range(first, first + len(B1))); first += len(B1)
+            if not 0 <= li + shift < len(ol): continue
+            B2 = ol[li + shift].get("bars") or []
+            bare = all(n in miss for n in nums) or not any(b.get("ch") for b in B1)
+            if len(B1) != len(B2):
+                if copy_ok and bare and abs(len(B1) - len(B2)) == 1 and any(b.get("ch") for b in B2) and all(b.get("n", 1) == 1 for b in B2):
+                    nl = json.loads(json.dumps(B2))
+                    for b in nl:      # the other reading's signs of a kind the main reading already has are left behind
+                        if b.get("end") and has[kind(b["end"])]: b["end"] = ""
+                        if b.get("cd") and has["cd"]: b["cd"] = False
+                        if b.get("sg") and has["sg"]: b["sg"] = False
+                        if b.get("sec") in letters: b["sec"] = ""
+                    for k in ("cd", "sg", "sec", "rs"):
+                        if B1 and B1[0].get(k) and not nl[0].get(k): nl[0][k] = B1[0][k]
+                    for k in ("end", "dbl", "re"):
+                        if B1 and B1[-1].get(k) and not nl[-1].get(k): nl[-1][k] = B1[-1][k]
+                    for b in nl:
+                        if b.get("end"): has[kind(b["end"])] = True
+                        if b.get("cd"): has["cd"] = True
+                        if b.get("sg"): has["sg"] = True
+                        if b.get("sec"): letters.add(b["sec"])
+                    L1["bars"] = nl; added += 1
+                continue
+            R1, R2 = [b.get("ch") or "" for b in B1], [b.get("ch") or "" for b in B2]
+            if copy_ok and "" in R1 and "" not in R2 and len(R1) > 1 and (R1[1:] == R2[:-1] and not R1[0] or R1[:-1] == R2[1:] and not R1[-1]):
+                for a, c in zip(B1, R2): a["ch"] = c      # the main reading's chords slipped a bar, one left empty: the other reading's full line (adversarial a20)
+                added += 1
+            diff = [a for a, b in zip(B1, B2) if (a.get("ch") or "").replace(" ", "") != (b.get("ch") or "").replace(" ", "")]
+            if len(diff) >= 2 and not bare:
+                for a, b in zip(B1, B2):      # the other reading's chords go with them: the player can tell by the notes which fit (v16)
+                    if a in diff: a["q"] = ((a.get("q") or "") + " ch").strip(); a["alt"] = b.get("ch") or ""
+            c = agree(B1, B2)
+            if not copy_ok or (c[1] and 2 * c[0] < c[1]): continue      # this pair of lines does not hold the same chords: not the same line
+            for a, b, n in zip(B1, B2, nums):
+                if b.get("rs") and no_rs and not a.get("rs"): a["rs"] = True; added += 1
+                if b.get("re") and no_re and not a.get("re"): a["re"] = True; a["dbl"] = False; added += 1
+                k = b.get("v") or 0
+                if k in (1, 2) and not a.get("v"):
+                    j = next((i for i, x in enumerate(allb) if x is a), None)
+                    if j is not None and (no_v[k] or any(0 <= i < len(allb) and allb[i].get("v") == k for i in (j - 1, j + 1))): a["v"] = k; added += 1
                 e = b.get("end") or ""
                 if e and not a.get("end"):
-                    kind = "tocoda" if e == "tocoda" else "fine" if e == "fine" else "dsdc"
-                    if not has[kind]: a["end"] = e; has[kind] = True; added += 1
+                    if not has[kind(e)]: a["end"] = e; has[kind(e)] = True; added += 1
                 if b.get("cd") and not has["cd"] and not a.get("cd"): a["cd"] = True; has["cd"] = True; added += 1
                 if b.get("sg") and not has["sg"] and not a.get("sg"): a["sg"] = True; has["sg"] = True; added += 1
                 if b.get("dbl") and not a.get("dbl") and not a.get("re"): a["dbl"] = True; added += 1
-                if b.get("sec") and not a.get("sec"): a["sec"] = b["sec"]; added += 1
-        if added: print("road map: %d sign(s) taken from the other reading" % added, flush=True)
+                if b.get("sec") and not a.get("sec") and b["sec"] not in letters: a["sec"] = b["sec"]; letters.add(b["sec"]); added += 1
+                if b.get("ch") and not a.get("ch") and (bare or n in miss): a["ch"] = b["ch"]; added += 1
+        if added: print("road map: %d sign(s) or chord(s) taken from the other reading" % added, flush=True)
     except Exception as ex:
         print("road map merge failed: %s" % str(ex)[:80], flush=True)
     return main
 
 
-def ai_annotate(im, xml, effort=None):
-    """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises."""
+def ai_annotate(im, xml, effort=None, wait=None):
+    """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises.
+    effort: the self-test's ?effort= (None: AI_EFFORT). wait: the seconds the reply will wait for it (less than ANNOTATE_WAIT on a slow
+    page): no second question is asked that could not come back in time."""
+    wait = ANNOTATE_WAIT if wait is None else wait
     if not AI_KEY: return None, None, "no key", ""
     try:
         text, bars = reading_text(xml, with_lines=True)
@@ -353,7 +537,7 @@ def ai_annotate(im, xml, effort=None):
             req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
                                          headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
             try:
-                out = json.load(urllib.request.urlopen(req, timeout=max(20, ANNOTATE_WAIT - (time.time() - t0))))
+                out = json.load(urllib.request.urlopen(req, timeout=max(20, wait - (time.time() - t0))))
             except urllib.error.HTTPError as e:
                 body = ""
                 try: body = e.read().decode("utf-8", "ignore")
@@ -368,7 +552,7 @@ def ai_annotate(im, xml, effort=None):
         marks, flags, err = parse_annotation(ans, text, bars)
         if marks is None:      # nothing usable (fly test6, 14 Dec 2026: "only 0 of 38 bars answered"): say what came back, then ask once for chords and signs only
             err = "%s (stop: %s; answer began: %s)" % (err, stop, re.sub(r"\s+", " ", ans)[:160] or "nothing")
-            if time.time() - t0 < ANNOTATE_WAIT - 30:
+            if time.time() - t0 < wait - 30:
                 ans2, stop2 = ask(ANNOTATE_PROMPT.replace(LITE_FROM, LITE_TO))
                 m2, f2, e2 = parse_annotation(ans2, text, bars)
                 if m2 is not None:
@@ -453,7 +637,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=15, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=16, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -488,7 +672,9 @@ def knock_out(xml, n):
 # bar 16 when it read the whole page, and read both right when line 2 and line 4 were cut out and enlarged. So after the page is read, every
 # staff line (where homr found it) is cut out at two sizes and read again, all in one homr run; line by line the reading that holds the most
 # is kept, and a double bar any reading saw is kept. Nothing here uses the AI, so it works the same on any page.
-LINE_SIZES = ((1.0, 2.0, 80),)      # space above and below the staff (in staff heights), and the staff's height in pixels. A second size (1.6, 1.6, 108) was tried on Fly Me and never won
+LINE_SIZES = ((1.0, 2.0, 80, 0), (1.0, 2.0, 80, 2))      # space above and below the staff (in staff heights), the staff's height in pixels, and how much the cut is sharpened (0: not). A second size (1.6, 1.6, 108) was tried on Fly Me and never won
+# The sharpened copy (14 Dec 2026): on a soft phone photo (3000 px, slightly blurred, saved at JPEG 60) the two strokes of the double bar after
+# bar 16 ran together and no reading saw it; the same cut sharpened (unsharp mask, 2 px) showed it, and on the clean page it changed nothing.
 
 
 def _tokens(bar):
@@ -496,7 +682,7 @@ def _tokens(bar):
     L = {"w": 4, "h": 2, "q": 1, "e": .5, "s": .25, "t": .125}; out, at = [], 0.0
     for tk in bar.split():
         tr = tk.startswith("3:"); tk = tk[2:] if tr else tk
-        m = re.match(r"^([^/]+)/([whqest])(\.{0,2})$", tk)
+        m = re.match(r"^([^/+]+)/([whqest])(\.{0,2})(?:\+\S*)?$", tk)      # "C4/q+E4/q": notes sounding together count as one
         if not m: return None
         d = L[m.group(2)] * (1.5 if m.group(3) == "." else 1.75 if m.group(3) == ".." else 1) * (2 / 3 if tr else 1)
         out.append((round(at, 3), round(d, 3), m.group(1) == "r", m.group(1).split("+")[0])); at += d
@@ -540,12 +726,90 @@ def _attrs_at(measures):
 
 
 def read_boxes(path):
-    """homr's --write-staff-positions file -> [(cx, cy, w, h)] (fractions of the page), top to bottom."""
+    """homr's --write-staff-positions file -> [(cx, cy, w, h)] (fractions of homr's own cut of the page, see page_frame), top to bottom."""
     try:
         bx = [tuple(float(v) for v in ln.split()[1:5]) for ln in open(path) if len(ln.split()) >= 5]
         return sorted(bx, key=lambda b: b[1])
     except Exception:
         return []
+
+
+# ---- Phone photos (14 Dec 2026). Tested on six phone-like versions of the Fly Me page (turned 2 and 4 degrees, photographed at a slant on a
+# table, a shadow over a third, 3000 px blurred, 1100 px). Two things made the line-by-line reading miss on them:
+#  1. homr first cuts the photo down to the paper (homr.autocrop) and gives the staff positions as fractions of THAT cut, not of the photo.
+#     With a table round the page every line was cut from the wrong place (line 2's cut held the bottom of line 1 and the top of line 2).
+#  2. On a turned page homr's box round a staff is as tall as the staff plus its slope (4 degrees: 76 px for a 28 px staff), so the cut held
+#     two staves at a third of the size, homr read 8 bars where the page had 4, and every line was thrown out.
+# Now the cut follows homr's own cut of the page (with the table painted out the way homr paints it), each staff is turned level by its own
+# slope before it is cut, and its height is the box's height less the slope. A level staff on a clean page is cut exactly as before.
+
+def page_frame(page_path, src):
+    """(photo as an RGB array, cut to the part homr read and with what is beside the paper painted paper-coloured). Never raises."""
+    import numpy as np
+    a = np.asarray(src.convert("RGB"))
+    try:
+        import cv2
+        from homr.autocrop import autocrop_with_offset
+        pg = cv2.imread(page_path)
+        cut, (x, y) = autocrop_with_offset(pg)
+        if (x, y) == (0, 0) and cut.shape == pg.shape: return a
+        k = src.width / pg.shape[1]; ch, cw = cut.shape[:2]
+        x0, y0 = round(x * k), round(y * k); x1, y1 = min(src.width, round((x + cw) * k)), min(src.height, round((y + ch) * k))
+        out = a[y0:y1, x0:x1].copy()
+        painted = np.any(cut != pg[y:y + ch, x:x + cw], axis=2).astype(np.uint8)      # what homr painted over beside the paper
+        if painted.any():
+            m = cv2.resize(painted, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+            ys, xs = np.nonzero(painted); col = cut[ys[0], xs[0]][::-1]       # homr's paper colour (BGR -> RGB)
+            out[m] = col
+        return out
+    except Exception as e:
+        print("page frame: %s" % str(e)[:80], flush=True)
+        return a
+
+
+def staff_tilt(gray):
+    """The slope of the staff lines in a grey picture of one staff, in degrees (cv2's sense: turning by it makes them level)."""
+    import cv2, numpy as np
+    k = min(1.0, 900 / max(gray.shape[1], 1))
+    g = cv2.resize(gray, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else gray
+    b = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 15, 10)
+    b = cv2.morphologyEx(b, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 1)))      # long level runs: the staff lines
+    h, w = b.shape
+    pad = int(w * .12) + 2; b = cv2.copyMakeBorder(b, pad, pad, 0, 0, cv2.BORDER_CONSTANT, value=0)
+    c = (w / 2, b.shape[0] / 2)
+
+    def score(t):
+        r = cv2.warpAffine(b, cv2.getRotationMatrix2D(c, t, 1), (w, b.shape[0]), flags=cv2.INTER_NEAREST)
+        p = r.sum(1, dtype=np.float64); return float((p * p).sum())
+    best = max(np.arange(-7, 7.01, .5), key=score)
+    return float(max(np.arange(best - .5, best + .51, .05), key=score))
+
+
+def cut_line(page, box, up, dn, target, sharpen=0):
+    """One staff line as a PIL picture: turned level by its own slope, `up`/`dn` staff heights above/below, the staff `target` px tall."""
+    import cv2, numpy as np
+    H, W = page.shape[:2]; cx, cy, bw, bh = box[0] * W, box[1] * H, box[2] * W, box[3] * H
+    tilt = 0.0
+    try:
+        y0, y1 = int(max(0, cy - bh * .75)), int(min(H, cy + bh * .75)); x0, x1 = int(max(0, cx - bw / 2)), int(min(W, cx + bw / 2))
+        if y1 - y0 > 4 and x1 - x0 > 20: tilt = staff_tilt(cv2.cvtColor(np.ascontiguousarray(page[y0:y1, x0:x1]), cv2.COLOR_RGB2GRAY))
+    except Exception:
+        tilt = 0.0
+    if abs(tilt) < .2:      # level: the cut used since the start (full width, box height = staff height)
+        sh = bh; top, bot = max(0, int(cy - sh / 2 - up * sh)), min(H, int(cy + sh / 2 + dn * sh))
+        c = page[top:bot]
+    else:
+        sh = max(bh - bw * abs(np.tan(np.radians(tilt))), bh * .2)      # the box's height less what the slope added
+        top, bot = int(cy - sh / 2 - up * sh), int(cy + sh / 2 + dn * sh)
+        half = bw / 2 / np.cos(np.radians(tilt)) + 1.5 * sh
+        M = cv2.getRotationMatrix2D((cx, cy), tilt, 1)      # turned about the staff's middle, so it stays at (cx, cy)
+        M[0, 2] -= cx - half; M[1, 2] -= top
+        c = cv2.warpAffine(page, M, (int(2 * half), bot - top), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(255, 255, 255))
+    f = target / max(sh, 1)
+    im = Image.fromarray(np.ascontiguousarray(c)).resize((max(1, round(c.shape[1] * f)), max(1, round(c.shape[0] * f))), Image.BICUBIC)
+    if sharpen:
+        a = np.asarray(im).astype(np.float32); im = Image.fromarray(np.clip(a + (a - cv2.GaussianBlur(a, (0, 0), sharpen)), 0, 255).astype(np.uint8))
+    return im, tilt
 
 
 def line_merge(xml, src, boxes, work, deadline):
@@ -556,35 +820,46 @@ def line_merge(xml, src, boxes, work, deadline):
         ms = part.findall("measure")
         starts = [0] + [i for i, m in enumerate(ms) if i and m.find("print") is not None and m.find("print").get("new-system") == "yes"]
         if len(boxes) != len(starts) or len(starts) < 2: return xml, "lines: %d found, %d read" % (len(boxes), len(starts))
-        W, H = src.size; files = []; lw = os.path.join(work, "lines"); os.makedirs(lw, exist_ok=True)      # a folder: homr reads each file on its own (a list of files it joins into one piece)
-        for k, (cx, cy, bw, bh) in enumerate(boxes):
-            sh = bh * H
-            for v, (up, dn, target) in enumerate(LINE_SIZES):
-                top, bot = max(0, int(cy * H - sh / 2 - up * sh)), min(H, int(cy * H + sh / 2 + dn * sh))
-                c = src.crop((0, top, W, bot)); f = target / max(sh, 1)
-                c = c.resize((max(1, round(c.width * f)), max(1, round(c.height * f))), Image.BICUBIC)
+        files = []; lw = os.path.join(work, "lines"); os.makedirs(lw, exist_ok=True)      # a folder: homr reads each file on its own (a list of files it joins into one piece)
+        page = page_frame(os.path.join(work, "page.png"), src); tilts = []
+        for v, (up, dn, target, sharp) in enumerate(LINE_SIZES):      # named size first, so homr (which reads them in name order) finishes every line at one size before the next
+            for k, box in enumerate(boxes):
+                c, t = cut_line(page, box, up, dn, target, sharp)
+                if not v: tilts.append(t)
                 pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200))
-                fn = os.path.join(lw, "L%02d_%d.png" % (k, v)); pad.save(fn); files.append(fn)
+                fn = os.path.join(lw, "V%d_L%02d.png" % (v, k)); pad.save(fn); files.append(fn)
         p = subprocess.Popen(["homr", "--no-title", lw], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        late = False
         while p.poll() is None:
-            if time.time() > deadline: p.kill(); return xml, "lines: out of time"
+            if time.time() > deadline: p.kill(); late = True; break      # the lines read so far are still used
             time.sleep(1)
+        if late: time.sleep(.5)
         page_lines = _bars_by_line(reading_text(xml, with_lines=True)[0])
         tm = root.find(".//time"); full = 4.0
         if tm is not None:
             try: full = int(tm.findtext("beats")) * 4 / int(tm.findtext("beat-type"))
             except Exception: pass
-        keyp = root.findtext(".//key/fifths")
+        page_at = _attrs_at(ms)
         new_ms, used = [], []
         for k in range(len(starts)):
             a, b = starts[k], (starts[k + 1] if k + 1 < len(starts) else len(ms))
-            cand = [("page", ms[a:b], page_lines[k] if k < len(page_lines) else [], _attrs_at(ms)[a:b])]
+            cand = [("page", ms[a:b], page_lines[k] if k < len(page_lines) else [], page_at[a:b])]
+            # the key in force on THIS line (a key change at a line start counts; the page reading already carries the first line's key on,
+            # see carry_key). A cut-out line has no key printed either, so the key in force is carried into it too (v15); one read in
+            # another key after that would bring every note of the line in the wrong key (its notes are only scored on rhythm and rests).
+            kl = ms[a].find("attributes/key/fifths")
+            kl = (kl.text if kl is not None else page_at[a]["key"].findtext("fifths") if page_at[a].get("key") is not None else None)
+            kl = (kl or "0").strip()
+            try: kin = int(kl) if k else None
+            except Exception: kin = None
             for v in range(len(LINE_SIZES)):
-                fx = os.path.join(lw, "L%02d_%d.musicxml" % (k, v))
+                fx = os.path.join(lw, "V%d_L%02d.musicxml" % (v, k))
                 if not os.path.exists(fx): continue
-                cx_ = open(fx, encoding="utf-8").read(); cr = ET.fromstring(cx_.encode("utf-8")).find("part")
+                try: cx_ = carry_key(open(fx, encoding="utf-8").read(), kin)[0]; cr = ET.fromstring(cx_.encode("utf-8")).find("part")
+                except Exception: continue      # e.g. half written when time ran out
                 cms = cr.findall("measure") if cr is not None else []
-                if len(cms) != b - a or (keyp is not None and ET.fromstring(cx_.encode("utf-8")).findtext(".//key/fifths") not in (None, keyp)): continue
+                ck = (ET.fromstring(cx_.encode("utf-8")).findtext(".//key/fifths") or "0").strip()
+                if len(cms) != b - a or ck != kl: continue
                 cl = _bars_by_line(reading_text(cx_, with_lines=True)[0]); cl = [x for L in cl for x in L]
                 if len(cl) != b - a: continue
                 cand.append(("size%d" % (v + 1), cms, cl, _attrs_at(cms)))
@@ -597,15 +872,17 @@ def line_merge(xml, src, boxes, work, deadline):
                 for c in cand:
                     bl = c[1][j].find("barline[@location='right']")
                     if bl is not None and bl.findtext("bar-style") in ("light-light", "light-heavy", "heavy-heavy"):
-                        m.append(copy.deepcopy(bl)); break
+                        nb = ET.SubElement(m, "barline", location="right"); ET.SubElement(nb, "bar-style").text = bl.findtext("bar-style"); break      # the double bar only: a repeat one reading alone saw would play a section twice
             first = chosen[0]
             for e in first.findall("print") + first.findall("attributes"): first.remove(e)
             att = ET.Element("attributes")
-            st = at[0]
+            st = page_at[a]      # what the page has in force here; a line's own reading of it wins, except for the time signature:
+            # that is always the page's, because homr writes one into every cut-out line that has none printed, made up from the bar
+            # lengths as quarter notes (6/8 came back as 3/4, 2/2 as 4/4), and the player trusts a time signature it is given
             for tag in ("divisions", "key", "time", "clef"):
-                e = st.get(tag)
-                src_first = cand[best][1][0].find("attributes/" + tag)
-                if src_first is not None: e = src_first
+                own = None if tag == "time" else cand[best][1][0].find("attributes/" + tag)
+                if own is None: own = cand[0][1][0].find("attributes/" + tag)      # the page's own at this bar (a key change at the line start)
+                e = own if own is not None else st.get(tag)
                 if e is not None: att.append(copy.deepcopy(e))
             first.insert(0, att)
             if k: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
@@ -613,7 +890,8 @@ def line_merge(xml, src, boxes, work, deadline):
         for m in ms: part.remove(m)
         for i, m in enumerate(new_ms, 1): m.set("number", str(i)); part.append(m)
         out = ET.tostring(root, encoding="unicode")
-        return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used)
+        tl = max((abs(t) for t in tilts), default=0)
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used) + (" tilt %.1f" % tl if tl >= .2 else "") + (" (out of time)" if late else "")
     except Exception as e:
         return xml, "lines: failed %s" % str(e)[:80]
 
@@ -641,7 +919,7 @@ def selftest():
             t_homr = time.time() - t0
             out = os.path.join(work, "page.musicxml")
             if not os.path.exists(out): yield json.dumps({"ok": False, "error": "homr gave no reading"}); return
-            xml = knock_out(open(out, encoding="utf-8").read(), 8)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
+            xml = knock_out(carry_key(open(out, encoding="utf-8").read())[0], 8)      # bar 8's C sharp blanked, as the scanner drops it on Real Book pages
             t_l = time.time(); lres = {}
             th0 = threading.Thread(target=lambda: lres.update(r=line_merge(xml, src, read_boxes(os.path.join(work, "page.txt")), work, time.time() + 200)), daemon=True); th0.start()
             while th0.is_alive(): th0.join(3); yield " "
@@ -727,7 +1005,7 @@ def scan():
                 tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
                 print("homr gave no reading (exit %s): %s" % (p.returncode, tail), flush=True)
                 yield json.dumps(dict(ok=False, error="The reader could not find music on that page. Lay the page flat, light it evenly, fill the photo with it, and try again.")); return
-            xml = open(out, encoding="utf-8").read()
+            xml, key_note = carry_key(open(out, encoding="utf-8").read())      # a key or clef printed on the first line only (see carry_key)
             bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
             if LINES_ON:      # every staff line read again on its own, enlarged (see line_merge)
@@ -740,13 +1018,14 @@ def scan():
                 line_note += " (%.0f s)" % (time.time() - t_l)
                 bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             else: line_note = "lines: off"
+            if key_note: line_note += "; " + key_note
             while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
                 side.join(5)
                 if side.is_alive(): yield " "
             marks = got.get("marks")
             t1 = time.time(); xml0 = xml
-            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check
-            budget = min(ANNOTATE_WAIT + 5, max(30, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost
+            budget = min(ANNOTATE_WAIT + 5, max(0, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost (a floor of 30 s here could run a slow page to 300 s)
+            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check
             while chk.is_alive() and time.time() - t1 < budget:
                 chk.join(5)
                 if chk.is_alive(): yield " "

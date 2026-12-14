@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -82,7 +82,7 @@ async function learnRun(page, slug, ms, fresh) {          // start Learn mode an
   }
   return { said, green, done: /every note/.test(said[said.length - 1] || "") };
 }
-const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Right note, wrong octave)/;
+const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S+\. This note|Right note, wrong octave)/;
 
 (async () => {
   const t0 = Date.now(), HCB = "sax-beginner-alto-hot-cross-buns", hcb = tune(HCB).sections[0].learn.filter(m => m >= 0);
@@ -1222,6 +1222,17 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
       return { ends: M.bars.map(b => b.end || "").join(","), seq: (t.seq || []).join(","), desc: t.sections[0].desc }; }, xC);
     expect(rC.ends.split(",")[0] === "tocoda" && rC.seq.startsWith("0,1,2,3,4,0,5") && /No To Coda was read: it was put after bar 1/.test(rC.desc), "Scan tidy: a Coda with no To Coda read gets one where the bars have the Coda's opening chords, and the tune goes back to the top and on to the Coda (" + rC.ends + " / " + rC.seq + ")");
     expect(/tidy \{"dbl":1,"trim":\[\],"twin":\[\[6,2\]\]/.test(r.report) && /lines: page size1/.test(r.report) && /\n6 \| read: C4\/h\. C4\/q \| now: C4\/h\. C#4\/q \| from bar 2/.test(r.report), "Scan tidy: Copy report names the twin fill, the line-by-line reading and the bar's before and after");
+    // twin bars that differ on purpose (14 Dec 2026 review): a blue E flat, printed with its flat, against the E of its twin; and the last
+    // bar's closing rest against the pick-up note that ends its twin. The scanner drops signs and notes; it does not print them.
+    const xB = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-twin-blues.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "").replace("</score-partwise>", "<aam-marks>" + JSON.stringify({ v: 1, lines: [{ piece: true, bars: [bar("C7"), bar("F7"), bar("C7"), bar("C7")] }, { piece: true, bars: [bar("F7"), bar("F7"), bar("C7"), bar("C7")] }] }) + "</aam-marks></score-partwise>");
+    const rB = await page.evaluate(x => { const a = AAM_MINE.addText(x, "TwinB", { scan: true, inst: "flute", chrom: 0, title: "TwinB", scanId: "tb1" }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.map(b => b.it.map(i => i.rest ? "r" : i.midi).join(" ")); }, xB);
+    // ... but when the music after both bars goes on alike (here: the same chord), a rest that ends the bar is still filled from its twin
+    const xB2 = xB.replace("</part>", '<measure number="9"><note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note></measure></part>').replace('{"n":1,"ch":"C7","rs":false,"re":false,"v":0,"sg":false,"cd":false,"end":"","dbl":false,"sec":""}]}]', '{"n":1,"ch":"C7","rs":false,"re":false,"v":0,"sg":false,"cd":false,"end":"","dbl":false,"sec":""},{"n":1,"ch":"F7"}]}]');
+    const rB2 = await page.evaluate(x => { const a = AAM_MINE.addText(x, "TwinB2", { scan: true, inst: "flute", chrom: 0, title: "TwinB2", scanId: "tb2" }); const M = AAM_MINE.srcOf(a.slug);
+      return M.bars.map(b => b.it.map(i => i.rest ? "r" : i.midi).join(" ")); }, xB2);
+    expect(rB2.length === 9 && rB2[7] === "72 67", "Scan tidy: a closing rest whose twin goes on into the same chord is filled from it (bar 8 " + rB2[7] + ")");
+    expect(rB[0] === "60 63 67 72" && rB[2] === "60 64 67 72" && rB[7] === "72 r","Scan tidy: twin bars that differ on purpose stay as printed: a blue note with its printed flat, and a closing rest against a pick-up note (bar 1 " + rB[0] + "; bar 8 " + rB[7] + ")");
     await page.context().close();
   }
   if (want("leadfix") && /var fillRests/.test(fs.readFileSync(FILE_OF, "utf8"))) {
@@ -1253,6 +1264,15 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const r4 = await page.evaluate(x => { const a = AAM_MINE.addText(x, "AiErr", { scan: true, inst: "flute", chrom: 0, title: "AiErr", scanId: "ae1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")); return v.tunes[a.slug].sections[0].desc; }, base.replace("</score-partwise>", "<aam-ai-error>timeout after 150 s</aam-ai-error></score-partwise>"));
     expect(/bar-by-bar check did not come through this time \(timeout after 150 s\)/.test(r4), "Lead sheet: when the AI's bar-by-bar reading fails, the page says so and why, instead of passing off the rougher reading");
     expect(btn === "Copy scan report", "Copy scan report: the button is in the Fix notes panel (" + btn + ")");
+    // Empty measures (14 Dec 2026 review): the scanner makes an empty measure of a bar line it reads twice. The service and the AI count it,
+    // so the page's flags and chords must still line up with the bars after it, and its double bar or end-repeat ends the bar before.
+    const xE = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-empty-bars.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "").replace("</score-partwise>",
+      "<aam-marks>" + JSON.stringify({ v: 1, lines: [{ piece: true, bars: [bar("C"), bar("G7"), bar("")] }, { piece: true, bars: [bar("F"), bar("G7"), bar("", { re: true }), bar("C"), bar("")] }] }) + "</aam-marks>" +
+      "<aam-flags>" + JSON.stringify({ v: 1, n: 8, bars: 8, flags: [[2, "missing", 3, "G5/h E5/h"], [5, "missing", 3, "B4/h. D5/q"]] }) + "</aam-flags></score-partwise>");
+    const rE = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Empty", { scan: true, inst: "flute", chrom: 0, title: "Empty", scanId: "em1" }); const M = AAM_MINE.srcOf(a.slug);
+      return { n: M.bars.length, notes: M.bars.map(b => b.it.map(i => i.rest ? "r" : i.step + i.oct).join(" ")).join(" | "), ch: M.bars.map(b => b.ch || "-").join(" "), re: M.bars.map((b, i) => b.re ? i + 1 : 0).filter(Boolean).join(), dbl: M.bars.map((b, i) => b.dbl ? i + 1 : 0).filter(Boolean).join(), guess: !!(M.ai && M.ai.lineGuess) }; }, xE);
+    expect(rE.n === 5 && rE.notes === "C5 D5 E5 F5 | G5 E5 | A4 | B4 D5 | C5" && rE.ch === "C G7 F G7 C" && rE.re === "4" && rE.dbl === "2" && !rE.guess,
+      "Lead sheet: empty measures the scanner made of bar lines keep their place in the count: the AI's notes fill bars after them, chords stay on their bars, and their double bar and end-repeat end the bar before (" + JSON.stringify(rE) + ")");
     await page.context().close();
   }
   if (want("flags") && /var pageFlags/.test(fs.readFileSync(FILE_OF, "utf8"))) {

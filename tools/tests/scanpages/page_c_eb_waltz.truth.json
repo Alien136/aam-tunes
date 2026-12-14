@@ -1,0 +1,211 @@
+{
+ "page": "page_c_eb_waltz.png",
+ "source": "page_c_eb_waltz.ly",
+ "original": true,
+ "key": "Eb",
+ "time": "3/4",
+ "bar_count": 17,
+ "bars_per_line": [
+  5,
+  4,
+  4,
+  4
+ ],
+ "pickup": true,
+ "tricky": {
+  "1": "pickup Bb4 (one beat)",
+  "3": "tied over from bar 2",
+  "4": "A natural",
+  "10": "Cb5 (sounds B)",
+  "11": "B natural",
+  "16": "Eb4 dotted half tied from 15: last note held two bars"
+ },
+ "seq": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": "",
+   "signs": "",
+   "notes": "Bb4/q",
+   "midi": [
+    70
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": "Eb",
+   "signs": "section=A",
+   "notes": "G5/h F5/q",
+   "midi": [
+    79,
+    77
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": "Cm7",
+   "signs": "",
+   "notes": "Eb5/h.",
+   "midi": [
+    75
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": "Cm7",
+   "signs": "",
+   "notes": "Eb5/q D5/q C5/q",
+   "midi": [
+    75,
+    74,
+    72
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": "F7",
+   "signs": "",
+   "notes": "A4/h C5/q",
+   "midi": [
+    69,
+    72
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": "Fm7",
+   "signs": "",
+   "notes": "Ab4/h.",
+   "midi": [
+    68
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": "Bb7",
+   "signs": "",
+   "notes": "D5/q C5/q Bb4/q",
+   "midi": [
+    74,
+    72,
+    70
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": "Eb",
+   "signs": "",
+   "notes": "G4/h.",
+   "midi": [
+    67
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": "Eb",
+   "signs": "",
+   "notes": "G4/h Bb4/q",
+   "midi": [
+    67,
+    70
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": "Abmaj7",
+   "signs": "section=B",
+   "notes": "C5/h Eb5/q",
+   "midi": [
+    72,
+    75
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": "Abm6",
+   "signs": "",
+   "notes": "Cb5/h Ab4/q",
+   "midi": [
+    71,
+    68
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": "G7",
+   "signs": "",
+   "notes": "B4/h D5/q",
+   "midi": [
+    71,
+    74
+   ]
+  },
+  {
+   "bar": 13,
+   "chords": "Cm",
+   "signs": "",
+   "notes": "C5/h.",
+   "midi": [
+    72
+   ]
+  },
+  {
+   "bar": 14,
+   "chords": "F7",
+   "signs": "",
+   "notes": "C5/q A4/q F4/q",
+   "midi": [
+    72,
+    69,
+    65
+   ]
+  },
+  {
+   "bar": 15,
+   "chords": "Bb7",
+   "signs": "",
+   "notes": "Ab4/q F4/q D4/q",
+   "midi": [
+    68,
+    65,
+    62
+   ]
+  },
+  {
+   "bar": 16,
+   "chords": "Eb",
+   "signs": "",
+   "notes": "Eb4/h.",
+   "midi": [
+    63
+   ]
+  },
+  {
+   "bar": 17,
+   "chords": "Eb",
+   "signs": "",
+   "notes": "Eb4/h.",
+   "midi": [
+    63
+   ]
+  }
+ ]
+}
