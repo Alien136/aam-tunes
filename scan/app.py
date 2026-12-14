@@ -333,7 +333,7 @@ def merge_road(main, other):
     return main
 
 
-def ai_annotate(im, xml):
+def ai_annotate(im, xml, effort=None):
     """(marks, flags, error): the model's chords, road map and note check for each of homr's bars. Never raises."""
     if not AI_KEY: return None, None, "no key", ""
     try:
@@ -348,7 +348,8 @@ def ai_annotate(im, xml):
             # 6000): the model is asked to think little, and given room for its thinking and the answer both.
             q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "system": ANNOTATE_SYSTEM,
                  "messages": [{"role": "user", "content": [pic, {"type": "text", "text": prompt + text}]}]}
-            if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
+            eff = AI_EFFORT if effort is None else ("" if effort == "none" else effort)
+            if eff and not _no_effort: q["output_config"] = {"effort": eff}
             req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
                                          headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
             try:
@@ -452,7 +453,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=14, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=15, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -622,6 +623,10 @@ def selftest():
     if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
     if not os.path.exists(SELFTEST): return no("No self-test page in this build.", 404)
 
+    eff = request.args.get("effort"); eff = eff if eff in ("low", "medium", "high", "none") else None      # read here: the answer is made after the request ends
+    try: runs = max(1, min(5, int(request.args.get("runs", "1"))))
+    except Exception: runs = 1
+
     def run():
         t0 = time.time(); work = tempfile.mkdtemp(prefix="aam-self-")
         try:
@@ -642,26 +647,33 @@ def selftest():
             while th0.is_alive(): th0.join(3); yield " "
             xml, line_note = lres.get("r") or (xml, "lines: none"); t_lines = time.time() - t_l
             text, bars = reading_text(xml, with_lines=True)
-            got = {}; th = threading.Thread(target=lambda: got.update(a=ai_annotate(im, xml)), daemon=True); th.start(); t1 = time.time()
-            while th.is_alive() and time.time() - t1 < ANNOTATE_WAIT + 5: th.join(3); yield " "
-            marks, flags, err, raw = got.get("a") or (None, None, "timeout", "")
-            per = [b for L in (marks or {}).get("lines", []) for b in L["bars"]]
-            score = {}
-            if len(per) == bars:
-                ok_ch = sum(1 for i, b in enumerate(per, 1) if i in SELFTEST_TRUTH and b["ch"] == SELFTEST_TRUTH[i][0])
-                want = {"dbl": [i for i, t in SELFTEST_TRUTH.items() if "dbl" in t[1]], "coda": [i for i, t in SELFTEST_TRUTH.items() if "coda" == t[1]],
-                        "tocoda": [i for i, t in SELFTEST_TRUTH.items() if t[1] == "tocoda"], "sec": [i for i, t in SELFTEST_TRUTH.items() if "section" in t[1]]}
-                have = {"dbl": [i for i, b in enumerate(per, 1) if b.get("dbl")], "coda": [i for i, b in enumerate(per, 1) if b.get("cd")],
-                        "tocoda": [i for i, b in enumerate(per, 1) if b.get("end") == "tocoda"], "sec": [i for i, b in enumerate(per, 1) if b.get("sec")]}
-                fl = {f[0]: f for f in (flags or {}).get("flags", [])}
-                f8 = fl.get(8) or []
-                score = {"chords_right": "%d of %d" % (ok_ch, len(SELFTEST_TRUTH)), "signs_want": want, "signs_have": have,
-                         "blanked_csharp_bar8": "PUT BACK by the line reading" if "C#4/q" in next((x for x in text.splitlines() if x.startswith("8: ")), "") else "PUT BACK by the AI" if len(f8) > 3 and f8[1] == "missing" and f8[2] == 3 and "C#4/q" in f8[3] else "NOT put back: %s" % (f8 or "no flag"),
-                         "notes": {str(k): {"printed": v, "read": next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("%d: " % k)), "?"), "flag": fl.get(k)} for k, v in SELFTEST_NOTES.items()}}
-            else: score = {"bars_differ": "scanner %d, page %d" % (bars, len(SELFTEST_TRUTH))}
-            score["bar8_after_lines"] = next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("8: ")), "?")
-            yield json.dumps({"ok": True, "lines": line_note, "seconds": {"scanner": round(t_homr), "lines": round(t_lines), "ai": round(time.time() - t1), "total": round(time.time() - t0)},
-                              "model": AI_MODEL, "error": err, "score": score, "reading": text, "ai_answer": raw[:8000], "flags": flags}, indent=1)
+            # ?effort=low|medium|high|none and ?runs=1..5 (14 Dec 2026): the AI is not the same twice, so its road map is measured over
+            # several runs per setting before a setting is chosen. The scanner and line reading run once; only the AI is repeated.
+            want = {"dbl": [i for i, t in SELFTEST_TRUTH.items() if "dbl" in t[1]], "coda": [i for i, t in SELFTEST_TRUTH.items() if "coda" == t[1]],
+                    "tocoda": [i for i, t in SELFTEST_TRUTH.items() if t[1] == "tocoda"], "sec": [i for i, t in SELFTEST_TRUTH.items() if "section" in t[1]]}
+            results = []; t1 = time.time()
+            for rn in range(runs):
+                if time.time() - t0 > REQUEST_LIMIT - 40: results.append({"run": rn + 1, "skipped": "out of time"}); break
+                got = {}; tr = time.time()
+                th = threading.Thread(target=lambda: got.update(a=ai_annotate(im, xml, eff)), daemon=True); th.start()
+                while th.is_alive() and time.time() - tr < ANNOTATE_WAIT + 5: th.join(3); yield " "
+                marks, flags, err, raw = got.get("a") or (None, None, "timeout", "")
+                per = [b for L in (marks or {}).get("lines", []) for b in L["bars"]]
+                one = {"run": rn + 1, "seconds": round(time.time() - tr), "error": err}
+                if len(per) == bars:
+                    ok_ch = sum(1 for i, b in enumerate(per, 1) if i in SELFTEST_TRUTH and b["ch"] == SELFTEST_TRUTH[i][0])
+                    have = {"dbl": [i for i, b in enumerate(per, 1) if b.get("dbl")], "coda": [i for i, b in enumerate(per, 1) if b.get("cd")],
+                            "tocoda": [i for i, b in enumerate(per, 1) if b.get("end") == "tocoda"], "sec": [i for i, b in enumerate(per, 1) if b.get("sec")]}
+                    fl = {f[0]: f for f in (flags or {}).get("flags", [])}; f8 = fl.get(8) or []
+                    one.update({"chords_right": "%d of %d" % (ok_ch, len(SELFTEST_TRUTH)), "signs_right": have == want, "signs_have": have,
+                                "csharp_bar8": "by the line reading" if "C#4/q" in next((x for x in text.splitlines() if x.startswith("8: ")), "") else "by the AI" if len(f8) > 3 and f8[1] == "missing" and "C#4/q" in f8[3] else "NOT put back"})
+                else: one["bars_differ"] = "AI %d, scanner %d" % (len(per), bars)
+                if rn == 0: one["ai_answer"] = raw[:8000]
+                results.append(one)
+            yield json.dumps({"ok": True, "lines": line_note, "effort": eff or AI_EFFORT or "default", "model": AI_MODEL, "signs_want": want,
+                              "seconds": {"scanner": round(t_homr), "lines": round(t_lines), "ai_all_runs": round(time.time() - t1), "total": round(time.time() - t0)},
+                              "summary": {"runs": len(results), "signs_right": sum(1 for r in results if r.get("signs_right")), "chords_29": sum(1 for r in results if r.get("chords_right") == "29 of 29")},
+                              "runs": results, "reading": text}, indent=1)
         except Exception as e:
             yield json.dumps({"ok": False, "error": str(e)[:200]})
         finally:
