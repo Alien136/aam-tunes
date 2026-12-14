@@ -228,7 +228,7 @@ For EVERY bar of the reading write ONE line, in this exact form, with four | sig
 bar number | chords | signs | flag | print
 - chords: the chord symbols printed over that bar, in order, separated by one space, spelled C Cm C7 Cmaj7 Cm7 Cm7b5 Cdim7 C6 Cm6 C9 C7b9 C7#9 C13
   Csus4 Bb7 F#m7 C/E. A minor 7 printed "C-7" or "Cmi7" is Cm7; a triangle is maj7; a slashed circle is m7b5. Ignore chords in brackets or parentheses.
-  A bar with no chord of its own (a note held on from the bar before) repeats the chord before it. No chord: leave it empty.
+  No chord printed over the bar: leave it empty.
 - signs: any of these words, separated by spaces, or empty:
   section=A (a boxed rehearsal letter at the start of the bar)   rs (start-repeat sign at the start)   re (end-repeat sign at the end)
   e1 or e2 (under a first or second ending bracket)   segno   coda (the CODA SECTION starts here: the coda sign at the start of the separate last section)
@@ -272,13 +272,14 @@ def parse_annotation(ans, text, bars):
     title, tempo, got = None, None, {}
     for raw in ans.splitlines():
         r = re.sub(r"^[-*•|\s]*(?:bar\s*)?(\d+)\s*[.:)]?\s*(?=\|)", r"\1 ", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …", "Bar 8 | …", "| 8 | … |", "8. | …"
-        if r.upper().startswith("TITLE:"): title = r[6:].strip()[:80] or None; continue
+        if r.upper().startswith("TITLE:"):      # the model sometimes writes its answer, then a corrected one in full (14 Dec 2026): the last one counts
+            title = r[6:].strip()[:80] or None; got = {}; continue
         if r.upper().startswith("TEMPO:"):
             mt = re.search(r"\d+", r); tempo = int(mt.group(0)) if mt and 30 <= int(mt.group(0)) <= 300 else None; continue
         parts = [x.strip() for x in r.split("|")]
         if len(parts) < 2 or not re.match(r"^\d+$", parts[0]): continue
         n = int(parts[0])
-        if not 1 <= n <= bars or n in got: continue
+        if not 1 <= n <= bars: continue      # a bar written twice: the later line counts
         while len(parts) < 5: parts.append("")
         chords, signs, flag, pr = parts[1], parts[2].split(), parts[3].split(), "|".join(parts[4:]).strip()
         chords = " ".join(re.sub(r"(?<=[A-G#b])(?:-|mi|min)(?=\d|$)", "m", re.sub(r"(?<=[A-G#b])(?:△|\^|Δ|M)7", "maj7", c)).replace("ø7", "m7b5").replace("ø", "m7b5")

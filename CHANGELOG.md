@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner v12.1
+- Live self-test on v12: with low effort the model wrote an answer, then a corrected one in full; the reader kept the first (26 of 29 chords, To Coda a bar late). The reader now starts over at a second TITLE line and lets a later line for a bar win.
+- Prompt: a bar with no chord printed is left empty again (v12 told the model to repeat the chord before).
+
 ## 14 Dec 2026 · no more bar joining (Alex: "the piece has 38 bars not 37, the last bar is missing")
 - The "long note split in two at the end of a line" was never a scanner fault: Fly Me's Coda really prints C6 as two tied whole notes (6 bars). Both joining rules (the AI "extra" flag, v9; the line-count join, v11) are removed: a note held across a bar line stays two bars. An "extra" flag is kept for the log only.
 - The AI prompt no longer tells the model that long notes at line ends are split bars; a tied note across a bar line is two printed bars.
