@@ -1209,8 +1209,9 @@ const want = k => !ONLY || ONLY === k, WRONG = /^(You played \S+\. This note|Rig
     const marks = { v: 1, lines: [{ piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6")] }, { piece: true, bars: [bar("Dm7"), bar("Am7 A7"), bar("G7"), bar("C6", { dbl: true })] }] };
     const x = base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(marks) + "</aam-marks><aam-lines>lines: page size1 (9 s)</aam-lines></score-partwise>");
     const r = await page.evaluate(x => { const a = AAM_MINE.addText(x, "Tidy", { scan: true, inst: "flute", chrom: 0, title: "Tidy", scanId: "td1" }); const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[a.slug], M = AAM_MINE.srcOf(a.slug);
-      return { n: M.bars.length, b6: M.bars[5] && M.bars[5].it.map(i => i.rest ? "r" : i.midi).join(" "), ch8: M.bars[7] && M.bars[7].ch, dbl: (t.signs || []).map((o, i) => o.dbl ? i + 1 : 0).filter(Boolean), desc: t.sections[0].desc, report: AAM_MINE.report(M, "Tidy", "test") }; }, x);
+      return { end: t.sections[0].abc.rh[t.sections[0].abc.rh.length - 1], n: M.bars.length, b6: M.bars[5] && M.bars[5].it.map(i => i.rest ? "r" : i.midi).join(" "), ch8: M.bars[7] && M.bars[7].ch, dbl: (t.signs || []).map((o, i) => o.dbl ? i + 1 : 0).filter(Boolean), desc: t.sections[0].desc, report: AAM_MINE.report(M, "Tidy", "test") }; }, x);
     expect(r.n === 8, "Scan tidy: a held note the scanner split across the last two bars of a line is joined, so the line lines up with the AI's chords (" + r.n + " bars)");
+    expect(!/-\s*$/.test(r.end || "-"), "Scan tidy: the joined bar's note no longer ties on to the bar that was removed (" + r.end + ")");
     expect(r.ch8 === "C6", "Scan tidy: after the join every chord lands on its own bar (bar 8: " + r.ch8 + ")");
     expect(r.b6 === "60 61", "Scan tidy: a bar read as notes plus a lone rest voice keeps its notes, and its twin bar gives it the sharp it lost (bar 6: " + r.b6 + ")");
     expect(r.dbl.indexOf(4) >= 0, "Scan tidy: a double bar the scanner saw stands (double bars after " + r.dbl.join(",") + ")");

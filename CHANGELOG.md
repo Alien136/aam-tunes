@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 14 Dec 2026 · scanner v12 (fly test8: "it's almost 100%")
+- The AI's first answer on Alex's page ran out of room before writing a line ("stop: max_tokens; answer began: nothing"): its thinking counts toward max_tokens. It is now asked to think little (output_config effort "low", AAM_AI_EFFORT) and given 16000 tokens (AAM_AI_MAX_TOKENS); if the effort setting is refused, it asks once more without it. Not a copyright refusal after all.
+- Player: when a split held note is joined, the kept note no longer ties on to the removed bar (the last C of the Coda drew a tie to nothing).
+
 ## 14 Dec 2026 · scanner v11 and the player's scan tidy (test copy only)
 Alex's Fly Me to the Moon page: "we must have more options than this". All of this works without the AI, so it works on copyrighted pages too.
 - Service v11: after the page is read, every staff line (where homr found it, --write-staff-positions) is cut out of the photo, enlarged to an 80-pixel staff and read again, all lines in one homr run (a folder, so each is read on its own). Line by line the reading that holds the most is kept (bars that add up, a note where the other reading has a rest), and a double bar either reading saw is kept. On Fly Me: bar 8's C sharp and the double bar at bar 16 now come through. AAM_LINES=0 switches it off. The report shows which lines were replaced and how long it took.

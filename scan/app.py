@@ -214,6 +214,9 @@ def ai_check(im, xml):
 # printed over EACH of homr's bars, so the two always line up; in the same answer it flags the bars whose notes differ from the print.
 ANNOTATE_WAIT = int(os.environ.get("AAM_AI_ANNOTATE_WAIT", "150"))
 REQUEST_LIMIT = int(os.environ.get("AAM_REQUEST_LIMIT", "280"))
+AI_MAX_TOKENS = int(os.environ.get("AAM_AI_MAX_TOKENS", "16000"))
+AI_EFFORT = os.environ.get("AAM_AI_EFFORT", "low")      # "" leaves the model's own default
+_no_effort = []
 LINES_ON = os.environ.get("AAM_LINES", "1") != "0"      # line-by-line reading (14 Dec 2026); AAM_LINES=0 switches it off      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
 as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may split one printed bar into two (often a long note at
@@ -312,11 +315,23 @@ def ai_annotate(im, xml):
         t0 = time.time()
 
         def ask(prompt):
-            body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "system": ANNOTATE_SYSTEM,
-                               "messages": [{"role": "user", "content": [pic, {"type": "text", "text": prompt + text}]}]}).encode()
-            req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
+            # Thinking counts toward max_tokens (fly test8, 14 Dec 2026: "stop: max_tokens; answer began: nothing" on a 38-bar page with
+            # 6000): the model is asked to think little, and given room for its thinking and the answer both.
+            q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "system": ANNOTATE_SYSTEM,
+                 "messages": [{"role": "user", "content": [pic, {"type": "text", "text": prompt + text}]}]}
+            if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
+            req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
                                          headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-            out = json.load(urllib.request.urlopen(req, timeout=max(20, ANNOTATE_WAIT - (time.time() - t0))))
+            try:
+                out = json.load(urllib.request.urlopen(req, timeout=max(20, ANNOTATE_WAIT - (time.time() - t0))))
+            except urllib.error.HTTPError as e:
+                body = ""
+                try: body = e.read().decode("utf-8", "ignore")
+                except Exception: pass
+                if e.code == 400 and "output_config" in q and ("effort" in body or "output_config" in body):      # this model does not take it: once more without
+                    _no_effort.append(1); print("ai annotate: effort not accepted, asking without it", flush=True)
+                    return ask(prompt)
+                raise
             return "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text"), out.get("stop_reason") or ""
 
         ans, stop = ask(ANNOTATE_PROMPT)
@@ -408,7 +423,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=11, lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=12, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)

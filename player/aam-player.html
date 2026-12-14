@@ -4588,6 +4588,7 @@ var AAM_MINE = (function () {
     });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
     var heldOne = function (b) { var it = b && b.it || []; return it.length === 1 && !it[0].rest ? it[0] : null; };
+    var untie = function (b) { var it = b && b.it || [], x = it[it.length - 1]; if (x) { delete x.tie; delete x.ts; } };      // a joined bar's held note no longer ties on (fly test8, 14 Dec 2026: the last C tied to the removed bar)
     var heldTwice = function (a, b) { var x = heldOne(a), y = heldOne(b); return !!(x && y && x.midi === y.midi && Math.abs((x.d || 0) - (y.d || 0)) < 0.02); };
     var ai = null;
     if (loose && !piano && pageMarks.some(Boolean)) {
@@ -4609,7 +4610,7 @@ var AAM_MINE = (function () {
             else if (fl.length && mb.length === fl.length + 1 && heldTwice(mb[mb.length - 2], mb[mb.length - 1])) {
               // The scanner split the last held note of the line in two (14 Dec 2026: the Coda of Alex's Fly Me to the Moon, one C whole note read
               // as bars 37 and 38, so the end double bar landed a bar early). The two bars become one and the line lines up bar for bar.
-              var lastB = mb[mb.length - 1], keepB = mb[mb.length - 2]; lastB.drop = 1; if (lastB.sdbl) keepB.sdbl = 1;
+              var lastB = mb[mb.length - 1], keepB = mb[mb.length - 2]; lastB.drop = 1; if (lastB.sdbl) keepB.sdbl = 1; if (!(lastB.it[0].tie || lastB.it[0].ts)) untie(keepB);
               fl.forEach(function (f, j) { pairs.push([f, mb[j]]); }); ai.joined = (ai.joined || 0) + 1;
             }
             else if (fl.length && Math.abs(fl.length - mb.length) === 1) {
@@ -4674,7 +4675,7 @@ var AAM_MINE = (function () {
           if (f[1] === "extra" && f[2] >= 2 && !piano) {
             var prev = mine[f[0] - 2], one = function (b) { var ns = (b && b.it || []).filter(function (x) { return !x.rest; }); return ns.length === 1 && (b.it || []).length === 1 ? ns[0] : null; };
             var p1 = one(prev), p2 = one(bar);
-            if (p1 && p2 && p1.midi === p2.midi) { bar.drop = 1; chk.joined = (chk.joined || 0) + 1; if (!prev.ch && bar.ch) prev.ch = bar.ch; if (bar.dbl) prev.dbl = 1; ["end", "re"].forEach(function (k) { if (bar[k] && !prev[k]) prev[k] = bar[k]; }); }
+            if (p1 && p2 && p1.midi === p2.midi) { bar.drop = 1; chk.joined = (chk.joined || 0) + 1; if (!(p2.tie || p2.ts)) untie(prev); if (!prev.ch && bar.ch) prev.ch = bar.ch; if (bar.dbl) prev.dbl = 1; ["end", "re"].forEach(function (k) { if (bar[k] && !prev[k]) prev[k] = bar[k]; }); }
           }
         });
       });
