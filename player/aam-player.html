@@ -228,8 +228,9 @@
 #aam-play .fx-name b.nudge { color: #8a5a00; }
 #aam-play .fxp .fx-val { width: 54px; min-height: 50px; padding: 0; } #aam-play .fxp .fx-val[hidden], #aam-play .fx-sel > small[hidden] { display: none; }
 #aam-play .fx-val svg { display: block; } #aam-play .fx-val span { font: 600 12px var(--body); }
-#aam-play .fx-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } #aam-play .fx-row2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#aam-play .fx-row button[data-r="fx-up"], #aam-play .fx-row button[data-r="fx-down"], #aam-play .fx-row button[data-r="fx-add"] { font-size: 19px; }
+#aam-play .fx-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } #aam-play .fx-row2 { grid-template-columns: 40px 40px repeat(3, minmax(0, 1fr)); }
+#aam-play .fx-row button[data-r="fx-sharp"], #aam-play .fx-row button[data-r="fx-flat"], #aam-play .fx-row button[data-r="fx-nat"], #aam-play .fx-row button[data-r="fx-add"] { font-size: 21px; }
+#aam-play .fx-row button[data-r="fx-lineup"], #aam-play .fx-row button[data-r="fx-linedown"] { font-size: 14px; padding-left: 0; padding-right: 0; }
 #aam-play .fx-row svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .fx-row button[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--accent-text); }
 #aam-play .score.bar-wash .hl.is-now { fill: #4aa8f0; fill-opacity: .13; stroke: none; filter: url(#lr-soft); }   /* a faint wash on the bar being played, ONLY where the bar has no note or rest for the cloud to sit on */
@@ -754,8 +755,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button type="button" class="fx-val" data-r="fx-shorter"></button>
       </div>
       <div class="fx-row">
-        <button type="button" data-r="fx-up" aria-label="Up a half step">↑</button>
-        <button type="button" data-r="fx-down" aria-label="Down a half step">↓</button>
+        <button type="button" data-r="fx-sharp" aria-label="Sharp">♯</button>
+        <button type="button" data-r="fx-flat" aria-label="Flat">♭</button>
+        <button type="button" data-r="fx-nat" aria-label="Natural">♮</button>
         <button type="button" data-r="fx-dot">Dot</button>
         <button type="button" data-r="fx-trip" aria-label="Triplet on or off"><b>3</b></button>
         <button type="button" data-r="fx-rest">Rest</button>
@@ -763,6 +765,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button type="button" data-r="fx-add" aria-label="Add a note after">+</button>
       </div>
       <div class="fx-row fx-row2">
+        <button type="button" data-r="fx-lineup" aria-label="Up a line or space">▲</button>
+        <button type="button" data-r="fx-linedown" aria-label="Down a line or space">▼</button>
         <button type="button" data-r="fx-undo">Undo</button>
         <button type="button" data-r="fx-hear">Hear this bar</button>
         <button type="button" data-r="fx-copy" aria-label="Copy scan report">Copy report</button>
@@ -3578,7 +3582,7 @@ function aamBoot(TUNE) {
     };
     var tapTok = function (ti) {
       var ii = view.map[ti]; if (ii < 0) { nudge("That rest only fills the bar out: fix the notes and it goes"); return; }
-      var g = F.groupOf(M, k, ii);
+      var g = [ii, ii];      // one note, even inside a triplet (15 Dec 2026, Alex: "I cannot click and change 1 of the triplets"); tap the last one too for all three
       if (sel && fresh && (g[0] > sel[1] || g[1] < sel[0])) { sel = [Math.min(sel[0], g[0]), Math.max(sel[1], g[1])]; fresh = false; }   // a second note straight after the first: everything between them
       else { sel = g; fresh = true; }
       paintSel();
@@ -3612,8 +3616,13 @@ function aamBoot(TUNE) {
       AAM_TRACK.event("aam_fix_notes", { how: "open" });
     };
     $("fx-prev").onclick = function () { open(k - 1); }; $("fx-next").onclick = function () { open(k + 1); };
-    $("fx-up").onclick = function () { act(function () { return F.step(M, k, sel, 1) || false; }); };
-    $("fx-down").onclick = function () { act(function () { return F.step(M, k, sel, -1) || false; }); };
+    // Sharp, flat and natural (15 Dec 2026, Alex: "instead of an up arrow and down arrow can we just have a sharp, flat, and natural sign"):
+    // the selected notes keep their letter and take the sign. A note on the wrong line or space moves with the small arrows in the row below.
+    $("fx-sharp").onclick = function () { act(function () { return F.acc(M, k, sel, 1) || false; }); };
+    $("fx-flat").onclick = function () { act(function () { return F.acc(M, k, sel, -1) || false; }); };
+    $("fx-nat").onclick = function () { act(function () { return F.acc(M, k, sel, 0) || false; }); };
+    $("fx-lineup").onclick = function () { act(function () { return F.line(M, k, sel, 1) || false; }); };
+    $("fx-linedown").onclick = function () { act(function () { return F.line(M, k, sel, -1) || false; }); };
     $("fx-longer").onclick = function () { act(function () { F.len(M, k, sel, 1); }); };
     $("fx-shorter").onclick = function () { act(function () { F.len(M, k, sel, -1); }); };
     $("fx-dot").onclick = function () { act(function () { F.dot(M, k, sel); }); };
@@ -5205,13 +5214,31 @@ var AAM_MINE = (function () {
           var val = function (x) { if (x.ty && W32[x.ty]) return [x.ty, x.dots ? 1 : 0]; var n = nearest(x.d); return [n[0], n[1]]; }, v0 = val(xs[0]);
           var sameVal = xs.every(function (x) { var v = val(x); return v[0] === v0[0] && v[1] === v0[1]; }), allRest = xs.every(function (x) { return x.rest; }), anyRest = xs.some(function (x) { return x.rest; });
           var words = (v0[1] ? "dotted " : "") + TYN[v0[0]], text;
-          if (one) text = words + (xs[0].rest ? " rest" : " note, " + xs[0].step + ACC[xs[0].alt || 0]);
+          var inG = (xs[0].trip || xs[0].tup) ? (xs[0].trip ? " in a triplet" : " in a group of " + xs[0].tup[0]) : "";
+          if (one) text = words + (xs[0].rest ? " rest" + inG : " note" + inG + ", " + xs[0].step + ACC[xs[0].alt || 0]);
           else if ((xs[0].trip || xs[0].tup) && g[0] === sel[0] && g[1] === sel[1]) text = xs[0].trip ? "triplet of " + TYN[v0[0]] + " notes" : "group of " + xs.length + " " + TYN[v0[0]] + " notes";
           else if (sameVal) text = xs.length + " " + words + (allRest ? " rests" : anyRest ? " notes and rests" : " notes");
           else text = xs.length + (anyRest && !allRest ? " notes and rests" : allRest ? " rests" : " notes") + ", mixed lengths";
           var at = TYS.indexOf(v0[0]);
           return { text: text.charAt(0).toUpperCase() + text.slice(1), same: sameVal, ty: v0[0], longer: sameVal ? (at < TYS.length - 1 ? TYS[at + 1] : null) : "longer", shorter: sameVal ? (at > 0 ? TYS[at - 1] : null) : "shorter",
             tuplet: xs.some(function (x) { return x.trip || x.tup; }), dotted: xs.every(function (x) { return x.dots; }), rest: allRest };
+        },
+        acc: function (M, k, sel, a) {                       // the same letter, sharp (1), flat (-1) or natural (0)
+          var b = M.bars[k], n = 0;
+          each(b.it, sel, function (x) { if (x.rest || !(x.step in STEP)) return; var m = 12 * (x.oct + 1) + STEP[x.step] + a; if (m < 55 || m > 93) return; x.alt = a; x.midi = m; n++; });
+          if (n) { if (sel[0] > 0 && b.it[sel[0] - 1].tie && b.it[sel[0] - 1].midi !== b.it[sel[0]].midi) delete b.it[sel[0] - 1].tie; touched(M, k); }
+          return n;
+        },
+        line: function (M, k, sel, dir) {                    // up or down one line or space: the next letter, with the key signature's sign
+          var b = M.bars[k], n = 0, L = "CDEFGAB", f = b.f || 0, keyAlt = function (st) { return f > 0 && "FCGDAEB".slice(0, f).indexOf(st) >= 0 ? 1 : f < 0 && "BEADGCF".slice(0, -f).indexOf(st) >= 0 ? -1 : 0; };
+          each(b.it, sel, function (x) {
+            if (x.rest || !(x.step in STEP)) return;
+            var i = L.indexOf(x.step) + dir, oc = x.oct; if (i > 6) { i = 0; oc++; } if (i < 0) { i = 6; oc--; }
+            var st = L[i], al = keyAlt(st), m = 12 * (oc + 1) + STEP[st] + al; if (m < 55 || m > 93) return;
+            x.step = st; x.alt = al; x.oct = oc; x.midi = m; n++;
+          });
+          if (n) { if (sel[0] > 0 && b.it[sel[0] - 1].tie && b.it[sel[0] - 1].midi !== b.it[sel[0]].midi) delete b.it[sel[0] - 1].tie; touched(M, k); }
+          return n;
         },
         step: function (M, k, sel, dir) {                    // a half step up or down
           var b = M.bars[k], n = 0;

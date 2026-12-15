@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 15 Dec 2026 · note fixer: sharp, flat, natural; one note inside a triplet (test copy)
+- Alex: "instead of having an up arrow and down arrow can we just have a sharp, flat, and natural sign". The half-step arrows are replaced by ♯ ♭ ♮: the selected notes keep their letter and take the sign. Small ▲ ▼ in the second row (his choice) move a note up or down one line or space, with the key signature's sign, for notes the scanner put on the wrong line.
+- Alex: "I cannot click and change 1 of the triplets, it only allows me to group the 3 triplet notes". A tap now selects one note, also inside a triplet ("Eighth note in a triplet, E"); tap a second note straight after to select a run, as before. A sign on one triplet note leaves the triplet as it is.
+
 ## 15 Dec 2026 · scanner v18, critic's review fixes (same version)
 A critic reviewed the merged v18 for other music before release and found five things it would have broken; all fixed, each with a check:
 - merge_signs no longer undoes a natural the kept reading got right (C5 C#5 D5 C5 in C).

@@ -1543,13 +1543,17 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       "Fix notes: one press turns the whole run into sixteenth notes, the bar adds up, and the page marks it fixed (" + JSON.stringify(s4).slice(0, 200) + ")");
     await press("fx-undo"); const s5 = await st(); await press("fx-longer"); const s5b = await st();
     expect(s5.beats === "4\u00bd of 6 eighth notes: too few" && s5.name === "6 thirty-second notes" && s5.bad === "2" && s5b.beats === "6 of 6 eighth notes", "Fix notes: Undo takes the change back and keeps the selection (" + s5.beats + ")");
-    await press("fx-next"); await tok(0); const p0 = await st(); await press("fx-up"); const p1 = await st(); await press("fx-up"); const p2 = await st(); await press("fx-down"); await press("fx-down"); await press("fx-down"); const p3 = await st();
-    expect(/^Bar 3 of 4/.test(p0.bar) && p0.name === "Eighth note, G" && p1.name === "Eighth note, G\u266f" && p2.name === "Eighth note, A" && p3.name === "Eighth note, G\u266d",
-      "Fix notes: the arrows move a note a half step, written with a sharp going up and a flat going down (" + [p0.name, p1.name, p2.name, p3.name].join(" > ") + ")");
-    await press("fx-up"); await tok(3); const d0 = await st(); await press("fx-dot"); const d1 = await st(); await press("fx-dot"); const d2 = await st();
+    await press("fx-next"); await tok(0); const p0 = await st(); await press("fx-sharp"); const p1 = await st(); await press("fx-lineup"); const p2 = await st(); await press("fx-flat"); const p3 = await st();
+    await press("fx-nat"); const p4 = await st(); await press("fx-linedown"); const p5 = await st();
+    expect(/^Bar 3 of 4/.test(p0.bar) && p0.name === "Eighth note, G" && p1.name === "Eighth note, G\u266f" && p2.name === "Eighth note, A" && p3.name === "Eighth note, A\u266d" && p4.name === "Eighth note, A" && p5.name === "Eighth note, G",
+      "Fix notes: sharp, flat and natural keep the letter and take the sign; the small arrows move a note a line or space, with the key's sign (" + [p0.name, p1.name, p2.name, p3.name, p4.name, p5.name].join(" > ") + ")");
+    await tok(3); const d0 = await st(); await press("fx-dot"); const d1 = await st(); await press("fx-dot"); const d2 = await st();
     expect(d0.name === "Quarter note, A" && d1.name === "Dotted quarter note, A" && d1.beats === "7 of 6 eighth notes: too many" && d2.name === "Quarter note, A" && d2.beats === "6 of 6 eighth notes", "Fix notes: Dot adds and takes off a dot, and the beat count follows (" + d1.name + ", " + d1.beats + ")");
-    await tok(0); await tok(2); const t0 = await st(); await press("fx-trip"); const t1 = await st(); await tok(1); const t1b = await st(); await press("fx-trip"); const t2 = await st();
-    expect(t0.name === "3 eighth notes" && t1.name === "Triplet of eighth notes" && t1.beats === "5 of 6 eighth notes: too few" && t1b.name === "Triplet of eighth notes" && t2.beats === "6 of 6 eighth notes" && !/Triplet/.test(t2.name),
+    await tok(0); await tok(2); const t0 = await st(); await press("fx-trip"); const t1 = await st(); await tok(1); const t1b = await st(); await press("fx-sharp"); const t1c = await st(); await press("fx-nat"); await press("fx-trip"); const t2 = await st();
+    // one note inside a triplet can be tapped and changed on its own; the triplet stays (Alex, 15 Dec 2026)
+    expect(/^Eighth note in a triplet, [A-G]$/.test(t1b.name) && /^Eighth note in a triplet, [A-G]\u266f$/.test(t1c.name) && t1c.beats === "5 of 6 eighth notes: too few",
+      "Fix notes: a tap on a note inside a triplet selects that one note, and a sharp changes it alone while the triplet stays (" + t1b.name + " > " + t1c.name + ")");
+    expect(t0.name === "3 eighth notes" && t1.name === "Triplet of eighth notes" && t1.beats === "5 of 6 eighth notes: too few" && t2.beats === "6 of 6 eighth notes" && !/Triplet/.test(t2.name),
       "Fix notes: 3 makes three equal notes a triplet and undoes one; a note of a triplet selects the whole triplet (" + [t0.name, t1.name, t1.beats, t2.name].join(" > ") + ")");
     await tok(4); await press("fx-rest"); const r1 = await st(); await press("fx-rest"); const r2 = await st();
     expect(r1.name === "Eighth rest" && /^Eighth note, /.test(r2.name), "Fix notes: Rest turns a note into a rest and back (" + r1.name + " > " + r2.name + ")");
