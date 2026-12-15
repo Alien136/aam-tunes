@@ -7,99 +7,20 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-## 15 Dec 2026 · scanner v19: the printed time signature
-- Alex: "why is the scanner saying that Donna Lee is in cut time instead of 4/4". homr only reads the bottom number of a time signature and works the top one out from the bar lengths; it read both Donna Lee pages' 4 as a 2, so they came out 2/2 (cut time: half-note clicks, "cut time" in the note fixer). Every other page read right.
-- The AI's main pass now also writes TIME: the signature printed at the start (C = 4/4, cut = 2/2). fix_time() uses it where homr's signature gives bars of the same length (2/2 vs 4/4, 3/4 vs 6/8); a signature with other bar lengths is left alone. The report's lines note says "time 4/4 read as 2/2" when it happens.
-- 8 new service checks (signtest).
-
-## 15 Dec 2026 · note fixer: sharp, flat, natural; one note inside a triplet (test copy)
-- Alex: "instead of having an up arrow and down arrow can we just have a sharp, flat, and natural sign". The half-step arrows are replaced by ♯ ♭ ♮: the selected notes keep their letter and take the sign. Small ▲ ▼ in the second row (his choice) move a note up or down one line or space, with the key signature's sign, for notes the scanner put on the wrong line.
-- Alex: "I cannot click and change 1 of the triplets, it only allows me to group the 3 triplet notes". A tap now selects one note, also inside a triplet ("Eighth note in a triplet, E"); tap a second note straight after to select a run, as before. A sign on one triplet note leaves the triplet as it is.
-
-## 15 Dec 2026 · scanner v18, critic's review fixes (same version)
-A critic reviewed the merged v18 for other music before release and found five things it would have broken; all fixed, each with a check:
-- merge_signs no longer undoes a natural the kept reading got right (C5 C#5 D5 C5 in C).
-- drop_line_keys keeps a key change the page reading also has (a real change of key mid-line).
-- Repair order: bars of the wrong length go to the AI repair before bars that only hold real tuplets (repair_order()).
-- merge_road converts a lone start repeat to a double bar only at the start of a line (a mid-line start repeat may end on a later page).
-- The missed-triplet rule in 4/4 only fires when a note crosses beat 1 1/2 or 3, so a 9/8 stretch with its time signature missed keeps its dotted rhythms.
-
-## 15 Dec 2026 · scanner v18 (Donna Lee follow-up: tuplets, bar lines, bar numbering, accidentals)
-Alex's second scan of his handwritten Donna Lee: a triplet and two eighths read as a group of five, the double bar at the start of B read as a start repeat, the AI's written-out bars landing one bar early on line 5, and missed accidentals. Each is fixed by a general rule, tested on four new pages of our own (tuplets, a hand-style photo, bar lines, chromatic bebop lines, 6/8).
-- Fixed (player, tuplets): when a bar is too long because the scanner missed a 3, every grouping that adds up is weighed the way a musician reads (a triplet fills a beat and starts on one; triplets are far commoner than groups of five), instead of the first one found. A 4/4 bar half a beat too long with three eighths in a row is a missed triplet, no longer a reason to switch the page to 9/8 (the hand-style test page went 9/8 and 4/4 by turns). A tuplet the scanner marked itself is kept, but the AI's sure reading of that bar from the photo replaces it (the scanner reads a 3 as a 5 and a 5 as a 3), and the AI's "5:" groups are now understood. In 6/8 no triplet is made up.
-- Fixed (player and service, bar lines): a start repeat with no end repeat or 1st ending after it is drawn as the double bar it almost always is, at the end of the bar before; with a 1st ending but no end repeat, the end repeat goes on the 1st ending's last bar. A double bar the scanner reads at the start of a line ends the bar before. Both AI prompts say a double bar with no dots after the clef and key is not a start repeat. An end repeat one AI reading saw is taken where the other has no repeat at all back to the top (a lone "repeat from the start").
-- Fixed (service and player, bar numbers): the bar repair counts bars the way the player does (an empty measure the scanner makes of a line's bar line, clef and key is skipped), so the AI's written-out bars land on the right bars; a found or re-read line loses such an empty first measure; flags are marked v2 (older answers on such a line are moved one bar). A sure AI bar that fills the time signature settles the meter, so misread bars no longer suggest 9/8 or 3/4.
-- Fixed (service, accidentals): a sharp, flat or natural another reading of the same line saw is voted into the kept reading and carried through the bar; a key change homr invented mid-line is dropped; bars whose readings disagree on a sign go to the AI's bar repair (it may change at most two notes by a step or less). A bar the scanner wrote with mixed voice numbers but no second voice is read as one line (AAM_SIGNS=0 turns the sign vote off).
-- Added: gate pages D (tuplets, plus a hand-style photo), E (bar lines and repeats), F (chromatic bebop), G (6/8), a "service" row in the gate, and feature checks (tuplets group, bar lines in tidy, signs in leadfix). What homr cannot read on its own (an unread 5 or 3, a missed cancelling natural, 6/8 duplets) is named per bar in gate.json. Health reports version 18.
-
-## 14 Dec 2026 · scanner v17 (Donna Lee, the first new tune after Fly Me)
-Alex scanned a handwritten bebop page (Donna Lee, a 1280x720 screenshot): "a lot of wrong rhythms and a few missing bars".
-- Missing staff: homr found 7 of the 8 staves (it missed line 5, the B section), and the AI then labelled every later line one line early, so from bar 17 the chords sat over the wrong notes. New recover_staves(): where the gap between two staves homr found is about twice the usual spacing (or there is room above the first or below the last), the photo is checked for five evenly spaced staff lines; a staff that is there is cut out, read on its own and its bars put in place, before the line-by-line reading. Donna Lee: 28 -> 32 bars, 8 lines. Nothing is added on Fly Me or the three test tunes (the gate).
-- Bars that do not add up: 12 of Donna Lee's 32 bars came to the wrong number of beats and the main AI pass flagged none. New ai_repair(): only those bars (up to 16) go to the model again with an enlarged picture of each line they are on (effort medium, AAM_AI_REPAIR_EFFORT); a bar it writes out that adds up exactly becomes a "rhythm" flag, sure 3.
-- Player: a bar the scanner read with the wrong number of beats (rawOff, before the player's own triplet or dot guesses) takes the AI's sure bar whole, triplets included, and the page names it to check. A bar that adds up is never replaced this way.
-- Self-test: also stretches bar 10 to 5 beats after the line reading and checks the live repair writes it back ("repair" in the answer).
-- Gate: Donna Lee added as a private page (32 bars). New check in leadfix for the bar rewrite with triplets.
-
-## 14 Dec 2026 · scanner v16: integration of five sets of fixes (AI answers, phone photos, flat keys and repeats, code review, release gate)
-Five sets of fixes were made side by side from v14 and are joined here into one version, tested together with every test there is (release gate, 76 made-up AI answers, six phone photos of Alex's page, three new pages of our own, the player's feature checks).
-- Fixed (service, AI answers): the AI's signs are read however it writes them ("To Coda", "**tocoda**", "DBL", "Section=A", "re, dbl"). A second answer the AI writes after the first only replaces the bars it rewrites, instead of wiping the page. Where its answer was cut short, or a line came back with no chords, the other AI reading's chords fill those bars; a line whose chords slipped a bar with one left empty is taken from the other reading.
-- Fixed (service): the two AI readings' lines are paired by where their chords agree, not only by counting lines, so a To Coda is no longer put a line off. Section letters, repeats and first/second endings the main reading missed are taken from the other reading; where the two disagree about chords or about the bar of a To Coda / D.S. / segno / Coda, the bars are marked, and the other reading's chords go along.
-- Fixed (player): the Coda and To Coda are checked against the chords: a Coda goes where a line starts or a double bar ends, a To Coda with no Coda finds it by three or more matching chords, extra To Codas are dropped, and with a D.S. the To Coda is looked for only after the segno. A section letter a bar off from a line start moves there (never onto a pick-up bar); a double bar only the AI saw is kept only where a section starts or a sign ends the bar. The same melody gets the same chords when one copy's chords slipped a bar.
-- Fixed (player): where the two AI readings gave a stretch of bars different chords, the chords that fit the notes clearly better are taken (a line of chords one bar out). Where the AI wrote two bars' chords in one bar ("Em7 A7" for two bars), they are spread over the scanner's bars when every scanner bar there is a whole bar.
-- Fixed (service, phone photos): homr gives staff positions on its own crop of the paper, so lines are now cut from that crop (a table round the page made every line cut in the wrong place); each staff is turned level before it is cut; each line is also read sharpened (a soft photo ran the double bar's two strokes together). Six phone-like photos of Fly Me now read 13 of 13 points.
-- Fixed (service, flat keys): a Real Book page prints the key on line 1 only, and homr wrote "no key" on every later line, so every flat was lost there. The key in force now carries on, lines read in bass or alto clef are put in treble, and a flat printed where the key has one cancels a natural before it in the bar. The player reads such a note natural when the chord over it has the natural note.
-- Fixed (service, review): a line read again on its own takes the page's time signature (homr invented one per line), its key must match the page's key on that line, only a double bar (not a repeat) is copied from another reading, the AI is never waited for past the request limit and no second question is asked that could not come back in time; notes sounding together count as one in the line check.
-- Fixed (player): an empty measure the scanner makes of a bar line keeps its place in the count the AI and the note check use, so their bar numbers stay lined up; what ends it goes on the bar before, what starts it (letter, start repeat, chords) on the bar after. No bar is added or removed. A dot in a chord row means the chord before; a twin bar keeps a note with a sign the key does not give, and a closing rest is filled from its twin only when the music after both goes on alike. With no AI at all, a sign the scanner dropped in a passage printed twice is put back from its twin (bar 24's C sharp in Fly Me).
-- Added: `tools/scan_gate.py` reads the three original pages in `tools/tests/scanpages/` too, with their scripted AI answers (correct, flawed, chords only) through the whole route; `gate.json` there names what homr alone cannot read and three known failures of the flawed answers, each with its reason. Health reports version 16.
-
-## 14 Dec 2026 · scanner v14 (fly test10: the To Coda was lost)
-- On fly test10 the AI's lined-up reading worked first time and missed the coda sign over bar 27; it replaced the other reading, which had found it, so the tune ran straight into the Coda.
-- Service: the other AI reading's road-map signs are kept where the lined-up one has none of that kind (To Coda, Coda, segno, D.S./D.C., Fine), and its double bars and section letters are added, line by line where both have the same bars.
-- Player: a Coda with no To Coda (and no D.C./D.S.) gets one before the last stretch whose chords match the Coda's first two or more; a To Coda one bar from that place is moved to it. The page says so.
-- Workshop truth check for Alex's page now runs every recorded AI answer (tests 6, 8, 10 and a merge) and checks the play order: 4 of 4 answers pass 13 of 13.
-
-## 14 Dec 2026 · scanner v12.1
-- Live self-test on v12: with low effort the model wrote an answer, then a corrected one in full; the reader kept the first (26 of 29 chords, To Coda a bar late). The reader now starts over at a second TITLE line and lets a later line for a bar win.
-- Prompt: a bar with no chord printed is left empty again (v12 told the model to repeat the chord before).
-
-## 14 Dec 2026 · no more bar joining (Alex: "the piece has 38 bars not 37, the last bar is missing")
-- The "long note split in two at the end of a line" was never a scanner fault: Fly Me's Coda really prints C6 as two tied whole notes (6 bars). Both joining rules (the AI "extra" flag, v9; the line-count join, v11) are removed: a note held across a bar line stays two bars. An "extra" flag is kept for the log only.
-- The AI prompt no longer tells the model that long notes at line ends are split bars; a tied note across a bar line is two printed bars.
-
-## 14 Dec 2026 · scanner v12 (fly test8: "it's almost 100%")
-- The AI's first answer on Alex's page ran out of room before writing a line ("stop: max_tokens; answer began: nothing"): its thinking counts toward max_tokens. It is now asked to think little (output_config effort "low", AAM_AI_EFFORT) and given 16000 tokens (AAM_AI_MAX_TOKENS); if the effort setting is refused, it asks once more without it. Not a copyright refusal after all.
-- Player: when a split held note is joined, the kept note no longer ties on to the removed bar (the last C of the Coda drew a tie to nothing).
-
-## 14 Dec 2026 · scanner v11 and the player's scan tidy (test copy only)
-Alex's Fly Me to the Moon page: "we must have more options than this". All of this works without the AI, so it works on copyrighted pages too.
-- Service v11: after the page is read, every staff line (where homr found it, --write-staff-positions) is cut out of the photo, enlarged to an 80-pixel staff and read again, all lines in one homr run (a folder, so each is read on its own). Line by line the reading that holds the most is kept (bars that add up, a note where the other reading has a rest), and a double bar either reading saw is kept. On Fly Me: bar 8's C sharp and the double bar at bar 16 now come through. AAM_LINES=0 switches it off. The report shows which lines were replaced and how long it took.
-- Player: the scanner's own double bars are kept (not the last bar's).
-- Player: a bar read as notes plus a lone rest voice shorter than the bar keeps its notes (it was treated as a piano cue, and Fly Me's bar 24 lost its notes).
-- Player: twin bars (same chords, notes agreeing in at least half the bar) fill each other in: a rest where the twin has a note, or a half step where only the twin's note is a tone of the chord. Bar 24 gets bar 8's C sharp.
-- Player: a held note split across the last two bars of a line, on a line with one bar more than the AI's chord reading, is joined, so the Coda's end double bar is no longer a bar early.
-- Player: a quarter note or longer against the chord's third (C over A7) is named for the student to check, never changed.
-- Player: a bar running past its time signature only because of rests at its end loses those rests.
-- The AI error reason travels in full (400 characters) into Copy report.
-- New check group "tidy" with a made-up lead sheet (tools/tests/mymusic/scan-tidy.musicxml).
-
-## 14 Dec 2026 · scanner service v10.1
-- Fly test 6: the bar-by-bar AI pass gave nothing readable on a real page ("only 0 of 38 bars answered"), so chords and the road map came from the older reading (To Coda one bar late) and the C sharp was not filled.
-- When nothing can be read, the error now carries the stop reason and the first words of the answer, and the service asks once more for chords and signs only.
-- Answers set out as a table (| 8 | Am7 | …), or numbered "8." or "Bar 8", are read.
-- The model is told what the app is: a teacher's practice app checking a scan of the user's own copy.
-- The older reading now also puts a coda sign at the start of a bar as a jump at the end of the bar before it.
-- The self-test blanks bar 8's C sharp before the AI sees the reading and scores whether the AI puts it back.
-
-## 14 Dec 2026 · scanner service v10 (test copy only)
-- The AI's bar-by-bar reading is now one plain line per bar instead of JSON. Fly test 5 lost the whole page to one bad character in the JSON ("Expecting ',' delimiter"); now a bad line loses only that bar.
-- Chord spellings from the AI are put into the player's form (D-7 → Dm7, triangle → maj7, ø → m7b5); bracketed chords are dropped.
-- The AI's wait never runs past the request limit (AAM_REQUEST_LIMIT, 280 s), so a slow answer can't cost the whole reading.
-- New /selftest address runs the whole reading on our own lead sheet (scan/selftest.png, engraved from selftest.ly, our own melody) and returns timings, the scanner's reading, the AI's raw answer and a score against the known answer.
-- The player says under the music when the AI's bar-by-bar check did not come through, and why, instead of quietly using the rougher reading.
-
 ## Unreleased
 
 ### Added
+
+### Fixed
+
+### Prevented
+
+## v1.9 · 2026-12-15
+
+### Added
+- **A much stronger photo scanner** (reading service versions 10-19, 14-15 Dec 2026, from Alex's Fly Me to the Moon and Donna Lee scans). Every staff line is read again on its own, enlarged; a line the scanner skips is found and read; bars that do not add up are written out again from a close picture of their line by the AI (triplets included); the AI reads the chords, signs, double bars, To Coda and Coda over the scanner's own bars, and music checks what it says (a Coda's opening chords place the To Coda, a lone start repeat is a double bar, triplets over five-note guesses); flat keys keep their flats on every line; the printed time signature wins over the scanner's guess (Donna Lee was coming out in cut time). A release gate runs every real page and recorded AI answer before any change goes out.
+- **Note fixer: sharp, flat and natural buttons**, small arrows that move a note a line or space, and one note inside a triplet can be tapped and changed on its own (15 Dec 2026, Alex).
+- **Copy report** in the note fixer: the scan's reading, the bars fixed by hand and the AI's answers, to paste for a teacher or for the scanner's tests.
 - **The AI reads over the scanner's own bars** (14 Dec 2026; reading service version 9 and the test copy; Alex's fly test4 report: "still a lot wrong"). Two separate AI calls each counted the page's bars for themselves and disagreed with the scanner: the road-map call ran Em7 and A7 into one bar on line 7 and gave the Coda 3 bars to the scanner's 6, so the Coda's chords and its sign were dropped again; the note check gave nothing back in its 40 seconds, so the C sharp was not filled. Now one call, after the scanner, is shown the photo and the scanner's reading line by line and bar by bar (with misread clefs already named as treble), and fills in each of the scanner's bars: chords, repeats, endings, segno, To Coda, Coda, D.S./D.C., double bars, section letters, other music, and a check of its notes with the bar as printed. The two always line up. It may take up to 150 seconds (`AAM_AI_ANNOTATE_WAIT`); the old road-map reading stays as the fallback, and a failure reason travels with the reading into Copy report. Uses of the AI's reading of a bar, all named under the music to check: a rest it reads as a note is filled; a bar the scanner read as nothing but rests takes the AI's bar; a pitch it is sure of, one or two notes a whole step or less off with the same rhythm, is put right; a long note the scanner split into two bars is joined back. On Alex's page this puts right bars 8, 12 and 24, joins bar 38 into 37, and gives the Coda its chords and its place in the road map.
 - **Lead sheets: missed notes, double bars, section letters, and a scan report** (14 Dec 2026; reading service version 8 and the test copy; Alex: "it makes no sense why you are missing notes like the C# and unable to add double bar lines and codas ... fix it"). (1) The note check now also gives the AI's reading of each bar it flags. Where the scanner read a rest and the AI reads a note (or several notes that fill that rest exactly) in the same place, the note goes in, and the page names the bar to check. A note the scanner did read is never changed by the AI. On Alex's Fly Me to the Moon this puts back the C sharp on beat 4 of bar 8. (2) The road map asks for double bar lines and boxed section letters (A, B): both are drawn. (3) Fix notes has **Copy scan report**: each bar as the scanner read it and as it is now, which bars were fixed by hand, the AI's flags and fills, the chords and signs, and the AI's raw answers, on the clipboard to paste to Claude. Nothing is sent anywhere. Tunes scanned before today list every bar as it is now. Needs the Cloud Build trigger run (version 8) for (1) and (2).
 - **The note check: an AI model compares each scan with the photo, and only logs** (14 Dec 2026; reading service version 7 and the test copy; Alex: "add the ai layer and have it log flags for now"). After the scanner has read the notes, a Claude model is shown the photo and the reading, bar by bar, and lists the bars where pitches or note lengths differ. Nothing is shown to the student and no note is changed. The flags ride along with the reading and stay on their bars; when a student puts bars right with Fix notes, Analytics hears counts only (bars fixed, bars flagged, flagged and fixed, by kind). The service logs counts only. No photo, no music and no name is kept: the scan form's promise holds. It adds one model call a page and holds the reply back by at most 40 seconds (`AAM_AI_CHECK_WAIT`); `AAM_AI_CHECK=0` in Cloud Run switches it off. This measures the reader and the model against each other; it does not retrain the reader. Not run against the real model yet (no key in the workshop).
@@ -122,6 +43,99 @@ Alex's Fly Me to the Moon page: "we must have more options than this". All of th
 - The workshop's `--file` option loads a copy as the RELEASED player only; a page opened with `?player=test` always loads `player/aam-player.html`. Before/after comparisons must open the page without `?player=test`.
 - New checks: bar numbers on a study, a piano piece and a phone page (group `barnumbers`); right takes of four scanned test pieces in Play it through: a block of rests, five changes of meter, two pages with page turns, and a piece that opens with two bars of rest, has sixteenths, a triplet and a change of meter, at 99 (group `ptrests`; new test page `scan-lead-rests.musicxml`). All four score 100%: Alex's "still messed up" on his audition piece is NOT reproduced yet.
 - New checks: the fingering card (the Learn bar keeps its height, the page is not laid out again); no line cut in half in Play it through at a phone's and a small laptop's size; right takes of sixteenth notes, tongued, slurred and in an echoing room, through microphones up to 0.4 s behind (group `ptfast`).
+
+
+### Scanner log, 14-15 Dec 2026 (reading service versions 10-19)
+
+#### 15 Dec 2026 · scanner v19: the printed time signature
+- Alex: "why is the scanner saying that Donna Lee is in cut time instead of 4/4". homr only reads the bottom number of a time signature and works the top one out from the bar lengths; it read both Donna Lee pages' 4 as a 2, so they came out 2/2 (cut time: half-note clicks, "cut time" in the note fixer). Every other page read right.
+- The AI's main pass now also writes TIME: the signature printed at the start (C = 4/4, cut = 2/2). fix_time() uses it where homr's signature gives bars of the same length (2/2 vs 4/4, 3/4 vs 6/8); a signature with other bar lengths is left alone. The report's lines note says "time 4/4 read as 2/2" when it happens.
+- 8 new service checks (signtest).
+
+#### 15 Dec 2026 · note fixer: sharp, flat, natural; one note inside a triplet (test copy)
+- Alex: "instead of having an up arrow and down arrow can we just have a sharp, flat, and natural sign". The half-step arrows are replaced by ♯ ♭ ♮: the selected notes keep their letter and take the sign. Small ▲ ▼ in the second row (his choice) move a note up or down one line or space, with the key signature's sign, for notes the scanner put on the wrong line.
+- Alex: "I cannot click and change 1 of the triplets, it only allows me to group the 3 triplet notes". A tap now selects one note, also inside a triplet ("Eighth note in a triplet, E"); tap a second note straight after to select a run, as before. A sign on one triplet note leaves the triplet as it is.
+
+#### 15 Dec 2026 · scanner v18, critic's review fixes (same version)
+A critic reviewed the merged v18 for other music before release and found five things it would have broken; all fixed, each with a check:
+- merge_signs no longer undoes a natural the kept reading got right (C5 C#5 D5 C5 in C).
+- drop_line_keys keeps a key change the page reading also has (a real change of key mid-line).
+- Repair order: bars of the wrong length go to the AI repair before bars that only hold real tuplets (repair_order()).
+- merge_road converts a lone start repeat to a double bar only at the start of a line (a mid-line start repeat may end on a later page).
+- The missed-triplet rule in 4/4 only fires when a note crosses beat 1 1/2 or 3, so a 9/8 stretch with its time signature missed keeps its dotted rhythms.
+
+#### 15 Dec 2026 · scanner v18 (Donna Lee follow-up: tuplets, bar lines, bar numbering, accidentals)
+Alex's second scan of his handwritten Donna Lee: a triplet and two eighths read as a group of five, the double bar at the start of B read as a start repeat, the AI's written-out bars landing one bar early on line 5, and missed accidentals. Each is fixed by a general rule, tested on four new pages of our own (tuplets, a hand-style photo, bar lines, chromatic bebop lines, 6/8).
+- Fixed (player, tuplets): when a bar is too long because the scanner missed a 3, every grouping that adds up is weighed the way a musician reads (a triplet fills a beat and starts on one; triplets are far commoner than groups of five), instead of the first one found. A 4/4 bar half a beat too long with three eighths in a row is a missed triplet, no longer a reason to switch the page to 9/8 (the hand-style test page went 9/8 and 4/4 by turns). A tuplet the scanner marked itself is kept, but the AI's sure reading of that bar from the photo replaces it (the scanner reads a 3 as a 5 and a 5 as a 3), and the AI's "5:" groups are now understood. In 6/8 no triplet is made up.
+- Fixed (player and service, bar lines): a start repeat with no end repeat or 1st ending after it is drawn as the double bar it almost always is, at the end of the bar before; with a 1st ending but no end repeat, the end repeat goes on the 1st ending's last bar. A double bar the scanner reads at the start of a line ends the bar before. Both AI prompts say a double bar with no dots after the clef and key is not a start repeat. An end repeat one AI reading saw is taken where the other has no repeat at all back to the top (a lone "repeat from the start").
+- Fixed (service and player, bar numbers): the bar repair counts bars the way the player does (an empty measure the scanner makes of a line's bar line, clef and key is skipped), so the AI's written-out bars land on the right bars; a found or re-read line loses such an empty first measure; flags are marked v2 (older answers on such a line are moved one bar). A sure AI bar that fills the time signature settles the meter, so misread bars no longer suggest 9/8 or 3/4.
+- Fixed (service, accidentals): a sharp, flat or natural another reading of the same line saw is voted into the kept reading and carried through the bar; a key change homr invented mid-line is dropped; bars whose readings disagree on a sign go to the AI's bar repair (it may change at most two notes by a step or less). A bar the scanner wrote with mixed voice numbers but no second voice is read as one line (AAM_SIGNS=0 turns the sign vote off).
+- Added: gate pages D (tuplets, plus a hand-style photo), E (bar lines and repeats), F (chromatic bebop), G (6/8), a "service" row in the gate, and feature checks (tuplets group, bar lines in tidy, signs in leadfix). What homr cannot read on its own (an unread 5 or 3, a missed cancelling natural, 6/8 duplets) is named per bar in gate.json. Health reports version 18.
+
+#### 14 Dec 2026 · scanner v17 (Donna Lee, the first new tune after Fly Me)
+Alex scanned a handwritten bebop page (Donna Lee, a 1280x720 screenshot): "a lot of wrong rhythms and a few missing bars".
+- Missing staff: homr found 7 of the 8 staves (it missed line 5, the B section), and the AI then labelled every later line one line early, so from bar 17 the chords sat over the wrong notes. New recover_staves(): where the gap between two staves homr found is about twice the usual spacing (or there is room above the first or below the last), the photo is checked for five evenly spaced staff lines; a staff that is there is cut out, read on its own and its bars put in place, before the line-by-line reading. Donna Lee: 28 -> 32 bars, 8 lines. Nothing is added on Fly Me or the three test tunes (the gate).
+- Bars that do not add up: 12 of Donna Lee's 32 bars came to the wrong number of beats and the main AI pass flagged none. New ai_repair(): only those bars (up to 16) go to the model again with an enlarged picture of each line they are on (effort medium, AAM_AI_REPAIR_EFFORT); a bar it writes out that adds up exactly becomes a "rhythm" flag, sure 3.
+- Player: a bar the scanner read with the wrong number of beats (rawOff, before the player's own triplet or dot guesses) takes the AI's sure bar whole, triplets included, and the page names it to check. A bar that adds up is never replaced this way.
+- Self-test: also stretches bar 10 to 5 beats after the line reading and checks the live repair writes it back ("repair" in the answer).
+- Gate: Donna Lee added as a private page (32 bars). New check in leadfix for the bar rewrite with triplets.
+
+#### 14 Dec 2026 · scanner v16: integration of five sets of fixes (AI answers, phone photos, flat keys and repeats, code review, release gate)
+Five sets of fixes were made side by side from v14 and are joined here into one version, tested together with every test there is (release gate, 76 made-up AI answers, six phone photos of Alex's page, three new pages of our own, the player's feature checks).
+- Fixed (service, AI answers): the AI's signs are read however it writes them ("To Coda", "**tocoda**", "DBL", "Section=A", "re, dbl"). A second answer the AI writes after the first only replaces the bars it rewrites, instead of wiping the page. Where its answer was cut short, or a line came back with no chords, the other AI reading's chords fill those bars; a line whose chords slipped a bar with one left empty is taken from the other reading.
+- Fixed (service): the two AI readings' lines are paired by where their chords agree, not only by counting lines, so a To Coda is no longer put a line off. Section letters, repeats and first/second endings the main reading missed are taken from the other reading; where the two disagree about chords or about the bar of a To Coda / D.S. / segno / Coda, the bars are marked, and the other reading's chords go along.
+- Fixed (player): the Coda and To Coda are checked against the chords: a Coda goes where a line starts or a double bar ends, a To Coda with no Coda finds it by three or more matching chords, extra To Codas are dropped, and with a D.S. the To Coda is looked for only after the segno. A section letter a bar off from a line start moves there (never onto a pick-up bar); a double bar only the AI saw is kept only where a section starts or a sign ends the bar. The same melody gets the same chords when one copy's chords slipped a bar.
+- Fixed (player): where the two AI readings gave a stretch of bars different chords, the chords that fit the notes clearly better are taken (a line of chords one bar out). Where the AI wrote two bars' chords in one bar ("Em7 A7" for two bars), they are spread over the scanner's bars when every scanner bar there is a whole bar.
+- Fixed (service, phone photos): homr gives staff positions on its own crop of the paper, so lines are now cut from that crop (a table round the page made every line cut in the wrong place); each staff is turned level before it is cut; each line is also read sharpened (a soft photo ran the double bar's two strokes together). Six phone-like photos of Fly Me now read 13 of 13 points.
+- Fixed (service, flat keys): a Real Book page prints the key on line 1 only, and homr wrote "no key" on every later line, so every flat was lost there. The key in force now carries on, lines read in bass or alto clef are put in treble, and a flat printed where the key has one cancels a natural before it in the bar. The player reads such a note natural when the chord over it has the natural note.
+- Fixed (service, review): a line read again on its own takes the page's time signature (homr invented one per line), its key must match the page's key on that line, only a double bar (not a repeat) is copied from another reading, the AI is never waited for past the request limit and no second question is asked that could not come back in time; notes sounding together count as one in the line check.
+- Fixed (player): an empty measure the scanner makes of a bar line keeps its place in the count the AI and the note check use, so their bar numbers stay lined up; what ends it goes on the bar before, what starts it (letter, start repeat, chords) on the bar after. No bar is added or removed. A dot in a chord row means the chord before; a twin bar keeps a note with a sign the key does not give, and a closing rest is filled from its twin only when the music after both goes on alike. With no AI at all, a sign the scanner dropped in a passage printed twice is put back from its twin (bar 24's C sharp in Fly Me).
+- Added: `tools/scan_gate.py` reads the three original pages in `tools/tests/scanpages/` too, with their scripted AI answers (correct, flawed, chords only) through the whole route; `gate.json` there names what homr alone cannot read and three known failures of the flawed answers, each with its reason. Health reports version 16.
+
+#### 14 Dec 2026 · scanner v14 (fly test10: the To Coda was lost)
+- On fly test10 the AI's lined-up reading worked first time and missed the coda sign over bar 27; it replaced the other reading, which had found it, so the tune ran straight into the Coda.
+- Service: the other AI reading's road-map signs are kept where the lined-up one has none of that kind (To Coda, Coda, segno, D.S./D.C., Fine), and its double bars and section letters are added, line by line where both have the same bars.
+- Player: a Coda with no To Coda (and no D.C./D.S.) gets one before the last stretch whose chords match the Coda's first two or more; a To Coda one bar from that place is moved to it. The page says so.
+- Workshop truth check for Alex's page now runs every recorded AI answer (tests 6, 8, 10 and a merge) and checks the play order: 4 of 4 answers pass 13 of 13.
+
+#### 14 Dec 2026 · scanner v12.1
+- Live self-test on v12: with low effort the model wrote an answer, then a corrected one in full; the reader kept the first (26 of 29 chords, To Coda a bar late). The reader now starts over at a second TITLE line and lets a later line for a bar win.
+- Prompt: a bar with no chord printed is left empty again (v12 told the model to repeat the chord before).
+
+#### 14 Dec 2026 · no more bar joining (Alex: "the piece has 38 bars not 37, the last bar is missing")
+- The "long note split in two at the end of a line" was never a scanner fault: Fly Me's Coda really prints C6 as two tied whole notes (6 bars). Both joining rules (the AI "extra" flag, v9; the line-count join, v11) are removed: a note held across a bar line stays two bars. An "extra" flag is kept for the log only.
+- The AI prompt no longer tells the model that long notes at line ends are split bars; a tied note across a bar line is two printed bars.
+
+#### 14 Dec 2026 · scanner v12 (fly test8: "it's almost 100%")
+- The AI's first answer on Alex's page ran out of room before writing a line ("stop: max_tokens; answer began: nothing"): its thinking counts toward max_tokens. It is now asked to think little (output_config effort "low", AAM_AI_EFFORT) and given 16000 tokens (AAM_AI_MAX_TOKENS); if the effort setting is refused, it asks once more without it. Not a copyright refusal after all.
+- Player: when a split held note is joined, the kept note no longer ties on to the removed bar (the last C of the Coda drew a tie to nothing).
+
+#### 14 Dec 2026 · scanner v11 and the player's scan tidy (test copy only)
+Alex's Fly Me to the Moon page: "we must have more options than this". All of this works without the AI, so it works on copyrighted pages too.
+- Service v11: after the page is read, every staff line (where homr found it, --write-staff-positions) is cut out of the photo, enlarged to an 80-pixel staff and read again, all lines in one homr run (a folder, so each is read on its own). Line by line the reading that holds the most is kept (bars that add up, a note where the other reading has a rest), and a double bar either reading saw is kept. On Fly Me: bar 8's C sharp and the double bar at bar 16 now come through. AAM_LINES=0 switches it off. The report shows which lines were replaced and how long it took.
+- Player: the scanner's own double bars are kept (not the last bar's).
+- Player: a bar read as notes plus a lone rest voice shorter than the bar keeps its notes (it was treated as a piano cue, and Fly Me's bar 24 lost its notes).
+- Player: twin bars (same chords, notes agreeing in at least half the bar) fill each other in: a rest where the twin has a note, or a half step where only the twin's note is a tone of the chord. Bar 24 gets bar 8's C sharp.
+- Player: a held note split across the last two bars of a line, on a line with one bar more than the AI's chord reading, is joined, so the Coda's end double bar is no longer a bar early.
+- Player: a quarter note or longer against the chord's third (C over A7) is named for the student to check, never changed.
+- Player: a bar running past its time signature only because of rests at its end loses those rests.
+- The AI error reason travels in full (400 characters) into Copy report.
+- New check group "tidy" with a made-up lead sheet (tools/tests/mymusic/scan-tidy.musicxml).
+
+#### 14 Dec 2026 · scanner service v10.1
+- Fly test 6: the bar-by-bar AI pass gave nothing readable on a real page ("only 0 of 38 bars answered"), so chords and the road map came from the older reading (To Coda one bar late) and the C sharp was not filled.
+- When nothing can be read, the error now carries the stop reason and the first words of the answer, and the service asks once more for chords and signs only.
+- Answers set out as a table (| 8 | Am7 | …), or numbered "8." or "Bar 8", are read.
+- The model is told what the app is: a teacher's practice app checking a scan of the user's own copy.
+- The older reading now also puts a coda sign at the start of a bar as a jump at the end of the bar before it.
+- The self-test blanks bar 8's C sharp before the AI sees the reading and scores whether the AI puts it back.
+
+#### 14 Dec 2026 · scanner service v10 (test copy only)
+- The AI's bar-by-bar reading is now one plain line per bar instead of JSON. Fly test 5 lost the whole page to one bad character in the JSON ("Expecting ',' delimiter"); now a bad line loses only that bar.
+- Chord spellings from the AI are put into the player's form (D-7 → Dm7, triangle → maj7, ø → m7b5); bracketed chords are dropped.
+- The AI's wait never runs past the request limit (AAM_REQUEST_LIMIT, 280 s), so a slow answer can't cost the whole reading.
+- New /selftest address runs the whole reading on our own lead sheet (scan/selftest.png, engraved from selftest.ly, our own melody) and returns timings, the scanner's reading, the AI's raw answer and a score against the known answer.
+- The player says under the music when the AI's bar-by-bar check did not come through, and why, instead of quietly using the rougher reading.
 
 ## v1.8.1 · 2026-12-13
 
