@@ -1168,3 +1168,24 @@ Everything needed to carry on from any conversation is in this repository and in
 - NOT republished: Graded Repertoire Level 1 is in the player under its own code; pages 11, 13, 16, 17 and 19 join the list
   waiting for Alex's answer on republishing (Needs Alex).
 - Still open in this book: the footer (finding 2 of the 21 Nov list, needs Alex's word).
+
+## 2026-12-15 · Style pass (Tuesday): room under the contents list in Christmas Tunes for Flute
+- Picked by rule 3, then rule 7: Tuesday is a Player night, and no Player row can be worked (3.6, the one In progress, was refused
+  sfzinstruments/WilkinsonAudio.NakedDrums again tonight: a scheduled run cannot add repositories; 1.6 and 3.7 wait on other rows;
+  3.5 and 6 are live; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- Christmas Tunes for Flute (11 pages, `tools/build_christmas.py`, no code) was rendered and every page looked at: the book the
+  recent passes had only looked at for page 4.
+- The one fix: `inside_page()`. The heading "How to learn a tune" was drawn a fixed 14 pt under the last contents row, so it sat
+  against "G major · 8 notes ..." of O Come, All Ye Faithful, while the page ended with the box 29 px (70 dpi) above the footer rule
+  against 15 on every tune page. The steps and the box are now measured first (the box on a scratch canvas with `B.tip_box`, the
+  same call that draws it), and the room left above 16 pt over the footer rule (y 40) goes 65% above the heading (at most 26 pt
+  more) and the rest above the box (at most 14 more). Today: heading 24 pt under the row, the box ends where the tune pages' boxes do.
+- Checked: built before and after and compared page by page at 70 dpi: only page 2 differs; looked at: nothing touches, the box
+  ends 17 px over the rule (tune pages 15). The other ten pages looked at before: the four 16-bar carols spread thin (closed 10
+  Dec as not a fault); the footer is the book's own (finding 2 of the 21 Nov list, needs Alex's word).
+- NOT republished: Christmas Tunes for Flute is in the player under its own code; page 2 joins the list waiting for Alex's answer
+  on republishing (Needs Alex).
+- Main as found (it includes the session commit of 14 Dec, the note fixer's sharp, flat and natural buttons): 503 feature checks
+  clear. The release check (816 tunes) ran alone and the machine still ran short of memory ("Page crashed"): 180 tunes did not
+  open at the phone size (Book 2 alto and tenor, the saxophone Welcome tunes, the Pas de deux, Winter Wonderland). They were run
+  again alone in five groups: clear.

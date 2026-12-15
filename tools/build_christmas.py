@@ -335,22 +335,31 @@ def inside_page(c, n):
         B.draw_mixed(c, M + 38, mid - 11.5, "%s major  ·  %d notes, from %s to %s  ·  %s time" % (kn, len(ps), NAMES[ps[0]], NAMES[ps[-1]], t["time"]), "DJ", 8.8)
         c.setStrokeColor(HexColor(RULE)); c.setLineWidth(1.1); c.setDash(1, 3); c.line(M + 38 + tw + 8, mid + 4, W - M - 28, mid + 4); c.setDash()
         c.setFillColor(HexColor(AMBER)); c.setFont("Pop-B", 13); c.drawRightString(W - M, mid + 1, str(t["page"]))
-    y -= len(TUNES) * row + 14
-    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 13); c.drawString(M, y, "How to learn a tune"); y -= 10
+    y -= len(TUNES) * row
     steps = ["<b>Check the notes.</b> The strip at the top of each page shows every note the tune uses. Finger each one before you play.",
              "<b>Clap and say it.</b> Clap the rhythm, then say the note names in time.",
              "<b>Play four bars at a time,</b> slowly. Only join them up when each four is easy.",
-             "<b>Play along.</b> Scan the code on the page. Start at the slow tempo, then move up. Switch off Flute and the piano plays alone, so the tune is all yours."
-             if True else ""]
-    st = ParagraphStyle("st", parent=P_BODY, leftIndent=24, spaceAfter=6)
-    for k, s in enumerate(steps):
-        p = Paragraph(s, st); _, ph = p.wrap(CW, 400); y -= ph + 6; p.drawOn(c, M, y)
-        c.setFillColor(HexColor(SLATE)); c.circle(M + 9, y + ph - 8, 8, fill=1, stroke=0); c.setFillColor(white); c.setFont("Pop-B", 9); c.drawCentredString(M + 9, y + ph - 11.2, str(k + 1))
-    y -= 12
-    y = B.tip_box(c, M, y, CW, "For a parent or teacher", [
+             "<b>Play along.</b> Scan the code on the page. Start at the slow tempo, then move up. Switch off Flute and the piano plays alone, so the tune is all yours."]
+    box = ("For a parent or teacher", [
         "The letters above the staff are chords. Play them on piano or guitar and you have a duet.",
         "In the practice app, <b>Learn the notes</b> listens to the flute and waits for each right note. The tuner shows the fingering of the note being played.",
         "All eight tunes are traditional or long out of copyright. The easy keys and rhythms are written for this book."])
+    st = ParagraphStyle("st", parent=P_BODY, leftIndent=24, spaceAfter=6)
+    paras = [Paragraph(s, st) for s in steps]
+    steps_h = sum(p.wrap(CW, 400)[1] + 6 for p in paras)
+    box_h = 1000 - B.tip_box(canvas.Canvas(io.BytesIO()), M, 1000, CW, *box)      # measured on a scratch canvas, drawn below
+    # The heading needs room under the contents list (it sat 14 pt under the last row, tight against it). Room left over at the
+    # foot of the page goes above the heading and above the box (at most 26 and 14 pt more). The box keeps 16 pt above the
+    # footer rule (y 40), as the tip boxes on the tune pages do.
+    spare = (y - 14 - 10 - steps_h - 12 - box_h) - (40 + 16)
+    a = max(0, min(26, spare * 0.65)); b = max(0, min(14, spare - a))
+    y -= 14 + a
+    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 13); c.drawString(M, y, "How to learn a tune"); y -= 10
+    for k, p in enumerate(paras):
+        _, ph = p.wrap(CW, 400); y -= ph + 6; p.drawOn(c, M, y)
+        c.setFillColor(HexColor(SLATE)); c.circle(M + 9, y + ph - 8, 8, fill=1, stroke=0); c.setFillColor(white); c.setFont("Pop-B", 9); c.drawCentredString(M + 9, y + ph - 11.2, str(k + 1))
+    y -= 12 + b
+    y = B.tip_box(c, M, y, CW, *box)
     footer(c, n); c.showPage()
 
 def chart_page(c, n):
