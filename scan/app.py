@@ -342,7 +342,8 @@ bar number | chords | signs | flag | print
   Ignore grace notes, slurs, ties, dynamics, lyrics and pencil marks.
 - print: when flagged, the bar as printed, in the machine's notation, every note and rest so the lengths add up. Otherwise empty.
 
-First write two lines: TITLE: the piece's title   and   TEMPO: a metronome number, or none. Then one line per bar, nothing else.
+First write three lines: TITLE: the piece's title   then   TEMPO: a metronome number, or none   then   TIME: the time signature printed at the start
+(4/4, 3/4, 6/8, 2/2 ..., C for the common-time sign, cut for the cut-time sign). Then one line per bar, nothing else.
 Example lines:
 8 | Am7 A7 | | missing 3 | C4/h. C#4/q
 16 | Bm7b5 E7 | dbl | |
@@ -380,11 +381,16 @@ def parse_annotation(ans, text, bars):
     for x in text.splitlines():
         if x.startswith("line "): ln = int(x.split()[1])
         elif re.match(r"^\d+:", x): line_at.append(ln)
-    title, tempo, got = None, None, {}
+    title, tempo, got, time_sig = None, None, {}, None
     for raw in ans.splitlines():
         r = re.sub(r"^[-*•|\s]*(?:bar\s*)?(\d+)\s*[.:)]?\s*(?=\|)", r"\1 ", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …", "Bar 8 | …", "| 8 | … |", "8. | …"
         if r.upper().startswith("TITLE:"):      # the model sometimes writes its answer, then a corrected one (14 Dec 2026): its lines count, bar by bar.
             title = r[6:].strip()[:80] or None; continue      # A rewrite of only some bars must not wipe the rest (it lost a whole page, adversarial a24)
+        if r.upper().startswith("TIME:"):
+            ts = r[5:].strip().lower().replace("\u00a2", "cut").replace("common", "c")
+            m_ = re.search(r"(\d{1,2})\s*/\s*(\d{1,2})", ts)
+            time_sig = "%s/%s" % m_.groups() if m_ else "4/4" if re.match(r"^c\b", ts) else "2/2" if ts.startswith("cut") else None
+            continue
         if r.upper().startswith("TEMPO:"):
             mt = re.search(r"\d+", r); tempo = int(mt.group(0)) if mt and 30 <= int(mt.group(0)) <= 300 else None; continue
         parts = [x.strip() for x in r.split("|")]
@@ -412,7 +418,7 @@ def parse_annotation(ans, text, bars):
         lines[line_at[i - 1] - 1]["bars"].append(one); others[line_at[i - 1] - 1] += 1 if b.get("other") else 0
         if b.get("flag"): flags.append([i] + b["flag"][:2] + ([b["flag"][2]] if b["flag"][2] else []))
     for L, o in zip(lines, others): L["piece"] = not (L["bars"] and o == len(L["bars"]))
-    marks = {"v": 1, "title": title, "tempo": tempo, "lines": lines, "miss": [i for i in range(1, bars + 1) if i not in got]}      # miss: for merge_road only
+    marks = {"v": 1, "title": title, "tempo": tempo, "time": time_sig, "lines": lines, "miss": [i for i in range(1, bars + 1) if i not in got]}      # miss: for merge_road only
     return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
 
 
@@ -561,6 +567,26 @@ def ai_repair(src, work, xml, wait):
     except Exception as e:
         print("ai repair failed: %s" % str(e)[:100], flush=True)
         return [], "repair: failed"
+
+
+def fix_time(xml, printed):
+    """(xml, note): homr reads only the bottom number of a time signature and works the top one out from the bar lengths, so a 4/4 it reads
+    as "/2" comes out 2/2 (14 Dec 2026, both of Alex's Donna Lee pages). When the AI read the printed signature and it gives bars of the same
+    length (2/2 and 4/4, 3/4 and 6/8), the printed one is used. Bars of another length are left alone: then the signature is not the mistake."""
+    try:
+        m = re.match(r"^(\d{1,2})/(\d{1,2})$", printed or "")
+        if not m: return xml, ""
+        pb, pt = int(m.group(1)), int(m.group(2))
+        if pt not in (1, 2, 4, 8, 16, 32) or not 1 <= pb <= 32: return xml, ""
+        sigs = re.findall(r"<time[^>]*>\s*<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>\s*</time>", xml)
+        if not sigs: return xml, ""
+        hb, ht = int(sigs[0][0]), int(sigs[0][1])
+        if (hb, ht) == (pb, pt) or hb * pt != pb * ht: return xml, ""      # already right, or a different bar length
+        out = re.sub(r"<time([^>]*)>\s*<beats>%d</beats>\s*<beat-type>%d</beat-type>\s*</time>" % (hb, ht),
+                     lambda mm: "<time>" + "<beats>%d</beats><beat-type>%d</beat-type></time>" % (pb, pt), xml)
+        return out, "time %d/%d read as %d/%d" % (pb, pt, hb, ht)
+    except Exception:
+        return xml, ""
 
 
 def merge_road(main, other):
@@ -822,7 +848,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=18, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=19, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.errorhandler(413)
@@ -1516,6 +1542,9 @@ def scan():
                 chk.join(5)
                 if chk.is_alive(): yield " "
             a_marks, flags, a_err, _raw = got.get("ann") or (None, None, "timeout after %d s" % int(time.time() - t1), "")
+            if a_marks:
+                xml, tnote = fix_time(xml, a_marks.get("time"))      # the printed time signature, where homr only guessed it (2/2 for 4/4)
+                if tnote: line_note += "; " + tnote
             if a_marks: marks = merge_road(a_marks, marks)      # the reading lined up with homr's bars wins; signs only the other one saw are kept
             left = REQUEST_LIMIT - (time.time() - t0) - 10
             if left > 20 and REPAIR_MAX:      # bars that do not add up, written out from a close picture of their line

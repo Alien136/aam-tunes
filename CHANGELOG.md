@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 15 Dec 2026 · scanner v19: the printed time signature
+- Alex: "why is the scanner saying that Donna Lee is in cut time instead of 4/4". homr only reads the bottom number of a time signature and works the top one out from the bar lengths; it read both Donna Lee pages' 4 as a 2, so they came out 2/2 (cut time: half-note clicks, "cut time" in the note fixer). Every other page read right.
+- The AI's main pass now also writes TIME: the signature printed at the start (C = 4/4, cut = 2/2). fix_time() uses it where homr's signature gives bars of the same length (2/2 vs 4/4, 3/4 vs 6/8); a signature with other bar lengths is left alone. The report's lines note says "time 4/4 read as 2/2" when it happens.
+- 8 new service checks (signtest).
+
 ## 15 Dec 2026 · note fixer: sharp, flat, natural; one note inside a triplet (test copy)
 - Alex: "instead of having an up arrow and down arrow can we just have a sharp, flat, and natural sign". The half-step arrows are replaced by ♯ ♭ ♮: the selected notes keep their letter and take the sign. Small ▲ ▼ in the second row (his choice) move a note up or down one line or space, with the key signature's sign, for notes the scanner put on the wrong line.
 - Alex: "I cannot click and change 1 of the triplets, it only allows me to group the 3 triplet notes". A tap now selects one note, also inside a triplet ("Eighth note in a triplet, E"); tap a second note straight after to select a run, as before. A sign on one triplet note leaves the triplet as it is.

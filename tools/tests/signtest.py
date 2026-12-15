@@ -128,4 +128,16 @@ def _road(rs_at=None):
     return {"lines": [{"bars": [dict({"ch": CH_[li * 4 + j]}, **({"rs": True} if li * 4 + j + 1 == rs_at else {})) for j in range(4)]} for li in range(2)]}
 r_ = A.merge_road(_road(), _road(rs_at=3)); b3 = r_["lines"][0]["bars"][2]
 check("a start repeat in the middle of a line (its end repeat on a later page) is kept", bool(b3.get("rs")), json.dumps(b3))
+# ---- the printed time signature (15 Dec 2026, Alex: "why is the scanner saying that Donna Lee is in cut time instead of 4/4"): homr reads only
+# the bottom number and works out the top one from bar lengths, so a 4/4 read as "/2" came out 2/2. The AI's reading of the print wins when
+# its bars are the same length; a signature with other bar lengths is left alone.
+_x = '<score-partwise><part id="P1"><measure number="1"><attributes><divisions>2</divisions><time><beats>2</beats><beat-type>2</beat-type></time></attributes></measure><measure number="2"><attributes><time><beats>2</beats><beat-type>2</beat-type></time></attributes></measure></part></score-partwise>'
+_y, _n = A.fix_time(_x, "4/4")
+check("printed 4/4 replaces homr's 2/2 (same bar length), everywhere", _y.count("<beats>4</beats><beat-type>4</beat-type>") == 2 and "2/2" not in _y.replace("4/4", "") and "read as 2/2" in _n, _n)
+check("a printed signature with other bar lengths is left alone", A.fix_time(_x, "3/4")[0] == _x, "")
+check("6/8 printed where homr wrote 3/4 (same length) is used", "<beats>6</beats><beat-type>8</beat-type>" in A.fix_time(_x.replace("<beats>2</beats><beat-type>2</beat-type>", "<beats>3</beats><beat-type>4</beat-type>"), "6/8")[0], "")
+_rt, _nb = A.reading_text(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mymusic", "scan-tidy.musicxml")).read(), with_lines=True)
+for _txt, _want in (("TIME: 4/4", "4/4"), ("TIME: C", "4/4"), ("TIME: cut", "2/2"), ("TIME: \u00a2", "2/2"), ("TIME: 6/8", "6/8")):
+    _m = A.parse_annotation("TITLE: x\nTEMPO: none\n" + _txt + "\n" + "\n".join("%d | C | | |" % i for i in range(1, _nb + 1)), _rt, _nb)[0]
+    check("the AI's TIME line '%s' reads as %s" % (_txt, _want), _m and _m.get("time") == _want, str(_m and _m.get("time")))
 print(json.dumps(out))
