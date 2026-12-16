@@ -189,6 +189,11 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-16 · The full release check (816 tunes) ran short of memory on 13 and 15 Dec and crashed outright tonight (the browser
+  was killed, a Playwright assertion, no result). Run the as-found release check in groups, one at a time, with `--only`:
+  sax-beginner-alto, sax-beginner-tenor, sax-book2-alto, sax-book2-tenor, sax-welcome, flute-, be1- to be4-, gr1-, then the
+  small shelves (list the slugs no group matches and give each its own run); check the counts add up to the tunes in `tunes/`.
+  The demo-card walk runs only in a full run: after a change to the demo files, the full run is still required (27 Nov).
 - 2026-12-08 · A new page heading for the Welcome Booklet looked right in every test build and would have run a flute title
   under the play-along QR code: a plain build draws no QR codes (they exist only when publishing). After a change to the top of a
   booklet's music pages, build once with a throwaway `tools/out/qr_<edition>.json` (STATUS.md, 8 Dec) and look, then delete it.

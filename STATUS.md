@@ -1215,3 +1215,7 @@ Everything needed to carry on from any conversation is in this repository and in
 - Seen in the same book and left (one fix a night): the footer carries the book title and edition line in the middle (finding 2
   of the 21 Nov list: needs Alex's word); the title block is the book's own (25 pt title, amber subtitle and short amber rule),
   not `header()` from `tools/build_book.py`.
+- Main as found (it includes the v1.9 release commit and the 15 Dec scanner and note-fixer commits): 504 feature checks clear.
+  The full release check crashed from lack of memory (the browser was killed; no result). Run again alone in 21 groups with
+  `--only` (counts add up to all 816 tunes): clear. The demo-card walk, which runs only in a full run, was not run tonight
+  (no demo file changed since it last passed). New lesson in BUILDER.md: run the release check in groups.
