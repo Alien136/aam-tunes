@@ -152,6 +152,15 @@
 #aam-play .lib-top .go { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--now); color: var(--now-ink); font: 600 14px var(--body); display: inline-flex; align-items: center; }
 #aam-play .lib-top .err:empty { display: none; }
 #aam-play .lib-tune[hidden], #aam-play .lib-pdf[hidden] { display: none; }
+/* My music: a small x on each of your own tunes marks it to remove; one or many, then "Remove" (Alex, 16 Dec 2026) */
+#aam-play .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 2px; } #aam-play .lib-row[hidden], #aam-play .lib-rmbar[hidden] { display: none; }
+#aam-play .lib-rmx { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); font: 600 17px/1 var(--body); }
+#aam-play .lib-rmx:hover, #aam-play .lib-rmx:focus-visible { background: var(--tint); color: var(--ink); }
+#aam-play .lib-row.marked .lib-tune b, #aam-play .lib-row.marked .lib-tune small { text-decoration: line-through; opacity: .55; }
+#aam-play .lib-row.marked .lib-rmx { background: #b3261e; color: #fff; }
+#aam-play .lib-rmbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px 4px; }
+#aam-play .lib-rmbar button { padding: 7px 12px; border-radius: 999px; font: 600 13px var(--body); border: 1px solid var(--line); }
+#aam-play .lib-rmbar [data-r="lib-rm-go"] { background: #b3261e; border-color: #b3261e; color: #fff; }
 #aam-play .lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #aam-play .lib-x { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 14px var(--body); white-space: nowrap; }
 #aam-play .lib-home { display: block; padding: 0 0 2px; font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
@@ -5480,10 +5489,13 @@ function aamLibrary() {
         html += '<button class="lib-tune" data-slug="' + esc(to) + '"' + (here ? ' aria-current="true"' : "") + "><b>" + esc(p.title) + "</b><small>" + p.tunes.length + " exercises · tap the title for the contents</small></button>";
         return;
       }
+      var mine = p.id === AAM_MINE.PDF;
       p.tunes.forEach(function (s) {
         var t = CAT.tunes[s]; if (!t) return;
-        html += '<button class="lib-tune" data-slug="' + esc(s) + '"' + (s === current ? ' aria-current="true"' : "") + "><b>" + esc(t.title) + "</b><small>" + esc(t.subtitle) + "</small></button>";
+        var row = '<button class="lib-tune" data-slug="' + esc(s) + '"' + (s === current ? ' aria-current="true"' : "") + "><b>" + esc(t.title) + "</b><small>" + esc(t.subtitle) + "</small></button>";
+        html += mine ? '<div class="lib-row' + (rmMarked[s] ? " marked" : "") + '">' + row + '<button type="button" class="lib-rmx" data-x="' + esc(s) + '" aria-pressed="' + (rmMarked[s] ? "true" : "false") + '" aria-label="Remove ' + esc(t.title) + '" title="Remove">\u00d7</button></div>' : row;
       });
+      if (mine) html += '<div class="lib-rmbar" data-r="lib-rmbar" hidden><button type="button" data-r="lib-rm-go"></button><button type="button" data-r="lib-rm-all">Select all</button><button type="button" data-r="lib-rm-cancel">Cancel</button></div>';
     });
     $("lib-list").innerHTML = html || '<div class="lib-pdf">No tunes yet</div>';
     $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
@@ -5491,11 +5503,41 @@ function aamLibrary() {
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
     var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
     [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
+    rmBar(current);
+  }
+  // Removing your own tunes from the list (16 Dec 2026, Alex: "lets just add a little X button so we can delete one or do group deletes"):
+  // the x marks a tune (crossed out, x turns red; tap again to keep it). "Remove N tunes" takes every marked one off this device, after one OK.
+  var rmMarked = {};
+  function rmBar(current) {
+    var bar = $("lib-rmbar"); if (!bar) return;
+    var all = AAM_MINE.read().order.filter(function (s) { return CAT.tunes[s]; }), n = all.filter(function (s) { return rmMarked[s]; }).length;
+    bar.hidden = !n; $("lib-rm-go").textContent = "Remove " + n + (n === 1 ? " tune" : " tunes"); $("lib-rm-all").hidden = n >= all.length;
+    [].forEach.call(root.querySelectorAll(".lib-rmx"), function (x) {
+      x.onclick = function (e) {
+        e.stopPropagation(); var s = x.dataset.x; if (rmMarked[s]) delete rmMarked[s]; else rmMarked[s] = true;
+        x.parentNode.classList.toggle("marked", !!rmMarked[s]); x.setAttribute("aria-pressed", rmMarked[s] ? "true" : "false"); rmBar(current);
+      };
+    });
+    $("lib-rm-all").onclick = function (e) { e.stopPropagation(); all.forEach(function (s) { rmMarked[s] = true; }); menu(current); };
+    $("lib-rm-cancel").onclick = function (e) { e.stopPropagation(); rmMarked = {}; menu(current); };
+    $("lib-rm-go").onclick = function (e) {
+      e.stopPropagation();
+      var gone = all.filter(function (s) { return rmMarked[s]; }); if (!gone.length) return;
+      if (!window.confirm("Remove " + (gone.length === 1 ? "this tune" : "these " + gone.length + " tunes") + " from this device? The files you added them from are not touched.")) return;
+      gone.forEach(function (s) { try { AAM_MINE.remove(s); } catch (er) {} delete CAT.tunes[s]; });
+      rmMarked = {}; addMine();
+      if (gone.indexOf(current) >= 0) {      // the tune on screen went: open the next one, or the library page
+        lib.last = null; save();
+        var to = (myPdfs()[0] || { tunes: [] }).tunes[0];
+        if (to) go(to); else AAM_MINE.settle().then(function () { location.href = location.pathname + (TESTQ ? "?" + TESTQ.slice(1) : ""); });
+      } else AAM_MINE.settle().then(function () { menu(current); });
+    };
   }
   function libFilter() {                                   // show the tunes whose name or line under it holds every word typed; a PDF's heading stays only while one of its tunes does
     var words = ($("lib-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), head = null, shown = 0, any = 0;
     [].forEach.call($("lib-list").children, function (el) {
       if (el.classList.contains("lib-pdf")) { if (head) head.hidden = !shown; head = el; shown = 0; return; }
+      if (el.classList.contains("lib-rmbar")) return;
       var t = el.textContent.toLowerCase(), ok = words.every(function (w) { return t.indexOf(w) >= 0; });
       el.hidden = !ok; if (ok) { shown++; any++; }
     });

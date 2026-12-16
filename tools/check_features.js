@@ -747,6 +747,24 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const sw = fs.readFileSync(path.join(app, "sw.js"), "utf8");
     expect(/r\.mode === "navigate"/.test(sw) && /"\/play"/.test(sw) && !/respondWith\(fetch\(r\)\)/.test(sw), "install: the offline file only answers the play page and the player's own files");
   }
+  if (want("mine")) {                                       // My music: the small x to remove one or several of your own tunes (Alex, 16 Dec 2026)
+    const page = await open({ viewport: { width: 393, height: 760 } }, "flute-beginner-ode-to-joy");
+    const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-tidy.musicxml"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const slugs = await page.evaluate(x => ["Test one", "Test two", "Keep me"].map((n, i) => AAM_MINE.addText(x, n, { scan: true, inst: "flute", chrom: 0, title: n, scanId: "x" + i }).slug), base);
+    await page.evaluate(() => AAM_MINE.settle());
+    await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(slugs[2])); await page.waitForTimeout(2500);
+    await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
+    const xs = await page.evaluate(() => [...document.querySelectorAll(".lib-rmx")].map(x => x.getAttribute("aria-label")));
+    await page.click('.lib-rmx[data-x="' + slugs[0] + '"]'); await page.click('.lib-rmx[data-x="' + slugs[1] + '"]'); await page.waitForTimeout(150);
+    const bar = await page.evaluate(() => ({ text: document.querySelector('[data-r="lib-rm-go"]').textContent, shown: !document.querySelector('[data-r="lib-rmbar"]').hidden, marked: document.querySelectorAll(".lib-row.marked").length }));
+    page.once("dialog", d => d.accept());
+    await page.click('[data-r="lib-rm-go"]'); await page.waitForTimeout(900);
+    const after = await page.evaluate(() => ({ order: AAM_MINE.read().order.map(s => AAM_MINE.read().tunes[s].title), rows: [...document.querySelectorAll(".lib-row .lib-tune b")].map(b => b.textContent), bar: document.querySelector('[data-r="lib-rmbar"]') ? document.querySelector('[data-r="lib-rmbar"]').hidden : true }));
+    expect(xs.indexOf("Remove Test one") >= 0 && xs.indexOf("Remove Keep me") >= 0 && !xs.some(l => /Ode/.test(l)), "My music: every tune of your own has a small x, and booklet tunes have none (" + xs.join(", ") + ")");
+    expect(bar.shown && bar.text === "Remove 2 tunes" && bar.marked === 2, "My music: two tunes marked with the x show crossed out, with a \"Remove 2 tunes\" button (" + bar.text + ")");
+    expect(after.order.length === 1 && after.order[0] === "Keep me" && after.rows.join() === "Keep me" && after.bar, "My music: after one OK both marked tunes are gone from the device and the list; the other stays (" + after.order.join(", ") + ")");
+    await page.context().close();
+  }
   if (want("mine")) {                                       // My music: a student's own MusicXML file, kept on the device
     const FX = f => path.join(ROOT, "tools", "tests", "mymusic", f), src = fs.readFileSync(FILE_OF, "utf8"), TEST = /var PLAYER_VERSION = "test copy"/.test(src);
     const mineOf = page => page.evaluate(() => { const v = JSON.parse(localStorage.getItem("aam-mymusic") || "null"); return v ? v.order.map(s => v.tunes[s]) : []; });
