@@ -1189,3 +1189,29 @@ Everything needed to carry on from any conversation is in this repository and in
   clear. The release check (816 tunes) ran alone and the machine still ran short of memory ("Page crashed"): 180 tunes did not
   open at the phone size (Book 2 alto and tenor, the saxophone Welcome tunes, the Pas de deux, Winter Wonderland). They were run
   again alone in five groups: clear.
+
+## 2026-12-16 · Style pass (Wednesday): the audition practice booklet lays out its pages like the other books
+- Picked by rule 5, then rule 7: Wednesday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet,
+  Flute Welcome Booklet), and no Player row can be worked (3.6, the one In progress, still waits for the pop kit's repository;
+  1.6 and 3.7 wait on other rows; the rest are Ready for Alex, on Hold or live). No FIX lines, Ideas inbox empty, no ticks, no
+  new comments.
+- A book no style pass had rendered: Alto sax audition piece 1, practice exercises (4 pages, `tools/build_audition.py`). Every
+  page looked at, with and without a dummy code (QR codes drawn).
+- The one fix: `main()` drew each exercise as soon as it fitted and started a new page when the next did not, so the room left
+  on a page all fell under its last exercise. Pages are now planned first and drawn after, as `Page.flush()` in
+  `tools/build_beginner.py` does: on a page that is not the last, the exercises are spread by the room left (8 pt a gap at most),
+  and room of 70 pt or more under the last block (or under the session box on the last page) goes to `BB.manuscript()` with the
+  same offsets as the Beginner Booklet, so the house staff paper draws when at least one staff fits (about 82 pt). `FOOT` = 52
+  is the line nothing but the footer goes below (it was a bare 52 in two places).
+- Measured room left under the last block: page 1 13 pt, 2 47, 3 67, 4 67 (after the session box). So no staff paper on today's
+  pages; the filler was drawn once on a scratch canvas from this module (two staves, label, clear of the footer) to prove the
+  branch. Each exercise block keeps its own 20 pt bottom padding; that, plus the 12 pt between `FOOT` and the footer rule, is why
+  a page can look emptier than its measured room.
+- Checked: built before and after and compared page by page at 70 dpi: pages 1, 2 and 3 differ (spacing only), page 4 is the
+  same to the pixel. Pages 1 to 3 looked at with QR codes on: nothing touches, every QR code sits beside its own heading, the
+  page turns are where they were (exercises 1-2, 3-5, 6-7, 8-9 and the session box).
+- NOT republished: the booklet is in the player under its own code; pages 1 to 3 join the list waiting for Alex's answer on
+  republishing (Needs Alex).
+- Seen in the same book and left (one fix a night): the footer carries the book title and edition line in the middle (finding 2
+  of the 21 Nov list: needs Alex's word); the title block is the book's own (25 pt title, amber subtitle and short amber rule),
+  not `header()` from `tools/build_book.py`.

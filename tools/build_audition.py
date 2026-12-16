@@ -214,6 +214,7 @@ def footer(c, n):
 
 
 QS = 54
+FOOT = 52                                                            # nothing is drawn below this line but the footer
 def block_h(e, png):
     im = Image.open(png); mh = CW * im.height / im.width
     p, ph = BB.para_h(e["tip"], CW - QS - 44, P_TIP)
@@ -257,13 +258,6 @@ def main():
              + ("  Code for the whole booklet: <b>%s</b>." % CODE if CODE else ""))
     p, ph = BB.para_h(intro, CW, ParagraphStyle("intro", fontName="DJ", fontSize=9.6, leading=13.6, textColor=HexColor(SLATE)))
     p.drawOn(c, M, y - 62 - ph); y = y - 62 - ph - 18
-    page = 1
-    for e, png in zip(EX, pngs):
-        need = block_h(e, png)[0]
-        if y - need < 52:
-            footer(c, page); c.showPage(); page += 1; y = H - M
-        e["page"] = page
-        y -= draw_block(c, e, png, y)
     plan = [("Warm up, 3 minutes", "Exercise 1 with the drone and the tuner."),
             ("Slow section, 7 minutes", "Exercises 2, 3 and 4 at the slower tempo, then once at 63. Then the slow section of the solo, from your copy."),
             ("Fingers, 5 minutes", "Exercise 5: one tempo up from yesterday only if every note was even."),
@@ -271,13 +265,36 @@ def main():
             ("Finish, 5 minutes", "Exercise 9, then both audition excerpts once through without stopping, as if the panel were listening. Record it and listen back.")]
     rows = [BB.para_h("<b>%s.</b>  %s" % r, CW - 36, P_TIP) for r in plan]
     need = 44 + sum(h + 7 for _, h in rows) + 10
-    if y - need >= 52:
-        y -= 10
-        c.setFillColor(HexColor(TINT)); c.roundRect(M, y - need, CW, need, 8, stroke=0, fill=1)
-        c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 12.5); c.drawString(M + 18, y - 26, "A 30-minute session")
-        yy = y - 40
-        for p_, h_ in rows: p_.drawOn(c, M + 18, yy - h_); yy -= h_ + 7
-    footer(c, page); c.save()
+    # Pages are planned first and drawn after, as Page.flush() in build_beginner.py does for the other books (15-16 Dec 2026): blocks
+    # on a page that is not the last are spread by a few points (8 at most a gap), and 70 pt or more still empty at the foot of a page
+    # becomes the house staff paper (BB.manuscript), so no page ends with a large empty band.
+    pages, cur, yy = [], [], y
+    for e, png in zip(EX, pngs):
+        h = block_h(e, png)[0]
+        if cur and yy - h < FOOT: pages.append((cur, yy)); cur, yy = [], H - M
+        cur.append((e, png)); yy -= h
+    box = yy - 10 - need >= FOOT                                     # the session plan goes under the last exercise if it fits
+    pages.append((cur, yy - (10 + need if box else 0)))
+    for k, (blocks, low) in enumerate(pages):
+        page = k + 1; y = y if k == 0 else H - M; last = k == len(pages) - 1
+        spare = low - FOOT
+        extra = 0.0 if last or len(blocks) < 2 else min(8.0, spare / (len(blocks) - 1))
+        for i, (e, png) in enumerate(blocks):
+            if i: y -= extra
+            e["page"] = page
+            y -= draw_block(c, e, png, y)
+        if last and box:
+            y -= 10
+            c.setFillColor(HexColor(TINT)); c.roundRect(M, y - need, CW, need, 8, stroke=0, fill=1)
+            c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 12.5); c.drawString(M + 18, y - 26, "A 30-minute session")
+            yy = y - 40
+            for p_, h_ in rows: p_.drawOn(c, M + 18, yy - h_); yy -= h_ + 7
+            y -= need
+        left = y - FOOT
+        if left >= 70: BB.manuscript(c, y - BB.GAP - 4, left - BB.GAP - 4)
+        footer(c, page)
+        if not last: c.showPage()
+    c.save()
     print(out, page, "pages")
     if REPO:
         assert CODE, "give --code with --publish"

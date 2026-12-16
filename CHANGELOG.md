@@ -12,6 +12,7 @@ moves that block under the new version when Alex says "ship".
 ### Added
 
 ### Fixed
+- Alto sax audition piece 1, practice exercises, generator only (16 Dec 2026, not republished: the PDF students download is unchanged): the exercises were stacked tight from the top of each page and the leftover space all fell at the foot (about 60 pt under exercise 5 on page 2). Pages 1 to 3 now spread it between the exercises, a few points a gap, as the other booklets do, and room of about 80 pt or more at the foot of a page becomes staff paper with the same label as the Beginner Booklet (none of today's four pages has that much). The music, the page turns and page 4 are unchanged.
 
 ### Prevented
 
