@@ -17,6 +17,7 @@ moves that block under the new version when Alex says "ship".
 - Alto sax audition piece 1, practice exercises, generator only (16 Dec 2026, not republished: the PDF students download is unchanged): the exercises were stacked tight from the top of each page and the leftover space all fell at the foot (about 60 pt under exercise 5 on page 2). Pages 1 to 3 now spread it between the exercises, a few points a gap, as the other booklets do, and room of about 80 pt or more at the foot of a page becomes staff paper with the same label as the Beginner Booklet (none of today's four pages has that much). The music, the page turns and page 4 are unchanged.
 
 ### Prevented
+- A fifth page in the audition practice booklet (17 Dec 2026; caught by building with a dummy code and comparing pages, before the commit): the series' page heading is 8 pt taller than the old title block, and page 1 with the code line in its introduction had 7 pt to spare, so exercise 2 moved to page 2 and the booklet grew to five pages. A plain build, which has no code line, still showed four. The gap under the introduction is now 14 pt, not 18.
 
 ## v1.9 · 2026-12-15
 
