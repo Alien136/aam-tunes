@@ -82,6 +82,17 @@ const { wire, CODE } = require("./wire.js");
     const s = calls.find(c => c.path === "/scan"); expect(!!s && !s.body.includes("pass:"), "the reader is sent the code, not the pass");
     await ctx.close();
   }
+  { // the guided screen on a device with no link and no code asks for the email, not for a photo
+    const { ctx, page, calls } = await open("https://alexattardmusic.com/play/?player=test&first=1", { status: 403, json: { ok: false, error: "x" } });
+    await page.click('#aam-play .first [data-inst="flute"]'); await page.waitForTimeout(150);
+    expect(await vis(page, "first-send") && !(await vis(page, "first-pick")) && !(await vis(page, "first-cam")), "no link on the device: step 2 asks for the email and offers no photo button");
+    await page.fill('#aam-play [data-r="first-email"]', "nope"); await page.click('#aam-play [data-r="first-send"]'); await page.waitForTimeout(150);
+    expect(calls.length === 0 && /email address/.test(await txt(page, "first-said")), "a bad address is not sent from the guided screen");
+    await page.fill('#aam-play [data-r="first-email"]', "parent@example.com"); await page.click('#aam-play [data-r="first-send"]'); await page.waitForTimeout(500);
+    expect(calls.length === 1 && calls[0].path === "/pass" && /parent@example\.com/.test(calls[0].body) && /^Sent\./.test(await txt(page, "first-said")), "the guided screen sends the address to /pass and says so");
+    { const w = await page.evaluate(() => { const f = document.querySelector('#aam-play .first'); return f.scrollWidth - f.clientWidth; }); expect(w <= 1, "the email step has no sideways scroll (" + w + ")"); }
+    await ctx.close();
+  }
   { // on a phone the big button opens the camera; a page that is read opens the piece with its pointers
     const fs = require("fs"), path = require("path"), xml = fs.readFileSync(path.join(__dirname, "tests", "mymusic", "scan-reply.musicxml"), "utf8");
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await wire(ctx);

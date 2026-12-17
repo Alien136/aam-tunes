@@ -193,6 +193,7 @@
 #aam-play .first-tips li { display: flex; gap: 10px; align-items: baseline; } #aam-play .first-tips li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--now); transform: translateY(-2px); }
 #aam-play .first .first-big { min-height: 64px; border-radius: 16px; border: 0; background: var(--now); color: var(--now-ink); font: 700 19px var(--body); text-align: center; }
 #aam-play .first-err { color: #8a2e1e; font-weight: 600; } #aam-play .first-err:empty { display: none; }
+#aam-play .first input[type="email"] { min-height: 54px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 14px; font: 500 16px var(--body); color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
 #aam-play .first small { font: 500 13px/1.5 var(--body); color: var(--muted); text-align: center; }
 #aam-play .scan-wait i { width: 62px; height: 62px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent, #0d78bd); animation: aam-scan-spin 1s linear infinite; }
 #aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
@@ -5753,13 +5754,18 @@ function aamLibrary() {
       '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or screenshot</button>' +
       '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
-      "<small>Use music you own. One page a day, free. The photo is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section></div>";
+      "<small>Use music you own. One page a day, free. The photo is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
+      '<section data-r="first-mail" hidden><h2>Where should we send your free link?</h2><p>A parent or guardian types their email address. The link switches on one free page a day on this device.</p>' +
+      '<input type="email" data-r="first-email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="parent@example.com" aria-label="Parent or guardian email">' +
+      '<button type="button" class="first-big" data-r="first-send">Email me my link</button><p data-r="first-said" role="status"></p>' +
+      '<button type="button" class="first-alt" data-r="first-back2">Change instrument</button></section></div>';
     $("lib").closest("#aam-play").appendChild(first);
     var fq = function (r) { return first.querySelector('[data-r="' + r + '"]'); }, fErr = fq("first-err"), fCam = fq("first-cam"), fPick = fq("first-pick");
     var fStep = function (n) {
-      fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
+      var need = n === 2 && !scanCode();                    // no link and no code on this device: ask for the email before any photo is taken (Alex's phone, 17 Dec 2026)
+      fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2 || need; fq("first-mail").hidden = !need; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
       [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.setAttribute("aria-pressed", String(n === 2 && b.getAttribute("data-inst") === sInst.value)); });
-      first.scrollTop = 0; var h = fq("first-" + n).querySelector("h2"); h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {}
+      first.scrollTop = 0; var h = fq(need ? "first-mail" : "first-" + n).querySelector("h2"); h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {}
     };
     var firstOpen = function () {
       var touch = false; try { touch = window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
@@ -5768,7 +5774,17 @@ function aamLibrary() {
       first.hidden = false; fStep(1); AAM_TRACK.event("aam_first_scan", { step: "open" });
     };
     [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
-    fq("first-back").onclick = function () { fStep(1); };
+    fq("first-back").onclick = function () { fStep(1); }; fq("first-back2").onclick = function () { fStep(1); };
+    fq("first-send").onclick = function () {
+      var b = this, said = fq("first-said"), em = (fq("first-email").value || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { said.textContent = "Type an email address, for example parent@example.com."; fq("first-email").focus(); return; }
+      var fd = new FormData(); fd.append("email", em); if (TESTQ) fd.append("test", "1"); b.disabled = true; said.textContent = "Sending…";
+      fetch(SCAN_URL.replace(/scan$/, "pass"), { method: "POST", body: fd }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
+        if (j && j.ok) { said.textContent = "Sent. Open the email on this device and tap Start scanning. It can take a minute or two to arrive."; AAM_TRACK.event("aam_scan_pass_ask", { from: "first" }); setTimeout(function () { b.disabled = false; }, 60000); }
+        else { b.disabled = false; said.textContent = (j && j.error) || "The link could not be sent (" + r.status + "). Try again in a minute."; }
+      }); }, function () { b.disabled = false; said.textContent = "The link could not be sent. Check your connection and try again."; });
+    };
+    fq("first-email").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); fq("first-send").click(); } };
     fq("first-skip").onclick = function () { first.hidden = true; AAM_TRACK.event("aam_first_scan", { step: "skip" }); };
     fCam.onclick = function () { fErr.textContent = ""; fq("first-cam-file").value = ""; fq("first-cam-file").click(); };
     fPick.onclick = function () { fErr.textContent = ""; fq("first-pick-file").value = ""; fq("first-pick-file").click(); };
