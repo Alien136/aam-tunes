@@ -642,7 +642,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
                   <button type="button" class="lib-mine-b" data-r="scan-free-go">Email me the link</button>
                   <small data-r="scan-free-said" aria-live="polite">A link is sent to this address. Open it on this device and free scanning is on: one page a day. The address is used to send the link.</small>
                 </div>
-                <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span></div>
+                <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span> <button type="button" data-r="scan-free-code">I have a code</button></div>
               </div>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
@@ -5590,9 +5590,12 @@ function aamLibrary() {
     var scanCode = function () { return realCode() || (passKept() ? "pass:" + passKept() : ""); };              // with no code, a free pass
     var fBox = $("scan-free"), fAsk = $("scan-free-ask"), fBtn = $("scan-free-btn"), fForm = $("scan-free-form"), fMail = $("scan-free-email"), fGo = $("scan-free-go"), fSaid = $("scan-free-said"), fOn = $("scan-free-on");
     var codeShow = function () {
-      var has = !sAsk && !norm(sCode.value) && !!realCode(); sLab.hidden = has; sKept.hidden = !has;
-      var on = !!passKept(); fBox.hidden = has; fOn.hidden = !on; fAsk.hidden = on; if (on) fForm.hidden = true;
+      var has = !sAsk && !norm(sCode.value) && !!realCode(); sKept.hidden = !has;
+      var on = !!passKept(), free = on && !has && !sAsk && !norm(sCode.value);                                  // a free pass needs no code: do not ask for one (17 Dec 2026)
+      sLab.hidden = has || free; fBox.hidden = has; fOn.hidden = !on; fAsk.hidden = on; if (on) fForm.hidden = true;
+      $("scan-free-code").hidden = !free;
     };
+    $("scan-free-code").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
     fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) fMail.focus(); };
     fGo.onclick = function () {
       var em = (fMail.value || "").trim();
