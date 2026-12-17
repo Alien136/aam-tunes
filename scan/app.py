@@ -570,6 +570,110 @@ def ai_repair(src, work, xml, wait):
         return [], "repair: failed"
 
 
+REST_FIX = os.environ.get("AAM_AI_RESTS", "1") != "0"
+
+
+def rest_runs(xml):
+    """[(first measure, measures, line, lead)] for each multi-bar rest homr wrote. homr can only write a rest of 2 to 10 bars (its
+    vocabulary stops at rest_10m), so a printed 15 comes out as 10 (17 Dec 2026, Alex's Holst Chaconne: a 15-bar rest read as 11, a
+    stray one-rest measure and a 10). lead: 1 when the measure just before the run holds nothing but rests that do not fill the bar
+    (that stray measure), which belongs to the same printed rest."""
+    ms = re.findall(r"<measure\b[^>]*>.*?</measure>", xml, re.S)
+    full = 4.0
+    m = re.search(r"<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>", xml)
+    if m: full = int(m.group(1)) * 4 / int(m.group(2))
+    dv = re.search(r"<divisions>(\d+)</divisions>", xml); dv = int(dv.group(1)) if dv else 1
+    out, li, i = [], 1, 0
+    while i < len(ms):
+        if "new-system" in ms[i] and i: li += 1
+        r = re.search(r"<multiple-rest>(\d+)</multiple-rest>", ms[i])
+        if r:
+            n = max(1, int(r.group(1))); n = min(n, len(ms) - i)
+            lead = 0
+            if i and "<pitch>" not in ms[i - 1] and "new-system" not in ms[i] and 'measure="yes"' not in ms[i - 1]:
+                ln = sum(int(d) for d in re.findall(r"<duration>(\d+)</duration>", ms[i - 1])) / dv
+                if 0 < ln < full - 0.03 and not re.search(r"<multiple-rest>", ms[i - 1]) and not any(o[0] + o[1] - 1 == i for o in out): lead = 1
+            out.append((i + 1, n, li, lead))
+            for k in range(1, n):
+                if i + k < len(ms) and "new-system" in ms[i + k]: li += 1
+            i += n; continue
+        i += 1
+    return out
+
+
+def apply_rests(xml, runs, printed):
+    """The xml with each run made as long as the number printed over it, measures renumbered. printed: one number per run, or None to leave it."""
+    ms = re.findall(r"<measure\b[^>]*>.*?</measure>", xml, re.S)
+    if not ms: return xml, 0
+    head, tail = xml[:xml.index(ms[0])], xml[xml.rindex(ms[-1]) + len(ms[-1]):]
+    done = 0
+    for (first, n, _li, lead), want in sorted(zip(runs, printed), reverse=True):
+        if not want or want == n + lead or not 2 <= want <= 99: continue
+        a = first - 1
+        one = re.sub(r"<attributes>\s*<measure-style>\s*<multiple-rest>\d+</multiple-rest>\s*</measure-style>\s*</attributes>", "", ms[a])
+        one = re.sub(r"<measure-style>\s*<multiple-rest>\d+</multiple-rest>\s*</measure-style>", "", one)
+        plain = re.sub(r"<print\b[^>]*/>", "", re.sub(r"<attributes>.*?</attributes>", "", one, flags=re.S))      # a bar of rest and nothing else
+        top = re.sub(r"<multiple-rest>\d+</multiple-rest>", "<multiple-rest>%d</multiple-rest>" % want, ms[a])
+        if lead:      # the stray measure before the run is part of the printed rest: what it carries (clef, key, time) moves onto the run's first bar
+            at = re.search(r"<attributes>.*?</attributes>", ms[a - 1], re.S); pr = re.search(r"<print\b[^>]*/>", ms[a - 1])
+            extra = (pr.group(0) if pr else "") + (at.group(0) if at else "")
+            top = re.sub(r"(<measure\b[^>]*>)", lambda mm: mm.group(1) + extra, top, count=1)
+        ms[a - lead:a + n] = [top] + [plain] * (want - 1); done += 1
+    k = [0]
+    def num(mm):
+        k[0] += 1; return re.sub(r'number="[^"]*"', 'number="%d"' % k[0], mm, count=1)
+    return head + "".join(num(m_) for m_ in ms) + tail, done
+
+
+def ai_rests(src, work, xml, wait):
+    """(xml, note): the numbers printed over the multi-bar rests, read by the model from a close picture of each line, and the rests made
+    that long. Asked only where homr wrote a multi-bar rest, and used only when the model sees as many on the line as homr did. Never raises."""
+    if not REST_FIX or not AI_KEY or wait < 12: return xml, ""
+    try:
+        runs = rest_runs(xml)
+        if not runs: return xml, ""
+        boxes = json.load(open(os.path.join(work, "boxes.json")))
+        page = page_frame(os.path.join(work, "page.png"), src)
+        lines = sorted(set(r[2] for r in runs))[:8]; content = []
+        for li in lines:
+            if li - 1 >= len(boxes): return xml, "rests: lines and staves differ"
+            c, _t = cut_line(page, boxes[li - 1], 1.2, 2.2, 110, 0)
+            buf = io.BytesIO(); c.convert("RGB").save(buf, "JPEG", quality=88)
+            content.append({"type": "text", "text": "Picture of line %d:" % li})
+            content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}})
+        per = {li: sum(1 for r in runs if r[2] == li) for li in lines}
+        content.append({"type": "text", "text": (
+            "Each picture above is one staff line of a page of printed music. A multi-bar rest is a thick horizontal bar on the staff with a number "
+            "printed above it: the number of bars of rest. For each line, give the numbers printed over its multi-bar rests, from left to right. "
+            "Read each digit carefully (a 15 is not an 11, a 7 is not a 1). Do not count ordinary one-bar rests. One line of answer for each picture, "
+            "in this form and nothing else:\nline <number> | <the numbers, separated by commas, or none>\n\n"
+            + "\n".join("line %d: a note-reading program found %d multi-bar rest%s here" % (li, per[li], "" if per[li] == 1 else "s") for li in lines))})
+        q = {"model": AI_MODEL, "max_tokens": 400, "messages": [{"role": "user", "content": content}]}
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=max(8, wait)))
+        ans = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+        return use_rests(xml, runs, ans)
+    except Exception as e:
+        print("ai rests failed: %s" % str(e)[:100], flush=True)
+        return xml, "rests: failed"
+
+
+def use_rests(xml, runs, ans):
+    """The model's answer put to use: a line's numbers are taken only when there are as many as homr's rests on that line."""
+    seen = {}
+    for raw in ans.splitlines():
+        m = re.match(r"^\W*line\s*(\d+)\s*[|:]\s*(.*)$", raw.strip(), re.I)
+        if m: seen[int(m.group(1))] = [int(v) for v in re.findall(r"\d+", m.group(2))]
+    printed = []
+    for li in sorted(set(r[2] for r in runs)):
+        mine = [r for r in runs if r[2] == li]; got = seen.get(li)
+        printed += got if got and len(got) == len(mine) else [None] * len(mine)
+    order = sorted(runs, key=lambda r: (r[2], r[0]))
+    out, done = apply_rests(xml, order, printed)
+    return out, "rests: %d of %d set from the print" % (done, len(runs)) if done else "rests: %d checked" % sum(v is not None for v in printed)
+
+
 def fix_time(xml, printed):
     """(xml, note): homr reads only the bottom number of a time signature and works the top one out from the bar lengths, so a 4/4 it reads
     as "/2" comes out 2/2 (14 Dec 2026, both of Alex's Donna Lee pages). When the AI read the printed signature and it gives bars of the same
@@ -904,7 +1008,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=20, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=21, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])
@@ -1631,6 +1735,15 @@ def scan():
                 side.join(5)
                 if side.is_alive(): yield " "
             marks = got.get("marks")
+            if REST_FIX and "<multiple-rest>" in xml and REQUEST_LIMIT - (time.time() - t0) > 90:      # the numbers over the long rests, before anything is lined up with the bars
+                t_m = time.time(); rs = threading.Thread(target=lambda: got.update(rests=ai_rests(src, work, xml, 25)), daemon=True); rs.start()
+                while rs.is_alive() and time.time() - t_m < 30:
+                    rs.join(4)
+                    if rs.is_alive(): yield " "
+                if got.get("rests"):
+                    xml, rnote0 = got["rests"]
+                    if rnote0: line_note += "; " + rnote0
+                    bars = xml.count("<measure ")
             t1 = time.time(); xml0 = xml
             budget = min(ANNOTATE_WAIT + 5, max(0, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost (a floor of 30 s here could run a slow page to 300 s)
             chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check

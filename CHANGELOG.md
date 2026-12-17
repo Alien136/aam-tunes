@@ -9,6 +9,12 @@ moves that block under the new version when Alex says "ship".
 
 ## Unreleased
 
+### Fixed
+- Scan service v21, not yet built or tried on a real scan (17 Dec 2026): **the number over a long rest.** The note scanner can only write rests of 2 to 10 bars,
+  so the 15-bar rest that opens Holst's Chaconne came out as 11 (a stray bar and a 10) and every bar number after it was 4 low. Where the scanner
+  wrote a long rest, the AI model is now shown a close picture of that line and asked for the printed numbers; they are used only when it sees as
+  many long rests on the line as the scanner did. Tested with a stand-in answer on the Holst page: 15 bars, first notes in bar 16. Off with `AAM_AI_RESTS=0`.
+
 ### Added
 
 ### Fixed
