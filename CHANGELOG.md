@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 17 Dec 2026: free scanning by emailed link (test copy; scan service v20)
+- Scan service: `POST /pass` takes an email address and mails a link (MailerSend, key in `MAILERSEND_API_KEY`) that holds a signed pass, good for 90 days. `/scan` takes `code=pass:<pass>`: one page a day per address, 40 pages a day for all passes together; a page that was not read is given back. Nothing is stored; the counts live in the running copy and start again when Cloud Run starts a new one. Codes and the scan phrase work as before.
+- Test player: "No code? Scan one page a day free" in the scan form asks for an email address; the mailed link (`?pass=`) is kept on the device, leaves the address bar and opens the scan form. A student's code always wins over a pass.
+- Checks: `tools/check_pass.js` (18 points); the pass logic of the service was tested with a stand-in mailer (18 points); `tools/scan_gate.py` passes 47 of 47 rows.
+- Not yet: a real email (needs a Cloud Build run), addresses added to the MailerLite list, a count that survives a restart, the public scanner page.
+
 ## Unreleased
 
 ### Added

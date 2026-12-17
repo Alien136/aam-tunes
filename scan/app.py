@@ -1,7 +1,8 @@
 """Alex Attard Music: the page reader. A photo of one page of printed music goes in, MusicXML comes out.
 
-POST /scan   multipart form: image (a photo or scan of ONE page, JPEG or PNG), code (a play-along code), turn (0, 90, 180 or 270, optional)
+POST /scan   multipart form: image (a photo or scan of ONE page, JPEG or PNG), code (a play-along code, or "pass:" + a free pass), turn (0, 90, 180 or 270, optional)
              -> {"ok": true, "musicxml": "...", "bars": n, "notes": n, "seconds": s}   or   {"ok": false, "error": "a plain sentence"}
+POST /pass   form: email (and test=1 for a link to the test player) -> {"ok": true}; a link holding a free pass is mailed to that address
 GET  /       -> {"ok": true, "service": "aam-scan"}   (a health check)
 
 The reading is done by homr (https://github.com/liebharc/homr, AGPL-3.0), run unchanged as its own program.
@@ -9,7 +10,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, hashlib, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
+import base64, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -824,6 +825,61 @@ def valid(code):
         return h if h in _codes["hashes"] else None
 
 
+# ---- Free passes (17 Dec 2026). A visitor with no play-along code types an email address; a link is mailed to it (MailerSend); the link
+# carries a signed pass that reads FREE_PER_DAY page a day. Only a real inbox gets a pass, so every address that scans is one that works.
+# Nothing is stored here: the pass itself holds the address and its last day, signed with a key made from the mail key. The counts below
+# live in this running copy only, so they start again when Cloud Run starts a new copy: the daily numbers are a brake, not a wall
+# (the hard limits stay the one running copy, the spend limit on the AI key and the kill switch).
+MS_KEY = os.environ.get("MAILERSEND_API_KEY", "").strip()
+PASS_FROM = os.environ.get("AAM_PASS_FROM", "scanner@alexattardmusic.com")
+PASS_LINK = os.environ.get("AAM_PASS_LINK", "https://alexattardmusic.com/play/")
+PASS_DAYS = int(os.environ.get("AAM_PASS_DAYS", "90"))
+FREE_PER_DAY = int(os.environ.get("AAM_FREE_PER_DAY", "1"))              # pages one address may read in a day
+FREE_ALL_PER_DAY = int(os.environ.get("AAM_FREE_ALL_PER_DAY", "40"))     # pages all free passes together may read in a day
+MAILS_PER_DAY = int(os.environ.get("AAM_MAILS_PER_DAY", "90"))           # MailerSend's free plan sends 100 a day
+_pass_key = hashlib.sha256(("aam-pass:" + MS_KEY).encode()).digest()
+_asked = {}                                                   # (hour, "e:"+address hash | "i:"+caller) -> links asked for; ("d", day) -> links mailed that day
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63}){1,4}$")
+
+
+def make_pass(email, now=None):
+    body = base64.urlsafe_b64encode(json.dumps([email, int((now or time.time()) + PASS_DAYS * 86400)], separators=(",", ":")).encode()).decode().rstrip("=")
+    return body + "." + hmac.new(_pass_key, body.encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def read_pass(tok, now=None):
+    """The address a pass was mailed to, or None when it is not ours or has run out."""
+    try:
+        if not MS_KEY: return None
+        body, sig = str(tok or "").strip().split(".", 1)
+        if not re.match(r"^[A-Za-z0-9_-]{8,400}$", body) or not hmac.compare_digest(sig, hmac.new(_pass_key, body.encode(), hashlib.sha256).hexdigest()[:40]): return None
+        email, until = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        return email if until > (now or time.time()) and EMAIL_RE.match(email) else None
+    except Exception:
+        return None
+
+
+def send_pass(email, link):
+    """Mails the link. True when MailerSend took it."""
+    text = ("Here is your link to the free scanner from Alex Attard Music:\n\n%s\n\nOpen it on the phone or computer you will practice with. "
+            "It reads one page of printed music a day for %d days: take a photo of the page, hear it, slow it down, and let it listen while you learn the notes.\n\n"
+            "If you did not ask for this, ignore this email: nothing was signed up.\n\nAlex Attard\nhttps://alexattardmusic.com" % (link, PASS_DAYS))
+    html = ("<p>Here is your link to the free scanner from Alex Attard Music.</p><p><a href=\"%s\" style=\"display:inline-block;background:#E2B552;color:#15181D;font-weight:700;"
+            "padding:14px 24px;border-radius:999px;text-decoration:none\">Start scanning</a></p><p>Open it on the phone or computer you will practice with. It reads one page of printed "
+            "music a day for %d days: take a photo of the page, hear it, slow it down, and let it listen while you learn the notes.</p>"
+            "<p>If you did not ask for this, ignore this email: nothing was signed up.</p><p>Alex Attard<br><a href=\"https://alexattardmusic.com\">alexattardmusic.com</a></p>" % (link, PASS_DAYS))
+    req = urllib.request.Request("https://api.mailersend.com/v1/email", method="POST", headers={"Authorization": "Bearer " + MS_KEY, "Content-Type": "application/json", "Accept": "application/json"},
+                                 data=json.dumps({"from": {"email": PASS_FROM, "name": "Alex Attard Music"}, "to": [{"email": email}], "subject": "Your free scanner link", "text": text, "html": html}).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r: return 200 <= r.status < 300
+    except Exception as e:
+        body = ""
+        try: body = e.read().decode("utf-8", "ignore")[:300]
+        except Exception: pass
+        print("pass mail failed (%s): %s" % (getattr(e, "code", type(e).__name__), re.sub(r"[\w.+-]+@[\w.-]+", "<address>", body).replace("\n", " ")), flush=True)      # never the address
+        return False
+
+
 def cors(resp):
     o = request.headers.get("Origin", "")
     if o in ORIGINS or re.match(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$", o):
@@ -848,7 +904,30 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=19, effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=20, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+
+
+@app.route("/pass", methods=["POST", "OPTIONS"])
+def ask_pass():
+    """An email address in, a link mailed to it. The answer never says whether the address was new."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    if not MS_KEY: return no("Free scanning is not switched on yet.", 503)
+    email = str(request.form.get("email") or "").strip().lower()
+    if len(email) > 120 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
+    hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
+    who = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")[:60]
+    ke, ki, kd = (hour, "e:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "i:" + who), ("d", day)
+    with _lock:
+        for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
+        if _asked.get(ke, 0) >= 3 or _asked.get(ki, 0) >= 8: return no("A link was just sent. Check your inbox and spam folder; you can ask again in an hour.", 429)
+        if _asked.get(kd, 0) >= MAILS_PER_DAY: return no("Free scanning is full for today. Try again tomorrow.", 429)
+        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1
+    link = PASS_LINK + "?pass=" + make_pass(email) + ("&player=test" if request.form.get("test") == "1" else "")
+    if not send_pass(email, link):
+        with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+        return no("The email could not be sent just now. Try again in a few minutes.", 502)
+    print("pass mailed (%d today)" % _asked.get(kd, 0), flush=True)      # a count only: never the address
+    return cors(jsonify(ok=True))
 
 
 @app.errorhandler(413)
@@ -1474,24 +1553,41 @@ def selftest():
 @app.route("/scan", methods=["POST", "OPTIONS"])
 def scan():
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
-    h = valid(request.form.get("code"))
-    if not h: return no("That play-along code was not recognised, so the page was not read.", 403)
+    code = str(request.form.get("code") or ""); free = code.startswith("pass:")
+    if free:      # a free pass (17 Dec 2026): one page a day for the address it was mailed to
+        em = read_pass(code[5:])
+        if not em: return no("That free scanning link has run out or is not complete. Ask for a new one with your email address.", 403)
+        h = "free:" + hashlib.sha256(em.encode()).hexdigest()
+    else:
+        h = valid(code)
+        if not h: return no("That play-along code was not recognised, so the page was not read.", 403)
     day = time.strftime("%Y-%m-%d", time.gmtime())
     with _lock:
         for k in [k for k in _used if k[0] != day]: del _used[k]
-        if _used.get((day, h), 0) >= PER_DAY: return no("This code has read its %d pages for today. Try again tomorrow." % PER_DAY, 429)
+        if free:
+            if _used.get((day, h), 0) >= FREE_PER_DAY: return no("Your free page for today has been read. Come back tomorrow, or book a free trial lesson: students scan as many pages as they need.", 429)
+            if _used.get((day, "free:all"), 0) >= FREE_ALL_PER_DAY: return no("Free scanning is full for today. Try again tomorrow.", 429)
+            _used[(day, "free:all")] = _used.get((day, "free:all"), 0) + 1
+        elif _used.get((day, h), 0) >= PER_DAY: return no("This code has read its %d pages for today. Try again tomorrow." % PER_DAY, 429)
         _used[(day, h)] = _used.get((day, h), 0) + 1
+    done = []
+
+    def give_back():      # a free page that was not read does not use up the day (a photo the reader could not open, a page with no music)
+        if free and not done:
+            done.append(0)
+            with _lock:
+                for k in ((day, h), (day, "free:all")): _used[k] = max(0, _used.get(k, 1) - 1)
     f = request.files.get("image")
-    if not f: return no("No photo arrived. Choose a photo of one page of music.")
+    if not f: give_back(); return no("No photo arrived. Choose a photo of one page of music.")
     raw = f.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES: return no("That photo is too large. Take it again at normal quality, one page at a time.", 413)
+    if len(raw) > MAX_BYTES: give_back(); return no("That photo is too large. Take it again at normal quality, one page at a time.", 413)
     try:
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))); im.load(); im = im.convert("RGB")
     except Exception:
-        return no("That file is not a photo the reader can open. Use a JPEG or PNG picture of the page.")
+        give_back(); return no("That file is not a photo the reader can open. Use a JPEG or PNG picture of the page.")
     turn = request.form.get("turn", "0")
     if turn in ("90", "180", "270"): im = im.rotate(-int(turn), expand=True)       # the page turned clockwise by that much
-    if min(im.size) < 500: return no("That picture is too small to read. Fill the photo with the page and take it again.")
+    if min(im.size) < 500: give_back(); return no("That picture is too small to read. Fill the photo with the page and take it again.")
     src = im.copy()      # the photo as sent: the lines are cut from it, not from the enlarged copy
     if max(im.size) > MAX_SIDE: im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
     elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
@@ -1574,11 +1670,13 @@ def scan():
             print("read a page: %d bars, %d notes, %.0f s, %s, marks %s%s, check %s" % (bars, notes, time.time() - t0, line_note, "yes" if marks else "no",
                   " (lined up)" if a_marks else (" (counted, annotate: %s)" % a_err),
                   ("%d flagged %s" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True))) if flags else "no"), flush=True)      # counts only: never the music
+            done.append(1)
             yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
         except Exception as e:
             print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
             yield json.dumps(dict(ok=False, error="The reader had a problem with that page. Try once more; if it happens again, tell your teacher."))
         finally:
+            give_back()
             shutil.rmtree(work, ignore_errors=True)
 
     resp = app.response_class(reading(), mimetype="application/json"); resp.headers["X-Accel-Buffering"] = "no"

@@ -182,6 +182,7 @@
 @media (prefers-reduced-motion: reduce) { #aam-play .scan-wait i { animation-duration: 4s; } }
 #aam-play .scan-kept { font: 500 12px var(--body); color: var(--muted); } #aam-play .scan-kept[hidden], #aam-play .lib-scan label[hidden] { display: none; }
 #aam-play .scan-kept button { border: 0; background: none; padding: 6px 4px; font: 600 12px var(--body); color: var(--now); text-decoration: underline; }
+#aam-play .scan-free[hidden], #aam-play .scan-free-form[hidden] { display: none; } #aam-play .scan-free-form { display: grid; gap: 8px; }
 #aam-play .scan-pages { display: grid; gap: 6px; } #aam-play .scan-pages[hidden], #aam-play .lib-scan [data-r="scan-read"][hidden] { display: none; }
 #aam-play .scan-page { display: grid; grid-template-columns: 44px minmax(0, 1fr) 36px 36px 36px; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 #aam-play .scan-page img { width: 44px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
@@ -634,6 +635,15 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
               <label data-r="scan-code-lab">Your play-along code or scan phrase <input type="text" data-r="scan-code" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ABC-1234"></label>
               <div class="scan-kept" data-r="scan-kept" hidden><span>Your code is remembered on this device.</span> <button type="button" data-r="scan-code-change">Change</button></div>
+              <div class="scan-free" data-r="scan-free">
+                <div class="scan-kept" data-r="scan-free-ask"><button type="button" data-r="scan-free-btn" aria-expanded="false">No code? Scan one page a day free</button></div>
+                <div class="scan-free-form" data-r="scan-free-form" hidden>
+                  <label>Your email address <input type="email" data-r="scan-free-email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
+                  <button type="button" class="lib-mine-b" data-r="scan-free-go">Email me the link</button>
+                  <small data-r="scan-free-said" aria-live="polite">A link is sent to this address. Open it on this device and free scanning is on: one page a day. The address is used to send the link.</small>
+                </div>
+                <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span></div>
+              </div>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
@@ -5423,6 +5433,15 @@ function aamLibrary() {
   var scanKept = function () { try { return localStorage.getItem("aam-scan-code") || ""; } catch (e) { return ""; } };
   var scanKeep = function (c) { c = norm(c); if (!c) return; hash(c).then(function (h) { if (CAT.master && h === CAT.master) return; try { localStorage.setItem("aam-scan-code", c); } catch (e) {} }); };
   var scanForget = function () { try { localStorage.removeItem("aam-scan-code"); } catch (e) {} };
+  // A free pass (17 Dec 2026): it arrives in the link mailed to a visitor's address (?pass=...), is kept on the device and sent in place of a code.
+  var passKept = function () { try { return localStorage.getItem("aam-scan-pass") || ""; } catch (e) { return ""; } };
+  var passForget = function () { try { localStorage.removeItem("aam-scan-pass"); } catch (e) {} };
+  var passNew = false;
+  (function () {
+    var m = /[?&]pass=([A-Za-z0-9_.-]{20,600})(?=&|$)/.exec(location.search); if (!m) return;
+    try { localStorage.setItem("aam-scan-pass", m[1]); passNew = true; } catch (e) {}
+    try { var rest = location.search.replace(/([?&])pass=[^&]*(&|$)/, function (_a, a, b) { return b ? a : ""; }); history.replaceState(null, "", location.pathname + rest + location.hash); } catch (e) {}      // the pass does not stay in the address bar
+  })();
   var sessionCode = "", canStore = (function () { try { localStorage.setItem("aam-t", "1"); localStorage.removeItem("aam-t"); return true; } catch (e) { return false; } })();
   var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" : "";      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
   var urlFor = function (slug) { return location.pathname + "?tune=" + encodeURIComponent(slug) + (!canStore && sessionCode ? "&c=" + sessionCode : "") + TESTQ; };   // no storage: the code rides along
@@ -5567,13 +5586,36 @@ function aamLibrary() {
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
     var sAsk = false, sLab = $("scan-code-lab"), sKept = $("scan-kept");
-    var scanCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
-    var codeShow = function () { var has = !sAsk && !norm(sCode.value) && !!scanCode(); sLab.hidden = has; sKept.hidden = !has; };
+    var realCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
+    var scanCode = function () { return realCode() || (passKept() ? "pass:" + passKept() : ""); };              // with no code, a free pass
+    var fBox = $("scan-free"), fAsk = $("scan-free-ask"), fBtn = $("scan-free-btn"), fForm = $("scan-free-form"), fMail = $("scan-free-email"), fGo = $("scan-free-go"), fSaid = $("scan-free-said"), fOn = $("scan-free-on");
+    var codeShow = function () {
+      var has = !sAsk && !norm(sCode.value) && !!realCode(); sLab.hidden = has; sKept.hidden = !has;
+      var on = !!passKept(); fBox.hidden = has; fOn.hidden = !on; fAsk.hidden = on; if (on) fForm.hidden = true;
+    };
+    fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) fMail.focus(); };
+    fGo.onclick = function () {
+      var em = (fMail.value || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { fSaid.textContent = "Type your email address, for example you@example.com."; fMail.focus(); return; }
+      var fd = new FormData(); fd.append("email", em); if (TESTQ) fd.append("test", "1");
+      fGo.disabled = true; fSaid.textContent = "Sending…";
+      fetch(SCAN_URL.replace(/scan$/, "pass"), { method: "POST", body: fd }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
+        fGo.disabled = false;
+        if (j && j.ok) { fSaid.textContent = "Sent. Open the email on this device and tap Start scanning. It can take a minute; look in your spam folder too."; AAM_TRACK.event("aam_scan_pass_ask", {}); }
+        else fSaid.textContent = (j && j.error) || "The link could not be sent (" + r.status + "). Try again in a minute.";
+      }); }, function () { fGo.disabled = false; fSaid.textContent = "The link could not be sent. Check your connection and try again."; });
+    };
+    fMail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); fGo.click(); } };
     $("scan-code-change").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
     sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
       if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
       sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow();
     };
+    if (passNew) setTimeout(function () {                  // arrived by the mailed link: the scan form is opened and says so
+      try { open(true); } catch (e) {}
+      if (sForm.hidden) sBtn.click();
+      err.textContent = "Free scanning is on. Take or choose a photo of one page.";
+    }, 1200);
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
     // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
     var addTo = null, base = 0, pages = [], sMore = $("scan-more"), sList = $("scan-pages"), sRead = $("scan-read");
@@ -5599,7 +5641,7 @@ function aamLibrary() {
     };
     var clearPages = function () { pages.forEach(function (pg) { URL.revokeObjectURL(pg.url); }); pages = []; drawPages(); };
     sGo.onclick = function () {
-      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet. No code? Tap the free option under the code box."; sCode.focus(); return; }
       if (pages.length >= 8) { err.textContent = "That is 8 pages: read these first, then add the rest to the tune."; return; }
       err.textContent = ""; sFile.value = ""; sFile.click();
     };
@@ -5642,8 +5684,9 @@ function aamLibrary() {
       var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg");
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
-          if (j && j.ok && j.musicxml) { scanKeep(used); return j; }                       // the reader took the code: this device is not asked again
-          if (r.status === 403) { scanForget(); sAsk = true; codeShow(); }                 // it did not: ask for it
+          var free = /^pass:/.test(used);
+          if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); return j; }      // the reader took the code: this device is not asked again
+          if (r.status === 403) { if (free) passForget(); else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1); }); }
           if (r.ok || away) throw cut();                    // a full answer never arrived
@@ -5660,7 +5703,7 @@ function aamLibrary() {
     };
     sRead.onclick = function () {
       if (!pages.length) return;
-      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet."; sCode.focus(); return; }
+      if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet. No code? Tap the free option under the code box."; sCode.focus(); return; }
       sGo.disabled = true; sRead.disabled = true; sMore.disabled = true;
       var inst = sInst.value, xmls = [], target = addTo, todo = pages.slice(), chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
       todo.forEach(function (pg, k) {                         // one page at a time, in the order shown: the reader takes about a minute for each
