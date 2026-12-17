@@ -5750,7 +5750,7 @@ function aamLibrary() {
     first.innerHTML = '<div class="first-in"><div class="first-top"><span data-r="first-n"></span><button type="button" data-r="first-skip">Skip</button></div>' +
       '<section data-r="first-1"><h2>What do you play?</h2><p>Your piece is set up for your instrument.</p><div class="first-grid">' +
       [].map.call(sInst.options, function (o) { return '<button type="button" data-inst="' + esc(o.value) + '"' + (o.value ? "" : ' class="wide"') + ' aria-pressed="false">' + esc(o.textContent) + "</button>"; }).join("") + "</div></section>" +
-      '<section data-r="first-2" hidden><h2>Now take a photo of one page</h2><ul class="first-tips"><li>Lay the page flat, in good light.</li><li>Fill the photo with the music.</li><li>Printed music reads best.</li></ul>' +
+      '<section data-r="first-2" hidden><h2>Now take a photo of one page</h2><p data-r="first-for"></p><ul class="first-tips"><li>Lay the page flat, in good light.</li><li>Fill the photo with the music.</li><li>Printed music reads best.</li></ul>' +
       '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or screenshot</button>' +
       '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
@@ -5763,6 +5763,7 @@ function aamLibrary() {
     var fq = function (r) { return first.querySelector('[data-r="' + r + '"]'); }, fErr = fq("first-err"), fCam = fq("first-cam"), fPick = fq("first-pick");
     var fStep = function (n) {
       var need = n === 2 && !scanCode();                    // no link and no code on this device: ask for the email before any photo is taken (Alex's phone, 17 Dec 2026)
+      fq("first-for").textContent = n === 2 ? "Set up for: " + ((sInst.options[sInst.selectedIndex] || {}).textContent || "") + "." : "";
       fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2 || need; fq("first-mail").hidden = !need; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
       [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.setAttribute("aria-pressed", String(n === 2 && b.getAttribute("data-inst") === sInst.value)); });
       first.scrollTop = 0; var h = fq(need ? "first-mail" : "first-" + n).querySelector("h2"); h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {}
@@ -5771,9 +5772,12 @@ function aamLibrary() {
       var touch = false; try { touch = window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
       fCam.hidden = !touch; fPick.className = touch ? "first-alt" : "first-big";      // a computer has no camera button: choosing a file is the one big button
       try { open(false); } catch (e) {}
-      first.hidden = false; fStep(1); AAM_TRACK.event("aam_first_scan", { step: "open" });
+      var was = null; try { was = localStorage.getItem("aam-first-inst"); } catch (e) {}      // the instrument picked before the email was asked for: not asked twice (Alex, 17 Dec 2026)
+      var known = was !== null && scanCode() && [].some.call(sInst.options, function (o) { return o.value === was; });
+      if (known) sInst.value = was;
+      first.hidden = false; fStep(known ? 2 : 1); AAM_TRACK.event("aam_first_scan", { step: "open" });
     };
-    [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
+    [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); try { localStorage.setItem("aam-first-inst", sInst.value); } catch (e) {} fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
     fq("first-back").onclick = function () { fStep(1); }; fq("first-back2").onclick = function () { fStep(1); };
     fq("first-send").onclick = function () {
       var b = this, said = fq("first-said"), em = (fq("first-email").value || "").trim();

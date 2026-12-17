@@ -11,6 +11,7 @@ moves that block under the new version when Alex says "ship".
 - Test player: **guided first scan.** The mailed link (or `&first=1`) opens a full-screen, two-step screen in place of the menu: pick the instrument,
   then one big button (on a phone, "Take a photo" opens the camera). The page is read at once and the piece opens with five pointers: Play, speed,
   Learn the notes, Play it through, Fix notes. Skip closes it. The email button waits a minute after sending and says the email can be slow.
+- Test player: the instrument picked before the email is remembered, so the mailed link opens straight on the photo step.
 - Test player: the guided first scan on a device with no link and no code asks for the email on step 2 (it used to take the photo and then refuse).
 - Test player: with a free pass on the device the scan form no longer asks for a code or scan phrase; "I have a code" brings the box back (Alex, 17 Dec).
 - Scan service: `POST /pass` takes an email address and mails a link (MailerSend, key in `MAILERSEND_API_KEY`) that holds a signed pass, good for 90 days. `/scan` takes `code=pass:<pass>`: one page a day per address, 40 pages a day for all passes together; a page that was not read is given back. Nothing is stored; the counts live in the running copy and start again when Cloud Run starts a new one. Codes and the scan phrase work as before.

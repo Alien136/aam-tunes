@@ -91,6 +91,8 @@ const { wire, CODE } = require("./wire.js");
     await page.fill('#aam-play [data-r="first-email"]', "parent@example.com"); await page.click('#aam-play [data-r="first-send"]'); await page.waitForTimeout(500);
     expect(calls.length === 1 && calls[0].path === "/pass" && /parent@example\.com/.test(calls[0].body) && /^Sent\./.test(await txt(page, "first-said")), "the guided screen sends the address to /pass and says so");
     { const w = await page.evaluate(() => { const f = document.querySelector('#aam-play .first'); return f.scrollWidth - f.clientWidth; }); expect(w <= 1, "the email step has no sideways scroll (" + w + ")"); }
+    await page.goto("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test"); await page.waitForTimeout(2600);      // the mailed link is opened on the same device
+    expect(await vis(page, "first-2") && !(await vis(page, "first-1")) && /Set up for: Flute\./.test(await txt(page, "first-for")) && await page.evaluate(() => document.querySelector('#aam-play [data-r="scan-inst"]').value) === "flute", "after the email the instrument is not asked again: straight to the photo, set up for flute");
     await ctx.close();
   }
   { // on a phone the big button opens the camera; a page that is read opens the piece with its pointers
