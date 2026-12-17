@@ -176,6 +176,24 @@
 #aam-play .lib-scan .lib-scan-go[disabled] { opacity: .55; }
 #aam-play .scan-wait { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 28px; text-align: center; background: #fff; color: var(--ink, #1c2b3a); }
 #aam-play .scan-wait[hidden] { display: none; }
+/* The guided first scan (17 Dec 2026): what someone sees when they arrive by the mailed link. Two steps, one button each. */
+#aam-play .first { position: fixed; inset: 0; z-index: 2147482000; background: #fff; color: var(--ink, #1c2b3a); overflow: auto; display: grid; justify-items: center; align-content: start; padding: 20px 20px 40px; }
+#aam-play .first[hidden], #aam-play .first section[hidden], #aam-play .first button[hidden] { display: none; }
+#aam-play .first-in { width: min(480px, 100%); display: grid; gap: 22px; }
+#aam-play .first-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 600 13px var(--body); color: var(--muted); }
+#aam-play .first-top button, #aam-play .first .first-alt { border: 0; background: none; min-height: 44px; padding: 0 6px; font: 600 15px var(--body); color: var(--accent-text, #0b5f97); text-decoration: underline; justify-self: center; }
+#aam-play .first section { display: grid; gap: 16px; }
+#aam-play .first h2 { font: 700 28px/1.15 var(--display); outline: none; }
+#aam-play .first p { margin: 0; font: 500 16px/1.5 var(--body); max-width: none; }
+#aam-play .first-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#aam-play .first-grid button { min-height: 58px; border-radius: 14px; border: 2px solid var(--line); background: #fff; color: var(--ink); font: 600 15px/1.25 var(--body); padding: 8px 10px; text-align: center; }
+#aam-play .first-grid button[aria-pressed="true"] { border-color: var(--now); background: var(--now); color: var(--now-ink); }
+#aam-play .first-grid button.wide { grid-column: 1 / -1; }
+#aam-play .first-tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 500 16px/1.45 var(--body); }
+#aam-play .first-tips li { display: flex; gap: 10px; align-items: baseline; } #aam-play .first-tips li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--now); transform: translateY(-2px); }
+#aam-play .first .first-big { min-height: 64px; border-radius: 16px; border: 0; background: var(--now); color: var(--now-ink); font: 700 19px var(--body); text-align: center; }
+#aam-play .first-err { color: #8a2e1e; font-weight: 600; } #aam-play .first-err:empty { display: none; }
+#aam-play .first small { font: 500 13px/1.5 var(--body); color: var(--muted); text-align: center; }
 #aam-play .scan-wait i { width: 62px; height: 62px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent, #0d78bd); animation: aam-scan-spin 1s linear infinite; }
 #aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
 @keyframes aam-scan-spin { to { transform: rotate(360deg); } }
@@ -5604,7 +5622,8 @@ function aamLibrary() {
       fGo.disabled = true; fSaid.textContent = "Sending…";
       fetch(SCAN_URL.replace(/scan$/, "pass"), { method: "POST", body: fd }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
         fGo.disabled = false;
-        if (j && j.ok) { fSaid.textContent = "Sent. Open the email on this device and tap Start scanning. It can take a minute; look in your spam folder too."; AAM_TRACK.event("aam_scan_pass_ask", {}); }
+        if (j && j.ok) { fSaid.textContent = "Sent. The email can take a minute or two to arrive: there is no need to ask again. Open it on this device and tap Start scanning."; AAM_TRACK.event("aam_scan_pass_ask", {});
+          fGo.disabled = true; setTimeout(function () { fGo.disabled = false; }, 60000); }      // a slow email is not a lost one (Alex clicked twice, 17 Dec 2026)
         else fSaid.textContent = (j && j.error) || "The link could not be sent (" + r.status + "). Try again in a minute.";
       }); }, function () { fGo.disabled = false; fSaid.textContent = "The link could not be sent. Check your connection and try again."; });
     };
@@ -5614,11 +5633,7 @@ function aamLibrary() {
       if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
       sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow();
     };
-    if (passNew) setTimeout(function () {                  // arrived by the mailed link: the scan form is opened and says so
-      try { open(true); } catch (e) {}
-      if (sForm.hidden) sBtn.click();
-      err.textContent = "Free scanning is on. Take or choose a photo of one page.";
-    }, 1200);
+    if (passNew || /[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { firstOpen(); }, 700);      // arrived by the mailed link (or &first=1, how Alex looks at it): the guided first scan
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
     // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
     var addTo = null, base = 0, pages = [], sMore = $("scan-more"), sList = $("scan-pages"), sRead = $("scan-read");
@@ -5723,9 +5738,47 @@ function aamLibrary() {
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
         var mdl = r.model || (AAM_MINE.srcOf && AAM_MINE.srcOf(r.slug)) || {}, flN = (mdl.bars || []).filter(function (b) { return b.fl; }).length;
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
+        if (!first.hidden) { try { localStorage.setItem("aam-scan-tour", "1"); } catch (e) {} AAM_TRACK.event("aam_first_scan", { step: "read" }); }      // the piece opens with its pointers
         return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
-      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; });
+      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { fErr.textContent = err.textContent; clearPages(); } });
     };
+    // ---------- The guided first scan (Alex, 17 Dec 2026: the menu icon, the scroll, the small link and the form's long text are no way to meet
+    // someone new). It covers the player, asks one thing on each step, and hands the photo to the same reading as the form. On a phone the big
+    // button opens the camera. The piece then opens with five pointers (tour "scan").
+    var first = document.createElement("div"); first.className = "first"; first.hidden = true; first.setAttribute("data-r", "first"); first.setAttribute("role", "dialog"); first.setAttribute("aria-label", "Scan your first piece");
+    first.innerHTML = '<div class="first-in"><div class="first-top"><span data-r="first-n"></span><button type="button" data-r="first-skip">Skip</button></div>' +
+      '<section data-r="first-1"><h2>What do you play?</h2><p>Your piece is set up for your instrument.</p><div class="first-grid">' +
+      [].map.call(sInst.options, function (o) { return '<button type="button" data-inst="' + esc(o.value) + '"' + (o.value ? "" : ' class="wide"') + ' aria-pressed="false">' + esc(o.textContent) + "</button>"; }).join("") + "</div></section>" +
+      '<section data-r="first-2" hidden><h2>Now take a photo of one page</h2><ul class="first-tips"><li>Lay the page flat, in good light.</li><li>Fill the photo with the music.</li><li>Printed music reads best.</li></ul>' +
+      '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or screenshot</button>' +
+      '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*" hidden>' +
+      '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
+      "<small>Use music you own. One page a day, free. The photo is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section></div>";
+    $("lib").closest("#aam-play").appendChild(first);
+    var fq = function (r) { return first.querySelector('[data-r="' + r + '"]'); }, fErr = fq("first-err"), fCam = fq("first-cam"), fPick = fq("first-pick");
+    var fStep = function (n) {
+      fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
+      [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.setAttribute("aria-pressed", String(n === 2 && b.getAttribute("data-inst") === sInst.value)); });
+      first.scrollTop = 0; var h = fq("first-" + n).querySelector("h2"); h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {}
+    };
+    var firstOpen = function () {
+      var touch = false; try { touch = window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
+      fCam.hidden = !touch; fPick.className = touch ? "first-alt" : "first-big";      // a computer has no camera button: choosing a file is the one big button
+      try { open(false); } catch (e) {}
+      first.hidden = false; fStep(1); AAM_TRACK.event("aam_first_scan", { step: "open" });
+    };
+    [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
+    fq("first-back").onclick = function () { fStep(1); };
+    fq("first-skip").onclick = function () { first.hidden = true; AAM_TRACK.event("aam_first_scan", { step: "skip" }); };
+    fCam.onclick = function () { fErr.textContent = ""; fq("first-cam-file").value = ""; fq("first-cam-file").click(); };
+    fPick.onclick = function () { fErr.textContent = ""; fq("first-pick-file").value = ""; fq("first-pick-file").click(); };
+    var firstTake = function (inp) {
+      var f = (inp.files || [])[0]; inp.value = ""; if (!f) return;
+      if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Open the link in your email again, or ask for a new one."; return; }
+      clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = "My piece";
+      pages = [{ file: f, url: URL.createObjectURL(f) }]; AAM_TRACK.event("aam_first_scan", { step: "photo" }); sRead.onclick();
+    };
+    fq("first-cam-file").onchange = function () { firstTake(this); }; fq("first-pick-file").onchange = function () { firstTake(this); };
     rm.onclick = function () {
       var slug = rm.dataset.slug; if (!slug || !window.confirm("Remove this tune from this device? The file you added it from is not touched.")) return;
       try { AAM_MINE.remove(slug); } catch (e) {}
@@ -5752,8 +5805,8 @@ function aamLibrary() {
   var wantTour = false;                                  // &tour=1: show the tour whoever is visiting (how Alex looks at it)
   // The first-visit tour, for someone who arrives with a free Starter Pack and has no teacher beside them. Once for each device.
   document.addEventListener("aam-tour", function () { tour(true); });      // "Show me around" in the settings
-  function tour(force) {
-    try { if (!force && localStorage.getItem("aam-tour")) return; localStorage.setItem("aam-tour", "1"); } catch (e) {}
+  function tour(force, kind) {
+    try { if (!force && localStorage.getItem("aam-tour")) return; if (kind !== "scan") localStorage.setItem("aam-tour", "1"); } catch (e) {}
     if (root.querySelector(".tour")) return;
     var seen = function (el) { var r = el && el.getBoundingClientRect(); return !!el && !el.hidden && el.offsetParent !== null && r.width > 0 && r.height > 0; };
     var first = function (q) { return [].slice.call(root.querySelectorAll(q)).filter(seen)[0]; };      // the one on the screen: phone and desktop each have their own controls
@@ -5769,7 +5822,14 @@ function aamLibrary() {
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Start <b>slow</b>. Raise the speed a little each day until it feels easy."],
                  [['[data-r="next-line"]'], "Finished this line? Tap <b>Next</b> for the next one in your booklet."],
                  [DEMO ? ['.demo-chips'] : ['[data-r="title"]'], DEMO ? "Tap a tune here to try another one." : "Or tap the <b>title</b> to see the whole list and jump to any line, by number or by name."]]
-      .map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });
+    ;
+    // A first scan (17 Dec 2026): what to do with the piece that was just read, in the order to practice it.
+    if (kind === "scan") steps = [[['[data-r="p-play"]', '[data-r="play"]'], "This is your piece. Tap <b>Play</b> to hear how it goes."],
+                 [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Too fast? Bring the <b>speed</b> down, then raise it a little each day."],
+                 [['[data-r="learn-btn"]'], "<b>Learn the notes</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
+                 [['[data-r="pt-btn"]'], "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
+                 [['[data-r="fix-btn"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
+    steps = steps.map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });
     if (!steps.length) return;
     var box = document.createElement("div"), k = -1, cur = null; box.className = "tour"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "A quick tour");
     var end = function (how) { if (cur) cur.classList.remove("tour-on"); if (box.parentNode) box.parentNode.removeChild(box); window.removeEventListener("resize", place); AAM_TRACK.event("aam_tour", { how: how, step: k + 1 }); };
@@ -5874,6 +5934,8 @@ function aamLibrary() {
     var newcomer = pd && /starter/.test(pd.id) && !lib.all;      // a free Starter Pack and no teacher's code on this device
     if (wantPdf) { wantPdf = false; if (tocOpen) tocOpen(true); }
     else if (wantTour || newcomer) { var f = wantTour; wantTour = false; setTimeout(function () { if ($("toc").hidden) tour(f); }, 1600); }
+    else { var st1 = false; try { st1 = localStorage.getItem("aam-scan-tour") === "1"; } catch (e) {}                // a first scan has just been read: show what to do with it
+      if (st1 && AAM_MINE.scanOf(slug)) { try { localStorage.removeItem("aam-scan-tour"); } catch (e) {} setTimeout(function () { tour(true, "scan"); }, 1600); } }
     AAM_TRACK.who = DEMO ? "visitor" : lib.all ? "teacher" : "student";
     if (DEMO) demoChrome(slug);
     if (DEMO && DEMO.tour && !window.AAM_DEMO_TOURED) { window.AAM_DEMO_TOURED = 1; setTimeout(function () { tour(true); }, 1500); }      // the demo card asked for the tour: every time the card is opened from its "how my students practice" note (a visitor, not a student: Alex, 27 Nov), but not again on each tune
