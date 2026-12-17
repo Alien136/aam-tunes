@@ -248,16 +248,16 @@ def main():
     out = os.path.join(B.OUT, "Alto_Sax_Audition_Piece_1_Practice_Exercises.pdf")
     c = canvas.Canvas(out, pagesize=letter); c.setTitle(BOOK_TITLE); c.setAuthor("Alex Attard Music")
     # the title block
-    y = H - M
-    c.setFillColor(HexColor(SLATE)); c.setFont("Pop-B", 25); c.drawString(M, y - 22, "Alto sax audition piece 1")
-    c.setFillColor(HexColor(AMBER)); c.setFont("Pop-M", 13); c.drawString(M, y - 42, "Practice exercises")
-    c.setStrokeColor(HexColor(AMBER)); c.setLineWidth(2); c.line(M, y - 52, M + 46, y - 52)
+    # The series' own page heading, B.header() in build_book.py (17 Dec 2026): the small spaced amber line, the title at 26 pt and the
+    # amber rule, as on the text pages of the Welcome and Beginner Booklets. It was a look-alike drawn here (title 25 pt on top, the
+    # subtitle in amber under it, a shorter and thinner rule).
+    top = B.header(c, "Practice exercises", "Alto sax audition piece 1", H - M)
     intro = ("Nine short exercises that train what the audition solo asks for: a soft, sung slow section in three at ♩ = 63 and a light 6/8 Allegro at ♩. = 126. "
              "Do numbers 1 to 5 before you play the slow section and 5 to 9 before the Allegro, then play the solo from your own copy. "
              "Scan a code to open the exercise in the player: it clicks, plays the notes, and listens to you in Learn mode."
              + ("  Code for the whole booklet: <b>%s</b>." % CODE if CODE else ""))
     p, ph = BB.para_h(intro, CW, ParagraphStyle("intro", fontName="DJ", fontSize=9.6, leading=13.6, textColor=HexColor(SLATE)))
-    p.drawOn(c, M, y - 62 - ph); y = y - 62 - ph - 18
+    p.drawOn(c, M, top - ph); y = top - ph - 14                      # 14, not 18: the heading is 8 pt taller, and page 1 with the code line had 7 pt to spare
     plan = [("Warm up, 3 minutes", "Exercise 1 with the drone and the tuner."),
             ("Slow section, 7 minutes", "Exercises 2, 3 and 4 at the slower tempo, then once at 63. Then the slow section of the solo, from your copy."),
             ("Fingers, 5 minutes", "Exercise 5: one tempo up from yesterday only if every note was even."),

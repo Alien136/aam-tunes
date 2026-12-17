@@ -1219,3 +1219,27 @@ Everything needed to carry on from any conversation is in this repository and in
   The full release check crashed from lack of memory (the browser was killed; no result). Run again alone in 21 groups with
   `--only` (counts add up to all 816 tunes): clear. The demo-card walk, which runs only in a full run, was not run tonight
   (no demo file changed since it last passed). New lesson in BUILDER.md: run the release check in groups.
+
+## 2026-12-17 · Style pass (Thursday): the audition practice booklet opens with the series' page heading
+- Picked by rule 3, then rule 7: Thursday is a Player night, and no Player row can be worked (3.6, the one In progress, still
+  waits for the pop kit's repository: this run's GitHub access is this repository only; 1.6 and 3.7 wait on other rows; 3.5 and
+  6 are live; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- The one fix (seen and left on 16 Dec): the title block on page 1 of `tools/build_audition.py`. It was drawn in `main()` as a
+  look-alike: title 25 pt on top, "Practice exercises" in amber 13 pt under it, a rule 2 pt thick and 46 long. It is now
+  `B.header(c, "Practice exercises", "Alto sax audition piece 1")` from `tools/build_book.py`, the heading of the text pages of
+  the Welcome and Beginner Booklets: the kicker in spaced amber capitals, the title at 26 pt, the rule 2.5 pt and 60 long, text
+  from 70 pt under the margin.
+- The heading is 8 pt taller, and page 1 with the code line in the introduction (five lines; the edition students have) had
+  7.1 pt to spare: the first try made a fifth page. The gap between the introduction and exercise 1 is now 14 pt, not 18, so
+  page 1 is 4 pt fuller (3.1 pt to spare with the code line, 16.7 without). A plain build has no code line and would not have
+  shown the fifth page: build this booklet with a dummy `--code` after any change to page 1 (the 8 Dec lesson again).
+- Checked: built before and after, with and without a dummy code, and compared page by page at 70 dpi: only page 1 differs in
+  both; pages 2 to 4 are the same to the pixel. Page 1 looked at in both builds at 110 dpi: nothing touches, the QR codes sit
+  beside their headings, exercises 1 and 2 are still on page 1.
+- NOT republished: the booklet is in the player under its own code; page 1 was already on the list waiting for Alex's answer on
+  republishing (Needs Alex).
+- Still open in this book: the footer carries the book title and edition line in the middle (finding 2 of the 21 Nov list:
+  needs Alex's word).
+- Main as found (it includes the 16 Dec session commit, My tunes: remove your own tunes, which last night's run did not cover):
+  507 feature checks clear (27 minutes). The release check was run alone in 23 groups with `--only` (counts add up to all 816
+  tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).
