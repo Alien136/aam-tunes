@@ -100,8 +100,8 @@ body:not(.home) .elementor>.elementor-element.elementor-top-section:first-child>
 .aamr .aamr-top h1,.aamr .aamr-top h2{{font-size:30px!important;line-height:1.08!important}}
 .aamr .aamr-top p{{font-size:17px!important}}
 .aamr .aamr-top.aamr-staffbg{{background-image:none!important}}
-.aamr-row.aamr-toprow{{padding-top:24px!important;padding-bottom:32px!important}}
-.aamr-row.aamr-toprow>.elementor-container{{gap:20px!important}}
+.aamr-row.aamr-toprow{{padding-top:18px!important;padding-bottom:32px!important}}
+.aamr-row.aamr-toprow>.elementor-container{{gap:14px!important}}
 .aamr-row.aamr-toprow h1{{font-size:30px!important;line-height:1.08!important}}
 .aamr-row.aamr-toprow .elementor-column:first-child p{{font-size:17px!important}}
 .aamr-row.aamr-toprow .elementor-column:first-child .aamr>div{{gap:14px!important}}
@@ -109,8 +109,8 @@ body:not(.home) .elementor>.elementor-element.elementor-top-section:first-child>
 .aamr-row.aamr-tool{{padding-top:12px!important}}
 .aamr .aamr-pl{{display:none!important}}
 .aamr .aamr-pd{{display:block}}
-.aamr-row.aamr-toprow .aamr-card>.elementor-widget-wrap,.aamr-row.aamr-second .aamr-card>.elementor-widget-wrap{{row-gap:0!important;padding:16px 18px!important}}
-.aamr-row.aamr-toprow .aamr-card .ff-el-group{{margin-bottom:12px!important}}
+.aamr-row.aamr-toprow .aamr-card>.elementor-widget-wrap,.aamr-row.aamr-second .aamr-card>.elementor-widget-wrap{{row-gap:0!important;padding:10px 14px!important}}
+.aamr-row.aamr-toprow .aamr-card .ff-el-group{{margin-bottom:8px!important}}
 .aamr-row.aamr-toprow .aamr-card .ff-el-input--label{{margin-bottom:4px!important}}
 }}
 """
