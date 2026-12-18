@@ -106,6 +106,8 @@ body:not(.home) .elementor>.elementor-element.elementor-top-section:first-child>
 .aamr-row.aamr-toprow .elementor-column:first-child p{{font-size:17px!important}}
 .aamr-row.aamr-toprow .elementor-column:first-child .aamr>div{{gap:14px!important}}
 .aamr-row.aamr-second{{padding-top:16px!important}}
+.aamr-row.aamr-second .elementor-widget-container{{margin-top:0!important}}
+.aamr .aamr-top+div{{padding-top:24px!important}}
 .aamr-row.aamr-tool{{padding-top:12px!important}}
 .aamr .aamr-pl{{display:none!important}}
 .aamr .aamr-pd{{display:block}}
