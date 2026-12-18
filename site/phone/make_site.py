@@ -297,7 +297,7 @@ p.full(tool("Music theory", "Flash cards for notes, keys and rhythms."))
 p.row("aamr-white aamr-wide aamr-tool", p.col([p.livew("html", needle="aam-theory-boot")], size=100))
 p.full(REFER_L)
 p = newpage("sight", "sight", "Sight Reading")
-p.full(tool("Sight-reading practice", "A new line every time, made from the notes your booklet has taught you. Play it once with the click and see how you did."))
+p.full(tool("Sight-reading practice", "A new line every time, made from the notes your booklet has taught you. Play it once with the click and see how you did.").replace("<p style=", '<p class="aamr-pl" style=', 1))      # the tool says the same right under it
 p.row("aamr-white aamr-wide aamr-tool", p.col([p.livew("html", needle="aam-sight-boot")], size=100))
 blurb = lambda h, t: f'<div style="display:flex;flex-direction:column;gap:6px"><h3 style="font-size:20px">{h}</h3><p style="font-size:15.5px;line-height:1.55;color:{MUTE}">{t}</p></div>'
 p.full(wrap(grid(blurb("Green, amber, red", "Each note is marked right and in time, right but early or late, or missed.") + blurb("Only what you have learned", "Lines use the notes, rhythms and keys taught up to your unit.") + blurb("Share a line", "Copy a link that opens the exact same line.")), CREAM, 56) + REFER_L.replace(CREAM, "#fff", 1))
@@ -308,7 +308,7 @@ p = newpage("privacy-policy", "privacy-policy", "Privacy Policy")
 p.full(head("Privacy policy"))
 p.row("aamr-white aamr-narrow aamr-prose", p.col([p.livew("text-editor", 0)], size=100))
 p = newpage("policy", "policy", "Policy")
-p.full(head("Studio policies", "Alex Attard Music"))
+p.full(head("Studio policies", "Alex Attard Music").replace("<p style=", '<p class="aamr-pl" style=', 1))      # the policy text repeats its own title
 p.row("aamr-white aamr-narrow aamr-prose", p.col([p.livew("html", needle="Studio Policies")], size=100))
 p.full(REFER_L)
 
