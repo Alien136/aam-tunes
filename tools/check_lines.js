@@ -10,15 +10,25 @@ const fs = require("fs"), path = require("path");
   const TOK = "eyJhIjoiYkBleGFtcGxlLmNvbSJ9abcdefgh.0123456789abcdef0123456789abcdef01234567";
   const xml = fs.readFileSync(path.join(__dirname, "tests", "mymusic", "scan-reply.musicxml"), "utf8");
   const photo = fs.readFileSync(path.join(__dirname, "tests", "scanpages", "page_b_bb_segno.png"));
+  // a reading of two lines for the measure checks: line one has C, D, E, F (a measure each); line two has G, a three-bar rest, A
+  const note = st => "<note><pitch><step>" + st + "</step><octave>4</octave></pitch><duration>4</duration><type>whole</type><voice>1</voice></note>";
+  const rest = "<note><rest measure=\"yes\"/><duration>4</duration><type>whole</type><voice>1</voice></note>";
+  const head = "<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>";
+  const two = extra => '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">' +
+    ["C", "D", "E", "F"].map((st, i) => '<measure number="' + (i + 1) + '">' + (i ? "" : head) + note(st) + "</measure>").join("") +
+    '<measure number="5"><print new-system="yes"/>' + note("G") + "</measure>" +
+    '<measure number="6"><attributes><measure-style><multiple-rest>3</multiple-rest></measure-style></attributes>' + rest + '</measure><measure number="7">' + rest + '</measure><measure number="8">' + rest + "</measure>" +
+    '<measure number="9">' + note("A") + "</measure></part>" + (extra || "") + "</score-partwise>";
+  const pickOf = lines => "<aam-pick>" + JSON.stringify({ v: 1, lines }) + "</aam-pick>";
   const LINES = [0.118, 0.213, 0.315, 0.409, 0.503, 0.597, 0.692, 0.786].map(y => [y, y + 0.024, 0.07, 0.93]);
   const vis = (page, r) => page.evaluate(r => { const e = document.querySelector('#aam-play [data-r="' + r + '"]'); return !!e && e.offsetParent !== null; }, r);
   const pickOpen = page => page.evaluate(() => { const e = document.querySelector('#aam-play [data-r="pick"]'); return !!e && !e.hidden && e.getBoundingClientRect().height > 100; });      // a fixed layer has no offsetParent
   const txt = (page, r) => page.evaluate(r => (document.querySelector('#aam-play [data-r="' + r + '"]') || {}).textContent || "", r);
-  const open = async (lines, phone) => {
+  const open = async (lines, phone, reply) => {
     const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1180, height: 860 } }); await wire(ctx); const calls = [];
     await ctx.route("https://aam-tunes-793937527349.us-west1.run.app/**", route => {
       const r = route.request(), u = new URL(r.url()), body = r.postDataBuffer() ? r.postDataBuffer().toString("latin1") : ""; calls.push({ path: u.pathname, body, size: body.length });
-      const ans = u.pathname === "/lines" ? lines : { status: 200, json: { ok: true, musicxml: xml, bars: 4, notes: 24, seconds: 1 } };
+      const ans = u.pathname === "/lines" ? lines : { status: 200, json: { ok: true, musicxml: reply || xml, bars: 4, notes: 24, seconds: 1 } };
       if (ans === "hang") return;      // never answers
       route.fulfill({ status: ans.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(ans.json) });
     });
@@ -101,6 +111,109 @@ const fs = require("fs"), path = require("path");
     await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
     expect(/rotate\(-3deg\)/.test(await page.evaluate(() => document.querySelector('#aam-play [data-r="pick-lines"]').style.transform)), "the buttons are turned to match a tilted photo");
+    await ctx.close();
+  }
+  // ---------- measures (19 Dec 2026)
+  const BARS = LINES.map((L, i) => { const k = i === 5 ? 12 : i === 3 ? 3 : 4, w = (0.93 - 0.07) / k; return Array.from({ length: k }, (_, q) => [0.07 + q * w, 0.07 + (q + 1) * w]); });
+  const withBars = { status: 200, json: { ok: true, lines: LINES, bars: BARS, tilt: 0, w: 1301, h: 1683 } };
+  const model = page => page.evaluate(() => { const v = AAM_MINE.read(), slug = v.order[v.order.length - 1], m = AAM_MINE.srcOf(slug); return { n: m.bars.length, first: m.bars.map(b => (b.it || []).map(x => x.r ? "r" : (x.n || x.p || x.nm || JSON.stringify(x))).join(" ")), picked: m.picked || null }; });
+  { // the importer by itself: only the tapped measures are left, a long rest counts as one measure, and a wrong count leaves the line whole
+    const { ctx, page } = await open(good, false);
+    const run = async extra => { await page.evaluate(x => { AAM_MINE.addText(x, "Pick test", { scan: true, inst: "flute", chrom: 0, title: "Pick test" }); }, two(extra)); return model(page); };
+    const whole = await run("");
+    expect(whole.n === 9 && !whole.picked, "no measures chosen: all 9 bars (" + whole.n + ")");
+    const letters = m => m.first.map(f => (/[A-G]/.exec(f.toUpperCase()) || ["r"])[0]).join("");
+    const base = letters(whole);
+    const a = await run(pickOf([{ n: 4, k: [1, 2] }, { n: 3, k: [0, 1] }]));
+    expect(a.n === 6 && a.picked && a.picked.cut === 3 && !a.picked.off, "measures 2 and 3 of line one, 1 and 2 of line two: 6 bars left, 3 taken out (" + a.n + ")");
+    expect(letters(a) === base[1] + base[2] + base[4] + base[5] + base[6] + base[7], "the bars left are the ones tapped, the three-bar rest whole (" + letters(a) + " of " + base + ")");
+    const c2 = await run(pickOf([{ n: 5, k: [0] }, { n: 3, k: [2] }]));
+    expect(c2.n === 5 && c2.picked.off === 1 && letters(c2) === base.slice(0, 4) + base[8], "a line whose measures do not match the photo stays whole; the other is cut (" + letters(c2) + ")");
+    const c3 = await run(pickOf([{ n: 4, k: [0] }, null, { n: 3, k: [0] }]));
+    expect(c3.n === 9 && c3.picked.off === 2, "other lines than the photo: nothing is cut");
+    const c4 = await run(pickOf([null, { n: 3, k: [1] }]));
+    expect(c4.n === 7 && letters(c4) === base.slice(0, 4) + base.slice(5, 8), "a line with no choice is whole; only the long rest is left of the other (" + letters(c4) + ")");
+    const c5 = await run("<aam-pick>not json</aam-pick>");
+    expect(c5.n === 9, "a broken note about the measures changes nothing");
+    await page.evaluate(x => { const r = AAM_MINE.addText(x, "Pick note", { scan: true, inst: "flute", chrom: 0, title: "Pick note" }); location.hash = ""; window.__slug = r.slug; }, two(pickOf([{ n: 5, k: [0] }, { n: 3, k: [2] }])));
+    await ctx.close();
+  }
+  { // on a phone: lines, then measures
+    const { ctx, page, calls } = await open(withBars, true, two(""));
+    await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+    await page.tap('#aam-play .pick-lines button[data-line="2"]'); await page.tap('#aam-play .pick-lines button[data-line="3"]'); await page.waitForTimeout(80);
+    expect(/Next: choose measures/.test(await txt(page, "pick-go")), "with lines chosen the button goes on to the measures");
+    await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(300);
+    const g = await page.evaluate(() => ({ h: document.querySelector('#aam-play [data-r="pick-h"]').textContent, pageHidden: document.querySelector('#aam-play [data-r="pick-page"]').hidden,
+      strips: [...document.querySelectorAll('#aam-play .pick-strip')].map(s => { const c = s.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) dark++;
+        return { bars: s.querySelectorAll("button").length, w: c.width, h: c.height, dark, rows: [...s.querySelectorAll("button")].map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }) }; }),
+      labels: [...document.querySelectorAll('#aam-play .pick-strips small')].map(e => e.textContent), calls: 0 }));
+    expect(/Which measures\?/.test(g.h) && g.pageHidden && g.strips.length === 2, "step two shows the two chosen lines by themselves (" + g.strips.length + ")");
+    expect(g.labels.join() === "Line 3,Line 4", "each strip says which line it is (" + g.labels.join() + ")");
+    expect(g.strips[0].bars === 4 && g.strips[1].bars === 3, "a button for each measure (" + g.strips.map(s => s.bars).join(", ") + ")");
+    expect(g.strips.every(s => s.w > 500 && s.h > 40 && s.dark > 300), "each strip is drawn from the photo (" + g.strips.map(s => s.w + "x" + s.h + ", " + s.dark + " dark").join("; ") + ")");
+    expect(g.strips.every(s => s.rows.every(r => r[1] >= 80)), "the lines are shown tall enough to read on a phone (" + Math.round(g.strips[0].rows[0][1]) + " px)");
+    expect(/Swipe a line sideways/.test(await txt(page, "pick-p")), "and the text says a line can be swiped sideways");
+    expect(g.strips.every(s => s.rows.every(r => r[0] >= 44 && r[1] >= 44)), "every measure is big enough to tap (smallest " + Math.round(Math.min(...g.strips.flatMap(s => s.rows.map(r => Math.min(r[0], r[1]))))) + " px)");
+    expect(!calls.some(c => c.path === "/scan"), "nothing is read yet");
+    expect(/Read these 2 lines whole/.test(await txt(page, "pick-go")), "with no measure tapped the button reads the lines whole");
+    await page.tap('#aam-play .pick-strip button[data-line="2"][data-bar="1"]'); await page.waitForTimeout(60);
+    expect(/Read this measure/.test(await txt(page, "pick-go")), "one tapped: \"Read this measure\"");
+    await page.tap('#aam-play .pick-strip button[data-line="2"][data-bar="2"]'); await page.tap('#aam-play .pick-strip button[data-line="3"][data-bar="0"]'); await page.tap('#aam-play .pick-strip button[data-line="3"][data-bar="1"]'); await page.waitForTimeout(60);
+    expect(/Read these 4 measures/.test(await txt(page, "pick-go")), "four tapped: \"Read these 4 measures\"");
+    await page.tap('#aam-play [data-r="pick-cancel"]'); await page.waitForTimeout(200);
+    expect(/Which lines/.test(await txt(page, "pick-h")) && await page.evaluate(() => document.querySelectorAll('#aam-play .pick-lines button[aria-pressed="true"]').length) === 2, "\"Back to the lines\" shows the page again with the two lines still chosen");
+    await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.querySelectorAll('#aam-play .pick-strip button[aria-pressed="true"]').length) === 4, "and going on again, the four measures are still tapped");
+    if (shots) await page.screenshot({ path: path.join(shots, "pick-measures-phone.png") });
+    await page.tap('#aam-play [data-r="pick-go"]');
+    await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(1500);
+    const s = calls.find(c => c.path === "/scan");
+    expect(!!s && keepOf(s) === "2,3", "the reader is sent the two lines (" + (s && keepOf(s)) + ")");
+    const m = await model(page);
+    expect(m.n === 6 && m.picked && m.picked.cut === 3, "the piece that opens has the tapped measures only: 6 bars of 9 (" + m.n + ")");
+    await ctx.close();
+  }
+  { // measures tapped on one line only: the other line is not read at all; a long line scrolls sideways
+    const { ctx, page, calls } = await open(withBars, true, two(""));
+    await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+    await page.tap('#aam-play .pick-lines button[data-line="5"]'); await page.tap('#aam-play .pick-lines button[data-line="6"]'); await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(300);
+    const sc = await page.evaluate(() => { const s = document.querySelector('#aam-play .pick-strip'); return [s.scrollWidth, s.clientWidth, document.querySelector('#aam-play .pick').scrollWidth - document.querySelector('#aam-play .pick').clientWidth]; });
+    expect(sc[0] > sc[1] + 100 && sc[2] <= 1, "a line of 12 measures scrolls sideways inside its strip, and the screen does not (" + sc.join(", ") + ")");
+    await page.tap('#aam-play .pick-strip button[data-line="6"][data-bar="0"]'); await page.tap('#aam-play [data-r="pick-go"]');
+    await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(1200);
+    const s = calls.find(c => c.path === "/scan");
+    expect(!!s && keepOf(s) === "6", "only the line with a tapped measure is read (" + (s && keepOf(s)) + ")");
+    await ctx.close();
+  }
+  { // nothing tapped in step two: the lines are read whole, as before
+    const { ctx, page, calls } = await open(withBars, false, two(""));
+    await page.click('#aam-play [data-r="first-skip"]').catch(() => {}); await page.waitForTimeout(200);
+    if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await page.click('#aam-play [data-r="scan-btn"]'); await page.waitForTimeout(300); }
+    await page.setInputFiles('#aam-play [data-r="scan-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.waitForTimeout(400);
+    await page.click('#aam-play [data-r="scan-read"]'); await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
+    await page.click('#aam-play .pick-lines button[data-line="0"]'); await page.click('#aam-play .pick-lines button[data-line="1"]'); await page.click('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(300);
+    if (shots) await page.screenshot({ path: path.join(shots, "pick-measures-computer.png") });
+    await page.click('#aam-play [data-r="pick-go"]');
+    await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(1200);
+    const s = calls.find(c => c.path === "/scan"), m = await model(page);
+    expect(!!s && keepOf(s) === "0,1" && m.n === 9 && !m.picked, "no measure tapped: lines 1 and 2 are read whole (" + (s && keepOf(s)) + ", " + m.n + " bars)");
+    await ctx.close();
+  }
+  { // a line where the service found fewer than two measures: the measure step is skipped
+    const bb = BARS.map((x, i) => i === 2 ? [x[0]] : x);
+    const { ctx, page, calls } = await open({ status: 200, json: { ok: true, lines: LINES, bars: bb, tilt: 0 } }, true, two(""));
+    await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+    await page.tap('#aam-play .pick-lines button[data-line="2"]'); await page.tap('#aam-play .pick-lines button[data-line="3"]'); await page.waitForTimeout(80);
+    expect(/Read these 2 lines/.test(await txt(page, "pick-go")), "where a chosen line's measures were not found, the button reads the lines");
+    await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(800);
+    expect(calls.some(c => c.path === "/scan" && keepOf(c) === "2,3"), "and they are read whole");
     await ctx.close();
   }
   await b.close(); console.log(n - bad + " of " + n + " passed"); process.exit(bad ? 1 : 0);

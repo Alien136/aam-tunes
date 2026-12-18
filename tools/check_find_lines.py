@@ -34,6 +34,21 @@ for src, label in ((im, "level"), (photo(im, 3), "turned")):
     expect(len(left) == 2 and abs(left[0][0] - all_[2][0]) < 0.01 and abs(left[1][0] - all_[3][0]) < 0.01, "%s page: the lines left are the ones chosen" % label)
 for keep, why in (("", "nothing chosen"), ("0,1,2,3,4,5,6,7", "every line chosen"), ("9", "a number the page does not have"), ("x", "nonsense")):
     out, note = app.keep_lines(im, keep); expect(out is im and note == "", "%s: the photo is left as it was" % why)
-blank = Image.new("RGB", (1200, 1600), "white"); expect(app.find_lines(blank)[0] == [], "a blank page: no lines, nobody is asked")
+# measures (19 Dec 2026): each printed page's lines must give the measures its answer sheet lists, exactly when level; turned and soft,
+# most lines must still be right (a wrong count only means that line is read whole)
+import json
+right = total = 0
+for name, want in PAGES.items():
+    truth = json.load(open(os.path.join(HERE, "tests", "scanpages", name.rsplit(".", 1)[0] + ".truth.json")))["bars_per_line"]
+    im = Image.open(os.path.join(HERE, "tests", "scanpages", name)).convert("RGB")
+    lines, tilt, bars = app.find_bars(im); got = [len(b) for b in bars]
+    if "hand" not in name:
+        expect(got == truth, "%s: measures on each line %s (found %s)" % (name, truth, got))
+        expect(all(b[i][1] <= b[i + 1][0] + 1e-6 for b in bars for i in range(len(b) - 1)) and all(lines[k][2] - 0.01 <= m[0] < m[1] <= lines[k][3] + 0.01 for k, b in enumerate(bars) for m in b), "%s: measures in order, inside their line" % name)
+        for ang in (-2.5, 4):
+            g2 = [len(b) for b in app.find_bars(photo(im, ang))[2]]
+            total += len(truth); right += sum(1 for x, y in zip(g2, truth) if x == y) if len(g2) == len(truth) else 0
+expect(right >= 0.85 * total, "turned and soft: the measures are right on %d of %d lines (85%% needed)" % (right, total))
+blank = Image.new("RGB", (1200, 1600), "white"); expect(app.find_lines(blank)[0] == [] and app.find_bars(blank)[2] == [], "a blank page: no lines, nobody is asked")
 noise = Image.fromarray((np.random.RandomState(1).rand(900, 700, 3) * 255).astype("uint8")); expect(len(app.find_lines(noise)[0]) == 0, "a picture that is not music: no lines")
 print("%d of %d passed" % (n - bad, n)); sys.exit(1 if bad else 0)

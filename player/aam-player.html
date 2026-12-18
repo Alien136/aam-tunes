@@ -182,13 +182,23 @@
 #aam-play .pick { position: fixed; inset: 0; z-index: 2147482500; background: #fff; color: var(--ink, #1c2b3a); overflow: auto; display: grid; justify-items: center; align-content: start; padding: 20px 20px 0; }
 #aam-play .pick[hidden] { display: none; }
 @media (max-width: 480px) { #aam-play .pick { padding: 14px 12px 0; } }
-#aam-play .pick-in { width: min(560px, 100%); display: grid; gap: 12px; }
+#aam-play .pick-in { width: min(560px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 #aam-play .pick h2 { font: 700 26px/1.15 var(--display); outline: none; margin: 0; }
 #aam-play .pick p { margin: 0; font: 500 16px/1.45 var(--body); max-width: none; }
 #aam-play .pick-page { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 0; padding-left: 34px; }
 #aam-play .pick-sheet { position: relative; }
 #aam-play .pick-page img { display: block; width: 100%; height: auto; }
 #aam-play .pick-lines { position: absolute; inset: 0; }
+#aam-play .pick [hidden] { display: none; }
+#aam-play .pick.wide .pick-in { width: min(940px, 100%); }
+#aam-play .pick-strips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#aam-play .pick-strips small { display: block; font: 600 13px/1.2 var(--body); color: var(--muted, #5b6672); margin: 0 0 4px; }
+#aam-play .pick-strip { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 0; -webkit-overflow-scrolling: touch; }
+#aam-play .pick-strip-in { position: relative; }
+#aam-play .pick-strip canvas { display: block; width: 100%; height: auto; }
+#aam-play .pick-strip button, #aam-play .pick-strip button:hover, #aam-play .pick-strip button:active { position: absolute; top: 0; height: 100%; margin: 0; padding: 0; min-height: 0; border: 2px solid transparent; border-radius: 8px; background: rgba(23, 102, 166, .07); cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: inset 0 0 0 1px rgba(23, 102, 166, .28); }
+#aam-play .pick-strip button[aria-pressed="true"], #aam-play .pick-strip button[aria-pressed="true"]:hover, #aam-play .pick-strip button[aria-pressed="true"]:active { border-color: #b97a08; background: rgba(226, 181, 82, .38); box-shadow: none; }
+#aam-play .pick-strip button:focus-visible { outline: 3px solid #1766a6; outline-offset: -3px; }
 #aam-play .pick-lines button, #aam-play .pick-lines button:hover, #aam-play .pick-lines button:active { position: absolute; left: 0; width: 100%; margin: 0; padding: 0; min-height: 0; border: 2px solid transparent; border-radius: 8px; background: rgba(23, 102, 166, .07); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #aam-play .pick-lines button i { position: absolute; left: -31px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; border: 2px solid #1766a6; background: #fff; box-sizing: border-box; }
 #aam-play .pick-lines button[aria-pressed="true"], #aam-play .pick-lines button[aria-pressed="true"]:hover, #aam-play .pick-lines button[aria-pressed="true"]:active { border-color: #b97a08; background: rgba(226, 181, 82, .38); }
@@ -4651,9 +4661,11 @@ var AAM_MINE = (function () {
     // differ. Nothing is shown and nothing is changed: each flagged bar only remembers it (`fl`: the kind, and how sure), so that when a
     // student puts a bar right by hand the player can count whether it was a flagged one. No photo and no name is kept anywhere.
     // (pageFlags is read above, where the meters are settled: see flagAt)
+    var pgRest = [], restNow = 0;                            // pgRest: beside pgBars, the length of the long rest a measure opens (the scanner writes a 7-bar rest as 7 measures)
+    var pagePick = docs.map(function (d) { var e = d.querySelector("aam-pick"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && Array.isArray(o.lines) ? o.lines : null; } catch (x) { return null; } });
     var pgBars = [], pgLine = [], curPage = 0, lineNow = 0;  // pgLine: the staff line of the page each of its bars was read on (the scanner says where a new line starts)
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
-      (pgBars[curPage] = pgBars[curPage] || []).push(bar); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow);
+      (pgBars[curPage] = pgBars[curPage] || []).push(bar); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow); (pgRest[curPage] = pgRest[curPage] || []).push(restNow);
       var r = roadNow; roadNow = null; if (!r) return bar;
       if (r.ldbl && !piano) { var pbs0 = (pgBars[curPage] || []).filter(Boolean), pb0 = pbs0[pbs0.length - 2]; if (pb0 && !pb0.re) pb0.sdbl = 1; }      // the bar just pushed is this one: the one before it ends in the double bar
       if (piano && loose) { pendRs = false; return bar; }      // a scanned piano piece plays straight through: a misread repeat sign could not be switched off there yet
@@ -4705,6 +4717,7 @@ var AAM_MINE = (function () {
     measures.forEach(function (m, mi) {
       var barAcc = {};                                        // accidentals written in this bar, by staff place (for notes read again in treble)
       if (pageTop[mi] >= 0) lineNow = 0; else if (m.querySelector('print[new-system="yes"]')) lineNow++;
+      var mrE = m.querySelector("measure-style > multiple-rest"); restNow = mrE ? Math.max(0, parseInt(mrE.textContent, 10) || 0) : 0;
       if (roadNow) { pendRs = pendRs || !!roadNow.rs || !!roadNow.next; if (roadNow.ve) inEnd = 0; }      // a measure that made no bar: its marks go on
       roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
@@ -4834,7 +4847,7 @@ var AAM_MINE = (function () {
         // and the chords were placed line by line with a guess. Its repeat sign or double bar goes on the bar before, where it is printed.
         var pbs = (pgBars[curPage] || []).filter(Boolean), pb = pbs[pbs.length - 1];
         if (pb && roadNow) { if (roadNow.re) pb.re = 1; else if (roadNow.dbl || roadNow.ldbl) pb.sdbl = 1; roadNow.re = false; roadNow.dbl = false; roadNow.ldbl = false; }
-        (pgBars[curPage] = pgBars[curPage] || []).push(null); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow);
+        (pgBars[curPage] = pgBars[curPage] || []).push(null); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow); (pgRest[curPage] = pgRest[curPage] || []).push(restNow);
         return;
       }
       var vs = []; items.forEach(function (i) { if (vs.indexOf(i.v) < 0) vs.push(i.v); });
@@ -5032,11 +5045,41 @@ var AAM_MINE = (function () {
         });
       });
     }
-    var lineStarts = []; pgBars.forEach(function (pb, pi) { var ln = -1; (pb || []).forEach(function (b, j) { if (b && pgLine[pi][j] !== ln) { lineStarts.push(b); ln = pgLine[pi][j]; } }); });      // the first real bar of each line
+    // Measures chosen before the reading (19 Dec 2026, Alex: "first you pick the line then specific measures"). The page carries, for each
+    // of its lines, how many measures the photo shows and which were tapped (<aam-pick>). The reader has read the lines whole (it needs the
+    // clef and key); here the bars of the other measures are taken out. A long rest is one measure on the page and several here. The cut is
+    // made only where this reading has the same lines, and on a line the same number of measures, as the photo: otherwise the line stays
+    // whole and the page says so, because cutting by a wrong count would give other bars than the ones tapped.
+    var picked = null;
+    if (loose && !piano) pgBars.forEach(function (pb, pi) {
+      var pk = pagePick[pi]; if (!pk || !pb) return;
+      picked = picked || { cut: 0, off: 0 };
+      var rows = [], at = {}; pb.forEach(function (b, j) { var ln = pgLine[pi][j]; if (!(ln in at)) { at[ln] = rows.length; rows.push([]); } rows[at[ln]].push(j); });
+      if (rows.length !== pk.length) { picked.off += pk.filter(Boolean).length; return; }
+      rows.forEach(function (js, li) {
+        var p = pk[li]; if (!p || !Array.isArray(p.k)) return;
+        var units = [], run = 0;
+        js.forEach(function (j) {
+          var b = pb[j], mr = (pgRest[pi] || [])[j] || 0;
+          if (run > 0) { run--; if (b) units[units.length - 1].push(b); return; }
+          if (!b && mr < 2) return;                           // a bar line read twice: no measure of the page
+          units.push(b ? [b] : []); if (mr > 1) run = mr - 1;
+        });
+        if (units.length !== p.n) { picked.off++; return; }
+        units.forEach(function (u, q) { if (p.k.indexOf(q) < 0) u.forEach(function (b) { b.cutOut = 1; picked.cut++; }); });
+      });
+    });
+    if (picked && picked.cut && bars.some(function (b) { return !b.cutOut; })) {
+      var wasLast = bars.some(function (b) { return b.cutOut && b.last; });
+      bars.forEach(function (b, i) { if (!b.cutOut && bars[i + 1] && bars[i + 1].cutOut && b.it && b.it.length) delete b.it[b.it.length - 1].tie; });      // a tie into a measure that is not there
+      bars = bars.filter(function (b) { return !b.cutOut; });
+      if (wasLast) bars[bars.length - 1].last = true;
+    } else if (picked) { bars.forEach(function (b) { delete b.cutOut; }); picked.cut = 0; }
+    var lineStarts = []; pgBars.forEach(function (pb, pi) { var ln = -1; (pb || []).forEach(function (b, j) { if (b && !b.cutOut && pgLine[pi][j] !== ln) { lineStarts.push(b); ln = pgLine[pi][j]; } }); });      // the first real bar of each line
     var tidy = loose && !piano ? tidyScan(bars, lineStarts) : null;
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, picked: picked || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -5089,6 +5132,7 @@ var AAM_MINE = (function () {
     if (M.cues) notes.push("Small cue notes over rests were left out.");
     var aErr = M.aiRaw && (M.aiRaw.errors || []).filter(Boolean)[0];      // no silent fallback (14 Dec 2026): say when the AI's bar-by-bar reading did not come through
     if (aErr) notes.push("The AI's bar-by-bar check did not come through this time (" + aErr.split(" (")[0].slice(0, 60) + "): the chords and signs come from a rougher reading and missed notes were not filled. Scan the page again, or put them right under Chords & repeats and Fix notes.");
+    if (M.picked && M.picked.off) notes.push("On " + (M.picked.off === 1 ? "one line" : M.picked.off + " lines") + " the measures you chose could not be matched to what was read, so " + (M.picked.off === 1 ? "that line is" : "those lines are") + " here whole.");
     if (M.tidy && M.tidy.codaMoved) notes.push("The To Coda read after bar " + M.tidy.codaMoved[0] + " was moved to after bar " + M.tidy.codaMoved[1] + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
     if (M.tidy && M.tidy.coda) notes.push("No To Coda was read: it was put after bar " + M.tidy.coda + ", where the bars have the same chords as the start of the Coda. Check it under Chords & repeats.");
     if (M.tidy && M.tidy.loneRs && !M.edited) notes.push((M.tidy.loneRs.length === 1 ? "Bar " + M.tidy.loneRs[0] : "Bars " + M.tidy.loneRs.join(", ")) + ": a start repeat was read with no end repeat after it, so it is shown as a double bar and played once. If the page repeats there, mark the end of the repeat under Chords & repeats.");
@@ -5661,7 +5705,7 @@ function aamLibrary() {
       pages.forEach(function (pg, k) {
         var row = document.createElement("div"); row.className = "scan-page"; row.setAttribute("data-page", base + k + 1);
         var img = document.createElement("img"); img.alt = ""; img.src = pg.url; row.appendChild(img);
-        var lab = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Page " + (base + k + 1); sm.textContent = pg.xml ? "Read: kept" : pg.keep ? "Lines " + pg.keep.map(function (i) { return i + 1; }).join(", ") : pg.file.name || ""; lab.appendChild(b); lab.appendChild(sm); row.appendChild(lab);
+        var lab = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Page " + (base + k + 1); sm.textContent = pg.xml ? "Read: kept" : pg.keep ? (pg.keep.length === 1 ? "Line " : "Lines ") + pg.keep.map(function (i) { return i + 1; }).join(", ") + (pg.pick ? ", some measures" : "") : pg.file.name || ""; lab.appendChild(b); lab.appendChild(sm); row.appendChild(lab);
         [["up", "\u2191", "Move page " + (base + k + 1) + " earlier", k === 0], ["down", "\u2193", "Move page " + (base + k + 1) + " later", k === pages.length - 1], ["del", "\u2715", "Take page " + (base + k + 1) + " out", false]].forEach(function (d) {
           var bt = document.createElement("button"); bt.type = "button"; bt.textContent = d[1]; bt.setAttribute("aria-label", d[2]); bt.setAttribute("data-act", d[0]); bt.disabled = d[3];
           bt.onclick = function (ev) {
@@ -5737,7 +5781,7 @@ function aamLibrary() {
     // and the service blanks the rest, so fewer lines also read faster. No answer, an older service or a page with one line: nobody is asked.
     var pick = document.createElement("div"); pick.className = "pick"; pick.hidden = true; pick.setAttribute("data-r", "pick"); pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "Choose the lines to read");
     pick.innerHTML = '<div class="pick-in"><h2 data-r="pick-h"></h2><p data-r="pick-p">Tap the lines you want to practice. Fewer lines read faster.</p>' +
-      '<div class="pick-page"><div class="pick-sheet"><img alt="Your page" data-r="pick-img"><div class="pick-lines" data-r="pick-lines"></div></div></div></div>' +
+      '<div class="pick-page" data-r="pick-page"><div class="pick-sheet"><img alt="Your page" data-r="pick-img"><div class="pick-lines" data-r="pick-lines"></div></div></div><div class="pick-strips" data-r="pick-strips" hidden></div></div>' +
       '<div class="pick-bar"><button type="button" class="pick-go" data-r="pick-go"></button><button type="button" class="pick-cancel" data-r="pick-cancel">Cancel</button></div>';
     $("lib").closest("#aam-play").appendChild(pick);
     var pq = function (r) { return pick.querySelector('[data-r="' + r + '"]'); };
@@ -5753,26 +5797,76 @@ function aamLibrary() {
           clearTimeout(t); pg.asked = true;
           var L = j && j.ok && Array.isArray(j.lines) ? j.lines : [];
           if (L.length < 2) return;
+          var B = j && Array.isArray(j.bars) && j.bars.length === L.length ? j.bars : null;      // each line's measures, when the service found them (v23)
           return new Promise(function (res, rej) {
-            var box = pq("pick-lines"), go = pq("pick-go"), img = pq("pick-img"), url = URL.createObjectURL(blob), on = {};
-            var label = function () { var c = Object.keys(on).length; go.textContent = !c || c === L.length ? "Read the whole page" : c === 1 ? "Read this line" : "Read these " + c + " lines"; };
-            var close = function () { pick.hidden = true; box.innerHTML = ""; img.removeAttribute("src"); URL.revokeObjectURL(url); };
-            pq("pick-h").textContent = (n > 1 ? "Page " + (base + k + 1) + ": which" : "Which") + " lines do you want?";
-            box.innerHTML = ""; box.style.transform = j.tilt ? "rotate(" + Number(j.tilt) + "deg)" : "";      // the lines were found on the levelled page: turn them back onto the photo
-            L.forEach(function (b, i) {
-              var h = b[1] - b[0], top = i ? (L[i - 1][1] + b[0]) / 2 : Math.max(0, b[0] - 1.7 * h), bot = i + 1 < L.length ? (b[1] + L[i + 1][0]) / 2 : Math.min(1, b[1] + 1.7 * h);
-              var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("aria-pressed", "false"); bt.setAttribute("aria-label", "Line " + (i + 1)); bt.setAttribute("data-line", i); bt.appendChild(document.createElement("i"));
-              bt.style.cssText = "top:" + (top * 100).toFixed(2) + "%;height:" + ((bot - top) * 100).toFixed(2) + "%";
-              bt.onclick = function () { if (on[i]) delete on[i]; else on[i] = 1; bt.setAttribute("aria-pressed", String(!!on[i])); label(); };
-              box.appendChild(bt);
-            });
-            go.onclick = function () {
-              var c = Object.keys(on).map(Number).sort(function (a, b) { return a - b; }); pg.keep = c.length && c.length < L.length ? c : null;
-              AAM_TRACK.event("aam_scan_lines", { lines: L.length, kept: pg.keep ? c.length : 0 }); close(); res();
+            var box = pq("pick-lines"), go = pq("pick-go"), back = pq("pick-cancel"), img = pq("pick-img"), strips = pq("pick-strips"), page = pq("pick-page"), url = URL.createObjectURL(blob), on = {}, onB = {};
+            var h2 = pq("pick-h"), para = pq("pick-p"), tilt = Number(j.tilt) || 0;
+            var chosen = function () { return Object.keys(on).map(Number).sort(function (a, b) { return a - b; }); };
+            var band = function (i, lim) {      // the rows that belong to line i: half way to its neighbours (lim: no further than that many staff heights)
+              var b = L[i], h = b[1] - b[0], top = i ? (L[i - 1][1] + b[0]) / 2 : Math.max(0, b[0] - 1.7 * h), bot = i + 1 < L.length ? (b[1] + L[i + 1][0]) / 2 : Math.min(1, b[1] + 1.7 * h);
+              return lim ? [Math.max(top, b[0] - lim * h), Math.min(bot, b[1] + lim * h)] : [top, bot];
             };
-            pq("pick-cancel").onclick = function () { pg.asked = false; pg.keep = null; close(); var e = new Error(""); e.plain = true; rej(e); };
-            img.src = url; label(); waiting(false); pick.hidden = false; pick.scrollTop = 0;
-            var h2 = pq("pick-h"); h2.tabIndex = -1; try { h2.focus({ preventScroll: true }); } catch (e) {}
+            var close = function () { pick.hidden = true; pick.classList.remove("wide"); box.innerHTML = ""; strips.innerHTML = ""; strips.hidden = true; page.hidden = false; img.removeAttribute("src"); URL.revokeObjectURL(url); };
+            var done = function (keep, picks) {
+              pg.keep = keep; pg.pick = picks;
+              AAM_TRACK.event("aam_scan_lines", { lines: L.length, kept: keep ? keep.length : 0, measures: picks ? picks.reduce(function (t, p, i) { return t + (p ? p.k.length : B[keep[i]].length); }, 0) : 0 }); close(); res();
+            };
+            var stepLines = function () {
+              strips.hidden = true; page.hidden = false; back.textContent = "Cancel"; pick.classList.remove("wide");
+              h2.textContent = (n > 1 ? "Page " + (base + k + 1) + ": which" : "Which") + " lines do you want?"; para.textContent = "Tap the lines you want to practice. Fewer lines read faster.";
+              var label = function () { var c = chosen().length; go.textContent = !c || c === L.length ? "Read the whole page" : !(B && chosen().every(function (i) { return B[i].length >= 2; })) ? (c === 1 ? "Read this line" : "Read these " + c + " lines") : "Next: choose measures"; };
+              box.innerHTML = ""; box.style.transform = tilt ? "rotate(" + tilt + "deg)" : "";      // the lines were found on the levelled page: turn them back onto the photo
+              L.forEach(function (b, i) {
+                var r = band(i);
+                var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("aria-pressed", String(!!on[i])); bt.setAttribute("aria-label", "Line " + (i + 1)); bt.setAttribute("data-line", i); bt.appendChild(document.createElement("i"));
+                bt.style.cssText = "top:" + (r[0] * 100).toFixed(2) + "%;height:" + ((r[1] - r[0]) * 100).toFixed(2) + "%";
+                bt.onclick = function () { if (on[i]) { delete on[i]; delete onB[i]; } else on[i] = 1; bt.setAttribute("aria-pressed", String(!!on[i])); label(); };
+                box.appendChild(bt);
+              });
+              go.onclick = function () {
+                var c = chosen();
+                if (!c.length || c.length === L.length) return done(null, null);
+                if (B && c.every(function (i) { return B[i].length >= 2; })) return stepBars();
+                done(c, null);
+              };
+              back.onclick = function () { pg.asked = false; pg.keep = null; pg.pick = null; close(); var e = new Error(""); e.plain = true; rej(e); };
+              label();
+            };
+            // Step two (19 Dec 2026, Alex: "first you pick the line then specific measures"): each chosen line is cut out of the photo, levelled,
+            // and shown wide enough to tap its measures; a long line scrolls sideways. Nothing tapped reads the lines whole.
+            var stepBars = function () {
+              var c = chosen(), W = img.naturalWidth, H = img.naturalHeight;
+              page.hidden = true; strips.hidden = false; strips.innerHTML = ""; back.textContent = "Back to the lines";
+              h2.textContent = "Which measures?"; para.textContent = "Tap the measures you want. Tap nothing to read " + (c.length === 1 ? "the whole line." : "these lines whole.");
+              var count = function () { return c.reduce(function (t, i) { return t + Object.keys(onB[i] || {}).length; }, 0); };
+              var label = function () { var m = count(); go.textContent = !m ? (c.length === 1 ? "Read the whole line" : "Read these " + c.length + " lines whole") : m === 1 ? "Read this measure" : "Read these " + m + " measures"; };
+              c.forEach(function (i) {
+                var b = L[i], r = band(i, 1.3), x0 = Math.max(0, b[2] - 0.015), x1 = Math.min(1, b[3] + 0.015), sx = x0 * W, sy = r[0] * H, sw = Math.max(1, (x1 - x0) * W), sh = Math.max(1, (r[1] - r[0]) * H);
+                var wrap = document.createElement("div"), sm = document.createElement("small"), sc = document.createElement("div"), inn = document.createElement("div"), cv = document.createElement("canvas");
+                sm.textContent = "Line " + (i + 1); sc.className = "pick-strip"; inn.className = "pick-strip-in"; inn.style.minWidth = "max(100%, " + Math.round(Math.max(B[i].length * 58, sw / sh * 88)) + "px)";      // tall enough to read the notes, wide enough to tap a measure
+                cv.width = Math.round(sw); cv.height = Math.round(sh);
+                try { var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.translate(-sx, -sy); cx.translate(W / 2, H / 2); cx.rotate(-tilt * Math.PI / 180); cx.translate(-W / 2, -H / 2); cx.drawImage(img, 0, 0); } catch (e) {}
+                inn.appendChild(cv);
+                B[i].forEach(function (m, q) {
+                  var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("aria-pressed", String(!!(onB[i] && onB[i][q]))); bt.setAttribute("aria-label", "Line " + (i + 1) + ", measure " + (q + 1)); bt.setAttribute("data-line", i); bt.setAttribute("data-bar", q);
+                  bt.style.cssText = "left:" + ((m[0] - x0) / (x1 - x0) * 100).toFixed(2) + "%;width:" + ((m[1] - m[0]) / (x1 - x0) * 100).toFixed(2) + "%";
+                  bt.onclick = function () { onB[i] = onB[i] || {}; if (onB[i][q]) delete onB[i][q]; else onB[i][q] = 1; bt.setAttribute("aria-pressed", String(!!onB[i][q])); label(); };
+                  inn.appendChild(bt);
+                });
+                sc.appendChild(inn); wrap.appendChild(sm); wrap.appendChild(sc); strips.appendChild(wrap);
+              });
+              go.onclick = function () {
+                if (!count()) return done(c, null);
+                var keep = [], picks = [];      // only the lines with a tapped measure are read; a line with every measure tapped is read whole
+                c.forEach(function (i) { var q = Object.keys(onB[i] || {}).map(Number).sort(function (a, b) { return a - b; }); if (!q.length) return; keep.push(i); picks.push(q.length < B[i].length ? { n: B[i].length, k: q } : null); });
+                done(keep, picks.some(Boolean) ? picks : null);
+              };
+              back.onclick = stepLines; pick.classList.add("wide");
+              if ([].some.call(strips.querySelectorAll(".pick-strip"), function (e) { return e.scrollWidth > e.clientWidth + 4; })) para.textContent += " Swipe a line sideways to see the rest of it.";
+              label(); pick.scrollTop = 0; try { h2.focus({ preventScroll: true }); } catch (e) {}
+            };
+            img.src = url; stepLines(); waiting(false); pick.hidden = false; pick.scrollTop = 0;
+            h2.tabIndex = -1; try { h2.focus({ preventScroll: true }); } catch (e) {}
           });
         });
       });
@@ -5796,8 +5890,10 @@ function aamLibrary() {
         chain = chain.then(function () {
           if (pg.xml) { xmls.push(pg.xml); return; }          // read on an earlier try
           var say = todo.length > 1 ? "Reading page " + (base + k + 1) + " (" + (k + 1) + " of " + todo.length + ")" : "Reading the page";
-          waiting(true, say + "…"); err.textContent = say + ". This takes " + (pg.keep ? "less than a minute" : "about a minute" + (todo.length > 1 ? " for each page" : "")) + "…";
-          return (pg.blob ? Promise.resolve(pg.blob) : smaller(pg.file)).then(function (b) { return send(b, 6, pg.keep); }).then(function (j) { pg.xml = j.musicxml; xmls.push(j.musicxml); });
+          waiting(true, say + "…"); err.textContent = say + ". This takes " + (pg.keep && pg.keep.length <= 4 ? "less than a minute" : "about a minute" + (todo.length > 1 ? " for each page" : "")) + "…";
+          return (pg.blob ? Promise.resolve(pg.blob) : smaller(pg.file)).then(function (b) { return send(b, 6, pg.keep); }).then(function (j) {
+            // the measures chosen travel with the page's reading (<aam-pick>), so the piece is cut the same way every time it is read again
+            pg.xml = pg.pick ? String(j.musicxml).replace("</score-partwise>", "<aam-pick>" + JSON.stringify({ v: 1, lines: pg.pick }) + "</aam-pick></score-partwise>") : j.musicxml; xmls.push(pg.xml); });
         });
       });
       var done = function () { waiting(false); sGo.disabled = false; sRead.disabled = false; sMore.disabled = false; };

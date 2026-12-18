@@ -1008,7 +1008,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=22, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=23, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])
@@ -1422,6 +1422,8 @@ def recover_staves(xml, src, boxes, work, deadline):
                 if e is None: e = a0.find(tag) if a0 is not None else None
                 if tag == "time" and tm is not None: e = tm
                 if e is not None: att.append(copy.deepcopy(e))
+            e = next((x for a_ in own for x in a_.findall("measure-style")), None)      # a long rest that opens the line keeps its mark
+            if e is not None: att.append(copy.deepcopy(e))
             for e in first.findall("print") + first.findall("attributes"): first.remove(e)
             first.insert(0, att)
             if at: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
@@ -1543,6 +1545,7 @@ def line_merge(xml, src, boxes, work, deadline):
                     if bl is not None and bl.findtext("bar-style") in ("light-light", "light-heavy", "heavy-heavy"):
                         nb = ET.SubElement(m, "barline", location="right"); ET.SubElement(nb, "bar-style").text = bl.findtext("bar-style"); break      # the double bar only: a repeat one reading alone saw would play a section twice
             first = chosen[0]
+            long_rest = next((x for at_ in first.findall("attributes") for x in at_.findall("measure-style")), None)      # a line that opens on a long rest keeps its mark (19 Dec 2026: it was dropped with the attributes, so the rest's number was never checked and the player could not tell it from single bars)
             for e in first.findall("print") + first.findall("attributes"): first.remove(e)
             att = ET.Element("attributes")
             st = page_at[a]      # what the page has in force here; a line's own reading of it wins, except for the time signature:
@@ -1553,6 +1556,7 @@ def line_merge(xml, src, boxes, work, deadline):
                 if own is None: own = cand[0][1][0].find("attributes/" + tag)      # the page's own at this bar (a key change at the line start)
                 e = own if own is not None else st.get(tag)
                 if e is not None: att.append(copy.deepcopy(e))
+            if long_rest is not None: att.append(copy.deepcopy(long_rest))
             first.insert(0, att)
             if k: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
             new_ms += chosen
@@ -1580,16 +1584,13 @@ def knock_len(xml, n):
 
 
 # ---- Choosing lines (18 Dec 2026, Alex: a band part is a whole page and the homework is two lines of it) ----
-def find_lines(im):
-    """([(y0, y1, x0, x1)], tilt): the staves of a page of printed music, top to bottom, as fractions of the picture once it is turned level
-    by `tilt` degrees about its middle; found from their long level strokes in well under a second, without the note reader. ([], 0.0) when
-    the picture does not look like evenly ruled music: then nobody is asked to choose (18 Dec 2026, the line chooser)."""
+def _page_lines(im):
+    """([(top, bottom, left, right) in pixels of the levelled 1400-wide page], tilt, the levelled page in black and white). See find_lines."""
     import numpy as np, cv2
     g = np.asarray(im.convert("L")); H0, W0 = g.shape
     k = 1400 / max(W0, 1); g = cv2.resize(g, (1400, max(1, round(H0 * k))), interpolation=cv2.INTER_AREA) if W0 != 1400 else g
     H, W = g.shape
     bw = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 8)
-    # a photo is rarely level: the page is turned to the angle at which its rows are sharpest (the staff lines pile up), within 6 degrees
     sm_ = cv2.resize(bw, (700, max(1, round(H * 0.5))), interpolation=cv2.INTER_AREA); hs, ws = sm_.shape
     def sharp(a_):
         r_ = cv2.warpAffine(sm_, cv2.getRotationMatrix2D((ws / 2, hs / 2), a_, 1), (ws, hs)) if a_ else sm_
@@ -1598,12 +1599,14 @@ def find_lines(im):
     best = max((sharp(best + d_), best + d_) for d_ in (-0.25, 0, 0.25))[1]
     tilt = best if abs(best) >= 0.25 and sharp(best) > 1.15 * sharp(0) else 0.0
     if tilt: bw = cv2.warpAffine(bw, cv2.getRotationMatrix2D((W / 2, H / 2), tilt, 1), (W, H))
-    bw = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 1)))      # a stroke a soft photo broke into dashes
-    long_ = cv2.morphologyEx(bw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (70, 1)))      # strokes at least 70 px long and level
+    gl = cv2.warpAffine(g, cv2.getRotationMatrix2D((W / 2, H / 2), tilt, 1), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) if tilt else g
+    raw = cv2.adaptiveThreshold(gl, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 18)      # a harder cut for the bar lines: only the core of each stroke, so a soft photo's strokes do not run into each other
+    bw = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 1)))
+    long_ = cv2.morphologyEx(bw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (70, 1)))
     row = long_.sum(axis=1) / 255.0 / W
     sm = np.convolve(row, np.ones(3) / 3, mode="same")
     top = np.sort(sm)[-max(5, H // 20):].mean()
-    if top < 0.08: return [], 0.0
+    if top < 0.08: return [], 0.0, raw
     on = sm > top * 0.28
     runs, y = [], 0
     while y < H:
@@ -1612,26 +1615,122 @@ def find_lines(im):
             while y1 < H and on[y1]: y1 += 1
             runs.append([y, y1]); y = y1
         else: y += 1
-    if len(runs) < 2: return [], 0.0
+    if len(runs) < 2: return [], 0.0, raw
     gaps = sorted(runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1))
     small = max(1.0, float(gaps[len(gaps) // 2]) if len(gaps) >= 8 else 0.0)
-    lines_seen = len(gaps) >= 8 and sum(g_ < 2.2 * small for g_ in gaps) >= 0.6 * len(gaps) and gaps[-1] > 3 * small      # the five lines of each staff came out one by one
+    lines_seen = len(gaps) >= 8 and sum(g_ < 2.2 * small for g_ in gaps) >= 0.6 * len(gaps) and gaps[-1] > 3 * small
     join = 2.2 * small if lines_seen else 0.25 * float(np.median([b - a for a, b in runs]))
     m2 = []
     for a, b in runs:
         if m2 and a - m2[-1][1] < join: m2[-1][1] = b; m2[-1][2] += 1
         else: m2.append([a, b, 1])
-    if lines_seen: m2 = [m for m in m2 if m[2] >= 4]      # a staff has five lines; two lines of small print are not one
-    if len(m2) < 2: return [], 0.0
+    if lines_seen: m2 = [m for m in m2 if m[2] >= 4]
+    if len(m2) < 2: return [], 0.0, raw
     med = float(np.median([b - a for a, b, _n in m2]))
     st = [(a, b) for a, b, _n in m2 if 0.55 * med <= b - a <= 1.9 * med and b - a >= 8]
-    if len(st) < 2 or len(st) > 20: return [], 0.0
+    if len(st) < 2 or len(st) > 20: return [], 0.0, raw
     out = []
     for a, b in st:
         cols = np.nonzero(long_[a:b].sum(axis=0))[0]
         if len(cols) < W * 0.2: continue
-        out.append((float(a) / H, float(b) / H, float(cols[0]) / W, float(cols[-1]) / W))
-    return (out, float(tilt)) if len(out) >= 2 else ([], 0.0)
+        out.append((a, b, int(cols[0]), int(cols[-1])))
+    return (out, float(tilt), raw) if len(out) >= 2 else ([], 0.0, raw)
+
+def _staff_bars(raw, a, b, x0, x1):
+    """[(xa, xb)] in pixels: the measures of one staff, from its bar lines. A bar line is an upright stroke that runs from the staff's top
+    line to its bottom line and stops there, with no note head beside it (a stem has one); repeat dots and the second line of a double bar
+    may stand beside it. Double bars and repeat signs count once. The clef, key and time before a repeat sign or double bar are no measure.
+    Scored on our own test pages (tools/check_find_lines.py): right on every line of the seven printed pages when level, and on most lines
+    when turned and soft; a handwritten page and pen marks over a bar line lose lines. A wrong count costs nothing but the choice: the
+    player keeps the whole line when the reader's measures do not match (19 Dec 2026)."""
+    import numpy as np, cv2
+    H, W = raw.shape
+    rows = np.nonzero((raw[max(0, a - 8):min(H, b + 8), x0:x1] > 0).mean(axis=1) >= 0.5)[0]      # the staff's own five lines: its exact top and bottom
+    rows = rows[(rows + max(0, a - 8) >= a - 3) | True]
+    if len(rows) >= 5:
+        r0 = rows + max(0, a - 8); r0 = r0[(r0 >= a - 4) & (r0 <= b + 4)]
+        if len(r0) >= 5 and r0[-1] - r0[0] >= 0.7 * (b - a): a, b = int(r0[0]), int(r0[-1]) + 1
+    h = b - a; sp = h / 4.0; m = int(round(1.3 * sp)); tol = max(2, int(round(0.45 * sp)))
+    ya, yb = max(0, a - m), min(H, b + m)
+    band = (raw[ya:yb] > 0).astype(np.uint8)
+    band = cv2.dilate(band, np.ones((1, 3), np.uint8))      # a stroke that leans a pixel is still one stroke
+    inside = band[a - ya + 1:b - ya - 1]
+    cover = inside.mean(axis=0) if inside.size else np.zeros(W)
+    above = band[:max(1, a - ya - tol)].mean(axis=0) if a - ya - tol > 0 else np.zeros(W)
+    below = band[b - ya + tol:].mean(axis=0) if yb - b - tol > 0 else np.zeros(W)
+    cand = cover >= 0.85
+    cand[:max(0, x0 - 3)] = False; cand[min(W, x1 + 4):] = False
+    ok = np.zeros(W, bool); mid = (a + b) // 2 - ya; tol = max(2.0, 0.3 * sp)
+    for x in np.nonzero(cand)[0]:      # how far the stroke runs up and down from the middle of the staff (a one-pixel break is allowed)
+        col = band[:, x]
+        t = mid
+        while t > 0 and (col[t - 1] or (t > 1 and col[t - 2])): t -= 1
+        u = mid
+        while u < len(col) - 1 and (col[u + 1] or (u < len(col) - 2 and col[u + 2])): u += 1
+        if abs((t + ya) - a) <= tol and abs((u + ya) - (b - 1)) <= tol: ok[x] = True
+    # a stem has a note head beside it: a blob about one space tall. A bar line has nothing there, or repeat dots (two small blobs), or a
+    # second line (as tall as the staff)
+    rin = raw[a:b] > 0; isline = rin[:, x0:x1].mean(axis=1) >= 0.5 if x1 > x0 else np.zeros(b - a, bool)
+    w_in, w_out = max(2, int(round(0.2 * sp))), max(4, int(round(0.6 * sp)))
+    nrow = b - a; rr = np.arange(nrow); midr = (nrow - 1) / 2.0
+    near_mid = (np.abs(rr - midr) <= 0.3 * sp) & ~isline; inner = (np.abs(rr - midr) <= sp) & ~isline; outer = (np.abs(rr - midr) > sp) & ~isline
+    def head(lo, hi):
+        lo, hi = max(0, lo), min(W, hi)
+        if hi <= lo: return False
+        ink = rin[:, lo:hi].any(axis=1) & ~isline
+        f = ink[~isline].mean() if (~isline).any() else 0.0
+        if f <= 0.14 or f >= 0.6: return False      # nothing there, or a second line
+        dots = not ink[outer].any() and not ink[near_mid].any() and ink[inner & (rr < midr)].any() and ink[inner & (rr > midr)].any()
+        return not dots
+    xs = np.nonzero(ok)[0]; i = 0
+    while i < len(xs):      # one stroke at a time: its own columns are not "beside" it
+        j = i
+        while j + 1 < len(xs) and xs[j + 1] - xs[j] <= 1: j += 1
+        if head(xs[i] - w_out, xs[i] - w_in) or head(xs[j] + w_in + 1, xs[j] + w_out + 1): ok[xs[i]:xs[j] + 1] = False
+        i = j + 1
+    cl, x = [], 0
+    while x < W:
+        if ok[x]:
+            x2 = x
+            while x2 < W and ok[x2]: x2 += 1
+            cl.append([x, x2]); x = x2
+        else: x += 1
+    cl = [c for c in cl if c[1] - c[0] <= 3 + 0.9 * sp]
+    g = []
+    for c in cl:
+        if g and c[0] - g[-1][1] < 1.6 * sp: g[-1][1] = c[1]; g[-1][2] += 1; g[-1][3] = max(g[-1][3], c[1] - c[0])
+        else: g.append([c[0], c[1], 1, c[1] - c[0]])
+    edges, first_special = [x0], False
+    for c in g:
+        mid = (c[0] + c[1]) / 2.0
+        if mid - x0 < 1.5 * sp: continue      # the line that opens a system
+        if len(edges) == 1: first_special = c[2] >= 2 or c[3] > 3 + 0.3 * sp      # a double bar or a repeat sign
+        edges.append(mid)
+    if x1 - edges[-1] > 2.5 * sp: edges.append(x1)
+    out = [(edges[i], edges[i + 1]) for i in range(len(edges) - 1) if edges[i + 1] - edges[i] >= 2 * sp]
+    if out and first_special and out[0][0] == x0 and out[0][1] - x0 < 10 * sp: out = out[1:]      # clef, key and time before a repeat sign or double bar: not a measure
+    return out
+
+
+def find_lines(im):
+    """([(y0, y1, x0, x1)], tilt): the staves of a page of printed music, top to bottom, as fractions of the picture once it is turned level
+    by `tilt` degrees about its middle; found from their long level strokes in well under a second, without the note reader. ([], 0.0) when
+    the picture does not look like evenly ruled music: then nobody is asked to choose (18 Dec 2026, the line chooser)."""
+    px, tilt, raw = _page_lines(im); H, W = raw.shape
+    return [(float(a) / H, float(b) / H, float(x0) / W, float(x1) / W) for a, b, x0, x1 in px], float(tilt)
+
+
+def find_bars(im):
+    """(lines, tilt, bars): find_lines, and for each line its measures as [(x0, x1)] fractions of the levelled picture's width (19 Dec 2026,
+    Alex: "first you pick the line then specific measures")."""
+    px, tilt, raw = _page_lines(im); H, W = raw.shape
+    lines = [(float(a) / H, float(b) / H, float(x0) / W, float(x1) / W) for a, b, x0, x1 in px]
+    bars = []
+    for L in px:
+        try: bars.append([(float(xa) / W, float(xb) / W) for xa, xb in _staff_bars(raw, *L)])
+        except Exception as e:
+            print("find bars: %s" % str(e)[:80], flush=True); bars.append([])
+    return lines, float(tilt), bars
 
 
 def keep_lines(im, keep):
@@ -1673,10 +1772,10 @@ def lines_route():
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))); im.load(); im = im.convert("RGB")
     except Exception:
         return no("That file is not a photo the reader can open.")
-    try: found, tilt = find_lines(im)
+    try: found, tilt, bars = find_bars(im)
     except Exception as e:
-        print("lines: %s" % str(e)[:80], flush=True); found, tilt = [], 0.0
-    return cors(jsonify(ok=True, lines=[[round(v, 4) for v in b] for b in found], tilt=round(tilt, 2), w=im.width, h=im.height))
+        print("lines: %s" % str(e)[:80], flush=True); found, tilt, bars = [], 0.0, []
+    return cors(jsonify(ok=True, lines=[[round(v, 4) for v in b] for b in found], bars=[[[round(v, 4) for v in m] for m in ln] for ln in bars], tilt=round(tilt, 2), w=im.width, h=im.height))
 
 
 @app.route("/selftest", methods=["GET"])
