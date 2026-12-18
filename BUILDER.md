@@ -129,6 +129,8 @@ one of them reaches the player through this repository, in today's tune format, 
 - Changed a generator: rebuild every edition it makes and look at every page.
 - Changed `tools/gen_study.py` (the study generator; the Welcome Booklet's Blues pages are made from it): `python3
   tools/check_welcome_blues.py` (15 seconds) must print `WELCOME BLUES: clear`.
+- Changed words a student reads in a book (a generator's text, a study's spec, a repertoire book's tips): build the book and run
+  `python3 tools/check_us_spelling.py <the PDFs>`; it must print `US SPELLING: clear`. The Saturday pass runs it on every book it renders.
 - Always: `python3 tools/guard.py`.
 - Each time a check or the guard stops something, that is a result, not a failure: write one line under Prevented in
   `CHANGELOG.md` and in the Nightly log's Prevented cell (which check, what a student would have seen).
@@ -189,6 +191,9 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-18 · `tools/fit_study.py` writes the sizes it finds back into the spec it is given: run on the committed example it
+  changed `tools/example_blues_alto_spec.json` (undone before any commit). To look at a study, copy the spec out of the repository
+  and build it with `gen_study.py` and LilyPond there; run the fitter only on a copy, or when new sizes are the job.
 - 2026-12-16 · The full release check (816 tunes) ran short of memory on 13 and 15 Dec and crashed outright tonight (the browser
   was killed, a Playwright assertion, no result). Run the as-found release check in groups, one at a time, with `--only`:
   sax-beginner-alto, sax-beginner-tenor, sax-book2-alto, sax-book2-tenor, sax-welcome, flute-, be1- to be4-, gr1-, then the

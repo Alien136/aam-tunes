@@ -669,7 +669,7 @@ def build_licks(spec, bars, arp_c, sc_c, chord_ly, music, lines, marked, steps, 
     if spec.get("licks_practice"):  # optional practice steps under the licks
         steps_md = " ".join(f"\\vspace #0.25 {ww(h + ':', t)}" for h, t in spec["licks_practice"])
         out.append(f'''\\markup \\column {{ \\vspace #1.0 \\override #'(thickness . 1.2) \\draw-hline \\vspace #0.2
-  \\abs-fontsize #{TEXT_PT + 2} \\bold "How to practise a lick" {steps_md} }}''')
+  \\abs-fontsize #{TEXT_PT + 2} \\bold "How to practice a lick" {steps_md} }}''')
     # the lick chorus: one or more choruses (plus a final bar when more than one)
     n = len(bars)
     nch = spec.get("lick_chorus_choruses", 1)
@@ -1036,7 +1036,7 @@ changes = \\chordmode {{ {changes} }}
   {s1_layout}
 }}
 
-{brk2}{section("2", "Scale Choices", [("One scale per chord.", "Black notes are chord tones, grey notes pass between them.")], S2_TEXT_PT)}
+{brk2}{section("2", "Scale Choices", [("One scale per chord.", "Black notes are chord tones, gray notes pass between them.")], S2_TEXT_PT)}
 \\markup \\column {{ {f" \\vspace #{spec.get('s2_gap', 0.25)} ".join(expl)} }}
 \\markup \\vspace #0.6
 \\score {{

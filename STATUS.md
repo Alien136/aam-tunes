@@ -1243,3 +1243,44 @@ Everything needed to carry on from any conversation is in this repository and in
 - Main as found (it includes the 16 Dec session commit, My tunes: remove your own tunes, which last night's run did not cover):
   507 feature checks clear (27 minutes). The release check was run alone in 23 groups with `--only` (counts add up to all 816
   tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).
+
+## 2026-12-18 · Style pass (Friday): US spelling in every printed book, and a check for it
+- Picked by rule 5, then rule 7: Friday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6, the one In progress, still waits for the pop kit's repository: this run's
+  GitHub access is this repository only; 1.6 and 3.7 wait on other rows; 3.5 and 6 are live; the rest are Ready for Alex or on
+  Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- A product no style pass had rendered: the chord & scale study (`tools/gen_study.py`, the committed example
+  `tools/example_blues_alto_spec.json`, six pages, built in a scratch folder). Every page looked at. Its heading "How to practise a
+  lick" is British; the books and the player are written in US spelling (BUILDER.md, "A player job"; the theory books: US terms
+  only). So all ten books were built and their words read out of the PDFs (`pdftotext`): Welcome alto, tenor and flute, Beginner
+  alto and flute, Book 2 alto, Christmas Tunes, the audition booklet, Graded Repertoire Level 1, Theory Prep.
+- The one fix, at the sources. Four British spellings a student reads:
+  1. `gen_study.py`, Section 2: "grey notes pass between them" is now "gray notes". It is in every study and, through
+     `blues_pages()` in `build_book.py`, on the Welcome Booklet's Blues page (23 alto and tenor, 25 flute).
+  2. `gen_study.py`, the heading over `licks_practice`: "How to practice a lick".
+  3. `repertoire/books/level-1-baroque-classical.json`, the tip of `musette-in-d-anh126`: "Practice the left-hand jumps" (page 15).
+     The tips are printed only; no tune in `tunes/` holds them.
+  4. `tools/example_blues_alto_spec.json`, `lick_chorus_note`: "Each bar is labeled."
+  Code comments and LilyPond's own colour name (`#grey`) are not student text and stay.
+- New tool: `python3 tools/check_us_spelling.py <pdf> [...]` reads built PDFs page by page and lists British spellings (-our,
+  -ise/-yse, -lled, practise, grey, centre, metre, crotchet, quaver ...), with the page and the words around each; it ends with
+  `US SPELLING: clear` or the count, and exits 1 on a find. It reads the PDF, not the code, so text from data files is covered.
+  Tune titles are skipped through `TITLES` ("Speed the Plough"). Proved on the builds as found (7 finds: the four above, "grey"
+  three times), clear on all ten books and the example study after. BUILDER.md, Checks, now names it.
+- Checked: Welcome alto (27 pages), tenor (27), flute (29) and Graded Repertoire Level 1 (20) built before and after and compared
+  page by page at 70 dpi: only the Blues page (23, 23, 25) and page 15 differ; all four looked at: one word each, no line breaks
+  differently, nothing moves. The example study: six pages before and after. `check_welcome_blues.py`: clear.
+- NOT republished: the Saxophone Welcome Booklets and Graded Repertoire Level 1 are in the player under their own codes; Welcome
+  page 23 and Graded Repertoire page 15 join the list waiting for Alex's answer on republishing (Needs Alex). The Flute Welcome
+  Booklet is a draft: republish it with the next change to it.
+- Seen and left (one job a night):
+  1. The player's Learn-mode key says "Tap a coloured note to see what happened." (`player/aam-player.html`, the test copy and
+     live). A Player-night fix with its check in `tools/check_features.js`; `check_us_spelling.py` reads PDFs only.
+  2. The chord & scale study is LilyPond's own page: its serif type, no house heading or footer, and with the sizes in the
+     committed example the three lines of Sections 4 and 7 are spread down a whole page. That look is the lead-sheet product's
+     (built with Alex in sessions); it is not changed here.
+- Lesson (BUILDER.md): `fit_study.py` writes its sizes back into the spec it is given; it changed the committed example tonight
+  and was undone before anything else. Build a study from a copy of the spec.
+- Main as found (it includes the v1.10 release of 17 Dec and the scan service v21 commit, which last night's run did not cover):
+  507 feature checks clear (27 minutes). The release check was run alone in 23 groups with `--only` (counts add up to all 816
+  tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).

@@ -14,6 +14,7 @@ moves that block under the new version when Alex says "ship".
   so the 15-bar rest that opens Holst's Chaconne came out as 11 (a stray bar and a 10) and every bar number after it was 4 low. Where the scanner
   wrote a long rest, the AI model is now shown a close picture of that line and asked for the printed numbers; they are used only when it sees as
   many long rests on the line as the scanner did. Tested with a stand-in answer on the Holst page: 15 bars, first notes in bar 16. Off with `AAM_AI_RESTS=0`.
+- US spelling in the printed books, generators only (18 Dec 2026, not republished: the PDFs students download are unchanged): four British spellings a student would read are now the US ones the rest of the books and the player use. "grey notes" is "gray notes" under Scale Choices (every chord & scale study, and the Blues page of the Welcome Booklet: page 23 alto and tenor, 25 flute); "How to practise a lick" is "How to practice a lick" (studies with licks); "Practise the left-hand jumps" is "Practice ..." in the practice note of piece 10, Musette in D (Graded Repertoire Level 1, page 15); "Each bar is labelled" is "labeled" in the example study. One word each; no page moves. New: `python3 tools/check_us_spelling.py <built PDFs>` reads the words of the built books and lists British spellings; all ten books and the example study: clear.
 
 ### Added
 
