@@ -179,6 +179,24 @@
 /* The guided first scan (17 Dec 2026): what someone sees when they arrive by the mailed link. Two steps, one button each. */
 #aam-play .first { position: fixed; inset: 0; z-index: 2147482000; background: #fff; color: var(--ink, #1c2b3a); overflow: auto; display: grid; justify-items: center; align-content: start; padding: 20px 20px 40px; }
 #aam-play .first[hidden], #aam-play .first section[hidden], #aam-play .first button[hidden] { display: none; }
+#aam-play .pick { position: fixed; inset: 0; z-index: 2147482500; background: #fff; color: var(--ink, #1c2b3a); overflow: auto; display: grid; justify-items: center; align-content: start; padding: 20px 20px 0; }
+#aam-play .pick[hidden] { display: none; }
+@media (max-width: 480px) { #aam-play .pick { padding: 14px 12px 0; } }
+#aam-play .pick-in { width: min(560px, 100%); display: grid; gap: 12px; }
+#aam-play .pick h2 { font: 700 26px/1.15 var(--display); outline: none; margin: 0; }
+#aam-play .pick p { margin: 0; font: 500 16px/1.45 var(--body); max-width: none; }
+#aam-play .pick-page { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 0; padding-left: 34px; }
+#aam-play .pick-sheet { position: relative; }
+#aam-play .pick-page img { display: block; width: 100%; height: auto; }
+#aam-play .pick-lines { position: absolute; inset: 0; }
+#aam-play .pick-lines button, #aam-play .pick-lines button:hover, #aam-play .pick-lines button:active { position: absolute; left: 0; width: 100%; margin: 0; padding: 0; min-height: 0; border: 2px solid transparent; border-radius: 8px; background: rgba(23, 102, 166, .07); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#aam-play .pick-lines button i { position: absolute; left: -31px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; border: 2px solid #1766a6; background: #fff; box-sizing: border-box; }
+#aam-play .pick-lines button[aria-pressed="true"], #aam-play .pick-lines button[aria-pressed="true"]:hover, #aam-play .pick-lines button[aria-pressed="true"]:active { border-color: #b97a08; background: rgba(226, 181, 82, .38); }
+#aam-play .pick-lines button[aria-pressed="true"] i { border-color: #b97a08; background: #b97a08 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+#aam-play .pick-lines button:focus-visible { outline: 3px solid #1766a6; outline-offset: 1px; }
+#aam-play .pick-bar { position: sticky; bottom: 0; width: min(560px, 100%); display: grid; gap: 2px; padding: 12px 0 14px; background: linear-gradient(rgba(255,255,255,0), #fff 14px); }
+#aam-play .pick-bar .pick-go { min-height: 58px; border-radius: 14px; border: 0; background: var(--now); color: var(--now-ink); font: 700 18px var(--body); text-align: center; padding: 0 14px; }
+#aam-play .pick-bar .pick-cancel { border: 0; background: none; min-height: 44px; font: 600 15px var(--body); color: var(--accent-text, #0b5f97); text-decoration: underline; justify-self: center; }
 #aam-play .first-in { width: min(480px, 100%); display: grid; gap: 22px; }
 #aam-play .first-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font: 600 13px var(--body); color: var(--muted); }
 #aam-play .first-top button, #aam-play .first .first-alt { border: 0; background: none; min-height: 44px; padding: 0 6px; font: 600 15px var(--body); color: var(--accent-text, #0b5f97); text-decoration: underline; justify-self: center; }
@@ -5643,7 +5661,7 @@ function aamLibrary() {
       pages.forEach(function (pg, k) {
         var row = document.createElement("div"); row.className = "scan-page"; row.setAttribute("data-page", base + k + 1);
         var img = document.createElement("img"); img.alt = ""; img.src = pg.url; row.appendChild(img);
-        var lab = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Page " + (base + k + 1); sm.textContent = pg.xml ? "Read: kept" : pg.file.name || ""; lab.appendChild(b); lab.appendChild(sm); row.appendChild(lab);
+        var lab = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"); b.textContent = "Page " + (base + k + 1); sm.textContent = pg.xml ? "Read: kept" : pg.keep ? "Lines " + pg.keep.map(function (i) { return i + 1; }).join(", ") : pg.file.name || ""; lab.appendChild(b); lab.appendChild(sm); row.appendChild(lab);
         [["up", "\u2191", "Move page " + (base + k + 1) + " earlier", k === 0], ["down", "\u2193", "Move page " + (base + k + 1) + " later", k === pages.length - 1], ["del", "\u2715", "Take page " + (base + k + 1) + " out", false]].forEach(function (d) {
           var bt = document.createElement("button"); bt.type = "button"; bt.textContent = d[1]; bt.setAttribute("aria-label", d[2]); bt.setAttribute("data-act", d[0]); bt.disabled = d[3];
           bt.onclick = function (ev) {
@@ -5699,19 +5717,65 @@ function aamLibrary() {
       }
     };
     var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
-    var send = function (blob, tries) {                    // the reader takes one page at a time: when it is busy, wait and ask again
-      var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg");
+    var send = function (blob, tries, keep) {              // the reader takes one page at a time: when it is busy, wait and ask again
+      var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg"); if (keep && keep.length) fd.append("keep", keep.join(","));
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           var free = /^pass:/.test(used);
           if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); return j; }      // the reader took the code: this device is not asked again
           if (r.status === 403) { if (free) passForget(); else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
-          if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1); }); }
+          if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1, keep); }); }
           if (r.ok || away) throw cut();                    // a full answer never arrived
           var e2 = new Error("The reader did not answer (" + r.status + "). Try again in a minute."); e2.plain = true; throw e2;
         });
       }, function () { if (away) throw cut(); var e = new Error("The reader could not be reached. Check your connection and try again."); e.plain = true; throw e; });
+    };
+    // ---------- Choosing lines (Alex, 17 and 18 Dec 2026: "it didn't ask me which lines in the music I wanted to scan, it just did the full
+    // page"). A band part is a whole page and the homework is often two lines of it. Before a page is read, the service says where its staves
+    // are (/lines, under a second, no note reading); the page is shown with every line a button. The chosen numbers go with the photo ("keep")
+    // and the service blanks the rest, so fewer lines also read faster. No answer, an older service or a page with one line: nobody is asked.
+    var pick = document.createElement("div"); pick.className = "pick"; pick.hidden = true; pick.setAttribute("data-r", "pick"); pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "Choose the lines to read");
+    pick.innerHTML = '<div class="pick-in"><h2 data-r="pick-h"></h2><p data-r="pick-p">Tap the lines you want to practice. Fewer lines read faster.</p>' +
+      '<div class="pick-page"><div class="pick-sheet"><img alt="Your page" data-r="pick-img"><div class="pick-lines" data-r="pick-lines"></div></div></div></div>' +
+      '<div class="pick-bar"><button type="button" class="pick-go" data-r="pick-go"></button><button type="button" class="pick-cancel" data-r="pick-cancel">Cancel</button></div>';
+    $("lib").closest("#aam-play").appendChild(pick);
+    var pq = function (r) { return pick.querySelector('[data-r="' + r + '"]'); };
+    pick.addEventListener("click", function (e) { e.stopPropagation(); });      // a tap here is not a tap outside the library: the scan form stays open behind it
+    pick.addEventListener("keydown", function (e) { if (e.key === "Escape") pq("pick-cancel").click(); e.stopPropagation(); });
+    var askLines = function (pg, k, n) {
+      if (pg.xml || pg.asked) return Promise.resolve();
+      return (pg.blob ? Promise.resolve(pg.blob) : smaller(pg.file).then(function (b) { pg.blob = b; return b; })).then(function (blob) {      // the same bytes go to the reader, so the line numbers mean the same there
+        var fd = new FormData(); fd.append("code", scanCode()); fd.append("image", blob, "page.jpg");
+        var ctl = null, opt = { method: "POST", body: fd }; try { ctl = new AbortController(); opt.signal = ctl.signal; } catch (e) {}
+        var t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+        return fetch(SCAN_URL.replace(/scan$/, "lines"), opt).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+          clearTimeout(t); pg.asked = true;
+          var L = j && j.ok && Array.isArray(j.lines) ? j.lines : [];
+          if (L.length < 2) return;
+          return new Promise(function (res, rej) {
+            var box = pq("pick-lines"), go = pq("pick-go"), img = pq("pick-img"), url = URL.createObjectURL(blob), on = {};
+            var label = function () { var c = Object.keys(on).length; go.textContent = !c || c === L.length ? "Read the whole page" : c === 1 ? "Read this line" : "Read these " + c + " lines"; };
+            var close = function () { pick.hidden = true; box.innerHTML = ""; img.removeAttribute("src"); URL.revokeObjectURL(url); };
+            pq("pick-h").textContent = (n > 1 ? "Page " + (base + k + 1) + ": which" : "Which") + " lines do you want?";
+            box.innerHTML = ""; box.style.transform = j.tilt ? "rotate(" + Number(j.tilt) + "deg)" : "";      // the lines were found on the levelled page: turn them back onto the photo
+            L.forEach(function (b, i) {
+              var h = b[1] - b[0], top = i ? (L[i - 1][1] + b[0]) / 2 : Math.max(0, b[0] - 1.7 * h), bot = i + 1 < L.length ? (b[1] + L[i + 1][0]) / 2 : Math.min(1, b[1] + 1.7 * h);
+              var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("aria-pressed", "false"); bt.setAttribute("aria-label", "Line " + (i + 1)); bt.setAttribute("data-line", i); bt.appendChild(document.createElement("i"));
+              bt.style.cssText = "top:" + (top * 100).toFixed(2) + "%;height:" + ((bot - top) * 100).toFixed(2) + "%";
+              bt.onclick = function () { if (on[i]) delete on[i]; else on[i] = 1; bt.setAttribute("aria-pressed", String(!!on[i])); label(); };
+              box.appendChild(bt);
+            });
+            go.onclick = function () {
+              var c = Object.keys(on).map(Number).sort(function (a, b) { return a - b; }); pg.keep = c.length && c.length < L.length ? c : null;
+              AAM_TRACK.event("aam_scan_lines", { lines: L.length, kept: pg.keep ? c.length : 0 }); close(); res();
+            };
+            pq("pick-cancel").onclick = function () { pg.asked = false; pg.keep = null; close(); var e = new Error(""); e.plain = true; rej(e); };
+            img.src = url; label(); waiting(false); pick.hidden = false; pick.scrollTop = 0;
+            var h2 = pq("pick-h"); h2.tabIndex = -1; try { h2.focus({ preventScroll: true }); } catch (e) {}
+          });
+        });
+      });
     };
     sFile.onchange = function () {                          // photos join the list; nothing is sent yet
       var files = [].slice.call(sFile.files || []); sFile.value = ""; if (!files.length) return;
@@ -5725,12 +5789,15 @@ function aamLibrary() {
       if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet. No code? Tap the free option under the code box."; sCode.focus(); return; }
       sGo.disabled = true; sRead.disabled = true; sMore.disabled = true;
       var inst = sInst.value, xmls = [], target = addTo, todo = pages.slice(), chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
+      todo.forEach(function (pg, k) {                         // first every page's lines are chosen, so nobody is asked again a minute into the reading
+        chain = chain.then(function () { if (pg.xml || pg.asked) return; waiting(true, "Looking at your page…"); return askLines(pg, k, todo.length); });
+      });
       todo.forEach(function (pg, k) {                         // one page at a time, in the order shown: the reader takes about a minute for each
         chain = chain.then(function () {
           if (pg.xml) { xmls.push(pg.xml); return; }          // read on an earlier try
           var say = todo.length > 1 ? "Reading page " + (base + k + 1) + " (" + (k + 1) + " of " + todo.length + ")" : "Reading the page";
-          waiting(true, say + "…"); err.textContent = say + ". This takes about a minute" + (todo.length > 1 ? " for each page" : "") + "…";
-          return smaller(pg.file).then(function (b) { return send(b, 6); }).then(function (j) { pg.xml = j.musicxml; xmls.push(j.musicxml); });
+          waiting(true, say + "…"); err.textContent = say + ". This takes " + (pg.keep ? "less than a minute" : "about a minute" + (todo.length > 1 ? " for each page" : "")) + "…";
+          return (pg.blob ? Promise.resolve(pg.blob) : smaller(pg.file)).then(function (b) { return send(b, 6, pg.keep); }).then(function (j) { pg.xml = j.musicxml; xmls.push(j.musicxml); });
         });
       });
       var done = function () { waiting(false); sGo.disabled = false; sRead.disabled = false; sMore.disabled = false; };

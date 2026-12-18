@@ -1008,7 +1008,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=21, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=22, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])
@@ -1579,6 +1579,106 @@ def knock_len(xml, n):
     return xml[:m.start()] + seg + xml[m.end():]
 
 
+# ---- Choosing lines (18 Dec 2026, Alex: a band part is a whole page and the homework is two lines of it) ----
+def find_lines(im):
+    """([(y0, y1, x0, x1)], tilt): the staves of a page of printed music, top to bottom, as fractions of the picture once it is turned level
+    by `tilt` degrees about its middle; found from their long level strokes in well under a second, without the note reader. ([], 0.0) when
+    the picture does not look like evenly ruled music: then nobody is asked to choose (18 Dec 2026, the line chooser)."""
+    import numpy as np, cv2
+    g = np.asarray(im.convert("L")); H0, W0 = g.shape
+    k = 1400 / max(W0, 1); g = cv2.resize(g, (1400, max(1, round(H0 * k))), interpolation=cv2.INTER_AREA) if W0 != 1400 else g
+    H, W = g.shape
+    bw = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 8)
+    # a photo is rarely level: the page is turned to the angle at which its rows are sharpest (the staff lines pile up), within 6 degrees
+    sm_ = cv2.resize(bw, (700, max(1, round(H * 0.5))), interpolation=cv2.INTER_AREA); hs, ws = sm_.shape
+    def sharp(a_):
+        r_ = cv2.warpAffine(sm_, cv2.getRotationMatrix2D((ws / 2, hs / 2), a_, 1), (ws, hs)) if a_ else sm_
+        p_ = r_[:, ws // 6: ws - ws // 6].sum(axis=1).astype(np.float64); return float(((p_[1:] - p_[:-1]) ** 2).sum())
+    best = max((sharp(a_ / 2.0), a_ / 2.0) for a_ in range(-12, 13))[1]
+    best = max((sharp(best + d_), best + d_) for d_ in (-0.25, 0, 0.25))[1]
+    tilt = best if abs(best) >= 0.25 and sharp(best) > 1.15 * sharp(0) else 0.0
+    if tilt: bw = cv2.warpAffine(bw, cv2.getRotationMatrix2D((W / 2, H / 2), tilt, 1), (W, H))
+    bw = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 1)))      # a stroke a soft photo broke into dashes
+    long_ = cv2.morphologyEx(bw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (70, 1)))      # strokes at least 70 px long and level
+    row = long_.sum(axis=1) / 255.0 / W
+    sm = np.convolve(row, np.ones(3) / 3, mode="same")
+    top = np.sort(sm)[-max(5, H // 20):].mean()
+    if top < 0.08: return [], 0.0
+    on = sm > top * 0.28
+    runs, y = [], 0
+    while y < H:
+        if on[y]:
+            y1 = y
+            while y1 < H and on[y1]: y1 += 1
+            runs.append([y, y1]); y = y1
+        else: y += 1
+    if len(runs) < 2: return [], 0.0
+    gaps = sorted(runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1))
+    small = max(1.0, float(gaps[len(gaps) // 2]) if len(gaps) >= 8 else 0.0)
+    lines_seen = len(gaps) >= 8 and sum(g_ < 2.2 * small for g_ in gaps) >= 0.6 * len(gaps) and gaps[-1] > 3 * small      # the five lines of each staff came out one by one
+    join = 2.2 * small if lines_seen else 0.25 * float(np.median([b - a for a, b in runs]))
+    m2 = []
+    for a, b in runs:
+        if m2 and a - m2[-1][1] < join: m2[-1][1] = b; m2[-1][2] += 1
+        else: m2.append([a, b, 1])
+    if lines_seen: m2 = [m for m in m2 if m[2] >= 4]      # a staff has five lines; two lines of small print are not one
+    if len(m2) < 2: return [], 0.0
+    med = float(np.median([b - a for a, b, _n in m2]))
+    st = [(a, b) for a, b, _n in m2 if 0.55 * med <= b - a <= 1.9 * med and b - a >= 8]
+    if len(st) < 2 or len(st) > 20: return [], 0.0
+    out = []
+    for a, b in st:
+        cols = np.nonzero(long_[a:b].sum(axis=0))[0]
+        if len(cols) < W * 0.2: continue
+        out.append((float(a) / H, float(b) / H, float(cols[0]) / W, float(cols[-1]) / W))
+    return (out, float(tilt)) if len(out) >= 2 else ([], 0.0)
+
+
+def keep_lines(im, keep):
+    """(picture, note): the photo with everything but the chosen staves painted paper-coloured, so the reader finds only those. keep is the
+    player's list of line numbers (0 = top) from find_lines on this same picture. Anything unexpected leaves the photo as it was."""
+    try:
+        import numpy as np, cv2
+        want = sorted({int(v) for v in re.findall(r"\d+", keep or "")})
+        lines, tilt = find_lines(im)
+        if not want or not lines or want[-1] >= len(lines) or len(want) >= len(lines): return im, ""
+        a = np.asarray(im.convert("RGB")).copy(); H, W = a.shape[:2]
+        mask = np.zeros((H, W), np.uint8)
+        for i in want:
+            y0, y1 = lines[i][0], lines[i][1]; h = y1 - y0
+            top = (lines[i - 1][1] + y0) / 2 if i > 0 else y0 - 1.7 * h
+            bot = (y1 + lines[i + 1][0]) / 2 if i + 1 < len(lines) else y1 + 1.7 * h
+            mask[max(0, int(top * H)):min(H, int(bot * H) + 1), :] = 255
+        if tilt: mask = cv2.warpAffine(mask, cv2.getRotationMatrix2D((W / 2, H / 2), -tilt, 1), (W, H), flags=cv2.INTER_NEAREST)      # levelled picture -> the photo as taken
+        g = a.mean(axis=2); bright = a[g >= np.percentile(g, 60)]
+        paper = np.median(bright, axis=0).astype(np.uint8) if len(bright) else np.array([255, 255, 255], np.uint8)
+        a[mask == 0] = paper
+        return Image.fromarray(a), "chosen lines: %s of %d" % (",".join(str(i + 1) for i in want), len(lines))
+    except Exception as e:
+        print("keep lines: %s" % str(e)[:80], flush=True)
+        return im, ""
+
+
+@app.route("/lines", methods=["POST", "OPTIONS"])
+def lines_route():
+    """Where the staves are on a photo, for the player's line chooser. Asked with the same code or pass as a scan; nothing is counted or kept."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    code = str(request.form.get("code") or "")
+    if not ((code.startswith("pass:") and read_pass(code[5:])) or valid(code)): return no("That code was not recognised.", 403)
+    f = request.files.get("image")
+    if not f: return no("No photo arrived.")
+    raw = f.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES: return no("That photo is too large.", 413)
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))); im.load(); im = im.convert("RGB")
+    except Exception:
+        return no("That file is not a photo the reader can open.")
+    try: found, tilt = find_lines(im)
+    except Exception as e:
+        print("lines: %s" % str(e)[:80], flush=True); found, tilt = [], 0.0
+    return cors(jsonify(ok=True, lines=[[round(v, 4) for v in b] for b in found], tilt=round(tilt, 2), w=im.width, h=im.height))
+
+
 @app.route("/selftest", methods=["GET"])
 def selftest():
     if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
@@ -1692,6 +1792,7 @@ def scan():
     turn = request.form.get("turn", "0")
     if turn in ("90", "180", "270"): im = im.rotate(-int(turn), expand=True)       # the page turned clockwise by that much
     if min(im.size) < 500: give_back(); return no("That picture is too small to read. Fill the photo with the page and take it again.")
+    im, picked = keep_lines(im, request.form.get("keep", ""))      # only the lines the player chose, when it chose any
     src = im.copy()      # the photo as sent: the lines are cut from it, not from the enlarged copy
     if max(im.size) > MAX_SIDE: im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
     elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
@@ -1731,6 +1832,7 @@ def scan():
                 bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             else: line_note = "lines: off"
             if key_note: line_note += "; " + key_note
+            if picked: line_note += "; " + picked
             while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
                 side.join(5)
                 if side.is_alive(): yield " "

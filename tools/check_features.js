@@ -832,7 +832,9 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       // Scan a page: the photo goes to the reader service with the typed code; its answer becomes a tune for the chosen instrument, kept on the device
       let queue = [], sent = 0;
       let asked = null, reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
-      await page.route("https://aam-tunes-793937527349.us-west1.run.app/**", async route => { const q = route.request(); asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
+      await page.route("https://aam-tunes-793937527349.us-west1.run.app/**", async route => { const q = route.request();
+        if (/\/lines$/.test(new URL(q.url()).pathname)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ok: true, lines: [], tilt: 0 }) });      // where the lines are (18 Dec 2026): none found, so nobody is asked; tools/check_lines.js covers the chooser
+        asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
         const rp = queue.length ? queue.shift() : reply; sent++; if (rp.delay) await new Promise(r => setTimeout(r, rp.delay));
         await route.fulfill({ status: rp.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: rp.body }); });
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
