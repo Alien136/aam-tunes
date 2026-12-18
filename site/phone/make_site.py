@@ -109,6 +109,9 @@ body:not(.home) .elementor>.elementor-element.elementor-top-section:first-child>
 .aamr-row.aamr-tool{{padding-top:12px!important}}
 .aamr .aamr-pl{{display:none!important}}
 .aamr .aamr-pd{{display:block}}
+.aamr-row.aamr-toprow .aamr-card>.elementor-widget-wrap,.aamr-row.aamr-second .aamr-card>.elementor-widget-wrap{{row-gap:0!important;padding:16px 18px!important}}
+.aamr-row.aamr-toprow .aamr-card .ff-el-group{{margin-bottom:12px!important}}
+.aamr-row.aamr-toprow .aamr-card .ff-el-input--label{{margin-bottom:4px!important}}
 }}
 """
 
@@ -228,10 +231,10 @@ p.full(f'<div class="aamr-pd">' + wrap(f'<div style="display:flex;flex-direction
 
 # ---------- Student login (live My Music Staff login widget, unchanged) ----------
 p = newpage("student-login", "student-login", "Student Login")
-p.full(slim("Student and parent login", "Your schedule, your practice tools and your theory cards in one place."))
+p.full(slim("Student and parent login", "Your schedule, your practice tools and your theory cards in one place.").replace("<p style=", '<p class="aamr-pl" style=', 1))      # phones: the login boxes and button on the first screen
 dark = lambda h, t, btn, url: f'<div style="background:{INK};color:#fff;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:flex-start"><h2 style="font-size:23px">{h}</h2><p style="font-size:16px;line-height:1.55;color:{SOFT}">{t}</p>{link(gold(btn), btn, url)}</div>'
 p.row("aamr-grey",
-      p.col([p.html(f'<h2 style="font-size:24px">Lessons and billing</h2><p class="aamr-pl" style="font-size:16px;line-height:1.55;color:{MUTE};padding-top:10px">Log in to see your lesson schedule, invoices, payment settings and lesson notes.</p>'),
+      p.col([p.html(f'<h2 class="aamr-pl" style="font-size:24px">Lessons and billing</h2><p class="aamr-pl" style="font-size:16px;line-height:1.55;color:{MUTE};padding-top:10px">Log in to see your lesson schedule, invoices, payment settings and lesson notes.</p>'),
              p.livew("html", needle="mymusicstaff")], "aamr-card"),
       p.col([p.html(f'<div style="display:flex;flex-direction:column;gap:24px">'
                     + dark("Practice with the band", "Play along with your PDFs at any tempo. Scan the QR code on page 1, or open My tunes.", "Open the player", S + "play/")

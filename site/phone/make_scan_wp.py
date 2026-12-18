@@ -90,7 +90,7 @@ H2CSS = """.aamr .aamr-hero2{padding-top:clamp(24px,2.6vw,34px);padding-bottom:c
 .aamr .aamr-h2grid .aamr-panels{flex:none;width:100%}
 @media(max-width:900px){.aamr .aamr-h2grid{grid-template-columns:minmax(0,1fr)}.aamr .aamr-h2r{max-width:none;justify-self:stretch}}
 @media(max-width:820px){.aamr .aamr-h2grid .aamr-steps{gap:8px}.aamr.aamr .aamr-h2grid .aamr-step{padding:0 14px}.aamr .aamr-h2grid .aamr-step .t{font-size:15px}.aamr .aamr-h2grid .aamr-step .n{font-size:16px}.aamr .aamr-h2grid .aamr-ctl{width:auto}}
-@media(max-width:600px){.aamr .aamr-hero2{padding-top:20px;padding-bottom:28px}.aamr .aamr-h2grid{gap:20px}.aamr .aamr-h2l{gap:14px}.aamr .aamr-h2l h1{font-size:29px!important;line-height:1.08!important}
+@media(max-width:600px){body:not(.home) .elementor>.elementor-element.elementor-top-section:first-child>.elementor-container{padding-top:0!important}.aamr .aamr-hero2{padding-top:20px;padding-bottom:28px}.aamr .aamr-h2grid{gap:20px}.aamr .aamr-h2l{gap:14px}.aamr .aamr-h2l h1{font-size:29px!important;line-height:1.08!important}
 .aamr .aamr-h2l>p{font-size:17px!important}.aamr .aamr-pl{display:none!important}
 .aamr .aamr-h2grid .aamr-steps{flex-wrap:nowrap;gap:6px;margin-top:0}.aamr.aamr .aamr-h2grid .aamr-step{flex:1 1 0;justify-content:center;padding:0 6px;gap:5px;min-width:0}
 .aamr .aamr-h2grid .aamr-step .n{font-size:14px}.aamr .aamr-h2grid .aamr-step .t{font-size:15px;white-space:nowrap}}
