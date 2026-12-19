@@ -26,7 +26,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -125,6 +125,40 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     });
   }
 
+  if (want("learnfix")) {                                   // 19 Dec 2026, Alex's new student: the fingering card covered the note on the right, and Play under Learn stopped Learn
+    const HCB = "sax-beginner-alto-hot-cross-buns", hcb = tune(HCB).sections[0].learn.filter(m => m >= 0);
+    await withMic(wav("fixfing", played(hcb, 0.6, 0.35)), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async page => {
+      await calibrated(page); await page.addInitScript(() => { try { localStorage.setItem("aam-fing", "1"); } catch (e) {} });
+      await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600);
+      const vis = () => page.evaluate(() => ["play", "p-play"].map(r => { const e = document.querySelector('#aam-play [data-r="' + r + '"]'); return !!e && getComputedStyle(e).visibility !== "hidden" && !!e.offsetParent; }));
+      const before = await vis();
+      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700);
+      const during = await vis(), where = await txt(page, "now-where");
+      let samples = 0, covered = [], t0 = Date.now(), done = false;
+      while (Date.now() - t0 < 30000 && !done) {
+        await page.waitForTimeout(120);
+        const s = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-fing"]'), n = document.querySelector("#aam-play .score .lr-now"), m = document.querySelector('[data-r="learn-msg"]').textContent;
+          if (!n || b.hidden) return { m }; const a = b.getBoundingClientRect(), r = n.getBoundingClientRect();
+          return { m, hit: a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top, x: Math.round(r.left), side: b.getAttribute("data-side") }; });
+        if (s.hit !== undefined) { samples++; if (s.hit) covered.push(s.x + "/" + s.side); }
+        done = /every note/.test(s.m);
+      }
+      expect(samples > 10 && !covered.length && done, "Learn on a phone with Fingering on: the fingering card never covers the note to play, right side included (" + samples + " looks, covered at " + (covered.slice(0, 5).join(", ") || "none") + ")");
+      expect(before[1] && during.every(v => !v) && /Learn is listening/.test(where), "Learn: the Play buttons are hidden while Learn listens (top Play, bottom Play: before " + before + ", during " + during + ", '" + where + "')");
+      await page.keyboard.press("Space"); await page.waitForTimeout(200);
+      const after = await vis();
+      expect(after[1], "Learn: the Play buttons come back when the line is finished, so 'Now tap Play' works (" + after + ")");
+    });
+    await withMic(wav("fixstop", [sil(6)]), {}, async page => {
+      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600);
+      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700);
+      await page.keyboard.press("Space"); await page.waitForTimeout(400);
+      const st = await page.evaluate(() => ({ bar: !document.querySelector('[data-r="learn-bar"]').hidden, lbl: document.querySelector('#aam-play [data-r="play"]').getAttribute("aria-label") }));
+      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(400);
+      const back = await page.evaluate(() => ({ cls: document.querySelector("#aam-play").classList.contains("is-learning"), where: document.querySelector('[data-r="now-where"]').textContent }));
+      expect(st.bar && st.lbl === "Play" && !back.cls && !/Learn is listening/.test(back.where), "Learn: the space bar does not start the band while Learn listens; Stop brings Play back (" + JSON.stringify(st) + " " + JSON.stringify(back) + ")");
+    });
+  }
   if (want("learn")) {
     const withWrong = [sil(1.5)]; hcb.forEach((m, i) => { if (i === 1) withWrong.push(tone(63, 0.9), sil(0.15)); withWrong.push(tone(m, 0.55), sil(0.12)); }); withWrong.push(sil(3));
     await withMic(wav("clean", withWrong), {}, async page => {

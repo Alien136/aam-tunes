@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+### Test copy, 19 Dec 2026: Learn fixes from a new student's first lesson
+- Fixed: in Learn the fingering card could cover the note to play, at the right end of a line. It now knows which note Learn is waiting for and moves left, below or above it; it is never over that note (check `learnfix`).
+- Changed: both Play buttons hide while Learn listens ("Learn is listening. Tap Stop to play with the band."), and come back when the line is finished. The space bar no longer starts the band during Learn.
+
 ## Unreleased
 
 ### Added

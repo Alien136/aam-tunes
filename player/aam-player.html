@@ -300,6 +300,8 @@
 #aam-play .chip[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .learn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 #aam-play .learn-bar[hidden] { display: none; }
+/* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
+#aam-play.is-learning [data-r="play"], #aam-play.is-learning [data-r="p-play"] { visibility: hidden; pointer-events: none; }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
 #aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
@@ -2062,10 +2064,11 @@ function aamBoot(TUNE) {
       list.forEach(function (n, x) { var e = els.indexOf(n.el), v = st[e] || 0; if (x === learn.i) v = 2; else if (x < learn.i && n.k >= since && v < 2) v = 1; st[e] = v; });
       els.forEach(function (e, x) { if (els.indexOf(e) !== x) return; e.classList.toggle("lr-ok", st[x] === 1); e.classList.toggle("lr-now", st[x] === 2); });
     } else els.forEach(function (e, k) { e.classList.toggle("lr-ok", k < learn.i); e.classList.toggle("lr-now", k === learn.i); });
-    var el = els[learn.i];
+    var el = els[learn.i]; fingNote = el || null;
     if (!el) { cloudOff(); return; }
     cloudAt(el);
     var a = el.getBoundingClientRect(), b = score.getBoundingClientRect(); if (a.bottom > b.bottom - 8 || a.top < b.top + 8) score.scrollTop += a.top - b.top - 40;
+    fingPlace(el);                                        // again: the music may have scrolled to bring the note into view
   }
   function learnLvl() {                                   // the student's own choice first, else what the microphone check found; a piano cannot play out of tune and its notes die away
     if (IS_PIANO) return "easy";
@@ -2075,15 +2078,22 @@ function aamBoot(TUNE) {
   function learnLvlShow() { var b = $("learn-lvl"); b.hidden = IS_PIANO || $("learn-btn").hidden; b.textContent = "Learn level: " + LVL[learnLvl()].name; }      // in the settings, there whenever this tune has Learn
   function learnSay(text, hint) { $("learn-msg").textContent = text; $("learn-hear").hidden = !hint; }
   var fingOn = false; try { fingOn = localStorage.getItem("aam-fing") === "1"; } catch (e) {}
-  function fingPlace(note) {                              // under the Learn bar's right end (its left end when the note to play is under there); at the top of the screen when the bar is out of sight
+  var fingNote = null;                                     // the note Learn is waiting for: the fingering card must never cover it (19 Dec 2026)
+  function fingPlace(note) {                              // under the Learn bar's right end, else its left end, else below or above the note itself; never over the note to play
     var box = $("learn-fing"), bar = $("learn-bar"); if (!box || box.hidden) return;
-    if (!note || !note.getBoundingClientRect) note = playEl;
+    if (!note || !note.getBoundingClientRect) note = learn && learn.on && fingNote && fingNote.isConnected ? fingNote : playEl;   // a scroll or resize passes an event, not a note
     var r = bar.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, h = box.offsetHeight || 190, w = box.offsetWidth || 110;
-    var top = Math.max(8, Math.min(r.bottom + 6, vh - h - 8)), right = Math.max(8, vw - r.right + 8), left = vw - right - w, side = "right";
-    if (note && note.isConnected) { var n = note.getBoundingClientRect(); if (n.right > left - 14 && n.left < left + w + 14 && n.bottom > top - 6 && n.top < top + h + 6) side = "left"; }
-    box.style.top = Math.round(top) + "px";
-    if (side === "left") { box.style.right = "auto"; box.style.left = Math.round(Math.max(8, r.left + 8)) + "px"; } else { box.style.left = "auto"; box.style.right = Math.round(right) + "px"; }
-    box.setAttribute("data-side", side);
+    var top = Math.max(8, Math.min(r.bottom + 6, vh - h - 8)), xr = vw - Math.max(8, vw - r.right + 8) - w, xl = Math.max(8, r.left + 8);
+    var cands = [[xr, top, "right"], [xl, top, "left"]], n = note && note.isConnected ? note.getBoundingClientRect() : null;
+    if (n) {
+      var below = n.bottom + 18, above = n.top - h - 18;
+      if (below + h <= vh - 8) cands.push([xr, below, "right"], [xl, below, "left"]);
+      if (above >= 8) cands.push([xr, above, "right"], [xl, above, "left"]);
+    }
+    var clear = function (c) { return !n || !(n.right + 22 > c[0] && n.left - 22 < c[0] + w && n.bottom + 12 > c[1] && n.top - 12 < c[1] + h); };
+    var pick = cands.filter(clear)[0] || cands[0];
+    box.style.right = "auto"; box.style.left = Math.round(pick[0]) + "px"; box.style.top = Math.round(pick[1]) + "px";
+    box.setAttribute("data-side", pick[2]);
   }
   window.addEventListener("scroll", fingPlace, true); window.addEventListener("resize", fingPlace);
   function learnFing() {                                  // the fingering for the note to play: always when the student asked for it, by itself after two misses
@@ -2091,7 +2101,7 @@ function aamBoot(TUNE) {
     var show = HAS_FING && t != null && (fingOn || learn.misses >= 2), svg = show ? fingerSvg(t + EAR_SHIFT) : "";
     $("learn-fbtn").hidden = !HAS_FING || t == null; $("learn-fbtn").setAttribute("aria-pressed", fingOn ? "true" : "false");
     if (show && svg) { var cap = fingerNote(t + EAR_SHIFT); box.innerHTML = svg + "<small></small>"; box.lastChild.textContent = noteName(t + EAR_SHIFT) + (cap ? " · " + cap : ""); }
-    box.hidden = !(show && svg); fingPlace();
+    box.hidden = !(show && svg); fingPlace(fingNote);
     if (show && svg && !fingOn && !learn.autoFing) { learn.autoFing = true; AAM_TRACK.event("aam_fingering", { tune: TUNE.slug, how: "after misses" }); }
     if (learn.on && bar.offsetHeight !== h0) { perShown = 0; drawScore(); }                              // the bar changed height: lay the page out again
   }
@@ -2107,7 +2117,7 @@ function aamBoot(TUNE) {
     $("learn-skip").hidden = true;                         // Skip comes back only for a note that will not go (three wrong tries, or twenty seconds on it)
     var t = learnTarget(); learnPaint();
     if (t == null) { var nxt = root.querySelector('[data-r="next-line"]'), more = !!nxt && !nxt.hidden;
-      learnSay("You played every note. Now tap Play and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
+      learnSay("You played every note. Now tap Play and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
     learnSay(skipped ? "Skipped. Next note: " + noteName(t + EAR_SHIFT) + "." : "Next: " + noteName(t + EAR_SHIFT), false); learnFing();
   }
   function learnHear(r) {
@@ -2165,10 +2175,17 @@ function aamBoot(TUNE) {
   function learnStop() {
     if (!learn || !learn.on) return;
     if (!learn.done && learn.i > 0) learnTrack("aam_learn_stop");
-    learn.on = false; $("learn-fing").hidden = true; ear.off(learnHear); $("learn-bar").hidden = true; $("learn-btn").setAttribute("aria-pressed", "false"); $("learn-btn").removeAttribute("aria-label");
+    learn.on = false; fingNote = null; learnPlayOff(false); $("learn-fing").hidden = true; ear.off(learnHear); $("learn-bar").hidden = true; $("learn-btn").setAttribute("aria-pressed", "false"); $("learn-btn").removeAttribute("aria-label");
     learnEls().forEach(function (e) { e.classList.remove("lr-ok", "lr-now", "lr-miss"); });
     cloudOff();
     perShown = 0; drawScore();                            // the bar above the music has gone: lay the page out again
+  }
+  var learnWhere = "";
+  function learnPlayOff(on) {                            // hide both Play buttons while Learn listens, and say why in their place
+    root.classList.toggle("is-learning", !!on);
+    var wh = $("now-where");
+    if (on) { if (!learnWhere) learnWhere = wh.textContent; wh.textContent = "Learn is listening. Tap Stop to play with the band."; }
+    else if (learnWhere) { wh.textContent = learnWhere; learnWhere = ""; }
   }
   function learnStart(hand) {
     if (IS_PIANO || IS_DUET) {                            // piano: one hand at a time; a duet: one part at a time. Both possible: ask which; one possible: that one
@@ -2185,6 +2202,7 @@ function aamBoot(TUNE) {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = true;
         learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key; }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
+        learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
         var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : IS_DUET ? (learn.hand === "lh" ? "Part B. " : "Part A. ") : "") + "Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
       }).catch(function (e) { $("learn-bar").hidden = false; learnSay(micWhy(e), false); $("learn-skip").hidden = true; perShown = 0; drawScore(); });
@@ -2901,7 +2919,7 @@ function aamBoot(TUNE) {
   document.addEventListener("keydown", function (e) {      // computer keyboard: space plays and stops
     var t = e.target, typing = /^(TEXTAREA|SELECT)$/.test(t.tagName || "") || (t.tagName === "INPUT" && t.type !== "range");
     if (e.code !== "Space" || typing || !root.classList.contains("is-open") || e.repeat) return;
-    e.preventDefault(); $("play").onclick();
+    e.preventDefault(); if (root.classList.contains("is-learning")) return; $("play").onclick();
   });
   function holdRepeat(btn, fn) {                           // tap for one step; hold to keep going
     var t1 = null, t2 = null, stop = function () { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
