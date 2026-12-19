@@ -7,17 +7,18 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-### Test copy, 19 Dec 2026: Learn fixes from a new student's first lesson
-- Fixed: in Learn the fingering card could cover the note to play, at the right end of a line. It now knows which note Learn is waiting for and moves left, below or above it; it is never over that note (check `learnfix`).
-- Changed: both Play buttons hide while Learn listens ("Learn is listening. Tap Stop to play with the band."), and come back when the line is finished. The space bar no longer starts the band during Learn.
-
 ## Unreleased
 
 ### Added
 
 ### Fixed
+- In Learn, the fingering card could cover the note to play at the right end of a line. It now moves left, below or above that note and is never over it (Alex's new student, 19 Dec 2026).
+
+### Changed
+- While Learn listens, both Play buttons are hidden ("Learn is listening. Tap Stop to play with the band."); they come back when the line is finished. The space bar no longer starts the band during Learn.
 
 ### Prevented
+- New check `learnfix`: on a phone with Fingering on, the card never covers the note Learn waits for, and Play stays hidden while Learn listens. The old player fails it at the note on the right edge.
 
 ## v1.11 · 2026-12-19
 
