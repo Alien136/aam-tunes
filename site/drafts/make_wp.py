@@ -205,7 +205,7 @@ MOB = f"""
 .aamr .aamr-s2 [style*="grid-template-columns"] h3{{font-size:18px!important}}
 .aamr .aamr-s2 [style*="grid-template-columns"] p{{font-size:15px!important;line-height:1.45!important}}
 .aamr .aamr-bar{{position:fixed;left:0;right:0;bottom:0;z-index:998;display:flex;align-items:center;justify-content:space-between;gap:12px;
- padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:{INK};color:#fff;box-shadow:0 -6px 20px rgba(0,0,0,.25);
+ padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:{INK};color:#fff;box-shadow:0 -6px 20px rgba(0,0,0,.25);border-top:1px solid rgba(255,255,255,.14);
  box-sizing:border-box!important;transform:translateY(110%);visibility:hidden;transition:transform .3s ease,visibility .3s}}
 .aamr .aamr-bar.on{{transform:none;visibility:visible}}
 .aamr .aamr-bar p{{display:flex;flex-direction:column;line-height:1.25}}

@@ -1,0 +1,6 @@
+@media(max-width:600px){
+.aam footer nav a{display:inline-flex!important;align-items:center;min-height:44px}
+.aam header.nav a.brand{display:inline-flex;align-items:center;min-height:44px}
+.aam footer small{font-size:15px!important}
+.aam footer small a{display:inline-flex;align-items:center;min-height:44px}
+}
