@@ -383,14 +383,19 @@ def guide_targets(bars):
         A, B = bars[i][-1], bars[(i + 1) % n][0]
         ta, tb = tones(A), tones(B)
         v_i = A["kind"] == "dom7" and (B["root"].pc - A["root"].pc) % 12 == 5
+        vamp = A["kind"] == B["kind"] and A["root"].pc == B["root"].pc   # the same chord again (a vamp)
         here = arrive[i][0].midi if arrive[i] else 70
         best = None
         for da in ("3", "7"):
             a = place(ta[da], here)
-            for db in ("3", "7") + (("1",) if v_i else ()):
+            for db in ("3", "7") + (("1",) if (v_i or vamp) else ()):
                 b = place(tb[db], a.midi)
                 d = b.midi - a.midi
-                if da == "7" and db == "3" and d in (-1, -2):
+                if vamp:                # no change to lead into: move by step to another chord tone rather than sit still
+                    cost = 0.3 if 1 <= abs(d) <= 2 else (1.0 if d == 0 else 1 + 0.3 * abs(d))
+                    if arrive[i] and b.midi == arrive[i][0].midi:
+                        cost += 0.5     # and do not go straight back to where this bar started
+                elif da == "7" and db == "3" and d in (-1, -2):
                     cost = 0            # 7 falls a step to the next 3rd
                 elif da == "3" and db == "1" and d == 1:
                     cost = 0.05         # V-I: the 3rd climbs a half step to the root
@@ -868,13 +873,13 @@ def build(spec):
     # explanations grouped by scale
     groups = {}
     for c in flat:
-        sym = c["root"].name() + {"maj7": "maj7", "maj6": "6", "dom7": "7", "min7": "m7", "min6": "m6", "half": "m7♭5", "dim7": "°7"}[c["kind"]]
+        sym = c["root"].name() + ("7♭9" if c["suffix"] == ":7.9-" else {"maj7": "maj7", "maj6": "6", "dom7": "7", "min7": "m7", "min6": "m6", "half": "m7♭5", "dim7": "°7"}[c["kind"]])
         groups.setdefault(c["scale"], [])
         if sym not in groups[c["scale"]]:
             groups[c["scale"]].append(sym)
     expl = []
     for sc_name, syms in groups.items():
-        expl.append(ww(f'{", ".join(syms)} → {sc_name}:', EXPLAIN[sc_name], pt=S2_TEXT_PT))
+        expl.append(ww(f'{", ".join(syms)} → {sc_name}:', spec.get("explain", {}).get(sc_name, EXPLAIN[sc_name]), pt=S2_TEXT_PT))   # "explain": per-tune wording
     if spec.get("home_scale"):
         rel = transpose(kroot, 2, 3).name() + " major" if minor else ""
         extra = f" (same notes as {rel})" if minor else ""
@@ -940,7 +945,7 @@ def build(spec):
         nb = len(bars); hb = (nb + 1) // 2
         s4_note = [("How a solo is built:", "aim at the guide tones, then connect them."),
                    ("Blue notes:", "the guide tones, on beats 1 and 4. The number says which: 3, 7 or 1."),
-                   ("Beat 4 into beat 1:", "the 7th falls a step to the next chord's 3rd."),
+                   ("Beat 4 into beat 1:", spec.get("solo_beat4_note", "the 7th falls a step to the next chord's 3rd.")),
                    (f"Bars 1–{hb}:", "the black notes are arpeggio notes (Section 1)."),
                    (f"Bars {hb + 1}–{nb}:", "the black notes are scale notes (Section 3)."),
                    ("Make it yours:", "keep the blue notes and change the black ones" + (", or drop in a lick." if spec.get("licks") else "."))]
@@ -978,7 +983,7 @@ def build(spec):
     solo = sample_solo(bars, title) if solo_on else None
     lh_midi = ("\\new Staff { \\clef bass " + " ".join(lh) + " " + " ".join(lh) + " }") if piano else ""
     long_form = len(bars) > 16
-    brk = "\\pageBreak\n" if long_form else ""
+    brk = "\\pageBreak\n" if (long_form or spec.get("yc_new_page")) else ""   # yc_new_page: the Sample Solo starts its own page
     three = spec.get("target_pages") == 3
     brk2 = "\\pageBreak\n" if (long_form or three) else ""
     sys_space = (8 if piano else 13) if long_form else (11 if piano else 17)

@@ -1,0 +1,285 @@
+{
+ "title": "Superstition",
+ "subtitle": "Piano · E♭ minor · Funk",
+ "concert_key": "Ebm",
+ "instrument": "piano",
+ "tempo_text": "Funk (♩ = 100)",
+ "blues": true,
+ "form": [
+  [
+   "Verse",
+   1
+  ],
+  [
+   "Chorus",
+   9
+  ]
+ ],
+ "bars": [
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Bb7",
+   "B7"
+  ],
+  [
+   "Bb7",
+   "A7"
+  ],
+  [
+   "Ab7"
+  ],
+  [
+   "Bb7b9"
+  ]
+ ],
+ "s3_mode": "pattern",
+ "listen_after_s3": true,
+ "lick_chorus_choruses": 2,
+ "fill_pages": true,
+ "voice_leading": false,
+ "licks_title": "Funk Licks",
+ "recordings": [
+  {
+   "artist": "Stevie Wonder",
+   "album": "Talking Book",
+   "year": 1972,
+   "note": "The original. Stevie plays the clavinet riff, the drums and the Moog bass himself; listen to how the whole verse sits on one E♭ minor chord."
+  },
+  {
+   "artist": "SFJAZZ Collective",
+   "album": "Wonder: The Songs of Stevie Wonder",
+   "year": 2012,
+   "note": "Miguel Zenón's jazz arrangement, with Edward Simon on piano. Hear how the band keeps the E♭ minor groove while the harmony opens up."
+  },
+  {
+   "artist": "Mark G. Meadows",
+   "album": "Be the Change",
+   "year": 2019,
+   "note": "A jazz pianist's funky take, with a fiery piano solo. Listen for blues-scale lines over the vamp, like Licks 2 and 3."
+  },
+  {
+   "artist": "Pat Bianchi",
+   "album": "Something to Say: The Music of Stevie Wonder",
+   "year": 2021,
+   "note": "Hammond organ trio with tenor sax. Notice how the left hand and the drums lock into one groove."
+  },
+  {
+   "artist": "Beck, Bogert & Appice",
+   "album": "Beck, Bogert & Appice",
+   "year": 1973,
+   "note": "The rock version: Stevie first wrote the riff for Jeff Beck. Compare the feel with Stevie's and choose which one you want to sound like."
+  }
+ ],
+ "licks_intro": [
+  [
+   "Orange notes are the lick.",
+   "Every lick lands on G♭, the 3rd of E♭m7."
+  ],
+  [
+   "Licks 2 and 3:",
+   "two-bar ideas for the long E♭m7 verse."
+  ],
+  [
+   "Licks 1 and 4:",
+   "for the chorus and the turn back to the top."
+  ]
+ ],
+ "licks": [
+  {
+   "id": "L1",
+   "label": "Lick 1",
+   "bars": [
+    [
+     "Bb7",
+     "B7"
+    ],
+    [
+     "Bb7",
+     "A7"
+    ],
+    [
+     "Ab7"
+    ],
+    [
+     "Bb7b9"
+    ],
+    [
+     "Ebm7"
+    ]
+   ],
+   "rh": [
+    "d''8 f'' aes'' f'' dis'' fis'' a'' fis''",
+    "d''8 f'' aes'' f'' cis'' e'' g'' e''",
+    "c''8 ees'' ges'' ees'' c'' bes' aes' c''",
+    "d''8 f'' aes'' ces''' bes'' aes'' f'' aes''"
+   ],
+   "res": "ges''2"
+  },
+  {
+   "id": "L2",
+   "label": "Lick 2",
+   "bars": [
+    [
+     "Ebm7"
+    ],
+    [
+     "Ebm7"
+    ]
+   ],
+   "rh": "ees''8 ges'' aes'' bes'' des''' bes'' ges'' aes''",
+   "res": "ges''2"
+  },
+  {
+   "id": "L3",
+   "label": "Lick 3",
+   "bars": [
+    [
+     "Ebm7"
+    ],
+    [
+     "Ebm7"
+    ]
+   ],
+   "rh": "ees''8 ges'' aes'' a'' bes'' a'' aes'' f''",
+   "res": "ges''2"
+  },
+  {
+   "id": "L4",
+   "label": "Lick 4",
+   "bars": [
+    [
+     "Bb7b9"
+    ],
+    [
+     "Ebm7"
+    ]
+   ],
+   "rh": "f''8 ees'' d'' ces'' bes' d'' f'' aes''",
+   "res": "ges''2"
+  }
+ ],
+ "lick_groups": [
+  {
+   "title": "Lick 1 · Follow the 3rds",
+   "items": [
+    "L1"
+   ],
+   "note": "each chord starts on its 3rd (D, D♯, D, C♯, C, D), so the line slides by half steps with the chords. At the end the 7th, A♭, falls to G♭. Bars 9–12."
+  },
+  {
+   "title": "Licks 2 and 3 · Pentatonic climb, then the blue note",
+   "items": [
+    "L2",
+    "L3"
+   ],
+   "note": "Lick 2 runs E♭ minor pentatonic (E♭ G♭ A♭ B♭ D♭) up and back, then A♭ steps down to G♭. Lick 3 adds the blues scale's blue note, A natural, and F steps up to G♭. Use them in any two bars of the verse."
+  },
+  {
+   "title": "Lick 4 · Turnaround with the ♭9",
+   "items": [
+    "L4"
+   ],
+   "note": "down the B♭7♭9 scale through C♭ (the ♭9), back up to A♭, then down to G♭. Bar 12 into the top."
+  }
+ ],
+ "licks_practice": [
+  [
+   "Sing it",
+   "sing the lick before you play it, so your ear knows where it is going."
+  ],
+  [
+   "Slow and clean",
+   "hands separately first, slowly, with even eighth notes."
+  ],
+  [
+   "Land on the 3rd",
+   "the last note is G♭. Hold it with a full sound."
+  ],
+  [
+   "Drop it in",
+   "play the form with arpeggios and put the lick in its bars."
+  ],
+  [
+   "Make it yours",
+   "change one or two notes, or the rhythm, and it becomes your own lick."
+  ]
+ ],
+ "lick_chorus": [
+  {
+   "bar": 2,
+   "lick": "L2"
+  },
+  {
+   "bar": 5,
+   "lick": "L3"
+  },
+  {
+   "bar": 9,
+   "lick": "L1"
+  },
+  {
+   "bar": 15,
+   "lick": "L3"
+  },
+  {
+   "bar": 18,
+   "lick": "L2"
+  },
+  {
+   "bar": 24,
+   "lick": "L4"
+  }
+ ],
+ "lick_chorus_note": [
+  [
+   "Two choruses:",
+   "licks in orange; the other bars swap between arpeggios, scales and patterns."
+  ],
+  [
+   "Listen for:",
+   "the 3rds sliding by half steps in the chorus, and every lick landing on G♭."
+  ]
+ ],
+ "practice_tip": "get Section 1 under your hands with the band, then Section 3. Learn one lick at a time, then play the Lick Chorus slowly before you try the Solo.",
+ "staff_size": 17.5,
+ "s1_staff_size": 21,
+ "s3_staff_size": 21,
+ "text_size": 11.5,
+ "s2_text_size": 11.5,
+ "s4_staff_size": 24,
+ "licks_text_size": 12,
+ "vl_staff_size": 27,
+ "s5_staff_size": 21,
+ "yc_staff_size": 24,
+ "s5_split": 13,
+ "yc_new_page": true,
+ "explain": {
+  "Dorian": "a minor scale with a natural 6th: the bright, funky minor of the riff.",
+  "Mixolydian": "a major scale with a ♭7. The chorus slides these by half steps.",
+  "Phrygian dominant": "the last chord before E♭m7. Its ♭9 (C♭) pulls you back to the top."
+ },
+ "solo_beat4_note": "the vamp's 7th climbs to the root; the chorus 3rds slide by half steps."
+}

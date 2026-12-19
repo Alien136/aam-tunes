@@ -3774,6 +3774,14 @@
      ]
     }
    ]
+  },
+  {
+   "id": "superstition-piano",
+   "title": "Superstition · Piano",
+   "hash": "710dda94f1a3a9dcf17fcd1c2b35ca623d12b4f6f68c670a222467321640a905",
+   "tunes": [
+    "superstition-piano"
+   ]
   }
  ],
  "tunes": {
@@ -7040,6 +7048,10 @@
   "classical-beethoven-moonlight-2": {
    "title": "Moonlight Sonata, 2nd movement",
    "subtitle": "Sonata No. 14, Op. 27 No. 2 · Allegretto and Trio · Piano"
+  },
+  "superstition-piano": {
+   "title": "Superstition",
+   "subtitle": "Funk vamp + chorus · Piano · arpeggios, scales, 3-to-7, licks, sample solo"
   }
  }
 }
