@@ -49,10 +49,14 @@ function inspect() {
     const ctx = await browser.newContext(opts); await wire(ctx);
     const queue = slugs.slice();
     await Promise.all([0, 1, 2, 3].map(async () => {
-      const page = await ctx.newPage(); let errs = [];
-      page.on("pageerror", e => errs.push(e.message));
-      while (queue.length) {
-        const slug = queue.shift(); errs = [];
+      // A worker's page is replaced every 60 tunes, and at once after a crash (19 Dec 2026: on this 8 GB machine the wide pass ran out of memory after
+      // about 700 tunes, one page crashed, and every tune after it on that page was reported "did not open"). A crashed tune is tried once more.
+      let page = null, errs = [], used = 0, again = [];
+      const fresh = async () => { if (page) await page.close().catch(() => {}); page = await ctx.newPage(); used = 0; page.on("pageerror", e => errs.push(e.message)); };
+      await fresh();
+      while (queue.length || again.length) {
+        const retry = !queue.length, slug = retry ? again.shift() : queue.shift(); errs = [];
+        if (++used > 60) await fresh();
         const note = (view, what) => problems.push(`${size.padEnd(6)} ${slug} [${view}] ${what}`);
         try {
           await page.goto("https://alexattardmusic.com/play/?t=" + slug + "&c=" + encodeURIComponent(CODE));
@@ -65,7 +69,12 @@ function inspect() {
             states++; (await page.evaluate(inspect)).forEach(w => note(v || "music", w));
           }
           errs.forEach(e => note("-", "script error: " + e));
-        } catch (e) { note("-", "did not open: " + String(e.message).split("\n")[0]); }
+        } catch (e) {
+          const crashed = /crashed/i.test(String(e.message));
+          if (crashed) await fresh();
+          if (crashed && !retry) { again.push(slug); continue; }
+          note("-", "did not open: " + String(e.message).split("\n")[0]);
+        }
       }
       await page.close();
     }));

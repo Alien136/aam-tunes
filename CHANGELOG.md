@@ -9,6 +9,14 @@ moves that block under the new version when Alex says "ship".
 
 ## Unreleased
 
+### Added
+
+### Fixed
+
+### Prevented
+
+## v1.11 · 2026-12-19
+
 ### Fixed
 - **Piano scans** (19 Dec 2026, test copy only, `?player=test`; Alex: "it got a few notes wrong but i dont see any of the note fixer or lead sheet notation anywhere"). Fix notes and Chords & repeats were switched off on every scanned piano piece. Now:
   - **Fix notes** opens on piano scans with a Right hand / Left hand switch. Each hand is shown in its own clef, one bar at a time, and every button works on it (sharp, flat, natural, up/down a line, longer/shorter, dot, triplet, rest, delete, add, Undo, Hear this bar). A chord is named with the note the pitch buttons move: "Chord note ›" picks the next one, "+ Note" adds a third above in the key, "− Note" takes the picked one out. Done writes both staves again.
@@ -24,6 +32,8 @@ moves that block under the new version when Alex says "ship".
 - Graded Repertoire Level 1, generator only (19 Dec 2026, not republished: the PDF students download is unchanged): the contents list on page 3 now looks like the contents list of the Welcome Booklet and Christmas Tunes: each piece's number in a rounded colored badge, the title in bold, the page number in the same color. Same words and rows; only page 3 changes.
 
 ### Added
+- **Note letters** (19 Dec 2026; Alex: "the option to toggle writing the letters above or below the notes"): a chip in the settings, "Note letters: off / above / below", kept on the device. The letters are the note names as the instrument reads them; a tied-on note gets none. Offered on every one-line tune where Learn is offered (the beginner booklets and others); a duet has off / above only; piano pages do not have it.
+- **Choosing lines, then measures, before a scan** (18-19 Dec 2026, scan service v23): a page comes up with each line as a button ("Which lines do you want?"), then each chosen line cut from the photo with a button on every measure ("Which measures?"). Only those are read, which is faster. Where the reading's lines or measures differ from the photo's, that line is kept whole and the piece says so.
 
 ### Fixed
 
