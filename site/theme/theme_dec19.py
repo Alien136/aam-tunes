@@ -77,6 +77,7 @@ h = faq_add(h, "How does the free trial work?")
 # phone order: the proof right after the top, then how lessons work, reviews, what you get, what you will learn
 h = sub(h, ".aamr.aamr .aamr-s0{order:0}.aamr.aamr .aamr-s6{order:1}.aamr.aamr .aamr-s5{order:2}.aamr.aamr .aamr-s2{order:3}.aamr.aamr .aamr-s1{order:4}.aamr.aamr .aamr-s3{order:5}.aamr.aamr .aamr-s4{order:6}",
         ".aamr.aamr .aamr-s0{order:0}.aamr.aamr .aamr-s3{order:1}.aamr.aamr .aamr-s6{order:2}.aamr.aamr .aamr-s5{order:3}.aamr.aamr .aamr-s2{order:4}.aamr.aamr .aamr-s1{order:5}")
+h = sub(h, "</style>", "@media(max-width:600px){.aamr.aamr .aamr-s0 h1{font-size:36px!important;line-height:1.06!important}}</style>")
 out["lessons"] = set_html(d, h)
 
 # ---------------- city pages
@@ -87,6 +88,7 @@ for f in sorted(glob.glob(ROOT + "wp/city/*.json")):
     h = faq_add(h, "What time are lessons?")
     h = sub(h, "Plus clarinet, flute and piano. Live and one to one, from first notes and school band to college auditions, and for adults at any age.",
             f"Plus clarinet, flute and piano, live and one to one. {LINE}")
+    h = sub(h, "</style>", "@media(max-width:600px){.aamr.aamr .aamr-s0 h1{font-size:32px!important;line-height:1.08!important}}</style>")
     out["city/" + os.path.basename(f)[:-5]] = set_html(d, h)
 
 # ---------------- Home (3739, middle block)
