@@ -281,5 +281,6 @@
   "Mixolydian": "a major scale with a ♭7. The chorus slides these by half steps.",
   "Phrygian dominant": "the last chord before E♭m7. Its ♭9 (C♭) pulls you back to the top."
  },
- "solo_beat4_note": "the vamp's 7th climbs to the root; the chorus 3rds slide by half steps."
+ "solo_beat4_note": "the vamp's 7th climbs to the root; the chorus 3rds slide by half steps.",
+ "band": "soul"
 }
