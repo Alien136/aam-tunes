@@ -126,7 +126,7 @@ def reviews(city):
     i = [c[0] for c in CITIES].index(city); rv = ns["REV"]; pick = [rv[i % len(rv)], rv[(i + 3) % len(rv)]]
     card = lambda w, r, q: (f'<figure style="margin:0;flex:1 1 300px;min-width:0;background:#fff;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:12px">'
                             f'<p style="font-size:15px;color:#9A6B0C;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</p>'
-                            f'<blockquote style="margin:0;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.4">“{q}”</blockquote>'
+                            f'<blockquote style="margin:0;border:0;padding:0;font-style:normal;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.4">“{q}”</blockquote>'
                             f'<figcaption style="font-size:15px;color:{MUTE}"><span style="font-weight:700;color:{INK}">{w}</span>, {r}</figcaption></figure>')
     return sec(CREAM, INK, h2m("What students and parents say") + '<div style="display:flex;flex-wrap:wrap;gap:20px">' + "".join(card(w, r, q) for w, r, q, f in pick) + "</div>")
 def page(c):
