@@ -70,6 +70,8 @@ PCSS = f"""
 .aamr .aamr-ppanels{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
 .aamr .aamr-ppanel{{background:{GREY};border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box!important}}
 @media(max-width:900px){{.aamr .aamr-ppanels{{grid-template-columns:1fr}}}}
+.aamr .aamr-ppanel>a{{margin-top:auto}}
+@media(min-width:601px){{.aamr.aamr .aamr-ppanel>a{{background:transparent!important;border:2px solid {INK};padding:13px 24px!important}}}}
 @media(max-width:600px){{
 .aamr .aamr-pick.aamr-pjs .aamr-ptabs{{display:flex;gap:8px}}
 .aamr.aamr .aamr-ptab{{flex:1 1 0;min-height:48px;border:2px solid #C9CED6;border-radius:999px;background:#fff;color:{INK};font:700 16px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:0 8px;cursor:pointer}}
