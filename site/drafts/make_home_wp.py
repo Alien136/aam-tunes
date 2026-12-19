@@ -57,6 +57,11 @@ H2CSS = """.aamr .aamr-hero2{padding-top:clamp(24px,2.6vw,34px);padding-bottom:c
 .aamr .aamr-h2l>p{font-size:17px!important}.aamr .aamr-pl{display:none!important}
 .aamr .aamr-h2grid .aamr-steps{flex-wrap:nowrap;gap:6px;margin-top:0}.aamr.aamr .aamr-h2grid .aamr-step{flex:1 1 0;justify-content:center;padding:0 6px;gap:5px;min-width:0}
 .aamr .aamr-h2grid .aamr-step .n{font-size:14px}.aamr .aamr-h2grid .aamr-step .t{font-size:15px;white-space:nowrap}}
+/* 19 Dec 2026: phone hero sizes (headline about twice the text, one gold button) */
+@media(max-width:600px){.aamr .aamr-h2l h1{font-size:36px!important;line-height:1.06!important}
+.aamr .aamr-h2l a[href$="scan/#aamr-send"]{display:block!important;flex:1 1 100%;width:100%;text-align:center;box-sizing:border-box!important;padding:15px 20px!important}
+.aamr .aamr-h2l a[href$="/play/"]{font-weight:400!important;font-size:15px!important;color:#C9CED6!important}
+.aamr.aamr.aamr .aamr-h2grid .aamr-step[aria-selected=true]{background:#fff;border-color:#fff;color:#15181D}.aamr.aamr .aamr-h2grid .aamr-step[aria-selected=true] .n{color:#15181D}}
 """
 assert ns["steps"].count("aamr-ctl") == 0 or True
 tk = lambda t: f'<li style="display:flex;gap:10px;align-items:baseline;font-size:17px;line-height:1.5;color:{MUTE}"><span aria-hidden="true" style="flex:none;width:8px;height:8px;border-radius:50%;background:{GOLD};transform:translateY(-2px)"></span><span>{t}</span></li>'

@@ -1,0 +1,5 @@
+@media(max-width:600px){
+.v2.aam header.nav{padding-top:10px!important;padding-bottom:10px!important}
+.v2.aam header.nav a.brand{font-size:18px!important}
+.v2.aam header.nav details.mmenu>summary{font-size:14px!important;padding:0 14px!important;border-width:1px!important}
+}
