@@ -12,6 +12,14 @@ moves that block under the new version when Alex says "ship".
 ### Added
 
 ### Fixed
+
+### Prevented
+
+## v1.12 · 2026-12-19
+
+### Added
+
+### Fixed
 - In Learn, the fingering card could cover the note to play at the right end of a line. It now moves left, below or above that note and is never over it (Alex's new student, 19 Dec 2026).
 
 ### Changed
