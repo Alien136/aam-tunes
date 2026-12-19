@@ -17,7 +17,7 @@ CITIES = [
   "Livermore Valley Joint Unified has two comprehensive high schools, Granada and Livermore High, and Granada’s music program runs band, color guard, orchestra and jazz.", None),
  ("Fremont", 3253, "in-person-lessons-fremont-ca",
   ["American High", "Irvington High", "John F. Kennedy High", "Mission San Jose High", "Washington High"],
-  "Fremont Unified has five comprehensive high schools, each with its own band program, and five middle schools feeding them.",
+  "Fremont Unified has five comprehensive high schools, each with its own band program, fed by Centerville, Horner, Thornton, Walters and Hopkins middle schools.",
   "Before my lessons moved online I taught in person in Fremont, at Fremont Mission Music on Fremont Boulevard."),
  ("Dublin", None, "online-lessons-dublin-ca",
   ["Dublin High", "Emerald High", "Wells and Fallon middle schools"],
@@ -55,7 +55,7 @@ CITIES = [
   "Union City students go to James Logan High, whose band and color guard program is one of the biggest in the area.", None),
  ("Berkeley", 3241, "online-lessons-berkeley-ca",
   ["Berkeley High"],
-  "Berkeley’s school jazz program is famous: Berkeley High Jazz now has five bands, and saxophonist Joshua Redman came up through it.",
+  "Berkeley’s school jazz program is famous: Berkeley High Jazz now has five bands, its Jazz Ensemble has often earned a spot at the Monterey Jazz Festival, and saxophonist Joshua Redman came up through it.",
   "I taught students in person in Berkeley before my lessons moved online."),
 ]
 # Claims to keep checkable: "one of the biggest in the area" (Union City) is opinion; replaced below with the plain fact.
@@ -80,7 +80,7 @@ FIRST = {"Berkeley": "UC Berkeley", "Fremont": "Stanford", "Union City": "San Jo
 def colleges(city):
     i = COLLEGES.index(FIRST.get(city, "UC Berkeley")); pick = (COLLEGES[i:] + COLLEGES[:i])[:4]
     return ", ".join(pick[:-1]) + " and " + pick[-1]
-ADULT_BAND = {"Castro Valley": "Castro Valley even has its own adult community band to join.", "Hayward": "Hayward has its own municipal band, a good goal to work toward."}
+ADULT_BAND = {"Castro Valley": "Castro Valley even has its own adult community band, a 60-piece volunteer concert band, to work toward.", "Hayward": "Hayward has its own municipal band, a good goal to work toward."}
 def local(city, schools, para, taught):
     li = "".join(tick(s, "") for s in schools)
     t = f'<p style="font-size:17px;line-height:1.6;color:{MUTE}">{esc(taught)}</p>' if taught else ""
@@ -102,9 +102,7 @@ def faq(city):
     return (f'<div style="background:#fff;color:{INK};padding:72px clamp(20px,4vw,40px)"><div style="max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:18px">{h2m("Common questions")}<div>'
             + qa(f"Do you teach in person in {city}?", f"Lessons are online now, live and one to one over Microsoft Teams, so {city} students skip the drive and practice time stays at home. I taught in the Bay Area for 13 years and have taught online since 2020.")
             + qa("What time are lessons?", "You get your own weekly time slot, listed in Pacific Time. Tuition is billed monthly, in advance.")
-            + qa("How does the free trial work?", "Your first lesson is free, 30 minutes, with no obligation. If you would like to continue, you sign up through the enrollment form and I reserve a weekly time slot for you.")
             + qa("Do you prepare students for band auditions and ABRSM exams?", "Yes. I prepare students for middle and high school band and honor band auditions, and my ABRSM students have passed every grade with merit or distinction.")
-            + qa("What do I need at home?", "Your instrument, a quiet room, and a laptop or tablet placed so I can see your hands, posture and instrument. For students under 18, a parent or guardian should be at home.")
             + '</div></div></div>')
 
 def nearby(cur):
@@ -124,16 +122,23 @@ def mob():
             ".aamr .aamr-flow>div:not(.aamr-s0)>div{gap:22px!important}\n" + bar + "}\n"
             "@media(prefers-reduced-motion:reduce){.aamr .aamr-bar{transition:none}}\n")
 
+def reviews(city):
+    i = [c[0] for c in CITIES].index(city); rv = ns["REV"]; pick = [rv[i % len(rv)], rv[(i + 3) % len(rv)]]
+    card = lambda w, r, q: (f'<figure style="margin:0;flex:1 1 300px;min-width:0;background:#fff;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:12px">'
+                            f'<p style="font-size:15px;color:#9A6B0C;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</p>'
+                            f'<blockquote style="margin:0;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.4">“{q}”</blockquote>'
+                            f'<figcaption style="font-size:15px;color:{MUTE}"><span style="font-weight:700;color:{INK}">{w}</span>, {r}</figcaption></figure>')
+    return sec(CREAM, INK, h2m("What students and parents say") + '<div style="display:flex;flex-wrap:wrap;gap:20px">' + "".join(card(w, r, q) for w, r, q, f in pick) + "</div>")
 def page(c):
     city, pid, slug, schools, para, taught = c
     teach = ns["TEACH"]; anchor = tick("ABRSM:", "students through all eight piano grades, with merit and distinction", SOFT); assert anchor in teach
     teach = teach.replace(anchor, anchor + tick("College:", "students who went on to UC Berkeley, Stanford, UCLA, USC, San José State, Boise State and more", SOFT))
-    body = (hero(city) + "\n" + local(city, schools, para, taught) + "\n" + ns["KIDS"] + "\n" + ns["PRICES"] + "\n" + ns["REVIEWS"] + "\n"
+    body = (hero(city) + "\n" + local(city, schools, para, taught) + "\n" + ns["PRICES"] + "\n" + reviews(city) + "\n"
             + teach + "\n" + faq(city) + "\n" + nearby(city) + "\n" + CTA)
     body = re.sub(r'<img (?!class="aamr-heropic")', '<img loading="lazy" decoding="async" ', body).replace("box-sizing:border-box", "box-sizing:border-box!important")
     bar = ns["BAR"]
-    html = (f'<div class="aamr">{ns["fonts"]}<style>{ns["css"]}{ns["TQCSS"]}{mob()}</style>\n<div class="aamr-flow">{body}</div>\n{bar}'
-            f'<script>{ns["TQJS"]}</script><script>{ns["BARJS"]}</script></div>')
+    html = (f'<div class="aamr">{ns["fonts"]}<style>{ns["css"]}{mob()}</style>\n<div class="aamr-flow">{body}</div>\n{bar}'
+            f'<script>{ns["BARJS"]}</script></div>')
     assert html.count("<h1") == 1 and 'href="#"' not in html
     d = 0
     for m in re.finditer(r"<div\b|</div>", html):
