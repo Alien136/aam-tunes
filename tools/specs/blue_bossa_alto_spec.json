@@ -1,0 +1,272 @@
+{
+ "title": "Blue Bossa",
+ "concert_key": "Cm",
+ "instrument": "alto",
+ "tempo_text": "Bossa Nova",
+ "band": "bossa",
+ "home_scale": true,
+ "form": [
+  [
+   "A",
+   1
+  ],
+  [
+   "B",
+   9
+  ]
+ ],
+ "bars": [
+  [
+   "Cm7"
+  ],
+  [
+   "Cm7"
+  ],
+  [
+   "Fm7"
+  ],
+  [
+   "Fm7"
+  ],
+  [
+   "Dm7b5"
+  ],
+  [
+   "G7b9"
+  ],
+  [
+   "Cm7"
+  ],
+  [
+   "Cm7"
+  ],
+  [
+   "Ebm7"
+  ],
+  [
+   "Ab7"
+  ],
+  [
+   "Dbmaj7"
+  ],
+  [
+   "Dbmaj7"
+  ],
+  [
+   "Dm7b5"
+  ],
+  [
+   "G7b9"
+  ],
+  [
+   "Cm7"
+  ],
+  [
+   "Dm7b5",
+   "G7b9"
+  ]
+ ],
+ "recordings": [
+  {
+   "artist": "Joe Henderson",
+   "album": "Page One",
+   "year": 1963,
+   "note": "The first recording, with the composer Kenny Dorham on trumpet. Hear the bossa groove under Henderson's tenor and how the line changes key in bar 9."
+  },
+  {
+   "artist": "Art Pepper",
+   "album": "Among Friends",
+   "year": 1978,
+   "note": "An alto version to copy: listen for how Pepper leans on the 3rd of each chord and lands the minor ii–V–i every time."
+  },
+  {
+   "artist": "Art Farmer and Phil Woods",
+   "album": "What Happens?",
+   "year": 1968,
+   "note": "Phil Woods on alto. Hear his bebop lines run through the ii–V in bars 9 and 10 and settle on the major chord."
+  },
+  {
+   "artist": "Dexter Gordon",
+   "album": "Biting the Apple",
+   "year": 1977,
+   "note": "A big-toned tenor take (a bonus track on the CD). Notice how few notes he needs on the slow chords, and how he leaves space."
+  },
+  {
+   "artist": "New York Unit (George Adams)",
+   "album": "Blue Bossa",
+   "year": 1990,
+   "note": "A brisk tenor version. Follow the bass to hear the 16-bar form go round, then count where each chorus starts."
+  }
+ ],
+ "listen_after_s3": true,
+ "s3_mode": "scale",
+ "lick_chorus_choruses": 2,
+ "fill_pages": true,
+ "yc_new_page": true,
+ "licks_intro": [
+  [
+   "Orange notes are the lick.",
+   "Each one lands on a chord tone of the chord it moves to."
+  ],
+  [
+   "Two ii–V–Is:",
+   "minor in bars 5 and 13 (into the i chord), major in bar 9 (the key change)."
+  ],
+  [
+   "Bar 16:",
+   "a quick ii–V, two beats each, that turns you back to the top."
+  ]
+ ],
+ "licks": [
+  {
+   "id": "L1",
+   "label": "Lick 1 in {key}",
+   "bars": [
+    [
+     "Ebm7"
+    ],
+    [
+     "Ab7"
+    ],
+    [
+     "Dbmaj7"
+    ]
+   ],
+   "rh": [
+    "ees''8 f'' ges''16 f'' ees''8 bes'4 des''4",
+    "c''8 ees'' ges'' f''16 e'' ees''8 c'' aes' ges'"
+   ],
+   "res": "f'2"
+  },
+  {
+   "id": "L2",
+   "label": "Lick 2 in {key} minor",
+   "bars": [
+    [
+     "Dm7b5"
+    ],
+    [
+     "G7b9"
+    ],
+    [
+     "Cm7"
+    ]
+   ],
+   "rh": [
+    "f'8 aes' c'' d''16 ees'' d''8 aes' c''4",
+    "b'8 d'' f'' aes''16 g'' f''8 d''16 b' aes'8 f'"
+   ],
+   "res": "ees'2"
+  },
+  {
+   "id": "L3",
+   "label": "Lick 3 in {key} minor",
+   "bars": [
+    [
+     "Dm7b5",
+     "G7b9"
+    ],
+    [
+     "Cm7"
+    ]
+   ],
+   "rh": "f'8 aes'16 c'' d''8 c'' b'8 aes'16 f' g'8 b'",
+   "res": "c''2"
+  }
+ ],
+ "lick_groups": [
+  {
+   "title": "Lick 1 · 7 → 3, twice",
+   "items": [
+    "L1"
+   ],
+   "note": "bars 9–11. The ii bar ends on its 7th (B♭) and falls to A, the 3rd of the V. The V runs down its arpeggio to E♭, which falls to D, the 3rd of the new key."
+  },
+  {
+   "title": "Lick 2 · Minor ii–V–i with the ♭9",
+   "items": [
+    "L2"
+   ],
+   "note": "bars 5–7 and 13–15. Climb the ii chord to its 7th (A), step down to G♯, then fall through the V's diminished shape (♭9 F, 7th D) onto C, the 3rd of the i chord."
+  },
+  {
+   "title": "Lick 3 · 3 → 1, the turnaround",
+   "items": [
+    "L3"
+   ],
+   "note": "bar 16, two beats per chord. The V's 3rd (G♯) climbs a half step to A, the root, as the tune starts again."
+  }
+ ],
+ "licks_practice": [
+  [
+   "Sing it",
+   "sing the lick first, so your ear knows where it is going."
+  ],
+  [
+   "Slow and even",
+   "play it slowly with even eighth notes: this is a bossa, not a swing tune."
+  ],
+  [
+   "Land it",
+   "hold the last note with a full sound. It is the target."
+  ],
+  [
+   "Drop it in",
+   "play the tune with arpeggios and put the lick in its bars each chorus."
+  ],
+  [
+   "Make it yours",
+   "change one or two notes, or the rhythm, and it becomes your own lick."
+  ]
+ ],
+ "lick_chorus": [
+  {
+   "bar": 5,
+   "lick": "L2"
+  },
+  {
+   "bar": 9,
+   "lick": "L1"
+  },
+  {
+   "bar": 16,
+   "lick": "L3"
+  },
+  {
+   "bar": 25,
+   "lick": "L1"
+  },
+  {
+   "bar": 29,
+   "lick": "L2"
+  },
+  {
+   "bar": 32,
+   "lick": "L3"
+  }
+ ],
+ "lick_chorus_note": [
+  [
+   "Two choruses:",
+   "Section 5 licks in orange; the other bars swap arpeggios and scales."
+  ],
+  [
+   "Listen for:",
+   "the 7th falling to the 3rd at every change."
+  ]
+ ],
+ "practice_tip": "learn the Sample Solo slowly with even eighth notes, then play it again and change the black notes: keep landing on a blue note on beats 1 and 4.",
+ "staff_size": 19,
+ "text_size": 12,
+ "s2_text_size": 12.5,
+ "s1_staff_size": 26,
+ "s3_staff_size": 24,
+ "vl_staff_size": 27,
+ "s4_staff_size": 23,
+ "s5_staff_size": 21,
+ "yc_staff_size": 24,
+ "target_pages": 7,
+ "s1_split": 17,
+ "s2_gap": 0.45,
+ "s2_staff_size": 24
+}

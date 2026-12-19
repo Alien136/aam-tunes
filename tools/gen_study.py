@@ -353,7 +353,8 @@ def ii_v_i_lesson(kroot, minor, key_ly):
     upper = " ".join(n.ly() + "1" + lab(x, "^") for n, x in zip(ups, ["7", "3", "1"]))
     lower = " ".join(n.ly() + "1" + lab(x, "_") for n, x in zip(los, ["3", "7", "3"]))
     bare = lambda n: n.ly().rstrip("',")
-    chords = bare(ii) + "1" + ii_sym + " " + bare(v) + "1:7 " + bare(t) + "1" + i_sym
+    v_sym = ":7.9-" if minor else ":7"   # a minor ii-V prints its V as 7b9 (Alex's rule, 16 Nov 2026)
+    chords = bare(ii) + "1" + ii_sym + " " + bare(v) + "1" + v_sym + " " + bare(t) + "1" + i_sym
     return ("\\score {\n  << \\new ChordNames \\chordmode { " + chords + " }\n"
             "     \\new Staff { \\clef treble \\key " + key_ly + " \\omit Staff.TimeSignature \\override NoteHead.color = #" + GUIDE_RGB + "\n"
             "       << { \\voiceOne " + upper + ' \\bar "||" } \\\\ { \\voiceTwo ' + lower + " } >> } >>\n"

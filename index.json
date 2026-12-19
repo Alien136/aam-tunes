@@ -3782,6 +3782,14 @@
    "tunes": [
     "superstition-piano"
    ]
+  },
+  {
+   "id": "blue-bossa-alto",
+   "title": "Blue Bossa · Alto Sax",
+   "hash": "c25d55a74cdc3fb15f38f9b6fa980a7df8fcb6cc1c747f51a486dbfabb0443f7",
+   "tunes": [
+    "blue-bossa-alto"
+   ]
   }
  ],
  "tunes": {
@@ -7052,6 +7060,10 @@
   "superstition-piano": {
    "title": "Superstition",
    "subtitle": "Funk vamp + chorus · Piano · arpeggios, scales, 3-to-7, licks, sample solo"
+  },
+  "blue-bossa-alto": {
+   "title": "Blue Bossa",
+   "subtitle": "16 bars · Alto Sax · arpeggios, scales, voice leading, licks, solo"
   }
  }
 }

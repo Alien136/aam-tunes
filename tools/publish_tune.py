@@ -35,7 +35,7 @@ NSHARP = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 5: -1, 10: -2, 3: -3, 8: -4, 1: -
 KEYSIG = {l: 1 for l in "FCGDAEB"[:max(NSHARP, 0)]}; KEYSIG.update({l: -1 for l in "BEADGCF"[:max(-NSHARP, 0)]})
 
 NOTE = re.compile(r"^(GREY:)?([a-g])((?:is|es)*)([',]*)(\d+)?$")
-DUR = {"8": .5, "4": 1.0, "2": 2.0, "1": 4.0}
+DUR = {"16": .25, "8": .5, "4": 1.0, "2": 2.0, "1": 4.0}   # 16ths: licks with an eighth plus two sixteenths
 
 
 def clean(s):
@@ -97,7 +97,7 @@ class Abc:
         return pre + (n.letter + "," * (1 - o) if o <= 1 else n.letter.lower() + "'" * (o - 2))
 
 
-def ln(d): return {0.5: "", 1.0: "2", 2.0: "4", 4.0: "8"}[d]
+def ln(d): return {0.25: "/2", 0.5: "", 1.0: "2", 2.0: "4", 4.0: "8"}[d]
 
 
 def section(sid, title, desc, rh_bars, lh_bars, chords):
@@ -109,7 +109,7 @@ def section(sid, title, desc, rh_bars, lh_bars, chords):
         starts = {}; x = 0
         for c in chords[i]: starts[x] = c.get("show", c["sym"]); x += c["beats"]
         for e in parse_rh(rb):
-            if s and (t in starts or t == 2.0 or e["dur"] >= 1 or s[-1].isdigit()): s += " "
+            if s and (t in starts or t == 2.0 or e["dur"] >= 1 or (s[-1].isdigit() and not s.endswith("/2"))): s += " "   # sixteenths stay beamed with their beat
             if t in starts: s += '"%s"' % starts[t]
             if e.get("rest"): s += "z" + ln(e["dur"])
             else:
