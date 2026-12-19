@@ -10,6 +10,12 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Fixed
+- **Piano scans** (19 Dec 2026, test copy only, `?player=test`; Alex: "it got a few notes wrong but i dont see any of the note fixer or lead sheet notation anywhere"). Fix notes and Chords & repeats were switched off on every scanned piano piece. Now:
+  - **Fix notes** opens on piano scans with a Right hand / Left hand switch. Each hand is shown in its own clef, one bar at a time, and every button works on it (sharp, flat, natural, up/down a line, longer/shorter, dot, triplet, rest, delete, add, Undo, Hear this bar). A chord is named with the note the pitch buttons move: "Chord note ›" picks the next one, "+ Note" adds a third above in the key, "− Note" takes the picked one out. Done writes both staves again.
+  - **Copy report** works on piano scans: each bar's two hands, as read and as fixed.
+  - **Chords & repeats** opens on piano scans: typed chord names show over the right hand.
+  - The AI's chords and repeat signs from the photo are now used on piano pages too (its note check still is not), and a scanned piano piece follows its repeat signs instead of playing straight through.
+  - Checks: `check_features.js --only pianofix` (12 checks, now part of the scan gate); scan gate 47 of 47 rows.
 - Scan service v21, not yet built or tried on a real scan (17 Dec 2026): **the number over a long rest.** The note scanner can only write rests of 2 to 10 bars,
   so the 15-bar rest that opens Holst's Chaconne came out as 11 (a stray bar and a 10) and every bar number after it was 4 low. Where the scanner
   wrote a long rest, the AI model is now shown a close picture of that line and asked for the printed numbers; they are used only when it sees as

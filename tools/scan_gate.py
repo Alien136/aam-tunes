@@ -54,7 +54,7 @@ import argparse, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys,
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_PAGES = os.path.join(ROOT, "tools", "tests", "scanpages")
 SCAN_PHRASE = "study with alex music"
-FEATURE_GROUPS = "tidy,ai,leadfix,flags,clefs,tuplets"
+FEATURE_GROUPS = "tidy,ai,leadfix,flags,clefs,tuplets,pianofix"
 NOAI_DEFAULT = ["bars", "notes", "unchanged"]
 SIGN_KINDS = ["tocoda", "coda", "segno", "ds", "dc", "fine", "rs", "re", "ending1", "ending2"]
 

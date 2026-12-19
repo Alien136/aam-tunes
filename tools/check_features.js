@@ -1055,7 +1055,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(secC.abc.rh[4] === "z2 (3G,CE (3G,CE (3:2:4[G,G]CE/G/" && !/hard to read/.test(secC.desc), "Piano scan: a dotted rhythm over triplets is drawn inside the triplet, as the library draws it, and is not called hard to read (" + secC.abc.rh[4] + ")");
     if (C.slug) { await page.goto(base + "?tune=" + encodeURIComponent(C.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500); }
     const sc = await seen();
-    expect(sc.inst === "Piano" && sc.v0 > 100 && sc.v1 > 10 && sc.learn && !sc.fix && !sc.over && !sc.err, "Piano scan: the hard page opens with both staves and Learn (" + JSON.stringify({ v0: sc.v0, v1: sc.v1, learn: sc.learn, fix: sc.fix, over: sc.over, err: sc.err }) + ")");
+    expect(sc.inst === "Piano" && sc.v0 > 100 && sc.v1 > 10 && sc.learn && sc.fix && !sc.over && !sc.err, "Piano scan: the hard page opens with both staves, Learn and Fix notes (Fix notes on piano scans since 19 Dec 2026) (" + JSON.stringify({ v0: sc.v0, v1: sc.v1, learn: sc.learn, fix: sc.fix, over: sc.over, err: sc.err }) + ")");
     // 5. two pages, and a one-line page read with "Piano" chosen
     const D = await mk([fxml("scan-piano.musicxml"), fxml("scan-piano.musicxml")], "Two pages", { scan: true, inst: "piano", chrom: 0, title: "Two pages" }), secD = D.t ? D.t.sections[0] : { rh: [], lh: [], desc: "" };
     expect(!D.err && D.t.bars.length === 32 && secD.rh.length === 128 && secD.lh.length === 74 && secD.rh[64][0] === 48 && /Read from 2 pages/.test(secD.desc), "Piano scan: two pages make one piece (" + (D.err || D.t.bars.length + " bars, " + secD.rh.length + " and " + secD.lh.length + " notes") + ")");
@@ -1591,6 +1591,67 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       "Fix notes: Done writes the tune again from the fixed reading and opens it afresh: the bar is right, nothing is flagged, and Learn is offered (" + saved.abc[1] + "; " + saved.desc.slice(-70) + ")");
     const grown = await page.evaluate(a => { const r = AAM_MINE.addPages(a.slug, [a.x]), v = JSON.parse(localStorage.getItem("aam-mymusic")), tu = v.tunes[r.slug]; return { bars: tu.bars.length, bar2: tu.sections[0].abc.rh[1], fx: v.src[r.slug].bars.slice(0, 4).map(b => b.fx ? 1 : 0).join(""), gone: !v.tunes[a.slug] && !v.src[a.slug] }; }, { slug, x: fxml("scan-fix.musicxml") });
     expect(grown.bars === 8 && grown.bar2 === "c/d/e/f/g/a/ =b/c'/b/a/g/f/" && grown.fx === "0100" && grown.gone, "Fix notes: a page added later keeps the bars that were fixed by hand (" + JSON.stringify(grown) + ")");
+    await page.context().close();
+  }
+  if (want("pianofix") && /var PF = \(function/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
+    // Piano scans in Fix notes and Chords & repeats (19 Dec 2026; Alex: "i dont see any of the note fixer or lead sheet notation anywhere ... make
+    // sure piano scans work properly"). One hand of one bar at a time; a chord's notes are picked one by one; Done writes both staves again.
+    const FXD = path.join(ROOT, "tools", "tests", "mymusic"), fxml = f => fs.readFileSync(path.join(FXD, f), "utf8");
+    const page = await open({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "flute-beginner-ode-to-joy");
+    const errs = []; page.on("pageerror", e => errs.push(e.message));
+    const slug = await page.evaluate(x => AAM_MINE.addText(x, "Piano fix", { scan: true, inst: "piano", chrom: 0, title: "Piano fix" }).slug, fxml("scan-piano.musicxml"));
+    const base = page.url().split("?")[0];
+    const openTune = async () => { await page.goto(base + "?tune=" + encodeURIComponent(slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1200); };
+    await openTune();
+    const st = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]');
+      return { open: !q("fxp").hidden, hands: !q("fx-hands").hidden, rh: q("fx-rh").getAttribute("aria-pressed"), bar: q("fx-bar").textContent, beats: q("fx-beats").textContent, name: q("fx-name").textContent,
+        toks: document.querySelectorAll('[data-r="fx-stage"] .fx-hit').length, bad: [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')).filter(r => r.classList.contains("fx-bad")).length,
+        cnext: q("fx-cnext").disabled, cadd: q("fx-cadd").disabled, cdel: q("fx-cdel").disabled, clef: !!document.querySelector('[data-r="fx-stage"] [data-name="clefs.F"]') }; });
+    const tok = async i => { const bx = await page.locator('[data-r="fx-stage"] .fx-hit').nth(i).boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(140); };
+    const press = async r => { await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
+    const stored = () => page.evaluate(s => { const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[s]; return { rh: t.sections[0].rh.slice(0, 3), lh: t.sections[0].lh.slice(0, 4), abcR: t.sections[0].abc.rh[0], abcL: t.sections[0].abc.lh[0], desc: t.sections[0].desc, bars: t.bars.map(b => b.map(c => c.sym).join(" ")).slice(0, 3), hide: t.hide, style: t.style, fx: v.src[s].bars.map(b => b.fx ? 1 : 0).join("").slice(0, 4), its: v.src[s].bars.every(b => !b.it || !b.it.length) }; }, slug);
+    const b0 = await stored(), btns = await page.evaluate(() => ({ fix: !document.querySelector('[data-r="fix-btn"]').hidden, ch: !document.querySelector('[data-r="ch-btn"]').hidden }));
+    expect(btns.fix && btns.ch, "Piano scan: Fix notes and Chords & repeats are offered on a scanned piano piece (" + JSON.stringify(btns) + ")");
+    await press("fix-btn"); await page.waitForTimeout(300); const s1 = await st();
+    expect(s1.open && s1.hands && s1.rh === "true" && /^Bar 1 of 16/.test(s1.bar) && s1.toks === 5 && s1.beats === "3 of 3 beats" && s1.bad === 0 && s1.name === "Tap a note",
+      "Piano Fix notes: opens on bar 1, right hand, with the Right hand / Left hand switch, every bar adding up (" + JSON.stringify(s1) + ")");
+    await tok(0); const s2 = await st(); await press("fx-lineup"); const s3 = await st();
+    expect(s2.name === "Quarter note, D" && s3.name === "Quarter note, E" && s2.cnext && !s2.cadd, "Piano Fix notes: a right-hand note is named and moves up a line (" + s2.name + " > " + s3.name + ")");
+    await press("fx-lh"); const l1 = await st(); await tok(0); const l2 = await st();
+    expect(l1.rh === "false" && l1.toks === 2 && l1.clef && /^Half chord: \[G\] B D$/.test(l2.name) && !l2.cnext && !l2.cdel,
+      "Piano Fix notes: the left hand is drawn in its clef; a chord is named with the note the pitch buttons move (" + JSON.stringify({ bar: l1.bar, toks: l1.toks, name: l2.name }) + ")");
+    await press("fx-cnext"); const l3 = await st(); await press("fx-flat"); const l4 = await st(); await press("fx-cadd"); const l5 = await st(); await press("fx-cdel"); const l6 = await st();
+    expect(/G \[B\] D$/.test(l3.name) && /G \[B\u266d\] D$/.test(l4.name) && /G B\u266d D \[F\u266f\]$/.test(l5.name) && /G B\u266d \[D\]$/.test(l6.name),
+      "Piano Fix notes: Chord note picks the next note, a flat moves that note alone, + Note adds a third above in the key, \u2212 Note takes the picked one out (" + [l3.name, l4.name, l5.name, l6.name].join(" > ") + ")");
+    await press("fx-undo"); const l7 = await st();
+    expect(/G B\u266d D \[F\u266f\]$/.test(l7.name) || /G B\u266d D F\u266f/.test(l7.name) || /Tap a note/.test(l7.name), "Piano Fix notes: Undo takes the last change back (" + l7.name + ")");
+    await press("fx-undo");
+    await press("fx-rh"); const r1 = await st();
+    expect(r1.rh === "true" && r1.toks === 5, "Piano Fix notes: back to the right hand, its change is still there (" + r1.bar + ")");
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }).catch(() => {}), page.tap('[data-r="fx-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1200);
+    const b1 = await stored();
+    expect(b1.rh[0][1] === 76 && b0.rh[0][1] === 74 && b1.lh.some(e => e[0] === 0 && e[1] === 58) && !b1.lh.some(e => e[0] === 0 && e[1] === 59) && b1.lh.some(e => e[0] === 0 && e[1] === 55) && b1.fx === "1000" && b1.its,
+      "Piano Fix notes: Done writes both staves again: bar 1's right hand starts on E, its left-hand chord is G B\u266d D, the bar is marked fixed (" + JSON.stringify({ rh: b1.rh[0], lh: b1.lh, abcR: b1.abcR, abcL: b1.abcL, fx: b1.fx }) + ")");
+    const rep = await page.evaluate(s => AAM_MINE.report(AAM_MINE.srcOf(s), "t", "t"), slug);
+    expect(/\n1 \| read: RH D5\/q [^|]*\|\| LH G3\+B3\+D4\/h A3\/q \| now: RH E5\/q [^|]*\|\| LH G3\+Bb3\+D4\/h A3\/q \| fixed/.test(rep), "Piano Fix notes: the scan report shows each hand as read and as fixed (" + (rep.split("\n")[3] || "").slice(0, 160) + ")");
+    // Chords & repeats on the same piece
+    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await page.fill('[data-r="ch-text"]', "G"); await page.press('[data-r="ch-text"]', "Enter"); await page.waitForTimeout(80);
+    await page.fill('[data-r="ch-text"]', "D7"); await page.press('[data-r="ch-text"]', "Enter"); await page.waitForTimeout(80);
+    await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => {}), page.tap('[data-r="ch-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
+    const b2 = await stored(), seen = await page.evaluate(() => ({ names: [].map.call(document.querySelectorAll('[data-r="score"] .ch-t'), e => e.textContent).slice(0, 3).join(" "), v1: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v1').length, over: document.documentElement.scrollWidth > innerWidth + 1, err: document.querySelector('[data-r="err"]').textContent.trim() }));
+    expect(b2.bars.join(" | ") === "G | D7 | D7" && b2.style === "solo" && b2.rh[0][1] === 76 && /^G D7/.test(seen.names) && seen.v1 > 10 && !seen.over && !seen.err,
+      "Piano Chords & repeats: typed chords are kept over the right hand, both staves still drawn, the hand fix kept (" + JSON.stringify({ bars: b2.bars, names: seen.names, v1: seen.v1, style: b2.style }) + ")");
+    // the AI's marks on a piano page (a grand staff is one line for it): chords and repeat signs go on the bars, and a repeat is followed
+    const mkBar = (ch, o) => Object.assign({ n: 1, ch: ch, rs: false, re: false, v: 0, sg: false, cd: false, end: "", dbl: false, sec: "" }, o || {});
+    const marks = { v: 1, title: "Minuet", tempo: null, lines: [{ piece: true, bars: [mkBar("G", { rs: true }), mkBar("D7"), mkBar("C"), mkBar("G"), mkBar("C"), mkBar("G"), mkBar("D7"), mkBar("G", { re: true })] },
+      { piece: true, bars: [mkBar("C"), mkBar("D7"), mkBar("G"), mkBar("C"), mkBar("G"), mkBar("D7"), mkBar("C"), mkBar("G")] }] };
+    const AI = await page.evaluate(a => { try { const x = a.x.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(a.m).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</aam-marks></score-partwise>");
+      const r = AAM_MINE.addText(x, "Piano AI", { scan: true, inst: "piano", chrom: 0, title: "Piano AI" }), t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[r.slug];
+      return { n: t.bars.length, seq: (t.seq || []).length, first: t.bars.slice(0, 3).map(b => b.map(c => c.sym).join(" ")).join(" | "), style: t.style, desc: t.sections[0].desc }; } catch (e) { return { err: e.message }; } }, { x: fxml("scan-piano.musicxml"), m: marks });
+    expect(!AI.err && AI.first === "G | D7 | C" && AI.seq === 24 && AI.style === "solo" && /Repeats are followed/.test(AI.desc) && /AI model/.test(AI.desc),
+      "Piano scan with the AI's marks: its chords are over the bars and its repeat is played (" + JSON.stringify(AI).slice(0, 220) + ")");
+    expect(!errs.length, "Piano Fix notes and Chords: no page errors (" + errs.slice(0, 2).join(" | ") + ")");
     await page.context().close();
   }
   if (want("eighths")) {                                    // even or swung eighth notes: the piece sets how it starts, a switch changes it, the choice is kept
