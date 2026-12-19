@@ -66,24 +66,36 @@ def esc(t): return _h.escape(t, quote=False)
 def hero(city):
     return (f'<div class="aamr-s0 aamr-point" style="color:#fff">\n<img class="aamr-heropic" src="{U}2026/11/aam-home-adults-tall.webp" alt="Alex Attard pointing at the camera with his saxophone" style="width:100%;aspect-ratio:16 / 11;max-height:440px;object-fit:cover;object-position:center 22%">\n'
             f'<div class="aamr-herobox"><div style="max-width:1160px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px;align-items:flex-start">'
-            f'<h1 style="font-size:clamp(40px,5.2vw,66px);line-height:1.02;letter-spacing:-0.02em;max-width:min(640px,100%)">Online saxophone lessons for {city} students</h1>'
-            f'<p style="font-size:20px;line-height:1.55;max-width:520px">Plus clarinet, flute and piano. Live and one to one, for kids, teens and adults.</p>'
+            f'<h1 style="font-size:clamp(40px,5.2vw,66px);line-height:1.02;letter-spacing:-0.02em;max-width:min(640px,100%)">Online saxophone lessons in {city} for students and adults</h1>'
+            f'<p style="font-size:20px;line-height:1.55;max-width:520px">Plus clarinet, flute and piano. Live and one to one, from first notes and school band to college auditions, and for adults at any age.</p>'
             f'<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;max-width:520px"><a href="{BOOK}" style="background:{GOLD};color:{INK};text-decoration:none;padding:16px 28px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Book a free trial lesson</a>'
             f'<a href="https://alexattardmusic.com/scan/" style="background:transparent;color:#fff;text-decoration:none;padding:14px 24px;border:2px solid rgba(255,255,255,.75);border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Try my free practice app</a></div>'
             f'<p style="font-size:16px;line-height:1.5;max-width:520px;color:{SOFT}">The first lesson is free. The practice app is the one I built for my students: scan your sheet music, hear it, and play along.</p>'
             '</div></div></div>')
 
+COLLEGES = ["UC Berkeley", "Stanford", "UCLA", "USC", "San José State", "Boise State"]
+FIRST = {"Berkeley": "UC Berkeley", "Fremont": "Stanford", "Union City": "San José State", "Hayward": "San José State", "Livermore": "UCLA",
+         "Pleasanton": "Stanford", "Dublin": "UCLA", "San Ramon": "USC", "Danville": "USC", "Walnut Creek": "UC Berkeley", "Lafayette": "Stanford",
+         "Moraga": "UCLA", "Castro Valley": "Boise State"}
+def colleges(city):
+    i = COLLEGES.index(FIRST.get(city, "UC Berkeley")); pick = (COLLEGES[i:] + COLLEGES[:i])[:4]
+    return ", ".join(pick[:-1]) + " and " + pick[-1]
+ADULT_BAND = {"Castro Valley": "Castro Valley even has its own adult community band to join.", "Hayward": "Hayward has its own municipal band, a good goal to work toward."}
 def local(city, schools, para, taught):
     li = "".join(tick(s, "") for s in schools)
     t = f'<p style="font-size:17px;line-height:1.6;color:{MUTE}">{esc(taught)}</p>' if taught else ""
     return sec("#fff", INK,
         f'<div style="display:flex;flex-wrap:wrap;gap:clamp(28px,4vw,56px);align-items:flex-start"><div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:16px">'
-        + h2m(f"Lessons that fit {city} school music")
+        + h2m(f"Lessons for {city} students and adults")
         + f'<p style="font-size:17px;line-height:1.6;color:{MUTE}">{esc(para)}</p>'
-        + f'<p style="font-size:17px;line-height:1.6;color:{MUTE}">Lessons work on what school bands ask for: tone, scales and sight-reading for seating auditions, the excerpts for honor band, and the swing and improvising jazz band needs. Beginners start from the first note, and adults are welcome at any level.</p>'
-        + t + '</div>'
-        f'<div style="flex:1 1 320px;min-width:0;background:{GREY};border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px"><h3 style="font-size:22px">{city} schools I prepare students for</h3>{ul(li)}'
-        f'<p style="font-size:15px;line-height:1.5;color:{MUTE}">Private, homeschool and adult students too.</p></div></div>')
+        + f'<p style="font-size:17px;line-height:1.6;color:{MUTE}">Lessons work on what school bands ask for: tone, scales and sight-reading for seating auditions, the excerpts for honor band, and the swing and improvising jazz band needs. Beginners start from the first note.</p>'
+        + t + f'<p style="font-size:17px;line-height:1.6;color:{MUTE}"><strong style="color:{INK}">Where my students have gone:</strong> {colleges(city)}, among others.</p></div>'
+        f'<div style="flex:1 1 320px;min-width:0;background:{GREY};border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px"><h3 style="font-size:22px">{city} schools</h3>{ul(li)}'
+        f'<p style="font-size:15px;line-height:1.5;color:{MUTE}">Private and homeschool students too.</p>'
+        f'<h3 style="font-size:22px;padding-top:10px">For adults in {city}</h3>'
+        + ul(tick("Starting from scratch,", "at 40, 60 or any age.") + tick("Coming back", "after years away from the instrument.") + tick("Jazz and improvising:", "standards, the blues and playing by ear."))
+        + (f'<p style="font-size:15px;line-height:1.5;color:{MUTE}">{ADULT_BAND[city]}</p>' if city in ADULT_BAND else "")
+        + f'<p style="font-size:15px"><a href="https://alexattardmusic.com/learning-saxophone-at-40-guide/" style="color:{BLUE};font-weight:700">Is 40 too old to learn saxophone?</a></p></div></div>')
 
 qa = lambda q, a: f'<details style="border-bottom:1px solid #D9DCE1;padding:6px 0"><summary style="font-size:18px;color:{INK};text-decoration:none">{q}</summary><p style="font-size:16px;line-height:1.6;color:{MUTE};padding:4px 0 14px">{a}</p></details>'
 def faq(city):
@@ -114,8 +126,10 @@ def mob():
 
 def page(c):
     city, pid, slug, schools, para, taught = c
+    teach = ns["TEACH"]; anchor = tick("ABRSM:", "students through all eight piano grades, with merit and distinction", SOFT); assert anchor in teach
+    teach = teach.replace(anchor, anchor + tick("College:", "students who went on to UC Berkeley, Stanford, UCLA, USC, San José State, Boise State and more", SOFT))
     body = (hero(city) + "\n" + local(city, schools, para, taught) + "\n" + ns["KIDS"] + "\n" + ns["PRICES"] + "\n" + ns["REVIEWS"] + "\n"
-            + ns["TEACH"] + "\n" + faq(city) + "\n" + nearby(city) + "\n" + CTA)
+            + teach + "\n" + faq(city) + "\n" + nearby(city) + "\n" + CTA)
     body = re.sub(r'<img (?!class="aamr-heropic")', '<img loading="lazy" decoding="async" ', body).replace("box-sizing:border-box", "box-sizing:border-box!important")
     bar = ns["BAR"]
     html = (f'<div class="aamr">{ns["fonts"]}<style>{ns["css"]}{ns["TQCSS"]}{mob()}</style>\n<div class="aamr-flow">{body}</div>\n{bar}'
@@ -131,7 +145,7 @@ def page(c):
            "elements": [{"id": "c2" + slug[-5:].replace("-", "0"), "elType": "column", "settings": {"_column_size": 100, "_inline_size": None},
                          "elements": [{"id": "c3" + slug[-5:].replace("-", "0"), "elType": "widget", "settings": {"html": html}, "elements": [], "widgetType": "html"}]}]}]
     seo = {"title": f"Saxophone Lessons in {city}, CA, Online | Alex Attard",
-           "desc": f"Online one-to-one saxophone, clarinet, flute and piano lessons for {city} students, from a Bay Area teacher of 13 years. First lesson free.",
+           "desc": f"Online saxophone, clarinet, flute and piano lessons in {city} for students and adults, from a Bay Area teacher of 13 years. First lesson free.",
            "kw": f"saxophone lessons {city} CA"}
     return el, html, seo
 
