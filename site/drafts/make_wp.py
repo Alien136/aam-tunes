@@ -184,6 +184,17 @@ def _tag_sections(h):
 inner, _ns = _tag_sections(inner); assert _ns == 12, _ns
 assert inner.index("aamr-s5") < inner.index("What students and parents say") < inner.index("aamr-s6") < inner.index("What lessons cost") < inner.index("aamr-s7")
 assert inner.index("aamr-s1") < inner.index("What you will learn") < inner.index("aamr-s2") < inner.index("What you get with every lesson") < inner.index("aamr-s3")
+# 19 Dec 2026: links to the city pages, just before the closing "Try a lesson free"
+_SL = "https://alexattardmusic.com/saxophone-flute-clarinet-piano-lessons/"
+_CITY = [("Berkeley", "online-lessons-berkeley-ca"), ("Castro Valley", "online-lessons-castro-valley-ca"), ("Danville", "online-lessons-danville-ca"), ("Dublin", "online-lessons-dublin-ca"),
+         ("Fremont", "in-person-lessons-fremont-ca"), ("Hayward", "online-lessons-hayward-ca"), ("Lafayette", "online-lessons-lafayette-ca"), ("Livermore", "online-lessons-livermore-ca"),
+         ("Moraga", "online-lessons-moraga-ca"), ("Pleasanton", "online-lessons-pleasanton-ca"), ("San Ramon", "online-lessons-sanramon-ca"), ("Union City", "online-lessons-union-city-ca"),
+         ("Walnut Creek", "online-lessons-walnutcreek-ca")]
+CITYROW = (f'<div style="background:{GREY};color:{INK};padding:72px clamp(20px,4vw,40px)"><div style="max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:20px">'
+           f'<h2 style="font-size:clamp(30px,3.3vw,42px);line-height:1.1">Online lessons across the Bay Area</h2><p style="font-size:17px;line-height:1.6;color:{MUTE};max-width:640px">Students join from all over the Bay Area. Find your city:</p><div style="display:flex;flex-wrap:wrap;gap:10px">'
+           + "".join(f'<a href="{_SL}{s_}/" style="display:inline-block;padding:10px 16px;border:1.5px solid #C9CED6;border-radius:999px;color:{INK};text-decoration:none;font-weight:600;font-size:15px">{c_}</a>' for c_, s_ in _CITY)
+           + '</div></div></div>')
+_k = inner.index('<div class="aamr-s11"'); inner = inner[:_k] + CITYROW + "\n" + inner[_k:]
 inner = '<div class="aamr-flow">' + inner + '</div>'
 BAR = (f'<div class="aamr-bar" role="region" aria-label="Book a lesson"><p><b>First lesson free</b><span>Then $40 for 30 minutes</span></p>'
        f'<a href="{BOOK}">Book a free trial</a></div>')
