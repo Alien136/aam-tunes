@@ -217,13 +217,17 @@ def howto(c, book, code, first):
     para(c, "Ten focused minutes beat an hour of playing through. Pick one piece. Listen once. Play each hand alone on the slowest tempo. Loop the two hardest bars five times each. Then play the whole piece once, hands together, and stop there.", M + 18, y - 30, W - 2 * M - 36, BODY)
 
 def contents(c, book, rows):
+    """The contents list of the series (contents_page() in tools/build_book.py, inside_page() in tools/build_christmas.py): a rounded
+    badge with the number in white, the title in bold, one muted line under it, a dotted leader and the page number in the accent color."""
     acc = STRANDS.get(book["strand"], AMBER); y = heading(c, "Level %s" % book["level"], "What's inside", acc) - 12
     for i, (p, pg) in enumerate(rows):
-        c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 13); c.drawRightString(M + 20, y, str(i + 1))
-        c.setFillColor(HexColor(SLATE)); wd = mixed(c, M + 34, y, nice(p["title"]), "Pop-M", 12.5)
-        c.setFont("Pop-B", 12.5); c.drawRightString(W - M, y, str(pg))
-        c.setStrokeColor(HexColor(RULE)); c.setLineWidth(0.8); c.setDash(1, 3); c.line(M + 34 + wd + 8, y + 2, W - M - 22, y + 2); c.setDash()
-        c.setFillColor(HexColor(MUTED)); mixed(c, M + 34, y - 14, "%s  ·  %s  ·  %s" % (p["composer"].split(",")[0].split(" (")[0], keyname(p["key"]), p["meter"]), "Pop", 8.8)
+        mid = y - 2
+        c.setFillColor(HexColor(acc)); c.roundRect(M, mid - 12, 24, 24, 6, fill=1, stroke=0)
+        c.setFillColor(white); c.setFont("Pop-B", 12 if i < 9 else 11); c.drawCentredString(M + 12, mid - 4.3, str(i + 1))
+        c.setFillColor(HexColor(SLATE)); wd = mixed(c, M + 38, mid + 2, nice(p["title"]), "Pop-B", 12.5)
+        c.setStrokeColor(HexColor(RULE)); c.setLineWidth(1.1); c.setDash(1, 3); c.line(M + 38 + wd + 8, mid + 4, W - M - 28, mid + 4); c.setDash()
+        c.setFillColor(HexColor(acc)); c.setFont("Pop-B", 13); c.drawRightString(W - M, mid + 1, str(pg))
+        c.setFillColor(HexColor(MUTED)); mixed(c, M + 38, mid - 11.5, "%s  ·  %s  ·  %s" % (p["composer"].split(",")[0].split(" (")[0], keyname(p["key"]), p["meter"]), "DJ", 8.8)
         y -= 44.5
 
 def piece_header(c, p, i, book, code):

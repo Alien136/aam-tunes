@@ -1287,3 +1287,27 @@ Everything needed to carry on from any conversation is in this repository and in
 - Main as found (it includes the v1.10 release of 17 Dec and the scan service v21 commit, which last night's run did not cover):
   507 feature checks clear (27 minutes). The release check was run alone in 23 groups with `--only` (counts add up to all 816
   tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).
+
+## 2026-12-19 · Saturday style pass: Graded Repertoire's contents list looks like the series' contents list
+- Picked by rule 3 (Saturday). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- Every book was built from its generator, one at a time (12 builds: Welcome alto, tenor, flute; Beginner alto, tenor, flute;
+  Book 2 alto, tenor; Christmas Tunes; the audition booklet; Theory Prep; Graded Repertoire Level 1 with a dummy code). The Flute
+  Welcome (29 pages), Flute Beginner (36), Christmas Tunes (11) and Graded Repertoire Level 1 (20) were looked at page by page.
+- The one fix: `contents()` in `tools/make_repertoire_pdf.py` (page 3, "What's inside"). The list was the book's own: a bare
+  number in the strand's color, the title in medium weight, a thin leader, the page number in slate. It is now the list of
+  `contents_page()` in `tools/build_book.py` and `inside_page()` in `tools/build_christmas.py`: a rounded 24 pt badge in the
+  strand's color with the number in white, the title in bold, the muted line under it in DejaVu, the 1.1 pt dotted leader, and
+  the page number in the strand's color. Same words, same twelve rows at the same height; nothing else on the page moves.
+- Checked: Level 1 built before and after (20 pages both) and compared page by page at 70 dpi: only page 3 differs. Page 3
+  looked at at 110 dpi: nothing touches, the flat in "E♭" draws in both lines of row 12. `check_us_spelling.py`: clear.
+- NOT republished: Graded Repertoire Level 1 is in the player under its own code; page 3 was already on the list waiting for
+  Alex's answer on republishing (Needs Alex).
+- Seen and left (one fix a night):
+  1. Page headings are in title case in the Welcome Booklets and Christmas Tunes ("What's Inside", "How to Use This Book") and
+     in sentence case in the Beginner Booklets, Book 2 and Graded Repertoire ("How this book works", "What's inside"). Which
+     one is the house style is Alex's word; nothing changed.
+  2. Still open from 18 Dec: the player's Learn-mode key says "Tap a coloured note" (a Player-night fix).
+- Main as found (it includes three session commits of 18 and 19 Dec that last night's run did not cover: choosing lines, choosing
+  measures and note letters in the test player): 507 feature checks clear (27 minutes). The release check was run alone in 23
+  groups with `--only` (counts add up to all 816 tunes): clear. The sessions' own checks, `check_letters.js` (27) and
+  `check_lines.js` (57): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).
