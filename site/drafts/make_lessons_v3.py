@@ -38,26 +38,23 @@ def pts(items):
     return '<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">' + "".join(
         f'<li style="display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.5;color:{INK}"><span aria-hidden="true" style="flex:none;width:8px;height:8px;border-radius:50%;background:{GOLD};margin-top:9px"></span><span>{t}</span></li>' for t in items) + "</ul>"
 def quote(q, who, role):
-    return (f'<figure style="margin:0;border-top:1px solid #E3E5E8;padding-top:16px"><blockquote style="margin:0;border:0;padding:0;font-style:normal;font-family:Fraunces,Georgia,serif;font-size:19px;line-height:1.4;color:{INK}">“{q}”</blockquote>'
+    return (f'<figure style="margin:0;border-top:1px solid #E3E5E8;padding-top:16px"><blockquote style="margin:0;border:0;padding:0;font-style:normal;font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.4;color:{INK}">“{q}”</blockquote>'
             f'<figcaption style="font-size:15px;color:{MUTE};margin-top:8px"><span style="font-weight:700;color:{INK}">{who}</span>, {role}</figcaption></figure>')
 BTN = f'<a href="{BOOK}" style="align-self:flex-start;background:{GOLD};color:{INK};text-decoration:none;padding:15px 26px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Book a free trial lesson</a>'
 REV = {r[0]: r for r in ns["REV"]}
 PATHS = [
  ("child", "My child", "For your child",
   ["Patient one-to-one teaching from the very first notes.",
-   "A written practice plan after every lesson, so you both know what to practice at home.",
-   "A progress report every three months: what was finished, the tempos reached, the next goals.",
-   "All you need at home: the instrument (renting is fine), a laptop or tablet, a quiet room."],
+   "A written plan after every lesson, so you both know what to practice.",
+   "A progress report every three months, with the next goals."],
   quote(REV["Jeannett"][2], "Jeannett", REV["Jeannett"][1])),
  ("teen", "My teen", "For your teen",
   ["Band, honor band and seating auditions, and ABRSM exams.",
    "Jazz: improvising, chord symbols and the blues.",
-   "Students in the top chairs of the California All-State Band, and students who went on to UC Berkeley, Stanford, UCLA, USC, San José State and Boise State.",
-   "Every piece in the practice app, to play along with at any tempo."],
+   "Students in top All-State Band chairs, and students who went on to UC Berkeley, Stanford, UCLA and USC."],
   quote(REV["Chloe"][2], "Chloe", REV["Chloe"][1])),
- ("adult", "Me", "For you, as an adult",
-  ["Starting from scratch, at 40, 60 or any age.",
-   "Coming back after years away from the instrument.",
+ ("adult", "Me (adult)", "For you, as an adult",
+  ["Starting from scratch, at 40, 60 or any age, or coming back after years away.",
    "The music you always wanted to play: jazz standards, the blues, playing by ear.",
    "A weekly time that fits around work, online, with no drive."],
   f'<p style="font-size:16px;line-height:1.5;border-top:1px solid #E3E5E8;padding-top:16px"><a href="https://alexattardmusic.com/learning-saxophone-at-40-guide/" style="color:{BLUE};font-weight:700">Is 40 too old to learn saxophone? Read my honest answer</a></p>'),
@@ -71,14 +68,17 @@ PICK = (f'<div class="aamr-pick" style="background:#fff;color:{INK};padding:72px
 PCSS = f"""
 .aamr .aamr-ptabs{{display:none}}
 .aamr .aamr-ppanels{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
-.aamr .aamr-ppanel{{background:{GREY};border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box!important}}
+.aamr .aamr-ppanel{{background:{GREY};border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box!important}}
 @media(max-width:900px){{.aamr .aamr-ppanels{{grid-template-columns:1fr}}}}
 @media(max-width:600px){{
 .aamr .aamr-pick.aamr-pjs .aamr-ptabs{{display:flex;gap:8px}}
-.aamr.aamr .aamr-ptab{{flex:1 1 0;min-height:48px;border:2px solid #C9CED6;border-radius:999px;background:#fff;color:{INK};font:700 16px/1.2 Figtree,system-ui,sans-serif;padding:0 8px;cursor:pointer}}
+.aamr.aamr .aamr-ptab{{flex:1 1 0;min-height:48px;border:2px solid #C9CED6;border-radius:999px;background:#fff;color:{INK};font:700 16px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:0 8px;cursor:pointer}}
 .aamr.aamr .aamr-ptab[aria-selected=true]{{background:{INK};border-color:{INK};color:#fff}}
 .aamr .aamr-pick.aamr-pjs .aamr-ppanel[hidden]{{display:none}}
-.aamr .aamr-ppanel{{padding:22px 20px}}
+.aamr .aamr-ppanel{{padding:20px 18px}}
+.aamr .aamr-flow .aamr-heropic{{max-height:210px!important;aspect-ratio:16 / 9!important}}
+.aamr.aamr .aamr-s0 h1{{font-size:36px!important;line-height:1.06!important}}
+.aamr .aamr-s9 a{{display:inline-block;padding:12px 0}}
 }}
 """
 PJS = """(function(){var R=document.currentScript.closest('.aamr'),P=R&&R.querySelector('.aamr-pick');if(!P)return;
