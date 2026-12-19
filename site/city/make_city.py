@@ -68,7 +68,9 @@ def hero(city):
             f'<div class="aamr-herobox"><div style="max-width:1160px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px;align-items:flex-start">'
             f'<h1 style="font-size:clamp(40px,5.2vw,66px);line-height:1.02;letter-spacing:-0.02em;max-width:min(640px,100%)">Online saxophone lessons for {city} students</h1>'
             f'<p style="font-size:20px;line-height:1.55;max-width:520px">Plus clarinet, flute and piano. Live and one to one, for kids, teens and adults.</p>'
-            f'<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;max-width:520px"><a href="{BOOK}" style="background:{GOLD};color:{INK};text-decoration:none;padding:16px 28px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Book a free trial lesson</a><span style="font-size:16px">The first one is free.</span></div>'
+            f'<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;max-width:520px"><a href="{BOOK}" style="background:{GOLD};color:{INK};text-decoration:none;padding:16px 28px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Book a free trial lesson</a>'
+            f'<a href="https://alexattardmusic.com/scan/" style="background:transparent;color:#fff;text-decoration:none;padding:14px 24px;border:2px solid rgba(255,255,255,.75);border-radius:999px;font-weight:700;font-size:17px;display:inline-block">Try my free practice app</a></div>'
+            f'<p style="font-size:16px;line-height:1.5;max-width:520px;color:{SOFT}">The first lesson is free. The practice app is the one I built for my students: scan your sheet music, hear it, and play along.</p>'
             '</div></div></div>')
 
 def local(city, schools, para, taught):
