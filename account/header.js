@@ -14,8 +14,9 @@
   if (!st) { st = document.createElement("style"); st.id = "aam-acct-css"; document.head.appendChild(st); }
   {
     st.textContent =
-      ".aam-site header.nav .aam-me{display:none;position:relative;align-items:center;justify-content:center;flex:none;width:42px;height:42px;margin-left:auto;margin-right:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;color:#fff;text-decoration:none}" +
-      ".aam-site header.nav .aam-me .dot{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#3ccf8e;border:2px solid #15181d}" +
+      ".aam-site header.nav .aam-me{display:none;align-items:center;justify-content:center;flex:none;height:40px;padding:0 14px;margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}" +
+      ".aam-site header.nav .aam-me.in{width:40px;padding:0;border:0;background:#e9b949;color:#15181d}" +
+      ".aam-site header.nav .aam-me.in b{font:700 18px/1 inherit}" +
       ".aam-site header.nav .aam-me.on{display:inline-flex}" +
       ".aam-site header.nav .aam-me:focus-visible,.aam-site header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
       ".aam-site header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
@@ -40,8 +41,10 @@
       var mm = h.querySelector("details.mmenu");
       if (mm) {
         var me = h.querySelector(".aam-me"); if (!me) { me = document.createElement("a"); me.className = "aam-me"; h.insertBefore(me, mm); }
+        // signed out: a "Sign in" button like the Menu button; signed in: a gold circle with the first letter of their name
         me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" + (name ? " (" + name + ")" : "") : "Sign in"); me.title = u ? (name ? "Hi " + name : "My account") : "Sign in";
-        me.innerHTML = PERSON + (u ? '<i class="dot" aria-hidden="true"></i>' : "");   // a phone has room for the icon only; a green dot means signed in
+        me.classList.toggle("in", !!u);
+        me.innerHTML = u ? (name ? '<b aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + "</b>" : PERSON) : "<span>Sign in</span>";
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
