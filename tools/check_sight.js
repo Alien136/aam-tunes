@@ -111,7 +111,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-computer.png") });
     // 4. try again with two wrong notes: exactly two red, and a tap says what was played
     r = await takeOnce(page, "return notes.map((n, i) => ({ midi: n.midi + (i === 1 || i === 3 ? 2 : 0), at: n.s * spq, len: Math.max(0.08, n.d * spq * 0.85) }))", "again");
-    expect(r && r.bad === 2 && r.items[1].res === "bad" && r.items[3].res === "bad", "two wrong notes give exactly two red (" + (r ? r.bad : "none") + ")");
+    expect(r && r.bad === 2 && r.items[1].res === "bad" && r.items[3].res === "bad", "two wrong notes give exactly two red (" + (r ? r.bad + ": " + r.items.map(x => x.res + "/" + x.want + (x.got != null ? ">" + x.got : "")).join(" ") : "none") + ")");
     await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note")[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true })) );
     await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note")[1].dispatchEvent(new MouseEvent("mouseup", { bubbles: true })) );
     await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note")[1].dispatchEvent(new MouseEvent("click", { bubbles: true })) );
