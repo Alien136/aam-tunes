@@ -15,6 +15,8 @@
   {
     st.textContent =
       ".aam-site header.nav .aam-me{display:none;align-items:center;justify-content:center;flex:none;height:40px;padding:0 14px;margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}" +
+      ".aam-site header.nav .aam-me svg{display:none}" +
+      ".aam-site header.nav .aam-me.compact{width:40px;padding:0}.aam-site header.nav .aam-me.compact span{display:none}.aam-site header.nav .aam-me.compact svg,.aam-site header.nav .aam-me.in svg{display:block}" +
       ".aam-site header.nav .aam-me.in{width:40px;padding:0;border:0;background:#e9b949;color:#15181d}" +
       ".aam-site header.nav .aam-me.in b{font:700 18px/1 inherit}" +
       ".aam-site header.nav .aam-me.on{display:inline-flex}" +
@@ -44,7 +46,7 @@
         // signed out: a "Sign in" button like the Menu button; signed in: a gold circle with the first letter of their name
         me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" + (name ? " (" + name + ")" : "") : "Sign in"); me.title = u ? (name ? "Hi " + name : "My account") : "Sign in";
         me.classList.toggle("in", !!u);
-        me.innerHTML = u ? (name ? '<b aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + "</b>" : PERSON) : "<span>Sign in</span>";
+        me.innerHTML = u ? (name ? '<b aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + "</b>" : PERSON) : PERSON + "<span>Sign in</span>";
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
@@ -55,9 +57,12 @@
       }
     });
   }
-  function fit(h) {                                       // the round button only where the phone menu shows (the computer links are hidden there)
-    var links = h.querySelector("nav.links"), me = h.querySelector(".aam-me");
-    if (me) me.classList.toggle("on", !links || getComputedStyle(links).display === "none");
+  function wraps(el) { try { var r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length > 1; } catch (e) { return false; } }
+  function fit(h) {                                       // the phone button only where the phone menu shows (the computer links are hidden there)
+    var links = h.querySelector("nav.links"), me = h.querySelector(".aam-me"), brand = h.querySelector("a.brand");
+    if (!me) return;
+    var on = !links || getComputedStyle(links).display === "none"; me.classList.toggle("on", on); me.classList.remove("compact");
+    if (on && brand && wraps(brand)) me.classList.add("compact");          // a narrow phone: "Sign in" becomes an icon so the name stays on one line
   }
   window.__aamHeader = draw;
   draw();
