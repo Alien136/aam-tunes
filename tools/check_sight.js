@@ -19,6 +19,7 @@ async function wire(ctx) {
       if (u.pathname.endsWith("/sight/sight.html")) return route.fulfill({ body: fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H });
       if (u.pathname.endsWith("/release/sight.html")) return RELEASED.on ? route.fulfill({ body: fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H }) : route.fulfill({ status: 404, body: "", headers: H });
     }
+    if (u.hostname === "www.gstatic.com" && /^\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });   // Firebase stand-ins
     if (u.hostname === "cdn.jsdelivr.net" && u.pathname.startsWith("/npm/")) { const f = path.join(NM, u.pathname.replace(/^\/npm\/([^@/]+)@[^/]+/, "$1")); return fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : route.abort(); }
     return route.abort();
   });
@@ -48,9 +49,9 @@ const FAKE = () => {
 const R = r => '#aam-sight [data-r="' + r + '"]';
 const txt = (page, r) => page.evaluate(r => document.querySelector('#aam-sight [data-r="' + r + '"]').textContent, r);
 const S = (page, f, a) => page.evaluate(([f, a]) => new Function("S", "a", "return " + f)(document.getElementById("aam-sight").__sight, a), [f, a]);
-async function open(b, opts, url, init) {
+async function open(b, opts, url, init, arg) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ...opts }); await wire(ctx);
-  const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message)); await page.addInitScript(FAKE); if (init) await page.addInitScript(init);
+  const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message)); await page.addInitScript(FAKE); if (init) await page.addInitScript(init, arg);
   await page.goto(url || PAGE + "?beta"); if (url !== PAGE) await page.waitForSelector("#aam-sight", { timeout: 8000 }); await page.waitForTimeout(400); return page;
 }
 async function takeOnce(page, plan, btn) {                    // play one take with a plan; returns the result
@@ -213,6 +214,56 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     page = await open(b, {}, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 8, flute: 4 }, mic: true, hist: { "sax|8": [90, 88] }, best: { "sax|8": 90 }, days: {}, total: 9, placed: true })); });
     const mv = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")));
     expect(mv.cv === 2 && mv.level.sax === 23 && mv.level.flute === 13 && mv.hist["sax|23"] && mv.best["sax|23"] === 90 && /Level 24 of 80/.test(await txt(page, "lv-name")), "an old save at the top-of-the-staff level opens at Level 24, Upper B and C, with its scores (" + JSON.stringify([mv.level, Object.keys(mv.hist)]) + ")");
+    await page.context().close();
+
+    // 17. accounts: create one, confirm the email, progress goes to the account; another device signs in and both progresses merge (21 Dec 2026)
+    page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 4 }, placed: true, cv: 2, t: 1000, days: {}, total: 5, best: { "sax|4": 80 }, stars: { "sax|4": 2 } })); });
+    expect(await page.isVisible(R("acct-signup")) && /Keep your stars on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
+    await page.click(R("acct-signup")); expect(await page.isVisible(R("acct-form")) && await page.isVisible(R("acct-age")), "Create free account opens the form with the age box");
+    await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
+    expect(/13 or older/.test(await txt(page, "acct-err")), "the age box must be ticked (" + await txt(page, "acct-err") + ")");
+    await page.check(R("acct-age")); await page.fill(R("acct-pass"), "short"); await page.click(R("acct-go")); expect(/at least 8/.test(await txt(page, "acct-err")), "a short password is refused");
+    await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
+    await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
+    let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    expect(/student@example\.com/.test(await txt(page, "acct-text")) && fb.sent.some(x => x[0] === "verify" && x[1] === "student@example.com" && /alexattardmusic\.com\/sight/.test(x[2])), "signing up sends the confirmation email and says where it went");
+    await page.click(R("acct-go")); await page.waitForTimeout(300); expect(/Not confirmed yet/.test(await txt(page, "acct-err")), "before the link is clicked, the page says it isn't confirmed yet");
+    expect(!Object.keys(fb.docs).length, "nothing is saved to the account before the email is confirmed");
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["student@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
+    await page.click(R("acct-go"));
+    await page.waitForFunction(() => /Progress saved/.test(document.querySelector('#aam-sight [data-r="acct-sync"]').textContent), null, { timeout: 8000 });
+    fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    const uid = fb.users["student@example.com"].uid, d0 = fb.docs["users/" + uid];
+    expect(/student@example\.com/.test(await txt(page, "acct-who")) && d0 && d0.sight.stars["sax|4"] === 2 && d0.sight.level.sax === 4, "once confirmed: signed in, and this device's progress is saved to the account");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-in.png") });
+    await page.click(R("acct-out-btn")); await page.waitForTimeout(300);
+    expect(await page.isVisible(R("acct-signup")) && await page.evaluate(() => localStorage.getItem("aam-acct") === null), "Sign out shows the offer again");
+    const mock = await page.evaluate(() => localStorage.getItem("__fbmock")); await page.context().close();
+    //    another device: its own progress at a higher level, played later; signing in keeps both
+    page = await open(b, {}, PAGE + "?beta", (m) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); localStorage.setItem("__fbmock", m); localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 9 }, placed: true, cv: 2, t: 5000, days: {}, total: 3, best: { "sax|9": 95 }, stars: { "sax|9": 3 } })); }, mock);
+    await page.click(R("acct-signin")); await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "wrongpass1"); await page.click(R("acct-go"));
+    await page.waitForFunction(() => !document.querySelector('#aam-sight [data-r="acct-err"]').hidden, null, { timeout: 8000 });
+    expect(/don't match/.test(await txt(page, "acct-err")), "a wrong password gets a plain message (" + await txt(page, "acct-err") + ")");
+    await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
+    await page.waitForFunction(() => /Progress saved/.test(document.querySelector('#aam-sight [data-r="acct-sync"]').textContent), null, { timeout: 8000 });
+    const here = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")));
+    fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    const d1 = fb.docs["users/" + uid].sight;
+    expect(here.stars["sax|4"] === 2 && here.stars["sax|9"] === 3 && here.level.sax === 9 && here.total === 5 && d1.stars["sax|4"] === 2 && d1.stars["sax|9"] === 3 && /Level 10 of 80/.test(await txt(page, "lv-name")),
+      "signing in on a second device keeps the stars from both, and the device played last decides the level (" + JSON.stringify([here.level, here.stars]) + ")");
+    //    the merge on its own: newer side wins the level, stars and days only ever go up
+    expect(await S(page, "JSON.stringify(S.mergeSave({ t: 2, level: { sax: 3 }, stars: { a: 1 }, days: { d: 2 } }, { t: 1, level: { sax: 7 }, stars: { a: 3 }, days: { d: 1, e: 1 } }))") === JSON.stringify({ t: 2, level: { sax: 3 }, stars: { a: 3 }, days: { d: 2, e: 1 }, best: {}, hist: {}, total: 0, bestStreak: 0, placed: false, names: {}, cv: 2 }), "merging two progresses keeps the best of each");
+    //    reload: still signed in, no sign-in needed
+    await page.reload(); await page.waitForFunction(() => /Progress saved/.test((document.querySelector('#aam-sight [data-r="acct-sync"]') || {}).textContent || ""), null, { timeout: 8000 });
+    expect(/student@example\.com/.test(await txt(page, "acct-who")), "a signed-in student stays signed in after a reload");
+    //    a level change is saved to the account a moment later
+    await page.click(R("lv-up")); await page.waitForTimeout(3200);
+    fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    expect(fb.docs["users/" + uid].sight.level.sax === 10, "changing level saves to the account within a few seconds");
+    //    delete the account: the account and its progress go, this device keeps its own
+    page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(400);
+    fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    expect(!fb.users["student@example.com"] && !fb.docs["users/" + uid] && await page.isVisible(R("acct-signup")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).stars["sax|9"])) === 3, "Delete my account removes the account and its progress; this device keeps its own");
     await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
