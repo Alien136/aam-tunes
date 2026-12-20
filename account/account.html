@@ -142,8 +142,8 @@
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;
     var inst = save.inst || "alto", set = inst === "flute" ? "flute" : "sax", names = LEVEL_NAMES[set] || [], i = Math.max(0, Math.min(names.length - 1, +(save.level[set]) || 0));
-    $("st-level").textContent = save.placed || save.total ? "Level " + (i + 1) + " of " + names.length + ": " + names[i] : "No level yet";
-    $("st-sec").textContent = save.placed || save.total ? "Section " + (Math.floor(i / 10) + 1) + ": " + SECTIONS[Math.floor(i / 10)] : "Play a warm-up on the sight-reading page to find your level.";
+    $("st-level").textContent = save.placed || save.total ? "Level " + (i + 1) + " of " + names.length : "No level yet";
+    $("st-sec").textContent = save.placed || save.total ? names[i] + " · Section " + (Math.floor(i / 10) + 1) + ": " + SECTIONS[Math.floor(i / 10)] : "Play a warm-up on the sight-reading page to find your level.";
     var stars = 0; Object.keys(save.stars).forEach(function (k) { stars += +save.stars[k] || 0; });
     var s = streak(), mk = new Date(), pre = mk.getFullYear() + "-" + (mk.getMonth() + 1) + "-", month = Object.keys(save.days).filter(function (k) { return k.indexOf(pre) === 0 && save.days[k] > 0; }).length;
     $("st-stars").textContent = stars; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");

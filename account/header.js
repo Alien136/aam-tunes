@@ -46,8 +46,7 @@
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
           var first = mnav.firstElementChild;
-          var a1 = document.createElement("a"); a1.className = "aam-acct-m"; a1.href = ACCOUNT; a1.textContent = u ? "My account" : "Sign in"; mnav.insertBefore(a1, first);
-          if (u) { var a2 = document.createElement("a"); a2.className = "aam-acct-m"; a2.href = ACCOUNT + (BETA ? "&" : "?") + "signout=1"; a2.textContent = "Sign out"; mnav.insertBefore(a2, first); }
+          var a1 = document.createElement("a"); a1.className = "aam-acct-m"; a1.href = ACCOUNT; a1.textContent = u ? (name ? "My account (" + name + ")" : "My account") : "Sign in"; mnav.insertBefore(a1, first);
         }
         fit(h);
       }

@@ -1,0 +1,81 @@
+// Browser checks for the My account page and the menu-bar account button (Firebase replaced by tools/test_fb stand-ins).
+//   AAM_NODE_MODULES=<node_modules with abcjs> NODE_PATH=<playwright> node tools/check_account.js [--shots dir]
+const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, ".."), SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+const HEADER = fs.readFileSync(path.join(__dirname, "test_fb", "site-header.html"), "utf8");
+const problems = [], ok = [];
+const expect = (c, m) => { (c ? ok : problems).push(m); if (!c) console.log("  FAIL: " + m); };
+const R = r => '#aam-sight [data-r="' + r + '"]';
+const txt = (p, r) => p.evaluate(s => (document.querySelector(s) || {}).textContent || "", R(r));
+async function wire(ctx) {
+  await ctx.route("**/*", route => {
+    const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
+    if (u.hostname === "alexattardmusic.com") {
+      const loader = u.pathname.startsWith("/account") ? fs.readFileSync(path.join(ROOT, "account", "loader.html"), "utf8") : u.pathname.startsWith("/sight") ? fs.readFileSync(path.join(ROOT, "sight", "loader.html"), "utf8") : "<p style='padding:20px'>Another page</p>";
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
+    }
+    if (u.hostname === "raw.githubusercontent.com") {
+      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html" };
+      for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
+      return route.fulfill({ status: 404, body: "", headers: H });
+    }
+    if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });
+    if (u.hostname === "cdn.jsdelivr.net") { const f = path.join(process.env.AAM_NODE_MODULES || "", "abcjs/dist/abcjs-basic-min.js"); return fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : route.abort(); }
+    return route.abort();
+  });
+}
+(async () => {
+  const t0 = Date.now(), b = await chromium.launch();
+  try {
+    // a student who already plays on this device: Level 24 on alto, some stars and days
+    const seed = () => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
+      const d = new Date(), k = x => x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(), days = {}; for (let i = 0; i < 3; i++) { const x = new Date(d); x.setDate(d.getDate() - i); days[k(x)] = 3; }
+      localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 23 }, placed: true, cv: 2, t: 1, total: 42, bestStreak: 5, days, stars: { "sax|23": 3, "sax|22": 2 }, best: {} })); };
+    let ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await wire(ctx); await ctx.addInitScript(seed);
+    let page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+    // 1. signed out: the menu bar says Sign in and goes to the account page, which opens the sign-in form
+    await page.goto("https://alexattardmusic.com/sight/?beta"); await page.waitForSelector("nav.links .aam-acct", { timeout: 8000 });
+    expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && /\/account\/\?beta$/.test(await page.getAttribute("nav.links .aam-acct a", "href")), "signed out, the menu bar shows Sign in, linking to My account");
+    expect(await page.evaluate(() => { const l = document.querySelector("nav.links"), a = l.querySelector(".aam-acct"), bk = l.querySelector("a.btn"); return a.nextElementSibling === bk; }), "Sign in sits just before Book a free lesson");
+    await page.click("nav.links .aam-acct a"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
+    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")), "My account, signed out: the sign-in form is open");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-out.png") });
+    // 2. create an account here, confirm it: the page greets by first name and shows this device's progress
+    await page.click("text=Create an account"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
+    await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["maya@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
+    await page.click(R("acct-go")); await page.waitForFunction(() => !document.querySelector('#aam-sight [data-r="prof"]').hidden, null, { timeout: 8000 });
+    await page.waitForFunction(() => /Progress saved/.test(document.querySelector('#aam-sight [data-r="acct-sync"]').textContent), null, { timeout: 8000 });
+    expect(await txt(page, "hi") === "Hi Maya" && /maya@example\.com/.test(await txt(page, "mail")), "signed in: Hi Maya and the email");
+    expect(await txt(page, "st-level") === "Level 24 of 80" && /^New notes: Upper B and Upper C · Section 3: The whole staff$/.test(await txt(page, "st-sec")) && await txt(page, "st-stars") === "5" && await txt(page, "st-streak") === "3" && /best 5/.test(await txt(page, "st-best")) && await txt(page, "st-lines") === "42",
+      "the profile shows level, section, stars, streak and lines (" + [await txt(page, "st-level"), await txt(page, "st-stars"), await txt(page, "st-streak"), await txt(page, "st-lines")].join(" / ") + ")");
+    expect(/^Hi Maya/.test((await page.textContent("nav.links .aam-acct > a")).trim()), "the menu bar now says Hi Maya");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-profile.png"), fullPage: true });
+    // 3. the menu: My account, Sight-reading, Sign out
+    await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "My account|Sight-reading|Sign out", "the Hi menu holds My account, Sight-reading, Sign out");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-menu.png"), clip: { x: 600, y: 0, width: 680, height: 260 } });
+    // 4. change the first name: the page and the menu bar follow
+    await page.fill(R("name"), "Mia"); await page.click(R("name-save")); await page.waitForTimeout(400);
+    expect(await txt(page, "hi") === "Hi Mia" && /^Hi Mia/.test((await page.textContent("nav.links .aam-acct > a")).trim()), "saving a new first name updates the page and the menu bar");
+    // 5. another page of the site: the menu bar remembers, with no Firebase loaded
+    await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("nav.links .aam-acct");
+    expect(/^Hi Mia/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name)))), "on another page the menu bar says Hi Mia without loading Firebase");
+    // 6. Sign out from the menu: back to Sign in everywhere
+    await page.goto("https://alexattardmusic.com/account/?beta&signout=1"); await page.waitForFunction(() => /signed out/.test((document.querySelector('#aam-sight [data-r="acct-ok"]') || {}).textContent || ""), null, { timeout: 8000 });
+    expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("prof-out")), "Sign out signs out, says so, and the menu bar says Sign in again");
+    await ctx.close();
+    // 7. phone: a round account button next to Menu; My account at the top of the Menu list
+    ctx = await b.newContext({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true }); await wire(ctx);
+    await ctx.addInitScript(() => { localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
+    page = await ctx.newPage(); await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("header.nav .aam-me.on", { timeout: 8000 });
+    const fitsLine = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const br = r("header.nav a.brand"), me = r("header.nav .aam-me"), mm = r("header.nav details.mmenu > summary"); return Math.abs(br.top - me.top) < 30 && me.right <= mm.left && mm.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; });
+    expect(fitsLine && await page.getAttribute("header.nav .aam-me", "aria-label") === "My account (Maya)" && await page.isVisible("header.nav .aam-me .dot"), "phone: the account button sits between the name and Menu, with a green signed-in dot, no sideways scroll");
+    await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200);
+    expect((await page.textContent("header.nav details.mmenu nav > a")).trim() === "My account (Maya)", "phone: My account (Maya) is first in the Menu list");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-phone-menu.png") });
+    await ctx.close();
+  } finally { await b.close(); }
+  console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " account checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
+  process.exit(problems.length ? 1 : 0);
+})();
