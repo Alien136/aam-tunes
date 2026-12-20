@@ -1,0 +1,14 @@
+rules_version = '2';
+// Cloud Storage rules for alex-attard-music (paste into Firebase console > Storage > Rules, then Publish).
+// planners/<email>/<id>.pdf: written only by the scan service; the student signed in with that confirmed email can read them.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /planners/{email}/{file} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+    match /{all=**} {
+      allow read, write: if false;
+    }
+  }
+}

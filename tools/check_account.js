@@ -19,7 +19,7 @@ async function wire(ctx) {
       for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
       return route.fulfill({ status: 404, body: "", headers: H });
     }
-    if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });
+    if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore|storage)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });
     if (u.hostname === "cdn.jsdelivr.net") { const f = path.join(process.env.AAM_NODE_MODULES || "", "abcjs/dist/abcjs-basic-min.js"); return fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : route.abort(); }
     return route.abort();
   });
@@ -78,12 +78,32 @@ async function wire(ctx) {
     // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
     for (const signed of [false, true]) {
       ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
-      if (signed) await ctx.addInitScript(() => { localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", docs: {}, sent: [] })); localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
+      if (signed) await ctx.addInitScript(() => { if (sessionStorage.getItem("fbseeded")) return; sessionStorage.setItem("fbseeded", "1");
+        const pl = (date, title, email, items) => ({ email, student: "Maya L.", date, title, teacher: "Alex Attard", items: items.map(t => ({ t, done: false })), path: "planners/" + email + "/" + date + ".pdf", seen: false });
+        localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", sent: [],
+          docs: { "planners/2026-12-20-a": pl("2026-12-20", "Lesson 12: Blue Bossa", "maya@example.com", ["G major scale, 3 times at 80", "Blue Bossa bars 1-16 with the play-along", "Long tones, 5 minutes"]),
+                  "planners/2026-12-13-b": pl("2026-12-13", "Lesson 11", "maya@example.com", ["F major scale"]),
+                  "planners/2026-12-20-c": pl("2026-12-20", "Someone else's", "other@example.com", ["not yours"]) } }));
+        localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
       page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
       await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(signed ? R("prof") + ":not([hidden])" : R("acct-form") + ":not([hidden])", { timeout: 8000 }); await page.waitForTimeout(500);
-      const m = await page.evaluate(sg => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, last: sg ? q("st-go").bottom : q("acct-go").bottom, h: innerHeight }; }, signed);
-      expect(m.sw <= 390 && m.last <= m.h, "phone, " + (signed ? "signed in: greeting, level, stars and Continue" : "signed out: the whole sign-in form") + " fit the first screen (" + Math.round(m.last) + " of " + m.h + ")");
+      const m = await page.evaluate(sg => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, last: sg ? q("hi").bottom : q("acct-go").bottom, h: innerHeight }; }, signed);
+      expect(m.sw <= 390 && m.last <= m.h, "phone, " + (signed ? "signed in: the greeting" : "signed out: the whole sign-in form") + " fit the first screen (" + Math.round(m.last) + " of " + m.h + ")");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, signed ? "account-phone-profile.png" : "account-phone-signin.png"), fullPage: signed });
+      if (signed) {
+        // planners: newest first and open, earlier ones folded, nobody else's; ticks save; Open planner opens the PDF and clears New
+        await page.waitForSelector("#aam-sight .plan", { timeout: 8000 });
+        const pv = await page.evaluate(() => ({ first: document.querySelector("#aam-sight .plan .ph b").textContent, hw: [...document.querySelectorAll("#aam-sight .plan:not(.old) .hw li")].length, older: (document.querySelector("#aam-sight details.older > summary") || {}).textContent, all: document.querySelector("#aam-sight [data-r=plans]").textContent, isNew: !!document.querySelector("#aam-sight .plan .new") }));
+        expect(pv.first === "Lesson 12: Blue Bossa" && pv.hw === 3 && pv.older === "Earlier planners (1)" && !/Someone else/.test(pv.all) && pv.isNew, "planners: this week's first with its 3 homework lines, one earlier folded away, none of anyone else's (" + JSON.stringify(pv) + ")");
+        await page.click("#aam-sight .plan:not(.old) .hw li:nth-child(2) label"); await page.waitForTimeout(300);
+        let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+        expect(fb.docs["planners/2026-12-20-a"].items[1].done === true && /1 of 3 done/.test(await page.textContent("#aam-sight .plan:not(.old) .done")), "ticking homework saves it and counts 1 of 3 done");
+        await page.evaluate(() => { window.__opened = []; window.open = () => ({ location: { set href(u) { window.__opened.push(u); } }, close() {} }); });
+        await page.click("#aam-sight .plan:not(.old) button"); await page.waitForTimeout(500);
+        fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+        expect((await page.evaluate(() => window.__opened))[0] === "https://storage.test/planners/maya@example.com/2026-12-20.pdf" && fb.docs["planners/2026-12-20-a"].seen === true && !(await page.$("#aam-sight .plan:not(.old) .new")), "Open planner opens the PDF and the New mark goes");
+        if (SHOTS) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: path.join(SHOTS, "account-phone-planner.png") }); }
+      }
       await ctx.close();
     }
   } finally { await b.close(); }

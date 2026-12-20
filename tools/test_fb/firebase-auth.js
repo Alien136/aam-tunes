@@ -3,7 +3,7 @@ const K = "__fbmock";
 const st = () => JSON.parse(localStorage.getItem(K) || '{"users":{},"current":null,"docs":{},"sent":[]}');
 const put = s => localStorage.setItem(K, JSON.stringify(s));
 const fail = code => Promise.reject(Object.assign(new Error(code), { code }));
-let listeners = [], auth = { currentUser: null };
+let listeners = [], auth = { currentUser: null, app: {} };
 function mkUser(email) {
   const u = { email, get uid() { return st().users[email].uid; }, get displayName() { return (st().users[email] || {}).displayName || null; }, emailVerified: !!st().users[email].verified,
     reload() { u.emailVerified = !!st().users[email].verified; return Promise.resolve(); }, getIdToken() { return Promise.resolve("t"); } };

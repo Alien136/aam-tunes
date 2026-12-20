@@ -3,6 +3,9 @@
 POST /scan   multipart form: image (a photo or scan of ONE page, JPEG or PNG), code (a play-along code, or "pass:" + a free pass), turn (0, 90, 180 or 270, optional)
              -> {"ok": true, "musicxml": "...", "bars": n, "notes": n, "seconds": s}   or   {"ok": false, "error": "a plain sentence"}
 POST /pass   form: email (and test=1 for a link to the test player) -> {"ok": true}; a link holding a free pass is mailed to that address
+POST /planner        form: code (the teacher code), email, student, date (YYYY-MM-DD), title, items (JSON list of homework lines), pdf (file)
+                     -> {"ok": true, "id": "...", "account": true|false}: the planner goes into the account signed up with that email (it waits
+                     there if the student has no account yet). POST /planner-list (code, email) and /planner-delete (code, id) check and undo.
 GET  /       -> {"ok": true, "service": "aam-scan"}   (a health check)
 
 The reading is done by homr (https://github.com/liebharc/homr, AGPL-3.0), run unchanged as its own program.
@@ -923,6 +926,7 @@ def valid(code):
             try:
                 idx = json.load(urllib.request.urlopen(INDEX_URL, timeout=15))
                 _codes["hashes"] = {p["hash"] for p in idx.get("pdfs", []) if p.get("hash")} | ({idx["master"]} if idx.get("master") else set())
+                _codes["master"] = idx.get("master") or ""
                 _codes["at"] = time.time()
             except Exception:
                 if not _codes["hashes"]: return None
@@ -1009,6 +1013,78 @@ def crashed(e):
 
 @app.route("/", methods=["GET"])
 def health(): return cors(jsonify(ok=True, service="aam-scan", version=23, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+
+
+# ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
+# matched by the email the student signs up with. Only the teacher code may send (its fingerprint is the index's "master"). The PDF goes to the
+# project's private bucket under planners/<email>/, the record to Firestore planners/<id>; the rules (tools/firestore.rules,
+# tools/storage.rules) let only a signed-in student with that confirmed email read them and tick the homework. Nothing goes to the repository.
+PLANNER_BUCKET = os.environ.get("AAM_BUCKET", "alex-attard-music.firebasestorage.app")
+_fbx = {}
+
+
+def teacher(code):
+    h = hashlib.sha256(("aam:" + re.sub(r"[^A-Z0-9]", "", str(code or "").upper())).encode()).hexdigest()
+    valid(code)                                               # refreshes the index (and its master fingerprint) when it is old
+    with _lock:
+        return bool(_codes.get("master")) and hmac.compare_digest(h, _codes["master"])
+
+
+def fbx():
+    """Firestore, the bucket and Auth, through the service's own Google account (no key file)."""
+    if not _fbx:
+        import firebase_admin
+        from firebase_admin import auth, firestore, storage
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(options={"projectId": os.environ.get("AAM_PROJECT", "alex-attard-music"), "storageBucket": PLANNER_BUCKET})
+        _fbx.update(db=firestore.client(), bucket=storage.bucket(), auth=auth, fs=firestore)
+    return _fbx
+
+
+@app.route("/planner", methods=["POST"])
+def planner_route():
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can send planners."), 403
+    email = (request.form.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email) or len(email) > 254: return jsonify(ok=False, error="That doesn't look like the student's email address."), 400
+    date = (request.form.get("date") or "").strip()
+    if not re.match(r"^20\d\d-[01]\d-[0-3]\d$", date): return jsonify(ok=False, error="date must be YYYY-MM-DD."), 400
+    student = re.sub(r"\s+", " ", request.form.get("student") or "").strip()[:60]
+    title = re.sub(r"\s+", " ", request.form.get("title") or "").strip()[:120] or "Practice planner"
+    try: items = json.loads(request.form.get("items") or "[]")
+    except Exception: return jsonify(ok=False, error="items must be a JSON list of homework lines."), 400
+    if not isinstance(items, list) or len(items) > 40 or not all(isinstance(x, str) for x in items): return jsonify(ok=False, error="items must be a list of up to 40 lines."), 400
+    items = [re.sub(r"\s+", " ", x).strip()[:300] for x in items if x.strip()]
+    f = request.files.get("pdf"); data = f.read() if f else b""
+    if not data.startswith(b"%PDF") or len(data) > 10 * 1024 * 1024: return jsonify(ok=False, error="Attach the planner as a PDF (up to 10 MB)."), 400
+    x = fbx(); pid = date + "-" + base64.b32encode(os.urandom(5)).decode().lower().rstrip("=")
+    path = "planners/%s/%s.pdf" % (email, pid)
+    x["bucket"].blob(path).upload_from_string(data, content_type="application/pdf")
+    x["db"].collection("planners").document(pid).set({"email": email, "student": student, "date": date, "title": title, "teacher": "Alex Attard",
+        "items": [{"t": t, "done": False} for t in items], "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP})
+    try: x["auth"].get_user_by_email(email); has = True
+    except Exception: has = False
+    return jsonify(ok=True, id=pid, account=has)
+
+
+@app.route("/planner-list", methods=["POST"])
+def planner_list_route():
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
+    email = (request.form.get("email") or "").strip().lower()
+    docs = fbx()["db"].collection("planners").where("email", "==", email).stream()
+    out = sorted(({"id": d.id, "date": d.get("date"), "title": d.get("title"), "seen": d.get("seen"), "done": sum(1 for i in d.get("items") or [] if i.get("done")), "items": len(d.get("items") or [])} for d in docs), key=lambda r: r["date"] or "", reverse=True)
+    return jsonify(ok=True, planners=out[:20])
+
+
+@app.route("/planner-delete", methods=["POST"])
+def planner_delete_route():
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
+    pid = (request.form.get("id") or "").strip(); x = fbx()
+    ref = x["db"].collection("planners").document(pid); d = ref.get()
+    if not d.exists: return jsonify(ok=False, error="No planner with that id."), 404
+    try: x["bucket"].blob(d.get("path")).delete()
+    except Exception: pass
+    ref.delete()
+    return jsonify(ok=True)
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])
