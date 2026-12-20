@@ -94,11 +94,19 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       expect(box.sw > 250 && box.sh > 60, name + ": the staff has a readable size (" + Math.round(box.sw) + " x " + Math.round(box.sh) + ")");
       expect(box.pb <= box.vh + 1, name + ": the Play it button is on the first screen (" + Math.round(box.pb) + " of " + box.vh + ")");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line-" + name.replace(" ", "-") + ".png") });
+      // note names under the notes on the early levels, with a button to hide them (21 Dec 2026)
+      const ann = () => page.evaluate(() => [].map.call(document.querySelectorAll("#aam-sight .score .abcjs-annotation"), e => e.textContent.trim()));
+      const a1 = await ann(), nn = await S(page, "S.line().notes.filter(x => !x.rest).length");
+      expect(a1.length === nn && a1.every(x => /^[A-G][♯♭]?$/.test(x)) && /Hide note names/.test(await txt(page, "names")), name + ": level 5 shows a letter name under every note (" + a1.length + " of " + nn + ")");
+      await page.click(R("names")); expect((await ann()).length === 0 && /Show note names/.test(await txt(page, "names")), name + ": Hide note names takes them away");
+      await page.click(R("names")); expect((await ann()).length === nn, name + ": and Show brings them back");
+      expect(await S(page, "JSON.stringify([S.helps(0), S.helps(9), S.helps(16)].map(h => [h.names, h.cloud, h.hearFollow, h.click]))") === "[[true,true,true,true],[false,false,true,true],[false,false,false,false]]", name + ": help by level: names and cloud early, no lit-up Hear it and no click after the count-in at the top");
       // the level sets the length: 8 bars up to level 9, 16 bars from level 10
       expect(await S(page, "S.line().nbars") === 8, name + ": a level 5 line is 8 bars");
       await page.click(R("back")); for (let i = 0; i < 12; i++) await page.click(R("lv-up")); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
       const l16 = await page.evaluate(() => ({ bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
       expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a level 17 line is 16 bars, drawn whole, and fits (" + JSON.stringify(l16) + ")");
+      expect(await page.evaluate(() => document.querySelector('#aam-sight [data-r="names"]').hidden && !document.querySelector("#aam-sight .score .abcjs-annotation")) && /keep the beat yourself/.test(await txt(page, "msg")), name + ": level 17 has no note names and says the click stops after the count-in");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line16-" + name.replace(" ", "-") + ".png"), fullPage: true });
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line8-" + name.replace(" ", "-") + ".png"), fullPage: true });
       await page.context().close();
@@ -160,6 +168,16 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     page = await open(b, { viewport: { width: 390, height: 780 } });
     await page.click(R("warm"));
     expect(/Warm-up line 1 of 3/.test(await txt(page, "rd-sub")) && await S(page, "S.line().nbars") === 4 && await S(page, "S.line().level") === 1, "the warm-up starts with a 4-bar line at level 2");
+    // the blue cloud waits on the first note in the count-in, then follows the notes; it goes away when the take stops
+    await page.click(R("play")); await page.waitForTimeout(1200);
+    const cloud = async () => page.evaluate(() => { const c = document.querySelector('#aam-sight [data-r="cloud"]'); if (c.hidden) return null; const b = c.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; });
+    const c1 = await cloud(), n1 = await page.evaluate(() => { const e = document.querySelector("#aam-sight .score .abcjs-note"); const b = e.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; });
+    const beat = await S(page, "60 / S.line().tempo * S.line().M.beat"), cin = await S(page, "S.line().M.n");
+    await page.waitForTimeout(Math.round((cin * beat - 1.2 + beat * 2.5) * 1000));
+    const c2 = await cloud();
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "warmup-cloud.png") });
+    expect(c1 && Math.abs(c1.x - n1.x) < 12 && c2 && c2.x > c1.x + 20, "the blue cloud sits on the first note in the count-in and moves on with the music (" + JSON.stringify([c1, n1, c2]) + ")");
+    await page.click(R("play")); expect(!(await cloud()), "the cloud goes away when the take stops");
     for (let i = 0; i < 3; i++) {
       r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "warm-up line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)");
       if (i < 2) { expect(/Line \d of 3/.test(await txt(page, "cele")), "after warm-up line " + (i + 1) + " the next one is offered"); await page.click(R("cele") + ' [data-c="0"]'); }

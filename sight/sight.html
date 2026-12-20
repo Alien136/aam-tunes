@@ -41,6 +41,8 @@
 #aam-sight .top .where b { display: block; font: 600 16px/1.25 var(--display); }
 #aam-sight .top .where span { display: block; font-size: 13.5px; color: var(--muted); }
 #aam-sight .score { position: relative; min-height: 120px; }
+#aam-sight .sr-cloud { position: absolute; z-index: 0; pointer-events: none; border-radius: 16px; background: rgba(12, 119, 186, 0.16); box-shadow: 0 0 14px 6px rgba(12, 119, 186, 0.14); transition: left 0.12s linear, top 0.12s linear, width 0.12s linear, height 0.12s linear; }
+@media (prefers-reduced-motion: reduce) { #aam-sight .sr-cloud { transition: none; } }
 #aam-sight .score svg { display: block; width: 100%; height: auto; }
 #aam-sight .score .sr-good, #aam-sight .score .sr-good path { fill: var(--good); stroke: var(--good); }
 #aam-sight .score .sr-time, #aam-sight .score .sr-time path { fill: #d98a00; stroke: #d98a00; }
@@ -137,8 +139,8 @@
     <div class="note" data-r="up" hidden><span data-r="up-msg"></span><button data-r="up-go"></button><button data-r="up-no">Stay here</button></div>
     <div class="note up" data-r="cele" hidden></div>
     <div class="panel">
-      <div class="meta"><span data-r="rd-line"></span><span data-r="rd-tempo"></span><span class="sp"></span><button class="link" data-r="copy">Copy a link to this line</button></div>
-      <div class="score" data-r="score"><div data-r="score-in"></div><div class="count" data-r="count" hidden></div></div>
+      <div class="meta"><span data-r="rd-line"></span><span data-r="rd-tempo"></span><span class="sp"></span><button class="link" data-r="names" aria-pressed="false" hidden>Note names</button><button class="link" data-r="copy">Copy a link to this line</button></div>
+      <div class="score" data-r="score"><div class="sr-cloud" data-r="cloud" hidden></div><div data-r="score-in" style="position:relative;z-index:1"></div><div class="count" data-r="count" hidden></div></div>
       <div class="msg" data-r="msg" aria-live="polite"></div>
       <div class="key" data-r="key" hidden><span><i style="background:#12805c"></i>right note, in time</span><span><i style="background:#d98a00"></i>right note, early or late</span><span><i style="background:#b3261e"></i>wrong note</span><span><i style="background:#e39a95"></i>not heard</span><span>Tap a note to see why.</span></div>
       <div class="btns">
@@ -166,9 +168,10 @@
   var track = function (name, p) { try { if (window.gtag) window.gtag("event", name, p || {}); else if (window.dataLayer) window.dataLayer.push(Object.assign({ event: name }, p || {})); } catch (e) {} };
 
   // ---------------------------------------------------------------- what is remembered on this device
-  var save = { inst: "alto", level: {}, mic: true, hist: {}, days: {}, total: 0, placed: false, best: {}, stars: {}, goal: 3, bestStreak: 0 };
+  var save = { inst: "alto", level: {}, mic: true, hist: {}, days: {}, total: 0, placed: false, best: {}, stars: {}, goal: 3, bestStreak: 0, names: {} };
   try { var sv = JSON.parse(localStorage.getItem("aam-sight") || "null"); if (sv && typeof sv === "object") Object.keys(sv).forEach(function (k) { save[k] = sv[k]; }); } catch (e) {}
   var hadSave = !!sv;
+  if (!save.names) save.names = {};
   delete save.bars; delete save.speed;                    // length and speed are set by the level now (20 Dec 2026)
   function keep() { try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {} }
   var today = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
@@ -479,26 +482,27 @@
       if (nbars === 16 && dyn.length > 1) { var d3 = dyn[Math.floor(r() * dyn.length)], d4 = dyn[Math.floor(r() * dyn.length)]; if (d3 !== (marks[4] || marks[0])) marks[8] = d3; if (d4 !== (marks[8] || marks[4] || marks[0])) marks[12] = d4; } }
     // ABC (L:1/16) and the notes in time
     var abc = [], notes = [], t = 0, speedy = false;
+    var named = [];                                       // the same bars with the letter name under each note (the early levels)
     bars.forEach(function (bar, bi) {
-      var s = "", g = 0, firstNote = true;
+      var s = "", sn = "", g = 0, firstNote = true;
       bar.forEach(function (x) {
-        var d16 = x.trip ? 2 : Math.round(x.d * 4), tok = (x.rest ? "z" : abcPitch(key, x.midi, x.raised)) + (d16 === 1 ? "" : d16);
-        if (x.trip === 1) tok = "(3" + tok;
-        if (!x.rest && firstNote && marks[bi]) { tok = "!" + marks[bi] + "!" + tok; }
+        var d16 = x.trip ? 2 : Math.round(x.d * 4), pitch = (x.rest ? "z" : abcPitch(key, x.midi, x.raised)) + (d16 === 1 ? "" : d16), pre = x.trip === 1 ? "(3" : "";
+        if (!x.rest && firstNote && marks[bi]) pre = "!" + marks[bi] + "!" + pre;
+        var tok = pre + pitch, tokN = pre + (x.rest ? "" : '"_' + ((x.raised || key.sig >= 0) ? NAMES_S : NAMES_F)[((x.midi % 12) + 12) % 12] + '"') + pitch;
         if (!x.rest) firstNote = false;
-        s += (x.g !== g && s ? " " : "") + tok; g = x.g;
+        var gap = x.g !== g && s ? " " : ""; s += gap + tok; sn += gap + tokN; g = x.g;
         if (!x.rest) notes.push({ s: t, d: x.d, midi: x.midi, bar: bi, trip: x.trip, raised: !!x.raised }); else notes.push({ s: t, d: x.d, rest: true, bar: bi });
         if (x.d < 0.4) speedy = true;
         t = Math.round((t + x.d) * 48) / 48;
       });
-      abc.push(s);
+      abc.push(s); named.push(sn);
     });
     var isFresh = !lv.new.length && !fresh.length;
     lv.new.forEach(function (p) { if (used[p]) isFresh = true; });
     fresh.forEach(function (d) { bars.forEach(function (bar) { bar.forEach(function (x) { if (!x.rest && Math.abs(x.d - d) < 0.01) isFresh = true; }); }); });
     var hi = -1, lw = 999; Object.keys(used).forEach(function (p) { hi = Math.max(hi, +p); lw = Math.min(lw, +p); });
     var motif = [rhythmKey(bars[0]), rhythmKey(bars[1])], echoBars = 0; bars.forEach(function (bar, bi) { if (bi > 1 && motif.indexOf(rhythmKey(bar)) >= 0) echoBars++; });
-    return { key: key, meter: meter, M: M, bars: abc, notes: notes, total: t, nbars: nbars, fresh: isFresh, speedy: speedy, hi: hi, lo: lw, plan: plan, tune: form.type, tuneName: form.name, home: degOf(seq[N - 1].midi) === dg(0),
+    return { key: key, meter: meter, M: M, bars: abc, named: named, notes: notes, total: t, nbars: nbars, fresh: isFresh, speedy: speedy, hi: hi, lo: lw, plan: plan, tune: form.type, tuneName: form.name, home: degOf(seq[N - 1].midi) === dg(0),
              echo: Math.max(echoes, echoBars) / nbars, tempo: meter === "6/8" ? 54 : meter === "2/2" ? 56 : speedy ? 60 : 72 };
   }
 
@@ -777,6 +781,8 @@
     $("goal").innerHTML = warm.on ? "" : "<span>" + starsHtml(3, 16) + " at 60, 75 and 90%</span><span>" + (b != null ? "Your best here: <b>" + b + "%</b>" : "No best here yet") + "</span>";
     $("goal").hidden = warm.on;
   }
+  function drawNamesBtn() { var b = $("names"), on = namesOn(); b.hidden = warm.on || !helps(line.level).nameBtn; b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Hide note names" : "Show note names"; }
+  $("names").onclick = function () { if (take.on || !line) return; save.names[INST[save.inst].set + "|" + line.level] = !namesOn(); keep(); drawNamesBtn(); drawLine(); paint(); };
   function newLine(n) {
     stopTake(true); stopHear();
     lineNo = n || 10000 + Math.floor(Math.random() * 90000); tries = 0; result = null;
@@ -784,7 +790,7 @@
     line = makeLine(save.inst, li, warm.on ? 4 : barsFor(li), lineNo);
     $("rd-level").textContent = warm.on ? "Finding your level" : INST[save.inst].name + " · Level " + (li + 1); $("rd-sub").title = levels()[li].name;
     $("up").hidden = true; $("cele").hidden = true; $("copy").hidden = warm.on; $("tempo-box").hidden = warm.on; $("hear").hidden = warm.on; $("nomic-row").hidden = warm.on;
-    drawLine(); drawTempo(); drawGoal(); drawDay(); idleUI();
+    drawNamesBtn(); drawLine(); drawTempo(); drawGoal(); drawDay(); idleUI();
     if (warm.on) $("rd-sub").textContent = "Warm-up line " + (warm.k + 1) + " of 3";
     track("aam_sight_line", { instrument: save.inst, level: li + 1, bars: line.nbars, tune: line.tune, warmup: warm.on ? 1 : 0 });
   }
@@ -796,11 +802,23 @@
     var r = e.getBoundingClientRect(), row = Math.round(r.top + window.scrollY); if (row === followRow) return; followRow = row;
     if (r.top < 70 || r.bottom > window.innerHeight * 0.7) window.scrollBy({ top: r.top - window.innerHeight * 0.3, behavior: "smooth" });
   }
+  // how much help each level gives (Alex, 21 Dec 2026): note names and the blue cloud early on; no lit-up notes in Hear it, then no click after the count-in, at the top
+  function helps(li) { return { names: li <= 4, nameBtn: li <= 8, cloud: li <= 5, hearFollow: li <= 11, click: li <= 13 }; }
+  function namesOn() { if (warm.on || !line) return false; var p = save.names[INST[save.inst].set + "|" + line.level]; return p != null ? p : helps(line.level).names; }
+  function cloudAt(i) {                                   // the soft blue cloud behind the note to play (the warm-up and Hear it)
+    var c = $("cloud"), e = els[i] && els[i].el; if (!e || !e.getBoundingClientRect) { c.hidden = true; return; }
+    var hd = e.querySelector && e.querySelector(".abcjs-notehead") || e;  // centre on the notehead, not the letter name under it
+    var r = hd.getBoundingClientRect(), b = $("score").getBoundingClientRect(), w = Math.max(34, r.width + 24), h = Math.max(52, r.height + 40);
+    c.style.left = (r.left - b.left + r.width / 2 - w / 2) + "px"; c.style.top = (r.top - b.top + r.height / 2 - h / 2) + "px"; c.style.width = w + "px"; c.style.height = h + "px"; c.hidden = false;
+  }
+  function cloudOff() { $("cloud").hidden = true; }
+  function nowNote(t, ns) { for (var j = 0; j < ns.length; j++) if (t < ns[j].s + ns[j].d - 1e-6) return t >= ns[j].s - 0.05 || j === 0 ? j : j - 1; return -1; }
   function drawLine() {
     if (!line || !window.ABCJS) { if (line) setTimeout(drawLine, 200); return; }
     var w = $("score").clientWidth || 700; wide = w; followRow = -1;
     var per = w < 520 ? 2 : 4, body = "", i;
-    for (i = 0; i < line.bars.length; i++) body += line.bars[i] + (i === line.bars.length - 1 ? " |]" : " |") + ((i + 1) % per === 0 && i < line.bars.length - 1 ? "\n" : " ");
+    var src = namesOn() ? line.named : line.bars;
+    for (i = 0; i < src.length; i++) body += src[i] + (i === src.length - 1 ? " |]" : " |") + ((i + 1) % per === 0 && i < line.bars.length - 1 ? "\n" : " ");
     var abc = "X:1\nM:" + line.M.abc + "\nL:1/16\nK:" + line.key.abc + " clef=treble\n" + body;
     var v = ABCJS.renderAbc($("score-in"), abc, { add_classes: true, responsive: "resize", staffwidth: w < 520 ? 420 : 760, paddingleft: 0, paddingright: 0, paddingtop: 6, paddingbottom: 6, scale: w < 520 ? 1.15 : 1.25, clickListener: tapNote })[0];
     els = [];
@@ -830,7 +848,7 @@
     $("again").hidden = !result; $("skip").hidden = !!result; $("hear").textContent = "Hear it"; $("hear").setAttribute("aria-pressed", "false");
     $("key").hidden = !result; $("count").hidden = true;
     $("nomic").textContent = save.mic ? "Practice without the microphone" : "Use the microphone to mark my playing";
-    if (!result) say(tries ? "Ready when you are." : "Look first: the key signature, the highest and lowest note, the hardest bar. Then play it once, without stopping.");
+    if (!result) say(tries ? "Ready when you are." : "Look first: the key signature, the highest and lowest note, the hardest bar. Then play it once, without stopping." + (line && !helps(line.level).click ? " The click stops after the count-in: keep the beat yourself." : ""));
   }
   $("nomic").onclick = function () { save.mic = !save.mic; keep(); if (!save.mic) ear.stop(); if (!take.on) idleUI(); };
   $("mic-off").onclick = function () { stopTake(true); ear.stop(); };
@@ -848,7 +866,8 @@
   function schedule(withNotes) {
     var spq = 60 / (tempoOf() * line.M.beat), M = line.M, cin = (M.n >= 3 ? M.n : M.n * 2), t0 = ctx.currentTime + 0.35 + cin * M.beat * spq, beats = Math.round(line.total / M.beat), k;
     newBus();
-    for (k = -cin; k < beats; k++) click(t0 + k * M.beat * spq, ((k % M.n) + M.n) % M.n === 0);
+    var clickAll = withNotes || warm.on || helps(line.level).click;           // the top levels: the count-in, then the student keeps the beat
+    for (k = -cin; k < (clickAll ? beats : 0); k++) click(t0 + k * M.beat * spq, ((k % M.n) + M.n) % M.n === 0);
     if (withNotes) line.notes.forEach(function (x) { if (!x.rest) tone(t0 + x.s * spq, x.midi - line.below, x.d * spq); });
     return { t0: t0, spq: spq, cin: cin, end: t0 + line.total * spq };
   }
@@ -871,14 +890,14 @@
   function run() {
     if (!take.on) return;
     var now = ctx.currentTime, M = line.M, c = $("count");
-    if (now < take.t0) { var left = Math.ceil((take.t0 - now) / (M.beat * take.spq) - 1e-3), nth = take.cin - left + 1; c.hidden = left > take.cin; c.textContent = ((nth - 1) % M.n) + 1; say("Count-in…"); }
-    else { c.hidden = true; var bar = Math.min(line.nbars, Math.floor((now - take.t0) / (M.q * take.spq)) + 1); say("Playing: bar " + bar + " of " + line.nbars); follow(bar - 1); }
+    if (now < take.t0) { var left = Math.ceil((take.t0 - now) / (M.beat * take.spq) - 1e-3), nth = take.cin - left + 1; c.hidden = left > take.cin; c.textContent = ((nth - 1) % M.n) + 1; say("Count-in…"); if (warm.on || helps(line.level).cloud) cloudAt(0); }
+    else { c.hidden = true; var bar = Math.min(line.nbars, Math.floor((now - take.t0) / (M.q * take.spq)) + 1); say("Playing: bar " + bar + " of " + line.nbars); follow(bar - 1); if (warm.on || helps(line.level).cloud) { var k = nowNote((now - take.t0) / take.spq, take.ns || (take.ns = sounding())); if (k >= 0) cloudAt(k); else cloudOff(); } }
     if (now > take.end + 0.3) return finish();
     take.raf = requestAnimationFrame(run);
   }
   function stopTake(silent) {
     if (!take.on) return; take.on = false; cancelAnimationFrame(take.raf); ear.listen(null); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; }
-    $("count").hidden = true; if (ear.live()) ear.rest(); if (silent) { tries = Math.max(0, tries - 1); }
+    $("count").hidden = true; cloudOff(); if (ear.live()) ear.rest(); if (silent) { tries = Math.max(0, tries - 1); }
   }
   function finish() {
     var mode = take.mode, frames = take.frames; stopTake(false);
@@ -969,7 +988,7 @@
 
   // ---------------------------------------------------------------- Hear it
   var hear = { on: false, raf: 0, end: 0, t0: 0, spq: 0 };
-  function stopHear() { if (!hear.on) return; hear.on = false; cancelAnimationFrame(hear.raf); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; } $("hear").textContent = "Hear it"; $("hear").setAttribute("aria-pressed", "false"); els.forEach(function (e) { e.el.classList.remove("sr-now"); }); }
+  function stopHear() { if (!hear.on) return; hear.on = false; cancelAnimationFrame(hear.raf); cloudOff(); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; } $("hear").textContent = "Hear it"; $("hear").setAttribute("aria-pressed", "false"); els.forEach(function (e) { e.el.classList.remove("sr-now"); }); }
   $("hear").onclick = function () {
     if (hear.on) { stopHear(); return; }
     if (take.on) { stopTake(true); idleUI(); }
@@ -978,7 +997,10 @@
     (function loop() {
       if (!hear.on) return;
       var t = (ctx.currentTime - hear.t0) / hear.spq;
-      els.forEach(function (e, i) { e.el.classList.toggle("sr-now", !!ns[i] && t >= ns[i].s && t < ns[i].s + ns[i].d); });
+      if (warm.on || helps(line.level).hearFollow) {
+        els.forEach(function (e, i) { e.el.classList.toggle("sr-now", !!ns[i] && t >= ns[i].s && t < ns[i].s + ns[i].d); });
+        var k = t < 0 ? 0 : nowNote(t, ns); if (k >= 0) cloudAt(k); else cloudOff();
+      }
       if (ctx.currentTime > hear.end + 0.2) return stopHear();
       hear.raf = requestAnimationFrame(loop);
     })();
@@ -987,7 +1009,7 @@
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
   var cta = root.getAttribute("data-cta") || (window.AAM_SIGHT_CFG && window.AAM_SIGHT_CFG.cta); if (cta) $("cta").href = cta;
-  root.__sight = { version: SIGHT_VERSION, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
+  root.__sight = { version: SIGHT_VERSION, helps: helps, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
   if (q.i && INST[q.i] && q.n && /^\d{1,9}$/.test(q.n)) {                  // a link to one line (a teacher's assignment)
     save.inst = q.i; if (q.l) save.level[INST[q.i].set] = Math.max(0, Math.min(LEVELS[INST[q.i].set].length - 1, (+q.l || 1) - 1)); if (q.b === "4" || q.b === "8" || q.b === "16") linkBars = +q.b;   // a link keeps its length; an old 4-bar link still opens a 4-bar line
     save.placed = true;

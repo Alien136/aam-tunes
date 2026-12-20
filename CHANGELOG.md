@@ -10,6 +10,7 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Added
+- Sight-reading help by level: levels 1-5 show the letter name under every note (Hide/Show note names, kept per level; the button is there up to level 9); levels 1-6 and the warm-up show the blue cloud on the note to play, waiting on the first note in the count-in; Hear it lights up the notes up to level 12; levels 15-17 play the click for the count-in only, so the student keeps the beat.
 - Sight-reading start page (test copy): instrument, level and Start reading. The level shows one short line of what's new and a 4-bar sample near the middle of its difficulty; Length and Speed are gone (8 bars up to level 9, 16 from level 10; the tempo comes from the difficulty number). Line of the day: the same line for everyone at a level, new each day.
 - Sight-reading warm-up: a first visit plays three short lines that climb (level 2, then up 3 levels after 85% or 1 after 70%, stopping when the score drops), says "You read at Level N" and starts one level lower so the first line goes well. "I know my level" skips it. The microphone note says nothing is recorded.
 - Sight-reading reading screen: a tempo slider (60% to 130% of the level tempo) shows the difficulty and whether a take counts toward the next level or is practice. Stars at 60, 75 and 90% for takes that count; best score per level; longest run of right notes; "new best".
