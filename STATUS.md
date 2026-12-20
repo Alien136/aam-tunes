@@ -834,7 +834,7 @@ Everything needed to carry on from any conversation is in this repository and in
 
 ## 2026-12-02 · Sight-reading page (test copy, not released)
 - `sight/sight.html` is the page; `sight/loader.html` is pasted once into an Elementor HTML widget on /sight-reading (`?beta` loads the test copy; the public address says "coming soon" until `release/sight.html` exists).
-- Levels are never typed by hand: `python3 tools/build_sight.py` reads each booklet unit (notes, lengths, rests, meters, keys, dynamics, biggest leap) and rewrites the LEVELS block. Run it after any change to a booklet's units. Saxophone: Beginner Booklet units 1-9 then Book 2 units 1-10 (19 levels); flute: 9.
+- Levels are never typed by hand: since 21 Dec 2026 they come from the sight-reader's own curriculum, `tools/sight_curriculum.py` (80 levels in 8 sections, one ladder for every instrument, a note ladder per instrument; not tied to any booklet). `python3 tools/build_sight.py` rewrites the LEVELS block, then `node tools/calibrate_sight.js` refits the bands.
 - The line generator (`makeLine` in the page) is seeded by the line number, so a link (`?i=alto|tenor|flute&l=<level>&b=4|8&n=<number>`) always opens the same line: a teacher can set one.
 - Marking is the player's Play it through method (pitch every 40 ms, any octave, equipment delay measured from the take and taken off).
 - Release: `python3 tools/release_sight.py` (runs `node tools/check_sight.js`, about 3 minutes), then guard `--release`, commit, push. After its first release it also goes out with every player release.

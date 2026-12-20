@@ -11,8 +11,8 @@ import datetime, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def release():
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_sight.py")], cwd=ROOT)      # the levels always match the booklets as they are now
-    if r.returncode != 0: sys.exit("NOT released: the levels could not be read from the booklets.")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_sight.py")], cwd=ROOT)      # the levels always match the curriculum (tools/sight_curriculum.py)
+    if r.returncode != 0: sys.exit("NOT released: the levels could not be built from the curriculum.")
     r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_sight.js")], cwd=ROOT)
     if r.returncode != 0: sys.exit("NOT released: a sight-reading check failed (above).")
     src = open(os.path.join(ROOT, "sight", "sight.html"), encoding="utf-8").read()
