@@ -8,6 +8,7 @@ moves that block under the new version when Alex says "ship".
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
 ## Unreleased
+- Sight-reading: the levels are now the sight-reader's own curriculum (`tools/sight_curriculum.py`), not the booklets: 80 levels in 8 sections of 10 (each section: 8 levels that add one thing, a speed round, a 16-bar section check), one ladder for every instrument with its own note ladder (sax low B♭ to high F, flute low C to high A). Section arrows on the start page; the warm-up climbs Level 3, 17, 45; saved progress moves to the level with the same notes. Pool size, leaps, tempo range, line length and help (names, cloud, lit-up Hear it, click) are set per level. Bands refit for 80 levels with no cliffs (at most 10% harder a level). A wrong note right after the same note is no longer marked right.
 
 ### Added
 - Sight-reading help by level: levels 1-5 show the letter name under every note (Hide/Show note names, kept per level; the button is there up to level 9); levels 1-6 and the warm-up show the blue cloud on the note to play, waiting on the first note in the count-in; Hear it lights up the notes up to level 12; levels 15-17 play the click for the count-in only, so the student keeps the beat.

@@ -56,7 +56,7 @@ async function open(b, opts, url, init) {
 async function takeOnce(page, plan, btn) {                    // play one take with a plan; returns the result
   await page.evaluate(p => { window.__plan = new Function("notes", "spq", p); }, plan);
   await page.click(R(btn || "play"));
-  await page.waitForFunction(() => { const m = document.querySelector('#aam-sight [data-r="msg"]').textContent; return /^Score|Nothing was heard|^Done/.test(m); }, null, { timeout: 60000 });
+  await page.waitForFunction(() => { const m = document.querySelector('#aam-sight [data-r="msg"]').textContent; return /^Score|Nothing was heard|^Done/.test(m); }, null, { timeout: 180000 });   // a slowed 16-bar line takes a while
   return S(page, "S.result()");
 }
 const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.max(0.08, n.d * spq * 0.85) }))";
@@ -69,7 +69,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     if (!RELEASED.on) { await page.waitForTimeout(600); expect(/coming soon/i.test(await page.evaluate(() => document.body.textContent)), "before a release the public page says coming soon"); }
     await page.context().close();
 
-    // 2. setup screen, computer and phone: everything fits, the level stepper names the booklet unit
+    // 2. setup screen, computer and phone: everything fits, the level stepper names what the level adds, sections jump ten levels
     for (const [name, vp] of [["computer", { width: 1280, height: 800 }], ["phone", { width: 390, height: 780 }], ["small phone", { width: 320, height: 640 }]]) {
       page = await open(b, { viewport: vp });
       expect(await page.isVisible(R("setup")), name + ": the setup screen shows");
@@ -78,10 +78,12 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       expect(await page.isVisible(R("warm")) && !(await page.isVisible(R("pick"))), name + ": a first visit offers Find my level");
       await page.click(R("know"));
       expect(await page.isVisible(R("pick")), name + ": I know my level opens the level picker");
-      expect(/Level 1 of 17/.test(await txt(page, "lv-name")) && /^First notes: B, A and G$/.test(await txt(page, "lv-book")), name + ": level 1 is named by what it teaches, not a booklet unit (" + await txt(page, "lv-book") + ")");
+      expect(/Level 1 of 80/.test(await txt(page, "lv-name")) && /^B, A and G$/.test(await txt(page, "lv-book")) && /^Section 1 of 8: First notes$/.test(await txt(page, "sec-name")), name + ": level 1 is named by what it teaches, in Section 1 (" + await txt(page, "lv-book") + " / " + await txt(page, "sec-name") + ")");
+      await page.click(R("sec-up")); expect(/Level 11 of 80/.test(await txt(page, "lv-name")) && /Section 2 of 8: Keys of G and F/.test(await txt(page, "sec-name")), name + ": the section arrow jumps to the next section's first level");
+      await page.click(R("sec-down")); expect(/Level 1 of 80/.test(await txt(page, "lv-name")), name + ": and back");
       for (let i = 0; i < 4; i++) await page.click(R("lv-up"));
-      expect(/Level 5 of 17/.test(await txt(page, "lv-name")) && /eighth notes/.test(await txt(page, "lv-book")), name + ": level 5 names its new rhythm (" + await txt(page, "lv-book") + ")");
-      expect(await page.evaluate(() => { const L = document.getElementById("aam-sight").__sight.levels; return Object.keys(L).every(k => L[k].every((l, i) => !/Unit|Warm-up|Book/.test(l.name) && (i === 0 || l.name !== L[k][i - 1].name))); }), name + ": no level is named after a booklet unit, and no two levels share a name");
+      expect(/Level 5 of 80/.test(await txt(page, "lv-name")) && /^New: F and E$/.test(await txt(page, "lv-book")), name + ": level 5 names its new notes (" + await txt(page, "lv-book") + ")");
+      expect(await page.evaluate(() => { const L = document.getElementById("aam-sight").__sight.levels; return Object.keys(L).every(k => L[k].every((l, i) => !/Unit|Warm-up|Book/.test(l.name + l.sectionName + l.summary.join(" ")) && !("book" in l) && (i === 0 || l.name !== L[k][i - 1].name))); }), name + ": no level mentions a booklet, and no two levels in a row share a name");
       await page.waitForSelector('#aam-sight [data-r="sample"] svg');
       expect(/A 4-bar sample of Level 5/.test(await txt(page, "sample-cap")) && await page.evaluate(() => document.querySelectorAll('#aam-sight [data-r="sample"] .abcjs-note, #aam-sight [data-r="sample"] path').length > 10), name + ": the level shows a 4-bar sample");
       expect(!(await page.$('#aam-sight [data-r="bars"]')) && !(await page.$('#aam-sight [data-r="speed"]')), name + ": no Length or Speed controls: the level sets them");
@@ -100,13 +102,13 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       expect(a1.length === nn && a1.every(x => /^[A-G][♯♭]?$/.test(x)) && /Hide note names/.test(await txt(page, "names")), name + ": level 5 shows a letter name under every note (" + a1.length + " of " + nn + ")");
       await page.click(R("names")); expect((await ann()).length === 0 && /Show note names/.test(await txt(page, "names")), name + ": Hide note names takes them away");
       await page.click(R("names")); expect((await ann()).length === nn, name + ": and Show brings them back");
-      expect(await S(page, "JSON.stringify([S.helps(0), S.helps(9), S.helps(16)].map(h => [h.names, h.cloud, h.hearFollow, h.click]))") === "[[true,true,true,true],[false,false,true,true],[false,false,false,false]]", name + ": help by level: names and cloud early, no lit-up Hear it and no click after the count-in at the top");
-      // the level sets the length: 8 bars up to level 9, 16 bars from level 10
+      expect(await S(page, "JSON.stringify([S.helps(0), S.helps(25), S.helps(75)].map(h => [h.names, h.cloud, h.hearFollow, h.click]))") === "[[true,true,true,true],[false,false,true,true],[false,false,false,false]]", name + ": help by level: names and cloud early, no lit-up Hear it and no click after the count-in at the top");
+      // the level sets the length: 8 bars early on, 16 bars at every section check and from level 41
       expect(await S(page, "S.line().nbars") === 8, name + ": a level 5 line is 8 bars");
-      await page.click(R("back")); for (let i = 0; i < 12; i++) await page.click(R("lv-up")); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
+      await page.click(R("back")); for (let i = 0; i < 7; i++) await page.click(R("sec-up")); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
       const l16 = await page.evaluate(() => ({ bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
-      expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a level 17 line is 16 bars, drawn whole, and fits (" + JSON.stringify(l16) + ")");
-      expect(await page.evaluate(() => document.querySelector('#aam-sight [data-r="names"]').hidden && !document.querySelector("#aam-sight .score .abcjs-annotation")) && /keep the beat yourself/.test(await txt(page, "msg")), name + ": level 17 has no note names and says the click stops after the count-in");
+      expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a level 71 line is 16 bars, drawn whole, and fits (" + JSON.stringify(l16) + ")");
+      expect(await page.evaluate(() => document.querySelector('#aam-sight [data-r="names"]').hidden && !document.querySelector("#aam-sight .score .abcjs-annotation")) && /keep the beat yourself/.test(await txt(page, "msg")), name + ": level 71 has no note names and says the click stops after the count-in");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line16-" + name.replace(" ", "-") + ".png"), fullPage: true });
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line8-" + name.replace(" ", "-") + ".png"), fullPage: true });
       await page.context().close();
@@ -167,7 +169,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     // 13. the warm-up: three short lines that climb; clean takes place the student and start one level lower (20 Dec 2026)
     page = await open(b, { viewport: { width: 390, height: 780 } });
     await page.click(R("warm"));
-    expect(/Warm-up line 1 of 3/.test(await txt(page, "rd-sub")) && await S(page, "S.line().nbars") === 4 && await S(page, "S.line().level") === 1, "the warm-up starts with a 4-bar line at level 2");
+    expect(/Warm-up line 1 of 3/.test(await txt(page, "rd-sub")) && await S(page, "S.line().nbars") === 4 && await S(page, "S.line().level") === 2, "the warm-up starts with a 4-bar line at level 3");
     // the blue cloud waits on the first note in the count-in, then follows the notes; it goes away when the take stops
     await page.click(R("play")); await page.waitForTimeout(1200);
     const cloud = async () => page.evaluate(() => { const c = document.querySelector('#aam-sight [data-r="cloud"]'); if (c.hidden) return null; const b = c.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; });
@@ -182,8 +184,8 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "warm-up line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)");
       if (i < 2) { expect(/Line \d of 3/.test(await txt(page, "cele")), "after warm-up line " + (i + 1) + " the next one is offered"); await page.click(R("cele") + ' [data-c="0"]'); }
     }
-    expect(/You read at Level 8/.test(await txt(page, "cele")) && /Level 7, one step easier/.test(await txt(page, "cele")), "three clean warm-up lines (levels 2, 5 and 8) place at Level 8 and start at 7 (" + await txt(page, "cele") + ")");
-    await page.click(R("cele") + ' [data-c="0"]'); expect(/Level 7/.test(await txt(page, "rd-level")) && await page.isVisible(R("tempo-box")), "Start reading opens a Level 7 line with the tempo slider");
+    expect(/You read at Level 45/.test(await txt(page, "cele")) && /Level 44, one step easier/.test(await txt(page, "cele")), "three clean warm-up lines (levels 3, 17 and 45) place at Level 45 and start at 44 (" + await txt(page, "cele") + ")");
+    await page.click(R("cele") + ' [data-c="0"]'); expect(/Level 44/.test(await txt(page, "rd-level")) && await page.isVisible(R("tempo-box")), "Start reading opens a Level 44 line with the tempo slider");
     // 14. a clean take at the level tempo earns 3 stars and a best; a slowed take is practice: no stars, still counts for today
     r = await takeOnce(page, CLEAN);
     expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="3 of 3 stars"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns 3 stars and a best (" + await txt(page, "msg") + ")");
@@ -206,6 +208,11 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     const st = await S(page, "0") === 0 ? await txt(page, "streak") : "";
     expect(/^4\s*days$/.test(st.replace(/\u00a0/g, " ").trim()), "four days played with one rest day between them is a 4-day streak (" + st + ")");
     expect(/Today: 3 lines/.test(await txt(page, "today-t")), "a returning student sees today's goal");
+    await page.context().close();
+    // 16. a save from the old booklet levels moves to the level that brings the same notes (21 Dec 2026)
+    page = await open(b, {}, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 8, flute: 4 }, mic: true, hist: { "sax|8": [90, 88] }, best: { "sax|8": 90 }, days: {}, total: 9, placed: true })); });
+    const mv = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")));
+    expect(mv.cv === 2 && mv.level.sax === 23 && mv.level.flute === 13 && mv.hist["sax|23"] && mv.best["sax|23"] === 90 && /Level 24 of 80/.test(await txt(page, "lv-name")), "an old save at the top-of-the-staff level opens at Level 24, Upper B and C, with its scores (" + JSON.stringify([mv.level, Object.keys(mv.hist)]) + ")");
     await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
