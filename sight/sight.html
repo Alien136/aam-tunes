@@ -1156,14 +1156,21 @@
     try {
       var w = window.innerWidth || 400, e = document.elementFromPoint(w / 2, 4), b = 0;
       while (e && e !== document.body && e !== document.documentElement) { var ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") b = Math.max(b, e.getBoundingClientRect().bottom); e = e.parentElement; }
-      return b > 0 && b < 200 ? b : 0;
+      b = b > 0 && b < 200 ? b : 0;
+      var site = document.querySelector("header, .elementor-location-header, #masthead");   // a header that only sticks once the page scrolls: allow for it too
+      if (site && !root.contains(site)) { var hh = site.getBoundingClientRect().height; if (hh > 0 && hh < 200) b = Math.max(b, hh); }
+      return b;
     } catch (x) { return 0; }
   }
   function acctSeen() {                                   // the part of the page the student can see: below the header, above the keyboard
     var vv = window.visualViewport, top = vv ? vv.offsetTop : 0, h = vv ? vv.height : (window.innerHeight || 800);
     return { top: top + acctHead() + 12, bottom: top + h - 16 };
   }
-  function acctTop(el) { if (!el || !el.getBoundingClientRect || !window.scrollBy) return; var v = acctSeen(), r = el.getBoundingClientRect(); if (r.top < v.top || r.top > v.top + 40) window.scrollBy(0, r.top - v.top); }
+  function acctTop(el) {                                  // a computer: move only if the form isn't all in view. A phone: form to the top, room for the keyboard
+    if (!el || !el.getBoundingClientRect || !window.scrollBy) return; var v = acctSeen(), r = el.getBoundingClientRect();
+    if (acctFinePointer()) { if (r.top >= v.top && r.bottom <= v.bottom) return; window.scrollBy(0, r.top - v.top); return; }
+    if (r.top < v.top || r.top > v.top + 40) window.scrollBy(0, r.top - v.top);
+  }
   function acctReveal(el) {                               // a box being typed in stays in view when the phone's keyboard opens
     if (!el || !el.getBoundingClientRect || !window.scrollBy) return;
     var v = acctSeen(), lab = el.closest ? el.closest("label") || el : el, r = lab.getBoundingClientRect(), ib = el.getBoundingClientRect();
