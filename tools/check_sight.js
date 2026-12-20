@@ -216,6 +216,17 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(mv.cv === 2 && mv.level.sax === 23 && mv.level.flute === 13 && mv.hist["sax|23"] && mv.best["sax|23"] === 90 && /Level 24 of 80/.test(await txt(page, "lv-name")), "an old save at the top-of-the-staff level opens at Level 24, Upper B and C, with its scores (" + JSON.stringify([mv.level, Object.keys(mv.hist)]) + ")");
     await page.context().close();
 
+    // 16b. the account form on a phone: no keyboard until a box is tapped, the form moves to the top, a tapped box stays above the keyboard
+    page = await open(b, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+    await page.locator(R("acct-signup")).scrollIntoViewIfNeeded(); await page.tap(R("acct-signup")); await page.waitForTimeout(400);
+    const tt = await page.evaluate(() => document.querySelector('#aam-sight [data-r="acct-title"]').getBoundingClientRect().top);
+    expect(await page.evaluate(() => !document.activeElement || document.activeElement.tagName !== "INPUT") && tt >= 0 && tt < 300, "on a phone the form moves up the screen and the keyboard waits for a tap (title at " + Math.round(tt) + "px)");
+    await page.tap(R("acct-email")); await page.setViewportSize({ width: 375, height: 667 - 336 }); await page.waitForTimeout(600);
+    const eb = await page.evaluate(() => document.querySelector('#aam-sight [data-r="acct-email"]').getBoundingClientRect());
+    expect(eb.top >= 0 && eb.bottom <= 667 - 336, "with the keyboard open the email box stays in view (" + Math.round(eb.top) + "-" + Math.round(eb.bottom) + " of " + (667 - 336) + ")");
+    await page.keyboard.type("x@example.com"); await page.keyboard.press("Enter"); await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.activeElement.getAttribute("data-r")) === "acct-pass", "Next on the keyboard moves to the password box");
+    await page.context().close();
     // 17. accounts: create one, confirm the email, progress goes to the account; another device signs in and both progresses merge (21 Dec 2026)
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 4 }, placed: true, cv: 2, t: 1000, days: {}, total: 5, best: { "sax|4": 80 }, stars: { "sax|4": 2 } })); });
     expect(await page.isVisible(R("acct-signup")) && /Keep your stars on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");

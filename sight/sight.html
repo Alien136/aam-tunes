@@ -152,9 +152,9 @@
       <form data-r="acct-form" hidden novalidate>
         <b data-r="acct-title"></b>
         <p class="muted" data-r="acct-text" hidden></p>
-        <label data-r="acct-name-l">First name <span class="muted" style="font-weight:400">(optional)</span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40"></label>
-        <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off"></label>
-        <label data-r="acct-pass-l">Password<input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8"></label>
+        <label data-r="acct-name-l"><span>First name <span class="muted" style="font-weight:400">(optional)</span></span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40" enterkeyhint="next"></label>
+        <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" enterkeyhint="next"></label>
+        <label data-r="acct-pass-l">Password<input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
         <label class="tick" data-r="acct-age-l"><input type="checkbox" data-r="acct-age"><span>I'm 13 or older, or I'm a parent or teacher setting this up for a student.</span></label>
         <p class="err" data-r="acct-err" role="alert" hidden></p>
         <p class="ok" data-r="acct-ok" role="status" hidden></p>
@@ -1144,10 +1144,37 @@
       : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }], ["Create an account", function () { acctOpen("up"); }], cancel]
       : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }], cancel]
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
-    if (showEmail && $("acct-form").getBoundingClientRect && $("acct-form").scrollIntoView && $("acct-form").getBoundingClientRect().top > (window.innerHeight || 800) - 120) $("acct-form").scrollIntoView({ block: "center" });
-    if (showEmail && mode !== "verify") try { $("acct-email").focus({ preventScroll: true }); } catch (e) {}
+    acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
+    var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
+    if (first && acctFinePointer()) try { first.focus({ preventScroll: true }); } catch (e) {}   // a computer: ready to type. A phone: no keyboard until a box is tapped
     fbLoad().catch(function () { acctMsg("Accounts can't load right now. Check your connection, then try again."); });
   }
+  function acctFinePointer() { try { return window.matchMedia("(pointer: fine)").matches; } catch (e) { return true; } }
+  function acctHead() {                                   // the site's fixed header, if any: what covers the top of the screen
+    try {
+      var w = window.innerWidth || 400, e = document.elementFromPoint(w / 2, 4), b = 0;
+      while (e && e !== document.body && e !== document.documentElement) { var ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") b = Math.max(b, e.getBoundingClientRect().bottom); e = e.parentElement; }
+      return b > 0 && b < 200 ? b : 0;
+    } catch (x) { return 0; }
+  }
+  function acctSeen() {                                   // the part of the page the student can see: below the header, above the keyboard
+    var vv = window.visualViewport, top = vv ? vv.offsetTop : 0, h = vv ? vv.height : (window.innerHeight || 800);
+    return { top: top + acctHead() + 12, bottom: top + h - 16 };
+  }
+  function acctTop(el) { if (!el || !el.getBoundingClientRect || !window.scrollBy) return; var v = acctSeen(), r = el.getBoundingClientRect(); if (r.top < v.top || r.top > v.top + 40) window.scrollBy(0, r.top - v.top); }
+  function acctReveal(el) {                               // a box being typed in stays in view when the phone's keyboard opens
+    if (!el || !el.getBoundingClientRect || !window.scrollBy) return;
+    var v = acctSeen(), lab = el.closest ? el.closest("label") || el : el, r = lab.getBoundingClientRect(), ib = el.getBoundingClientRect();
+    if (ib.bottom > v.bottom - 50) window.scrollBy(0, Math.min(ib.bottom - (v.bottom - 50), r.top - v.top));
+    else if (r.top < v.top) window.scrollBy(0, r.top - v.top);
+  }
+  $("acct-form").addEventListener("keydown", function (ev) {   // Next on the phone keyboard moves to the next box instead of sending a half-filled form
+    if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.type === "checkbox") return;
+    var boxes = [].slice.call($("acct-form").querySelectorAll("input")).filter(function (x) { return x.offsetParent !== null && x.type !== "checkbox"; }), k = boxes.indexOf(ev.target);
+    if (k >= 0 && k < boxes.length - 1) { ev.preventDefault(); boxes[k + 1].focus(); }
+  });
+  $("acct-form").addEventListener("focusin", function (ev) { var t = ev.target; if (!/^(INPUT)$/.test(t.tagName)) return; acctReveal(t); setTimeout(function () { if (document.activeElement === t) acctReveal(t); }, 350); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { var a = document.activeElement; if (a && a.tagName === "INPUT" && $("acct-form").contains(a)) acctReveal(a); });
   function acctDraw() {
     var inn = acctSignedIn();
     if (acct.mode && !inn) return;                        // a form is open
