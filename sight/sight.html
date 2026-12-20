@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
+/* BASE CSS: shared with the account page (tools/build_account.py copies it) */
 #aam-sight { --bg: #e8f5fe; --surface: #ffffff; --ink: #14171a; --muted: #5b7083; --line: #d6e6f2; --accent: #1da1f2; --accent-text: #0c77ba; --now: #0c77ba;
   --good: #12805c; --good-bg: #e2f5ec; --time: #b26a00; --time-bg: #fdf1dc; --bad: #b3261e; --bad-bg: #fdeceb; --display: "Poppins", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
   background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); max-width: 860px; margin: 0 auto; padding: 14px 14px 32px; display: grid; gap: 12px; box-sizing: border-box; text-align: left; }
@@ -40,6 +41,7 @@
 #aam-sight .alt { min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 #aam-sight .alt[aria-pressed="true"] { border-color: var(--now); color: var(--now); }
 #aam-sight .link { color: var(--accent-text); font: 600 14px/1.4 var(--body); text-decoration: underline; text-underline-offset: 2px; }
+/* END BASE CSS */
 #aam-sight .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #aam-sight .top .where { flex: 1 1 200px; min-width: 0; }
 #aam-sight .top .where b { display: block; font: 600 16px/1.25 var(--display); }
@@ -75,6 +77,7 @@
 #aam-sight .stats b { display: block; font: 700 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 #aam-sight .stats span { font-size: 12.5px; color: var(--muted); line-height: 1.3; display: block; }
 #aam-sight .foot { text-align: center; font-size: 14px; color: var(--muted); }
+/* ACCOUNT CSS: shared with the account page */
 #aam-sight .acct { display: grid; gap: 10px; }
 #aam-sight .acct .who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
 #aam-sight .acct form { display: grid; gap: 10px; }
@@ -87,6 +90,7 @@
 #aam-sight .acct .ok { color: #1e6b34; font-size: 14px; }
 #aam-sight .acct .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
 #aam-sight .acct .small { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+/* END ACCOUNT CSS */
 #aam-sight .hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #aam-sight .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #fdeee3; color: #8a3a06; border-radius: 999px; padding: 6px 11px; font: 700 14px/1 var(--body); white-space: nowrap; }
 #aam-sight .today { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
@@ -144,6 +148,7 @@
         <div class="row2"><button class="alt" data-r="lotd">Line of the day</button><button class="alt" data-r="rewarm">Find my level</button></div>
       </div>
     </div>
+    <!-- ACCOUNT PANEL: shared with the account page -->
     <div class="panel acct" data-r="acct">
       <div data-r="acct-out">
         <div class="who"><span><b>Keep your stars on every device.</b> <span class="muted">A free account saves your level, stars and streak.</span></span></div>
@@ -167,6 +172,7 @@
         <div class="links" style="margin-top:8px"><button class="link" type="button" data-r="acct-out-btn">Sign out</button><button class="link" type="button" data-r="acct-del">Delete my account</button></div>
       </div>
     </div>
+    <!-- END ACCOUNT PANEL -->
     <p class="foot">Want a teacher to hear you play? <a class="link" data-r="cta" href="https://alexattardmusic.com/contact/">Book a free trial lesson</a></p>
   </div>
   <!-- ---- reading -->
@@ -1063,6 +1069,7 @@
   };
 
 
+  // ===== ACCOUNT: shared with the account page (tools/build_account.py copies everything down to END ACCOUNT). Needs $, root, save, track, drawSetup.
   // ---------------------------------------------------------------- account (Firebase: email and password, a verification email, progress in Firestore)
   // One account for every Alex Attard Music tool. The web config is public by design; the Firestore rules (tools/firestore.rules) keep
   // each student's progress readable and writable by that student only, once their email is confirmed. Firebase loads only when needed.
@@ -1108,13 +1115,14 @@
       .then(function () { acctSync("Progress saved"); }, function () { acctSync("Not saved yet: it will try again next time."); });
   }
   window.__aamAcctPush = function () { if (!acctSignedIn() || !acct.pulled) return; clearTimeout(acct.timer); acct.timer = setTimeout(acctPushNow, 2500); };
+  function acctName(u) { var n = u && u.displayName || ""; return n === "there" ? "" : n; }   // "there" fills Firebase's "Hello %DISPLAY_NAME%," when no name was given
   function acctUser(u) {
     acct.user = u || null;
-    if (!u) { acct.pulled = false; acctFlag(false); acctDraw(); return; }
-    acctFlag(true);
+    if (!u) { acct.pulled = false; acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} acctDraw(); if (window.__aamHeader) window.__aamHeader(); if (typeof acctChanged === "function") acctChanged(); return; }
+    acctFlag(true); try { localStorage.setItem("aam-acct-name", acctName(u)); } catch (e) {} if (window.__aamHeader) window.__aamHeader();
     if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
-    acct.mode = ""; acctDraw(); if (!acct.pulled) acctPull();
+    acct.mode = ""; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
   }
   var ERR = { "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-email": "That doesn't look like an email address.",
     "auth/weak-password": "Use at least 8 characters for your password.", "auth/invalid-credential": "That email and password don't match. Check them, or reset your password.",
@@ -1253,6 +1261,7 @@
   }
   var acctWas = false; try { acctWas = localStorage.getItem("aam-acct") === "1"; } catch (e) {}
   if (!acctAction() && acctWas) fbLoad().catch(function () {});              // signed in before: bring the account back (Firebase keeps the sign-in on the device)
+  // ===== END ACCOUNT
 
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });

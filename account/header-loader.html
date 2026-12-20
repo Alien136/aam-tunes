@@ -1,0 +1,14 @@
+<!-- Alex Attard Music · ACCOUNT BUTTON LOADER. Pasted once at the end of WPCode > Header & Footer > Footer; it never needs changing.
+     Loads release/account-header.js from the repository on every page (account/header.js with ?beta in the address).
+     The last copy is kept on the device, so the button shows at once on the next page. Nothing shows until a copy is released. -->
+<script>
+(function () {
+  var test = /[?&]beta(=|&|$)/.test(location.search), file = test ? "account/header.js" : "release/account-header.js", KEY = "aam-acct-header";
+  function run(js) { try { var s = document.createElement("script"); s.textContent = js; document.body.appendChild(s); } catch (e) {} }
+  var kept = null; if (!test) { try { kept = localStorage.getItem(KEY); } catch (e) {} if (kept) run(kept); }
+  fetch("https://raw.githubusercontent.com/Alien136/aam-tunes/main/" + file, { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.text() : ""; })
+    .then(function (js) { if (!js || js === kept) return; if (!test) { try { localStorage.setItem(KEY, js); } catch (e) {} } run(js); })
+    .catch(function () {});
+})();
+</script>
