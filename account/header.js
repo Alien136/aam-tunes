@@ -14,9 +14,9 @@
   if (!st) { st = document.createElement("style"); st.id = "aam-acct-css"; document.head.appendChild(st); }
   {
     st.textContent =
-      ".aam-site header.nav .aam-me{display:none;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;margin-left:auto;margin-right:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;color:#fff;text-decoration:none;font:600 14px/1 inherit;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}" +
+      ".aam-site header.nav .aam-me{display:none;position:relative;align-items:center;justify-content:center;flex:none;width:42px;height:42px;margin-left:auto;margin-right:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;color:#fff;text-decoration:none}" +
+      ".aam-site header.nav .aam-me .dot{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#3ccf8e;border:2px solid #15181d}" +
       ".aam-site header.nav .aam-me.on{display:inline-flex}" +
-      ".aam-site header.nav .aam-me span{overflow:hidden;text-overflow:ellipsis}" +
       ".aam-site header.nav .aam-me:focus-visible,.aam-site header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
       ".aam-site header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
       ".aam-site header.nav nav.links .aam-acct > a svg{flex:none}" +
@@ -40,7 +40,8 @@
       var mm = h.querySelector("details.mmenu");
       if (mm) {
         var me = h.querySelector(".aam-me"); if (!me) { me = document.createElement("a"); me.className = "aam-me"; h.insertBefore(me, mm); }
-        me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" : "Sign in"); me.innerHTML = PERSON + (u ? "<span>" + (name ? esc(name) : "Account") + "</span>" : "<span>Sign in</span>");
+        me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" + (name ? " (" + name + ")" : "") : "Sign in"); me.title = u ? (name ? "Hi " + name : "My account") : "Sign in";
+        me.innerHTML = PERSON + (u ? '<i class="dot" aria-hidden="true"></i>' : "");   // a phone has room for the icon only; a green dot means signed in
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
