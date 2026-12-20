@@ -16,8 +16,10 @@ moves that block under the new version when Alex says "ship".
 - Sight-reading: lines are 8 or 16 bars (was 4 or 8). A 16-bar line is four phrases with a full stop halfway; the page follows the bar being played. 8-bar lines are unchanged, and old 4-bar links still open their line.
 
 ### Fixed
+- US spelling in the player (20 Dec 2026, test copy only): the key under Play it through says "Tap a colored note to see what happened." (was "coloured"), and the key under a chord & scale study's improvising line says "Passing tones in gray" (was "grey"), as in the printed books since 18 Dec.
 
 ### Prevented
+- New check `spelling` in `check_features.js`: reads the words of the player (not its comments or code names) and fails on a British spelling. The live player fails it on the two words above.
 
 ## v1.12 · 2026-12-19
 

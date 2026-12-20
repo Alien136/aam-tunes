@@ -1312,3 +1312,18 @@ Everything needed to carry on from any conversation is in this repository and in
   measures and note letters in the test player): 507 feature checks clear (27 minutes). The release check was run alone in 23
   groups with `--only` (counts add up to all 816 tunes): clear. The sessions' own checks, `check_letters.js` (27) and
   `check_lines.js` (57): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed).
+
+## 2026-12-20 · Style pass (Sunday): US spelling in the player, and a check for it
+- Picked by rule 5, then rule 7: Sunday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6 still waits for the pop kit's repository; 1.6 and 3.7 wait on other rows;
+  the rest are Ready for Alex, Hold, or live). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- The one fix, left open since 18 Dec: two British spellings a student reads in the test player (`player/aam-player.html`):
+  1. the key under Play it through: "Tap a colored note to see what happened." (was "coloured");
+  2. the key under a chord & scale study's improvising line (`marks` with `g`): "Passing tones in gray" (was "grey").
+  Code comments and names in the code (`x.licence` in the sounds credit data, `staves` in MusicXML) are not student text and stay.
+- New check group `spelling` in `tools/check_features.js` (no browser, under a second): it blanks comments by part (HTML comments
+  in the markup, `/* */` in `<style>`, `/* */` and `//` in `<script>`; a plain whole-file `/* */` strip would eat the markup from
+  `accept="image/*"` on), skips a match after `.` or before `:` (a name in the code), and runs the word list of
+  `check_us_spelling.py`. Proved on the player as found (fails at the two words) and on the live copy (fails the same); clear
+  after the fix. `player/demo.html`, `demo-loader.html` and `loader.html` read clear with the same scan.
+- The live player keeps the two words until the next release.

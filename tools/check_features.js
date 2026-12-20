@@ -20,13 +20,14 @@
      style            the style picker lists the band styles, each one sounds, the choice is remembered, exercises have none
      assign           assignment links (test copy only): the teacher's link holds the line, tempo and looped bars and no code; it opens
                       set up that way with a note and a Start button; nonsense in a link changes nothing; a released copy ignores them
+     spelling         the words a student reads in the player are in US spelling (comments and names in the code are not read)
      mine             My music: a MusicXML melody from the device, plain or compressed, becomes a tune that is drawn, kept
                       on the device and can be removed; a file the player cannot read whole is refused with the reason and nothing is
                       kept; Analytics never hears the tune's name; a released copy shows the buttons too (v1.8.1)
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) tuner|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) spelling|tuner|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -86,6 +87,20 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
 
 (async () => {
   const t0 = Date.now(), HCB = "sax-beginner-alto-hot-cross-buns", hcb = tune(HCB).sections[0].learn.filter(m => m >= 0);
+
+  if (want("spelling")) {      // 20 Dec 2026: US spelling in the words a student reads in the player (the books have check_us_spelling.py)
+    const blank = m => m.replace(/[^\n]/g, " "), html = fs.readFileSync(FILE_OF, "utf8")      // comments are not read: HTML ones in the markup, /* */ in <style>, /* */ and // in <script>
+      .replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (m, a, b, c) => a + b.replace(/\/\*[\s\S]*?\*\//g, blank) + c)
+      .replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/g, (m, a, b, c) => a + b.replace(/\/\*[\s\S]*?\*\//g, blank).split("\n").map(l => l.replace(/(^|[^:"'\\])\/\/.*$/, "$1")).join("\n") + c)
+      .replace(/<!--[\s\S]*?-->/g, blank);
+    const W = /\b(?:\w*(?:colour|favour|honour|humour|labour|neighbour|behaviour|flavour|rumour)\w*|centr(?:e|es|ed|ing)|metres?|theatres?|practis(?:e|es|ed|ing)|learnt|spelt|whilst|amongst|grey\w*|programmes?|judgement|skilful|fulfil|licences?|\w*(?:labell|travell|cancell|modell|levell|signall|pencill)(?:ed|ing)|(?!Promise)\w+(?:[lmnrt]is|alys)(?:e|es|ed|ing|ation)|crotchets?|quavers?|semiquavers?|minims?|semibreves?|semitones?)\b/gi;
+    const found = [];
+    html.split("\n").forEach((l, i) => { let m; while ((m = W.exec(l))) {
+      if (l[m.index - 1] === "." || /^\s*:/.test(l.slice(m.index + m[0].length))) continue;      // a name in the code (x.licence, a key), not a word on the screen
+      found.push((i + 1) + " " + m[0]);
+    } });
+    expect(found.length === 0, "spelling: the player's words are in US spelling (British found at line " + (found.join(", ") || "none") + ")");
+  }
 
   if (want("tuner")) await withMic(wav("tuner", [sil(2.4), tone(60, 7, { cents: -20 }), sil(1)]), {}, async page => {
     await page.goto(URL_OF(HCB)); await page.waitForTimeout(1500); await tunerOpen(page); await page.waitForTimeout(6500);
