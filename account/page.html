@@ -192,7 +192,7 @@
   if (sp.get && sp.get("signout") === "1") {               // "Sign out" in the site's menu bar comes here
     try { history.replaceState(null, "", location.pathname + (sp.has("beta") ? "?beta" : "")); } catch (e) {}
     fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} if (window.__aamHeader) window.__aamHeader(); drawProfile(); acctOpen("in"); acctMsg("", "You're signed out."); });
-  } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in");
+  } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
   drawProfile();
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };
   track("aam_account_open", {});

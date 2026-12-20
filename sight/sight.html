@@ -1136,7 +1136,7 @@
     var box = $("acct-links"); box.innerHTML = "";
     list.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = x[0]; b.onclick = x[1]; box.appendChild(b); });
   }
-  function acctOpen(mode) {                               // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link
+  function acctOpen(mode, stay) {                         // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link · stay: leave the page where it is (a page opening on the form)
     acct.mode = mode; acctMsg(); if (typeof acctModeChanged === "function") acctModeChanged(mode);
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
@@ -1154,7 +1154,7 @@
       : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }]].concat(cancel)
       : mode === "newpass" ? cancel
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
-    acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
+    if (!stay) acctTop($("acct-form"));                   // the form at the top of the screen, under the site's header, so the keyboard has room below it
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
     if (first && acctFinePointer()) try { first.focus({ preventScroll: true }); } catch (e) {}   // a computer: ready to type. A phone: no keyboard until a box is tapped
     fbLoad().catch(function () { acctMsg("Accounts can't load right now. Check your connection, then try again."); });
