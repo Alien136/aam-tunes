@@ -75,6 +75,18 @@
 #aam-sight .stats b { display: block; font: 700 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 #aam-sight .stats span { font-size: 12.5px; color: var(--muted); line-height: 1.3; display: block; }
 #aam-sight .foot { text-align: center; font-size: 14px; color: var(--muted); }
+#aam-sight .acct { display: grid; gap: 10px; }
+#aam-sight .acct .who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+#aam-sight .acct form { display: grid; gap: 10px; }
+#aam-sight .acct label { display: grid; gap: 4px; font: 600 13.5px/1.3 var(--body); color: var(--ink); }
+#aam-sight .acct input[type=email], #aam-sight .acct input[type=password], #aam-sight .acct input[type=text] { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 400 16px/1 var(--body); color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
+#aam-sight .acct input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#aam-sight .acct .tick { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: 13.5px; line-height: 1.4; }
+#aam-sight .acct .tick input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; }
+#aam-sight .acct .err { color: #b3261e; font-size: 14px; }
+#aam-sight .acct .ok { color: #1e6b34; font-size: 14px; }
+#aam-sight .acct .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+#aam-sight .acct .small { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 #aam-sight .hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #aam-sight .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #fdeee3; color: #8a3a06; border-radius: 999px; padding: 6px 11px; font: 700 14px/1 var(--body); white-space: nowrap; }
 #aam-sight .today { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
@@ -132,6 +144,29 @@
         <div class="row2"><button class="alt" data-r="lotd">Line of the day</button><button class="alt" data-r="rewarm">Find my level</button></div>
       </div>
     </div>
+    <div class="panel acct" data-r="acct">
+      <div data-r="acct-out">
+        <div class="who"><span><b>Keep your stars on every device.</b> <span class="muted">A free account saves your level, stars and streak.</span></span></div>
+        <div class="row2" style="margin-top:10px"><button class="alt" data-r="acct-signin">Sign in</button><button class="alt" data-r="acct-signup">Create free account</button></div>
+      </div>
+      <form data-r="acct-form" hidden novalidate>
+        <b data-r="acct-title"></b>
+        <p class="muted" data-r="acct-text" hidden></p>
+        <label data-r="acct-name-l"><span>First name <span class="muted" style="font-weight:400">(optional)</span></span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40" enterkeyhint="next"></label>
+        <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" enterkeyhint="next"></label>
+        <label data-r="acct-pass-l">Password<input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
+        <label class="tick" data-r="acct-age-l"><input type="checkbox" data-r="acct-age"><span>I'm 13 or older, or I'm a parent or teacher setting this up for a student.</span></label>
+        <p class="err" data-r="acct-err" role="alert" hidden></p>
+        <p class="ok" data-r="acct-ok" role="status" hidden></p>
+        <button class="go" type="submit" data-r="acct-go"></button>
+        <div class="links" data-r="acct-links"></div>
+        <p class="small" data-r="acct-small" hidden>We use your email only to sign you in and save your progress. <a class="link" style="font-size:12.5px" href="https://alexattardmusic.com/privacy-policy/" target="_blank" rel="noopener">Privacy policy</a></p>
+      </form>
+      <div data-r="acct-in" hidden>
+        <div class="who"><span>Signed in as <b data-r="acct-who"></b></span><span class="small" data-r="acct-sync"></span></div>
+        <div class="links" style="margin-top:8px"><button class="link" type="button" data-r="acct-out-btn">Sign out</button><button class="link" type="button" data-r="acct-del">Delete my account</button></div>
+      </div>
+    </div>
     <p class="foot">Want a teacher to hear you play? <a class="link" data-r="cta" href="https://alexattardmusic.com/contact/">Book a free trial lesson</a></p>
   </div>
   <!-- ---- reading -->
@@ -163,7 +198,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.12 · 2026-12-20 18:28 UTC (after d9a0e71)";
+  var SIGHT_VERSION = "v1.12 · 2026-12-20 21:28 UTC (after 6b6ed52)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -187,7 +222,7 @@
     }
     save.cv = 2; if (hadSave) keep();
   }
-  function keep() { try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {} }
+  function keep() { save.t = Date.now(); try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {} if (window.__aamAcctPush) window.__aamAcctPush(); }
   var today = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   var levels = function () { return LEVELS[INST[save.inst].set]; };
   var lvIdx = function () { var n = levels().length, i = save.level[INST[save.inst].set] || 0; return Math.max(0, Math.min(n - 1, i)); };
@@ -950,7 +985,7 @@
     var t = save.days[today()] || 0, g = save.goal || 3; if (t !== g || !$("cele").hidden) return;
     var s = streak();
     cele("Today's goal done", s + (s === 1 ? " day" : " days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "") + ". Up to two missed days a week keep your streak going.",
-      [["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { newLine(); }]], '<span class="ring" style="display:inline-block">' + ringSvg(g, g, 64) + "</span>");
+      (acctSignedIn() ? [] : [["Save my stars", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); acctOpen("up"); }]]).concat([["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { newLine(); }]]), '<span class="ring" style="display:inline-block">' + ringSvg(g, g, 64) + "</span>");
     track("aam_sight_goal", { instrument: save.inst, streak: s });
   }
   function advise(h) {                                    // three first tries in a row at 85% or more, at the level tempo: move up. Three under 50%: ease off.
@@ -1027,10 +1062,202 @@
     })();
   };
 
+
+  // ---------------------------------------------------------------- account (Firebase: email and password, a verification email, progress in Firestore)
+  // One account for every Alex Attard Music tool. The web config is public by design; the Firestore rules (tools/firestore.rules) keep
+  // each student's progress readable and writable by that student only, once their email is confirmed. Firebase loads only when needed.
+  var FB_CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
+    storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
+  var FB_URL = "https://www.gstatic.com/firebasejs/12.0.0/";
+  var acct = { load: null, user: null, mode: "", timer: 0, pulled: false };
+  var acctFlag = function (on) { try { if (on) localStorage.setItem("aam-acct", "1"); else localStorage.removeItem("aam-acct"); } catch (e) {} };
+  function acctSignedIn() { return !!(acct.user && acct.user.emailVerified); }
+  function fbLoad() {
+    if (acct.load) return acct.load;
+    acct.load = Promise.all([import(FB_URL + "firebase-app.js"), import(FB_URL + "firebase-auth.js"), import(FB_URL + "firebase-firestore.js")]).then(function (m) {
+      var app = m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
+      m[1].onAuthStateChanged(acct.auth, acctUser); return acct;
+    });
+    acct.load.catch(function () { acct.load = null; });
+    return acct.load;
+  }
+  function mergeSave(a, b) {                              // this device's progress and the account's: keep every star and every day played; the newer one decides the rest
+    var m = JSON.parse(JSON.stringify(a || {})); if (!b) return m;
+    var mx = function (x, y) { return Math.max(+x || 0, +y || 0); }, newer = (+b.t || 0) > (+m.t || 0);
+    ["best", "stars", "days"].forEach(function (f) { m[f] = m[f] || {}; Object.keys(b[f] || {}).forEach(function (k) { m[f][k] = mx(m[f][k], b[f][k]); }); });
+    m.hist = m.hist || {}; Object.keys(b.hist || {}).forEach(function (k) { var bh = b.hist[k] || [], mh = m.hist[k]; if (!mh || (newer ? bh.length >= mh.length : bh.length > mh.length)) m.hist[k] = bh.slice(); });
+    m.total = mx(m.total, b.total); m.bestStreak = mx(m.bestStreak, b.bestStreak); m.placed = !!(m.placed || b.placed);
+    if (newer) { ["inst", "mic", "goal"].forEach(function (f) { if (b[f] != null) m[f] = b[f]; }); m.level = Object.assign({}, m.level || {}, b.level || {}); m.names = Object.assign({}, m.names || {}, b.names || {}); m.t = b.t; }
+    else { m.level = Object.assign({}, b.level || {}, m.level || {}); m.names = Object.assign({}, b.names || {}, m.names || {}); }
+    m.cv = 2; return m;
+  }
+  function acctSync(txt) { var e = $("acct-sync"); if (e) e.textContent = txt || ""; }
+  function acctPull() {                                   // on sign-in: bring the account's progress here, then save both together
+    var u = acct.user, F = acct.F; acctSync("Loading your progress…");
+    return F.getDoc(F.doc(acct.db, "users", u.uid)).then(function (d) {
+      var remote = d.exists() ? (d.data() || {}).sight : null, m = mergeSave(save, remote);
+      Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, m);
+      try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {}
+      acct.pulled = true; drawSetup(); return acctPushNow();
+    }).catch(function () { acctSync("Couldn't reach your account. Your progress is safe on this device."); });
+  }
+  function acctPushNow() {
+    if (!acctSignedIn() || !acct.pulled) return Promise.resolve();
+    var F = acct.F; acctSync("Saving…");
+    return F.setDoc(F.doc(acct.db, "users", acct.user.uid), { sight: JSON.parse(JSON.stringify(save)), updated: F.serverTimestamp() })
+      .then(function () { acctSync("Progress saved"); }, function () { acctSync("Not saved yet: it will try again next time."); });
+  }
+  window.__aamAcctPush = function () { if (!acctSignedIn() || !acct.pulled) return; clearTimeout(acct.timer); acct.timer = setTimeout(acctPushNow, 2500); };
+  function acctUser(u) {
+    acct.user = u || null;
+    if (!u) { acct.pulled = false; acctFlag(false); acctDraw(); return; }
+    acctFlag(true);
+    if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
+    if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
+    acct.mode = ""; acctDraw(); if (!acct.pulled) acctPull();
+  }
+  var ERR = { "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-email": "That doesn't look like an email address.",
+    "auth/weak-password": "Use at least 8 characters for your password.", "auth/invalid-credential": "That email and password don't match. Check them, or reset your password.",
+    "auth/wrong-password": "That email and password don't match. Check them, or reset your password.", "auth/user-not-found": "There's no account with that email. Create one instead.",
+    "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.", "auth/network-request-failed": "No connection. Check it, then try again.",
+    "auth/missing-password": "Enter your password.", "auth/requires-recent-login": "For your safety, sign out and sign in again first, then delete the account." };
+  function acctMsg(err, ok) {
+    $("acct-err").hidden = !err; $("acct-err").textContent = err || ""; $("acct-ok").hidden = !ok; $("acct-ok").textContent = ok || "";
+  }
+  function acctLinks(list) {
+    var box = $("acct-links"); box.innerHTML = "";
+    list.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = x[0]; b.onclick = x[1]; box.appendChild(b); });
+  }
+  function acctOpen(mode) {                               // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link
+    acct.mode = mode; acctMsg();
+    $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
+    var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
+    $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
+    var showEmail = mode !== "verify" && mode !== "newpass", showPass = mode === "up" || mode === "in" || mode === "newpass";
+    $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up";
+    $("acct-pass").setAttribute("autocomplete", mode === "up" || mode === "newpass" ? "new-password" : "current-password");
+    $("acct-text").hidden = mode !== "verify" && mode !== "reset" && mode !== "newpass";
+    if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
+    if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
+    if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
+    var cancel = ["Not now", function () { acct.mode = ""; acctDraw(); }];
+    acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }], cancel]
+      : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }], ["Create an account", function () { acctOpen("up"); }], cancel]
+      : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }], cancel]
+      : mode === "newpass" ? [cancel]
+      : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
+    acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
+    var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
+    if (first && acctFinePointer()) try { first.focus({ preventScroll: true }); } catch (e) {}   // a computer: ready to type. A phone: no keyboard until a box is tapped
+    fbLoad().catch(function () { acctMsg("Accounts can't load right now. Check your connection, then try again."); });
+  }
+  function acctFinePointer() { try { return window.matchMedia("(pointer: fine)").matches; } catch (e) { return true; } }
+  function acctHead() {                                   // the site's fixed header, if any: what covers the top of the screen
+    try {
+      var w = window.innerWidth || 400, e = document.elementFromPoint(w / 2, 4), b = 0;
+      while (e && e !== document.body && e !== document.documentElement) { var ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") b = Math.max(b, e.getBoundingClientRect().bottom); e = e.parentElement; }
+      b = b > 0 && b < 200 ? b : 0;
+      var site = document.querySelector("header, .elementor-location-header, #masthead");   // a header that only sticks once the page scrolls: allow for it too
+      if (site && !root.contains(site)) { var hh = site.getBoundingClientRect().height; if (hh > 0 && hh < 200) b = Math.max(b, hh); }
+      return b;
+    } catch (x) { return 0; }
+  }
+  function acctSeen() {                                   // the part of the page the student can see: below the header, above the keyboard
+    var vv = window.visualViewport, top = vv ? vv.offsetTop : 0, h = vv ? vv.height : (window.innerHeight || 800);
+    return { top: top + acctHead() + 12, bottom: top + h - 16 };
+  }
+  function acctTop(el) {                                  // a computer: move only if the form isn't all in view. A phone: form to the top, room for the keyboard
+    if (!el || !el.getBoundingClientRect || !window.scrollBy) return; var v = acctSeen(), r = el.getBoundingClientRect();
+    if (acctFinePointer()) { if (r.top >= v.top && r.bottom <= v.bottom) return; window.scrollBy(0, r.top - v.top); return; }
+    if (r.top < v.top || r.top > v.top + 40) window.scrollBy(0, r.top - v.top);
+  }
+  function acctReveal(el) {                               // a box being typed in stays in view when the phone's keyboard opens
+    if (!el || !el.getBoundingClientRect || !window.scrollBy) return;
+    var v = acctSeen(), lab = el.closest ? el.closest("label") || el : el, r = lab.getBoundingClientRect(), ib = el.getBoundingClientRect();
+    if (ib.bottom > v.bottom - 50) window.scrollBy(0, Math.min(ib.bottom - (v.bottom - 50), r.top - v.top));
+    else if (r.top < v.top) window.scrollBy(0, r.top - v.top);
+  }
+  $("acct-form").addEventListener("keydown", function (ev) {   // Next on the phone keyboard moves to the next box instead of sending a half-filled form
+    if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.type === "checkbox") return;
+    var boxes = [].slice.call($("acct-form").querySelectorAll("input")).filter(function (x) { return x.offsetParent !== null && x.type !== "checkbox"; }), k = boxes.indexOf(ev.target);
+    if (k >= 0 && k < boxes.length - 1) { ev.preventDefault(); boxes[k + 1].focus(); }
+  });
+  $("acct-form").addEventListener("focusin", function (ev) { var t = ev.target; if (!/^(INPUT)$/.test(t.tagName)) return; acctReveal(t); setTimeout(function () { if (document.activeElement === t) acctReveal(t); }, 350); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { var a = document.activeElement; if (a && a.tagName === "INPUT" && $("acct-form").contains(a)) acctReveal(a); });
+  function acctDraw() {
+    var inn = acctSignedIn();
+    if (acct.mode && !inn) return;                        // a form is open
+    $("acct-form").hidden = true; $("acct-out").hidden = inn; $("acct-in").hidden = !inn;
+    if (inn) $("acct-who").textContent = acct.user.email || "";
+  }
+  function acctResend() {
+    if (!acct.user) return;
+    acct.A.sendEmailVerification(acct.user, acctBack()).then(function () { acctMsg("", "Sent. Check your email (and the spam folder)."); }, function (e) { acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
+  }
+  $("acct-signup").onclick = function () { acctOpen("up"); };
+  $("acct-signin").onclick = function () { acctOpen("in"); };
+  $("acct-form").onsubmit = function (ev) {
+    ev.preventDefault(); acctMsg();
+    var mode = acct.mode, email = ($("acct-email").value || "").trim(), pass = $("acct-pass").value || "", go = $("acct-go");
+    if (mode !== "verify" && mode !== "newpass" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return acctMsg("Enter your email address.");
+    if (mode === "up" && pass.length < 8) return acctMsg("Use at least 8 characters for your password.");
+    if (mode === "in" && !pass) return acctMsg("Enter your password.");
+    if (mode === "up" && !$("acct-age").checked) return acctMsg("Tick the box to say you're 13 or older, or a parent or teacher. Under 13? Ask a parent to make the account.");
+    go.disabled = true;
+    fbLoad().then(function () {
+      var A = acct.A;
+      if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
+        var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
+        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = "";
+          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { return A.sendEmailVerification(c.user, acctBack()); }); }).then(function () { acctOpen("verify"); });
+      }
+      if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
+      if (mode === "reset") return A.sendPasswordResetEmail(acct.auth, email, acctBack()).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
+      if (mode === "newpass") {
+        if (pass.length < 8) return acctMsg("Use at least 8 characters for your password.");
+        return A.confirmPasswordReset(acct.auth, acct.resetCode, pass).then(function () { $("acct-pass").value = ""; acct.mode = "in"; return A.signInWithEmailAndPassword(acct.auth, acct.resetEmail, pass); });
+      }
+      if (mode === "verify") return acct.user.reload().then(function () {
+        if (!acct.user.emailVerified) return acctMsg("Not confirmed yet. Click the link in the email first, then try again.");
+        return acct.user.getIdToken(true).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); });
+      });
+    }).catch(function (e) { acctMsg(ERR[e && e.code] || "Something went wrong. Try again in a minute."); }).then(function () { go.disabled = false; });
+  };
+  $("acct-out-btn").onclick = function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctSync(""); }); };
+  $("acct-del").onclick = function () {
+    if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
+    var F = acct.F, u = acct.user;
+    F.deleteDoc(F.doc(acct.db, "users", u.uid)).then(function () { return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
+      function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
+  };
+  function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
+    return { url: "https://alexattardmusic.com" + location.pathname + (/[?&]beta(=|&|$)/.test(location.search) ? "?beta" : "") };
+  }
+  function acctAction() {                                 // the link in a Firebase email lands here (Authentication > Templates > action URL): confirm the email, or choose a new password
+    var sp; try { sp = new URLSearchParams(location.search); } catch (e) { return false; }
+    var mode = sp.get("mode"), code = sp.get("oobCode"); if (!code || (mode !== "verifyEmail" && mode !== "resetPassword")) return false;
+    try { history.replaceState(null, "", location.pathname + (sp.has("beta") ? "?beta" : "") + location.hash); } catch (e) {}   // the one-time code leaves the address bar at once
+    var bad = function (e) { var c = e && e.code; acctOpen("in"); acctMsg(c === "auth/invalid-action-code" || c === "auth/expired-action-code" ? "That link has expired or was already used. Sign in, then ask for a new one." : ERR[c] || "That link didn't work. Check your connection, then try again."); };
+    acct.mode = "action";
+    fbLoad().then(function () {
+      var A = acct.A;
+      if (mode === "verifyEmail") return A.applyActionCode(acct.auth, code).then(function () {
+        track("aam_acct_verified", {});
+        var u = acct.auth.currentUser;
+        if (u) return u.reload().then(function () { return u.getIdToken(true); }).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); acctSync("Email confirmed. You're signed in."); });
+        acctOpen("in"); acctMsg("", "Email confirmed. Sign in to save your progress.");
+      }, bad);
+      return A.verifyPasswordResetCode(acct.auth, code).then(function (email) { acct.resetCode = code; acct.resetEmail = email; acctOpen("newpass"); }, bad);
+    }, function () { acctOpen("in"); acctMsg("Accounts can't load right now. Check your connection, then try again."); });
+    return true;
+  }
+  var acctWas = false; try { acctWas = localStorage.getItem("aam-acct") === "1"; } catch (e) {}
+  if (!acctAction() && acctWas) fbLoad().catch(function () {});              // signed in before: bring the account back (Firebase keeps the sign-in on the device)
+
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
   var cta = root.getAttribute("data-cta") || (window.AAM_SIGHT_CFG && window.AAM_SIGHT_CFG.cta); if (cta) $("cta").href = cta;
-  root.__sight = { version: SIGHT_VERSION, helps: helps, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
+  root.__sight = { mergeSave: mergeSave, acct: function () { return { signedIn: acctSignedIn(), mode: acct.mode, pulled: acct.pulled }; }, version: SIGHT_VERSION, helps: helps, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
   if (q.i && INST[q.i] && q.n && /^\d{1,9}$/.test(q.n)) {                  // a link to one line (a teacher's assignment)
     save.inst = q.i; if (q.l) save.level[INST[q.i].set] = Math.max(0, Math.min(LEVELS[INST[q.i].set].length - 1, (+q.l || 1) - 1)); if (q.b === "4" || q.b === "8" || q.b === "16") linkBars = +q.b;   // a link keeps its length; an old 4-bar link still opens a 4-bar line
     save.placed = true;
