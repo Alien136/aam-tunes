@@ -202,20 +202,36 @@
     return out;
   }
 
+  /* BANDS: written by tools/calibrate_sight.js */
+  var BANDS = {"sax":[[2.5,3.3],[2.8,3.7],[2.9,3.9],[3.1,4.3],[6,8.1],[6.2,8.4],[6.5,8.8],[6.7,9.1],[7,9.5],[7.3,9.9],[7.6,10.3],[7.9,10.7],[8.2,11.1],[8.5,11.5],[12.6,17],[17.2,23.3],[17.9,24.2]],"flute":[[2.6,3.5],[2.7,3.7],[2.8,3.8],[3.1,4.1],[6.3,8.6],[6.6,8.9],[6.8,9.3],[7.1,9.6],[7.4,10]]};
+  /* END BANDS */
+  // ---------------------------------------------------------------- a line written as a short tune (21 Dec 2026, phase 1 of the sight-reading guide)
+  // Form: 4-bar phrases (8 bars: a question and its answer; 16 bars: A, A changed, B, A). A chord plan from I, ii, IV, V and vi
+  // that ends V to I. A motif in bar 1 that comes back the same or moved to the next chord (a sequence). Chord notes on the
+  // strong beats, steps between them, one high point past the middle, and the home note at the end.
+  var CH = { I: [0, 2, 4], ii: [1, 3, 5], IV: [3, 5, 0], V: [4, 6, 1], vi: [5, 0, 2] }, ROOT = { I: 0, ii: 1, IV: 3, V: 4, vi: 5 };
+  var PLAN_A = [[3, ["I", "IV", "I", "V"]], [2, ["I", "V", "vi", "V"]], [2, ["I", "ii", "I", "V"]], [1.5, ["I", "vi", "IV", "V"]], [1.5, ["I", "IV", "ii", "V"]], [1, ["I", "I", "IV", "V"]]];
+  var PLAN_B = [[2, ["IV", "I", "ii", "V"]], [1.5, ["vi", "IV", "ii", "V"]], [1.5, ["IV", "IV", "I", "V"]], [1, ["V", "I", "IV", "V"]]];
+  var STRONG = { "4/4": 2, "3/4": 3, "2/4": 2, "6/8": 1.5, "2/2": 2 };
+  var copyBar = function (bar) { return bar.map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; }); };
+  var rhythmKey = function (bar) { return bar.map(function (x) { return (x.rest ? "r" : "") + x.d.toFixed(3); }).join(","); };
+
   function makeLine(instId, li, nbars, n) {
-    var lv = LEVELS[INST[instId].set][li], attempt, best = null;
+    var set = INST[instId].set, lv = LEVELS[set][li], band = (BANDS[set] || [])[li], attempt, best = null, score = function (L) { return (L.fresh ? 2 : 0) + (L.inBand ? 4 : 0) + (L.home ? 1 : 0); };
     for (attempt = 0; attempt < 24; attempt++) {
-      var line = tryLine(lv, li, nbars, rng((n * 2654435761 + li * 97 + nbars * 13 + attempt * 7919 + (INST[instId].set === "flute" ? 5 : 0)) >>> 0));
+      var line = tryLine(lv, li, nbars, rng((n * 2654435761 + li * 97 + nbars * 13 + attempt * 7919 + (set === "flute" ? 5 : 0)) >>> 0));
       if (!line) continue;
-      if (!best) best = line;
-      if (line.fresh) { best = line; break; }             // a line that uses what this unit has just taught
+      fitTempo(line, li, band);
+      if (!best || score(line) > score(best)) best = line;
+      if (score(best) >= 7) break;                         // uses what the level has just taught, ends home, and lands in the level's band
     }
     best.inst = instId; best.level = li; best.n = n; best.below = INST[instId].below;
     return best;
   }
+
   function tryLine(lv, li, nbars, r) {
     // key and meter: mostly the ones this unit practises, sometimes an earlier one (review)
-    var keys = [], i; lv.keys.forEach(function (k) { keys.push([lv.nowKeys.indexOf(k) >= 0 ? 4 : 1, k]); });
+    var keys = [], i, b; lv.keys.forEach(function (k) { keys.push([lv.nowKeys.indexOf(k) >= 0 ? 4 : 1, k]); });
     var meters = []; lv.meters.forEach(function (m) { if (METER[m]) meters.push([lv.nowMeters.indexOf(m) >= 0 ? (m === lv.nowMeters[0] ? 5 : 3) : 1, m]); });
     var key = keyOf(pick(r, keys)), meter = pick(r, meters), M = METER[meter];
     var all = lv.pitches.filter(function (p) { return key.scale.indexOf(p % 12) >= 0; });
@@ -223,61 +239,118 @@
     // a comfortable stretch of the instrument for one line, around a new note when the key has one
     var span = Math.min(all.length, li < 2 ? 5 : Math.min(11, 6 + Math.floor(li / 3))), news = all.filter(function (p) { return lv.new.indexOf(p) >= 0; });
     var centre = news.length ? all.indexOf(news[Math.floor(r() * news.length)]) : Math.floor(r() * all.length), lo = Math.max(0, Math.min(all.length - span, centre - Math.floor(r() * span)));
+    // slide the window, if it must, so a home note sits low enough in it for the tune to rise to a high point and come back
+    var homeDeg = all.some(function (p) { return key.scale.indexOf(p % 12) === 0; }) ? 0 : 4, bestLo = lo, bestC = 1e9, w0;
+    for (w0 = 0; w0 <= all.length - span; w0++) {
+      var win = all.slice(w0, w0 + span), room = false, nw = false;
+      win.forEach(function (p, j) { if (key.scale.indexOf(p % 12) === homeDeg && j <= span - 4) room = true; if (lv.new.indexOf(p) >= 0) nw = true; });
+      var cw = Math.abs(w0 - lo) + (nw || !news.length ? 0 : 6) + (room ? 0 : 10); if (cw < bestC) { bestC = cw; bestLo = w0; }
+    }
+    lo = bestLo;
     var pool = all.slice(lo, lo + span), maxLeap = Math.min(lv.leap || 4, li < 1 ? 4 : li < 2 ? 5 : li < 4 ? 7 : li < 7 ? 8 : li < 9 ? 9 : 12);
     var degOf = function (p) { return key.scale.indexOf(p % 12); };
     var nearest = function (from, degs) {                 // index in the pool of the nearest note with one of these scale degrees
       var bi = -1, bd = 99; pool.forEach(function (p, j) { if (degs.indexOf(degOf(p)) >= 0 && Math.abs(j - from) < bd) { bd = Math.abs(j - from); bi = j; } }); return bi;
     };
-    // rhythm: bar 1 comes back in bars 3, 5 and 7 more often than not, as real tunes do
-    var bars = [], b;
+    // home: the key note, or the fifth when the notes taught so far don't reach the key note (level 1: G, A and B in C)
+    var home = pool.some(function (p) { return degOf(p) === 0; }) ? 0 : 4, dg = function (d) { return (d + home) % 7; };
+    var tones = function (c) { return CH[c].map(dg); };
+    // form and chord plan: the answer opens like the question and ends V to I
+    var A = pick(r, PLAN_A), ANS = [A[0], A[1], "V", "I"], plan = A.concat(ANS);
+    if (nbars === 16) plan = plan.concat(pick(r, PLAN_B)).concat(ANS);
+    var role = function (bi) { var ph = Math.floor(bi / 4), p = bi % 4; return { ph: ph, p: p, half: p === 3 && ph % 2 === 0, end: p === 3 && ph % 2 === 1 }; };
+    // rhythm: two or three ideas per line, one of them the level's new rhythm when it has one, plus the cadence bars
+    var fresh = lv.newLens || [], hasNew = function (bar) { return bar.some(function (x) { return !x.rest && fresh.some(function (d) { return Math.abs(x.d - d) < 0.01; }); }); };
+    var m1 = rhythmBar(r, lv, meter, false, true, false), m2 = rhythmBar(r, lv, meter, false, false, false), m3 = rhythmBar(r, lv, meter, false, false, false), k;
+    for (k = 0; k < 12 && fresh.length && !hasNew(m1) && !hasNew(m2); k++) m2 = rhythmBar(r, lv, meter, false, false, false);
+    var bars = [], which = [];
     for (b = 0; b < nbars; b++) {
-      var last = b === nbars - 1, mid = nbars >= 8 && b % 4 === 3 && !last;
-      if (nbars === 16 && b >= 8 && !last && !mid && r() < 0.55) { bars.push(bars[b - 8].map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; })); continue; }
-      if (!last && !mid && b >= 2 && b % 2 === 0 && r() < 0.6) bars.push(bars[0].map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; }));
-      else if (!last && !mid && b === 5 && r() < 0.4) bars.push(bars[1].map(function (x) { return { d: x.d, rest: x.rest, trip: x.trip, g: x.g }; }));
-      else bars.push(rhythmBar(r, lv, meter, last, b === 0, mid));
+      var ro = role(b), m;
+      if (ro.half) m = rhythmBar(r, lv, meter, false, false, true);
+      else if (ro.end) m = rhythmBar(r, lv, meter, b === nbars - 1, false, b !== nbars - 1);
+      else if (ro.ph === 2) m = ro.p === 2 ? m1 : ro.p === 1 && r() < 0.6 ? null : (r() < 0.65 ? m3 : m2);
+      else m = ro.p === 0 ? m1 : ro.p === 1 ? m2 : (r() < 0.65 ? m1 : (ro.ph >= 1 && r() < 0.5 ? m3 : m2));
+      if (m === null) m = bars[b - 1];                     // the B phrase says its idea twice
+      which.push(m === m1 ? 1 : m === m2 ? 2 : m === m3 ? 3 : 0);
+      bars.push(copyBar(m));
     }
-    // melody: mostly by step, a leap now and then (and a step back after it), home at the end
-    var seq = []; bars.forEach(function (bar, bi) { bar.forEach(function (x) { if (!x.rest) { x.bar = bi; seq.push(x); } }); });
+    // the notes in order, with where each starts in its bar
+    var seq = []; bars.forEach(function (bar, bi) { var s = 0; bar.forEach(function (x) { x.bar = bi; x.at = s; s = Math.round((s + x.d) * 48) / 48; if (!x.rest) seq.push(x); }); });
     var N = seq.length; if (N < 3) return null;
-    var cur = nearest(Math.floor(pool.length / 2), [0]); if (cur < 0) cur = nearest(Math.floor(pool.length / 2), [2, 4]); if (cur < 0) cur = Math.floor(pool.length / 2);
-    var mids = [], midAt = -1; if (nbars >= 8) for (i = 0; i < N; i++) if (seq[i].bar % 4 === 3 && seq[i].bar < nbars - 1 && (i === N - 1 || seq[i + 1].bar !== seq[i].bar)) mids.push(i);
-    var dir = r() < 0.5 ? 1 : -1, lastMove = 0, used = {};
-    for (i = 0; i < N; i++) {
-      var left = N - 1 - i, x = seq[i];
-      if (i > 0) {
-        midAt = -1; mids.forEach(function (m) { if (midAt < 0 && m - i >= 0 && m - i <= 3) midAt = m; });
-        var target = -1, goal = left <= 4 ? "end" : midAt >= 0 ? "mid" : "";
-        if (goal === "end") { target = nearest(cur, [0]); if (target < 0) target = nearest(cur, [2, 4]); if (target < 0) target = 0; }
-        if (goal === "mid") { target = nbars === 16 && seq[midAt].bar === 7 ? nearest(cur, [0, 2]) : nearest(cur, [4, 1]); }
-        var toGo = goal === "end" ? left : goal === "mid" ? midAt - i : 9, quick = x.d < 0.4 || seq[i - 1].d < 0.4, opts = [], m;
-        for (m = -4; m <= 4; m++) {
-          var j = cur + m; if (j < 0 || j >= pool.length) continue;
-          var semis = Math.abs(pool[j] - pool[cur]); if (semis > maxLeap) continue;
-          var a = Math.abs(m), wt = a === 0 ? (lastMove === 0 ? 0.02 : 0.14) : a === 1 ? 1 : a === 2 ? 0.32 : a === 3 ? 0.1 : 0.05;
-          if (a === 1 && semis > 2) wt = 0.3;                          // a gap in the notes taught so far: really a leap
-          if (quick && a > 1) wt = a === 2 ? 0.06 : 0;                 // fast notes move by step
-          if (quick && a === 0) wt = 0.03;
-          if (li < 2 && a > 2) wt = 0;
-          if (m * dir > 0) wt *= 1.5;
-          if (Math.abs(lastMove) >= 3) wt = m * lastMove < 0 && a === 1 ? 3 : wt * 0.05;      // after a leap, step back inside it
-          if (target >= 0) {
-            var dist = Math.abs(j - target);
-            if (toGo === 0) wt = dist === 0 ? 1 : 0;
-            else if (toGo === 1) wt = dist === 1 ? 4 : dist === 2 ? 0.5 : dist === 0 ? 0.01 : 0.02;
-            else wt *= Math.exp(-0.45 * Math.max(0, dist - toGo));
-          }
-          if (wt > 0) opts.push([wt, m]);
+    var SU = STRONG[meter] || 2, strong = function (x) { return Math.abs(x.at / SU - Math.round(x.at / SU)) < 0.01; };
+    // the arc: start low-middle on the home note, one high point past the middle, home again at the end
+    var start = -1, sbest = 99; pool.forEach(function (p, j) { if (degOf(p) !== home) return; var c = Math.abs(j - 0.3 * (pool.length - 1)) + (j > pool.length - 4 ? 20 + j : 0); if (c < sbest) { sbest = c; start = j; } });
+    if (start < 0) start = Math.floor(pool.length / 2);
+    var top = Math.min(pool.length - 1, start + 3 + Math.floor(r() * 4)), peakBar = nbars === 16 ? 9 + Math.floor(r() * 2) : (r() < 0.7 ? 6 : 5);
+    var arc = function (bi) { var f = bi <= peakBar ? bi / peakBar : (nbars - 1 - bi) / (nbars - 1 - peakBar); return start + (top - start) * Math.max(0, f); };
+    var idx = new Array(N), barIdx = [], cur = start, lastMove = 0, si = 0, echoes = 0, cap = pool.length;   // cap: keep the top note for the high point
+
+    var place = function (q, j) { lastMove = j - cur; cur = j; idx[q] = j; };
+    var choose = function (degs, aim, gap) {               // a chord note near the last note and near the arc
+      var opts = [];
+      pool.forEach(function (p, j) {
+        if (degs.indexOf(degOf(p)) < 0 || Math.abs(p - pool[cur]) > maxLeap) return;
+        var d = Math.abs(j - cur); if (li < 2 && d > 2) return;
+        var c = 0.55 * d + 0.45 * Math.abs(j - aim) + 0.9 * Math.max(0, d - (gap + 2)) + (d === 0 ? 2.6 : 0) + 1.2 * Math.max(0, j - cap);
+        if (Math.abs(lastMove) >= 3 && (j - cur) * lastMove > 0) c += 1.5;      // after a leap, turn back
+        opts.push([Math.exp(-1.6 * c), j]);
+      });
+      if (opts.length) return pick(r, opts);
+      var nb = nearest(cur, degs); return nb >= 0 && Math.abs(pool[nb] - pool[cur]) <= maxLeap ? nb : cur;
+    };
+    var fill = function (to, qs) {                          // the notes between two chord notes: steps, a neighbour now and then
+      qs.forEach(function (q, f) {
+        var movesLeft = qs.length - f + 1, dist = to - cur, ad = Math.abs(dist), sg = dist > 0 ? 1 : dist < 0 ? -1 : (r() < 0.5 ? 1 : -1), opts = [];
+        if (ad >= movesLeft) opts.push([1, cur + sg * Math.max(1, Math.ceil(ad / movesLeft))]);
+        else {
+          opts.push([1, cur + sg], [0.45, cur - sg], [0.25, cur + 2 * sg]);
+          if (seq[q].d >= 0.9 && seq[q].bar === seq[Math.max(0, q - 1)].bar) opts.push([0.12, cur]);
         }
-        if (!opts.length) { if (target >= 0 && toGo === 0) opts.push([1, target - cur]); else opts.push([1, cur > 0 ? -1 : 1]); }
-        var mv = pick(r, opts); if (mv !== 0 && mv * dir < 0 && r() < 0.6) dir = -dir; if (cur + mv <= 0) dir = 1; if (cur + mv >= pool.length - 1) dir = -1;
-        cur += mv; lastMove = mv;
-      }
-      x.midi = pool[cur]; used[x.midi] = 1;
+        var ok = opts.filter(function (o) { return o[1] >= 0 && o[1] < pool.length && Math.abs(pool[o[1]] - pool[cur]) <= maxLeap; });
+        var notTo = ok.filter(function (o) { return o[1] !== to; });          // landing on the next chord note early would repeat it
+        ok = (notTo.length ? notTo : ok).map(function (o) { return [o[1] > cap ? o[0] * 0.15 : o[0], o[1]]; });
+        place(q, ok.length ? pick(r, ok) : cur);
+      });
+    };
+    var wrap = function (s) { return ((s % 7) + 10) % 7 - 3; };
+    for (b = 0; b < nbars; b++) {
+      var ns = []; while (si < N && seq[si].bar === b) ns.push(si++);
+      if (!ns.length) { barIdx.push(null); continue; }
+      var rb = role(b), echo = null; cap = b < peakBar ? Math.ceil(arc(b)) + 2 : pool.length;
+      var tryEcho = function (sb, shift) {                 // repeat bar sb here, moved by `shift` scale steps
+        if (sb < 0 || !barIdx[sb] || rhythmKey(bars[sb]) !== rhythmKey(bars[b])) return null;
+        var o = barIdx[sb].map(function (j) { return j + shift; });
+        if (o.some(function (j) { return j < 0 || j >= pool.length; })) return null;
+        for (var e = 0; e < o.length; e++) if (Math.abs(pool[o[e]] - pool[e ? o[e - 1] : cur]) > maxLeap) return null;
+        if (li < 2 && Math.abs(o[0] - cur) > 2) return null;
+        return o;
+      };
+      if (rb.ph % 2 === 1 && rb.p <= 1) echo = tryEcho(rb.p, 0);                                     // the answer opens like the question
+      else if (rb.p === 2 && which[b] && which[b] === which[b - 2]) echo = tryEcho(b - 2, wrap(ROOT[plan[b]] - ROOT[plan[b - 2]]));   // a sequence
+      else if (rb.ph === 2 && rb.p === 1 && which[b] === which[b - 1]) echo = tryEcho(b - 1, wrap(ROOT[plan[b]] - ROOT[plan[b - 1]]));
+      if (echo && r() < 0.85) { ns.forEach(function (q, e) { place(q, echo[e]); }); barIdx.push(echo); echoes++; continue; }
+      var anchors = []; ns.forEach(function (q, e) { if (e === 0 || strong(seq[q])) anchors.push(e); });
+      var lastE = ns.length - 1; if ((rb.half || rb.end) && anchors.indexOf(lastE) < 0) anchors.push(lastE);
+      anchors.forEach(function (e, a) {
+        var gapQs = ns.slice(a ? anchors[a - 1] + 1 : e, e), degs = tones(plan[b]), aim = arc(b);
+        if (rb.end && e === lastE) { degs = [dg(0)]; aim = start; }
+        else if (rb.end && degs.length > 1) degs = degs.filter(function (d) { return d !== dg(0); });      // keep the home note for the last one
+        else if (rb.half && e === lastE) degs = [dg(4), dg(1)];
+        var j = choose(degs, aim, gapQs.length);
+        fill(j, gapQs); place(ns[e], j);
+      });
+      var tail = ns.slice(anchors[anchors.length - 1] + 1);
+      if (tail.length) { var nx = b < nbars - 1 ? nearest(Math.round(arc(b + 1)), tones(plan[b + 1])) : nearest(cur, [dg(0)]); fill(nx < 0 ? cur : nx, tail); }
+      barIdx.push(ns.map(function (q) { return idx[q]; }));
     }
-    // minor keys: the note under the last one is raised when the book has taught that note (the leading tone)
-    if (key.minor && N >= 2 && degOf(seq[N - 1].midi) === 0 && seq[N - 2].midi === seq[N - 1].midi - 2 && lv.pitches.indexOf(seq[N - 1].midi - 1) >= 0 && seq[N - 2].bar === seq[N - 1].bar && (N < 3 || Math.abs(seq[N - 3].midi - seq[N - 2].midi - 1) <= 4)) { seq[N - 2].midi += 1; seq[N - 2].raised = true; }
-    // dynamics the book has taught
+    var used = {};
+    seq.forEach(function (x, q) { x.midi = pool[idx[q]]; used[x.midi] = 1; });
+    // minor keys: the leading tone is raised over the V chord and just before the last note, when the book has taught it
+    if (key.minor && home === 0) seq.forEach(function (x, q) {
+      if (degOf(x.midi) !== 6 || lv.pitches.indexOf(x.midi + 1) < 0) return;
+      if (plan[x.bar] === "V" || (q === N - 2 && degOf(seq[N - 1].midi) === 0 && seq[N - 1].midi === x.midi + 2)) { x.midi += 1; x.raised = true; used[x.midi] = 1; }
+    });
+    // dynamics the book has taught, changing only where a phrase starts
     var dyn = lv.dyn.filter(function (d) { return d !== "hairpin"; }), marks = {};
     if (dyn.length) { marks[0] = dyn[Math.floor(r() * dyn.length)]; if (nbars >= 8 && dyn.length > 1) { var d2 = dyn[Math.floor(r() * dyn.length)]; if (d2 !== marks[0]) marks[4] = d2; }
       if (nbars === 16 && dyn.length > 1) { var d3 = dyn[Math.floor(r() * dyn.length)], d4 = dyn[Math.floor(r() * dyn.length)]; if (d3 !== (marks[4] || marks[0])) marks[8] = d3; if (d4 !== (marks[8] || marks[4] || marks[0])) marks[12] = d4; } }
@@ -291,17 +364,65 @@
         if (!x.rest && firstNote && marks[bi]) { tok = "!" + marks[bi] + "!" + tok; }
         if (!x.rest) firstNote = false;
         s += (x.g !== g && s ? " " : "") + tok; g = x.g;
-        if (!x.rest) notes.push({ s: t, d: x.d, midi: x.midi, bar: bi }); else notes.push({ s: t, d: x.d, rest: true, bar: bi });
+        if (!x.rest) notes.push({ s: t, d: x.d, midi: x.midi, bar: bi, trip: x.trip, raised: !!x.raised }); else notes.push({ s: t, d: x.d, rest: true, bar: bi });
         if (x.d < 0.4) speedy = true;
         t = Math.round((t + x.d) * 48) / 48;
       });
       abc.push(s);
     });
-    var fresh = !lv.new.length && !(lv.newLens || []).length;
-    lv.new.forEach(function (p) { if (used[p]) fresh = true; });
-    (lv.newLens || []).forEach(function (d) { bars.forEach(function (bar) { bar.forEach(function (x) { if (!x.rest && Math.abs(x.d - d) < 0.01) fresh = true; }); }); });
+    var isFresh = !lv.new.length && !fresh.length;
+    lv.new.forEach(function (p) { if (used[p]) isFresh = true; });
+    fresh.forEach(function (d) { bars.forEach(function (bar) { bar.forEach(function (x) { if (!x.rest && Math.abs(x.d - d) < 0.01) isFresh = true; }); }); });
     var hi = -1, lw = 999; Object.keys(used).forEach(function (p) { hi = Math.max(hi, +p); lw = Math.min(lw, +p); });
-    return { key: key, meter: meter, M: M, bars: abc, notes: notes, total: t, nbars: nbars, fresh: fresh, speedy: speedy, hi: hi, lo: lw, tempo: Math.round((meter === "6/8" ? 54 : meter === "2/2" ? 56 : speedy ? 60 : 72)) };
+    var motif = [rhythmKey(bars[0]), rhythmKey(bars[1])], echoBars = 0; bars.forEach(function (bar, bi) { if (bi > 1 && motif.indexOf(rhythmKey(bar)) >= 0) echoBars++; });
+    return { key: key, meter: meter, M: M, bars: abc, notes: notes, total: t, nbars: nbars, fresh: isFresh, speedy: speedy, hi: hi, lo: lw, plan: plan, home: degOf(seq[N - 1].midi) === dg(0),
+             echo: Math.max(echoes, echoBars) / nbars, tempo: meter === "6/8" ? 54 : meter === "2/2" ? 56 : speedy ? 60 : 72 };
+  }
+
+  // ---------------------------------------------------------------- how hard a line is (the guide, 20 Dec 2026): reading load per bar × a speed factor
+  function ledgers(midi, flats) {                          // ledger lines of a written note on the treble staff
+    var pc = ((midi % 12) + 12) % 12, step = (Math.floor(midi / 12) - 1) * 7 + (flats ? [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6] : [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6])[pc];
+    return step < 30 ? Math.floor((30 - step) / 2) : step > 38 ? Math.floor((step - 38) / 2) : 0;
+  }
+  function difficulty(line, tempo, levelTempo) {
+    var M = line.M, beat = M.beat, spq = 60 / (tempo * beat), barSecs = M.q * spq, loads = [], prev = null, prevD = 0, k;
+    var zone = function (m) { return m >= 86 ? 1 : m <= 60 ? -1 : 0; };
+    for (k = 0; k < line.nbars; k++) {
+      var ns = line.notes.filter(function (x) { return x.bar === k; }), load = 0, n = 0, short = false, b0 = k * M.q;
+      ns.forEach(function (x) {
+        var at = Math.round((x.s - b0) * 48) / 48, d = x.d;
+        if (x.rest) { if (at < 0.01 || (M.q === 4 && beat === 1 && Math.abs(at - 2) < 0.01)) load += 1; prevD = d; return; }
+        n++; load += 1; if (d < beat - 0.01) short = true;
+        var off = Math.abs(at / beat - Math.round(at / beat)) > 0.01, crosses = off && Math.floor(at / beat + 1e-6) !== Math.floor((at + d) / beat - 1e-6);
+        if (crosses) load += 1.5;
+        else if (x.trip || Math.abs(d - 0.75) < 0.01 || (Math.abs(d - 0.25) < 0.01 && Math.abs(prevD - 0.75) < 0.01)) load += 1.5;
+        else if (Math.abs(d - 0.25) < 0.01) load += 1;
+        else if (beat === 1 && (Math.abs(d - 1.5) < 0.01 || (Math.abs(d - 0.5) < 0.01 && Math.abs(prevD - 1.5) < 0.01))) load += 1;
+        else if (Math.abs(d - 0.5) < 0.01) load += 0.5;
+        if (x.raised || line.key.scale.indexOf(((x.midi % 12) + 12) % 12) < 0) load += 1;
+        load += 0.5 * ledgers(x.midi, line.key.sig < 0);
+        if (prev !== null && Math.abs(x.midi - prev) > 7) load += 1;
+        if (prev !== null && zone(x.midi) !== zone(prev)) load += 0.5;
+        prev = x.midi; prevD = d;
+      });
+      var factor = 1 + 0.35 * Math.max(0, n / barSecs - 1);
+      if (levelTempo < 60 && short) factor += 0.1;          // a slow level's long beats are hard to keep steady (only the level's own tempo earns it)
+      loads.push(load * factor);
+    }
+    var avg = loads.reduce(function (a, v) { return a + v; }, 0) / loads.length, top = loads.slice().sort(function (a, v) { return v - a; }).slice(0, 2);
+    return { value: Math.round((0.5 * avg + 0.5 * (top[0] + (top[1] === undefined ? top[0] : top[1])) / 2) * 10) / 10, bars: loads.map(function (v) { return Math.round(v * 10) / 10; }) };
+  }
+  // the click: the tempo (in the meter's beats) that puts the line in its level's band, within a musical range
+  function tempoRange(li, M) {
+    var lo = 60, hi = li < 3 ? 84 : li < 6 ? 96 : li < 9 ? 104 : li < 13 ? 112 : 120;   // quarter notes a minute; never below 60 a quarter
+    return [Math.round(lo / M.beat / 2) * 2, Math.round(hi / M.beat / 2) * 2];
+  }
+  function fitTempo(line, li, band) {
+    var rg = tempoRange(li, line.M), t, bestT = rg[0], bestGap = 1e9, mid = band ? (band[0] + band[1]) / 2 : 0;
+    if (!band) { line.inBand = true; line.diff = difficulty(line, line.tempo, line.tempo); return; }
+    for (t = rg[0]; t <= rg[1]; t += 2) { var gap = Math.abs(difficulty(line, t, t).value - mid); if (gap < bestGap) { bestGap = gap; bestT = t; } }
+    line.tempo = bestT; line.diff = difficulty(line, bestT, bestT); line.band = band;
+    line.inBand = line.diff.value >= band[0] - 0.05 && line.diff.value <= band[1] + 0.05;
   }
   var NAMES_S = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], NAMES_F = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
   var nameOf = function (midi, key) { return (key && key.sig < 0 ? NAMES_F : NAMES_S)[((midi % 12) + 12) % 12]; };
@@ -423,12 +544,13 @@
   function show(v) { $("setup").hidden = v !== "setup"; $("read").hidden = v !== "read"; $("setup").style.display = v === "setup" ? "grid" : "none"; $("read").style.display = v === "read" ? "grid" : "none"; if (v === "read") window.scrollTo && root.scrollIntoView && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); }
 
   function tempoOf() { return Math.round(line.tempo * save.speed); }
+  function diffNow() { return difficulty(line, tempoOf(), line.tempo).value.toFixed(1); }   // at the speed chosen; only the level's own tempo earns the slow-beat bonus
   function newLine(n) {
     stopTake(true); stopHear();
     lineNo = n || 10000 + Math.floor(Math.random() * 90000); tries = 0; result = null;
     line = makeLine(save.inst, lvIdx(), save.bars, lineNo);
     var lv = levels()[lvIdx()];
-    $("rd-level").textContent = INST[save.inst].name + " · Level " + (lvIdx() + 1); $("rd-sub").textContent = lv.name;
+    $("rd-level").textContent = INST[save.inst].name + " · Level " + (lvIdx() + 1); $("rd-sub").textContent = lv.name + " · Difficulty " + diffNow();
     $("up").hidden = true; drawLine(); idleUI();
     track("aam_sight_line", { instrument: save.inst, level: lvIdx() + 1, bars: save.bars });
   }
@@ -535,7 +657,7 @@
     var dk = Object.keys(save.days); if (dk.length > 40) dk.slice(0, dk.length - 40).forEach(function (k) { delete save.days[k]; });
     if (first) { var h = save.hist[histKey()] = (save.hist[histKey()] || []).concat([result.score]).slice(-12); advise(h); }
     keep();
-    track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: save.bars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf() });
+    track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: save.bars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf(), difficulty: +diffNow(), line: lineNo });
   }
   function advise(h) {                                    // three first tries in a row at 85% or more: move up. Three under 50%: ease off.
     var l3 = h.slice(-3), i = lvIdx(), n = levels().length; if (l3.length < 3) return;
@@ -600,7 +722,7 @@
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
   var cta = root.getAttribute("data-cta") || (window.AAM_SIGHT_CFG && window.AAM_SIGHT_CFG.cta); if (cta) $("cta").href = cta;
-  root.__sight = { version: SIGHT_VERSION, make: makeLine, levels: LEVELS, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
+  root.__sight = { version: SIGHT_VERSION, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
   if (q.i && INST[q.i] && q.n && /^\d{1,9}$/.test(q.n)) {                  // a link to one line (a teacher's assignment)
     save.inst = q.i; if (q.l) save.level[INST[q.i].set] = Math.max(0, Math.min(LEVELS[INST[q.i].set].length - 1, (+q.l || 1) - 1)); if (q.b === "4" || q.b === "8" || q.b === "16") save.bars = +q.b;   // an old 4-bar link still opens its line
     show("read"); newLine(+q.n);

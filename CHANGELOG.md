@@ -13,7 +13,9 @@ moves that block under the new version when Alex says "ship".
 
 ### Changed
 - Sight-reading: each level is named by what it adds to the reading ("New notes: C and D", "6/8 time · Keys of E minor and D minor") with a line listing everything it uses (notes, keys, time, rhythms, dynamics), instead of the booklet unit's title ("Book 2 · Unit 1: Warm-up: loud and soft"). Two saxophone levels that added nothing new to read are gone: 17 levels (flute 9).
-- Sight-reading: lines are 8 or 16 bars (was 4 or 8). A 16-bar line is four phrases with a full stop halfway; the page follows the bar being played. 8-bar lines are unchanged, and old 4-bar links still open their line.
+- Sight-reading: lines are 8 or 16 bars (was 4 or 8). A 16-bar line is four phrases with a full stop halfway; the page follows the bar being played. Old 4-bar links open an 8-bar line.
+- Sight-reading: every line is now written as a short tune instead of a string of notes: 4-bar phrases (a question and its answer), a chord plan from I, ii, IV, V and vi that ends V to I, an opening motif that comes back the same or moved to the next chord, chord notes on the strong beats with steps between, one high point past the middle, and the home note at the end. Minor keys raise the leading tone over the V chord when the book has taught it. Line links made before this open a different line.
+- Sight-reading: every line has a difficulty number (notes, rhythms, accidentals, ledger lines, big leaps and the low and palm-key areas, times how many notes a second), shown on the reading screen and sent with each take. Each level has a band, and the click is set per line so it lands in it: the click now rises with the level (about 64 at level 1 to about 90 at the top) instead of being slowest at the top. `tools/calibrate_sight.js` works the bands out again after any change to the engine.
 
 ### Fixed
 - US spelling in the player (20 Dec 2026, test copy only): the key under Play it through says "Tap a colored note to see what happened." (was "coloured"), and the key under a chord & scale study's improvising line says "Passing tones in gray" (was "grey"), as in the printed books since 18 Dec.
