@@ -74,11 +74,17 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       page = await open(b, { viewport: vp });
       expect(await page.isVisible(R("setup")), name + ": the setup screen shows");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), name + ": no sideways scrolling on setup");
-      expect(/Level 1 of 17/.test(await txt(page, "lv-name")) && /^First notes: B, A and G$/.test(await txt(page, "lv-book")) && /^3 notes, G to B/.test(await txt(page, "lv-what")), name + ": level 1 is named by what it teaches, not a booklet unit (" + await txt(page, "lv-book") + ")");
+      // a first visit offers the warm-up; "I know my level" opens the level picker (20 Dec 2026)
+      expect(await page.isVisible(R("warm")) && !(await page.isVisible(R("pick"))), name + ": a first visit offers Find my level");
+      await page.click(R("know"));
+      expect(await page.isVisible(R("pick")), name + ": I know my level opens the level picker");
+      expect(/Level 1 of 17/.test(await txt(page, "lv-name")) && /^First notes: B, A and G$/.test(await txt(page, "lv-book")), name + ": level 1 is named by what it teaches, not a booklet unit (" + await txt(page, "lv-book") + ")");
       for (let i = 0; i < 4; i++) await page.click(R("lv-up"));
-      expect(/Level 5 of 17/.test(await txt(page, "lv-name")) && /eighth notes/.test(await txt(page, "lv-book")) && /eighth notes/.test(await txt(page, "lv-what")), name + ": level 5 names its new rhythm (" + await txt(page, "lv-book") + " / " + await txt(page, "lv-what") + ")");
-      expect(await page.evaluate(() => { const L = document.getElementById("aam-sight").__sight.levels; return Object.keys(L).every(k => L[k].every((l, i) => !/Unit|Warm-up|Book/.test(l.name) && (i === 0 || l.name !== L[k][i - 1].name))); }), name + ": no level name is a booklet unit title, and no two levels in a row are the same");
-      expect(await page.evaluate(() => [].map.call(document.querySelectorAll('#aam-sight [data-r="bars"] button'), b => b.textContent).join("|")) === "8 bars|16 bars", name + ": the lengths are 8 and 16 bars");
+      expect(/Level 5 of 17/.test(await txt(page, "lv-name")) && /eighth notes/.test(await txt(page, "lv-book")), name + ": level 5 names its new rhythm (" + await txt(page, "lv-book") + ")");
+      expect(await page.evaluate(() => { const L = document.getElementById("aam-sight").__sight.levels; return Object.keys(L).every(k => L[k].every((l, i) => !/Unit|Warm-up|Book/.test(l.name) && (i === 0 || l.name !== L[k][i - 1].name))); }), name + ": no level is named after a booklet unit, and no two levels share a name");
+      await page.waitForSelector('#aam-sight [data-r="sample"] svg');
+      expect(/A 4-bar sample of Level 5/.test(await txt(page, "sample-cap")) && await page.evaluate(() => document.querySelectorAll('#aam-sight [data-r="sample"] .abcjs-note, #aam-sight [data-r="sample"] path').length > 10), name + ": the level shows a 4-bar sample");
+      expect(!(await page.$('#aam-sight [data-r="bars"]')) && !(await page.$('#aam-sight [data-r="speed"]')), name + ": no Length or Speed controls: the level sets them");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-" + name.replace(" ", "-") + ".png") });
       await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
       const n = await S(page, "S.line().notes.filter(x => !x.rest).length"), drawn = await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note").length);
@@ -88,13 +94,11 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       expect(box.sw > 250 && box.sh > 60, name + ": the staff has a readable size (" + Math.round(box.sw) + " x " + Math.round(box.sh) + ")");
       expect(box.pb <= box.vh + 1, name + ": the Play it button is on the first screen (" + Math.round(box.pb) + " of " + box.vh + ")");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line-" + name.replace(" ", "-") + ".png") });
-      // 8 bars at a high level
-      await page.click(R("back")); for (let i = 0; i < 12; i++) await page.click(R("lv-up")); await page.click(R("bars") + ' [data-v="8"]'); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), name + ": an 8-bar line at level 17 fits");
-      // 16 bars (20 Dec 2026): the whole line is drawn, nothing runs off the side, and the level reads by its content, not a book unit
-      await page.click(R("back")); await page.click(R("bars") + ' [data-v="16"]'); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
-      const l16 = await page.evaluate(() => ({ n: window.__sightLine ? 0 : document.querySelector("#aam-sight").__sight.line().nbars, bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
-      expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a 16-bar line is drawn whole and fits; the level is named by what it adds (" + JSON.stringify(l16) + ")");
+      // the level sets the length: 8 bars up to level 9, 16 bars from level 10
+      expect(await S(page, "S.line().nbars") === 8, name + ": a level 5 line is 8 bars");
+      await page.click(R("back")); for (let i = 0; i < 12; i++) await page.click(R("lv-up")); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
+      const l16 = await page.evaluate(() => ({ bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
+      expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a level 17 line is 16 bars, drawn whole, and fits (" + JSON.stringify(l16) + ")");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line16-" + name.replace(" ", "-") + ".png"), fullPage: true });
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line8-" + name.replace(" ", "-") + ".png"), fullPage: true });
       await page.context().close();
@@ -116,9 +120,10 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note")[1].dispatchEvent(new MouseEvent("mouseup", { bubbles: true })) );
     await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note")[1].dispatchEvent(new MouseEvent("click", { bubbles: true })) );
     expect(/you played/.test(await txt(page, "msg")), "tapping a red note says what was played (" + await txt(page, "msg") + ")");
-    // 5. one note 0.3 s late: amber, the rest green
-    r = await takeOnce(page, "return notes.map((n, i) => ({ midi: n.midi, at: n.s * spq + (i === 0 ? 0.3 : 0), len: Math.max(0.08, n.d * spq * (i === 0 ? 0.5 : 0.85)) }))", "again");
-    expect(r && r.items[0].res === "time" && r.items[0].late && r.time === 1, "a note 0.3 s late is amber and marked late (" + (r ? r.items[0].res + ", " + r.time + " amber" : "none") + ")");
+    // 5. one note 0.3 s late: amber, the rest green. The late note is one that lasts a beat or more, so it doesn't sound over the next one
+    const li5 = await S(page, "S.line().notes.filter(x => !x.rest).findIndex(x => x.d >= 1)");
+    r = await takeOnce(page, "const L = " + li5 + "; return notes.map((n, i) => ({ midi: n.midi, at: n.s * spq + (i === L ? 0.3 : 0), len: Math.max(0.08, n.d * spq * (i === L ? 0.5 : 0.85)) }))", "again");
+    expect(li5 >= 0 && r && r.items[li5].res === "time" && r.items[li5].late && r.time === 1, "a note 0.3 s late is amber and marked late (" + (r ? "note " + li5 + ": " + r.items.map(x => x.res + "/" + x.want + (x.secs ? "+" + x.secs.toFixed(2) : "")).join(" ") : "none") + ")");
     // 6. everything 0.2 s late (Bluetooth): not the player's fault
     r = await takeOnce(page, "return notes.map(n => ({ midi: n.midi, at: n.s * spq + 0.2, len: Math.max(0.08, n.d * spq * 0.85) }))", "again");
     expect(r && r.time === 0 && r.score >= 85, "a steady 0.2 s delay does not count against the player (" + (r ? r.score + "%, " + r.time + " amber" : "none") + ")");
@@ -137,10 +142,10 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     // 10. three clean first tries: the page offers the next level, and the counts are kept
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&i=flute&l=2&b=4&n=501");
     for (let i = 0; i < 3; i++) { r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "flute line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)"); if (i < 2) await page.click(R("play")); }
-    expect(await page.isVisible(R("up")) && /Level 3/.test(await txt(page, "up-msg")), "three lines at 85% or more offer the next level");
+    expect(await page.isVisible(R("cele")) && /Level 3 unlocked/.test(await txt(page, "cele")), "three lines at 85% or more unlock the next level");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-phone.png"), fullPage: true });
-    await page.click(R("up-go")); expect(/Level 3/.test(await txt(page, "rd-level")), "the offer moves to level 3");
-    await page.click(R("back")); expect(await txt(page, "st-all") === "3" && await txt(page, "st-today") === "3", "the setup screen counts the lines read");
+    await page.click(R("cele") + ' [data-c="2"]'); expect(/Level 3/.test(await txt(page, "rd-level")), "Go to Level 3 moves up");
+    await page.click(R("back")); expect(/Today's goal done/.test(await txt(page, "today-t")) && /1/.test(await txt(page, "streak")), "the start page shows today's goal done and a streak (" + await txt(page, "today-t") + " / " + await txt(page, "streak") + ")");
     // 11. without the microphone: the click runs, nothing is marked, the microphone is never opened
     const gum = await page.evaluate(() => window.__gum);
     await page.click(R("start")); await page.click(R("nomic")); await page.click(R("play"));
@@ -149,6 +154,40 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     // 12. Hear it plays and stops by itself
     await page.click(R("hear")); expect(await txt(page, "hear") === "Stop", "Hear it starts");
     await page.waitForFunction(() => document.querySelector('#aam-sight [data-r="hear"]').textContent === "Hear it", null, { timeout: 60000 }); ok.push("Hear it ends by itself");
+    await page.context().close();
+
+    // 13. the warm-up: three short lines that climb; clean takes place the student and start one level lower (20 Dec 2026)
+    page = await open(b, { viewport: { width: 390, height: 780 } });
+    await page.click(R("warm"));
+    expect(/Warm-up line 1 of 3/.test(await txt(page, "rd-sub")) && await S(page, "S.line().nbars") === 4 && await S(page, "S.line().level") === 1, "the warm-up starts with a 4-bar line at level 2");
+    for (let i = 0; i < 3; i++) {
+      r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "warm-up line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)");
+      if (i < 2) { expect(/Line \d of 3/.test(await txt(page, "cele")), "after warm-up line " + (i + 1) + " the next one is offered"); await page.click(R("cele") + ' [data-c="0"]'); }
+    }
+    expect(/You read at Level 8/.test(await txt(page, "cele")) && /Level 7, one step easier/.test(await txt(page, "cele")), "three clean warm-up lines (levels 2, 5 and 8) place at Level 8 and start at 7 (" + await txt(page, "cele") + ")");
+    await page.click(R("cele") + ' [data-c="0"]'); expect(/Level 7/.test(await txt(page, "rd-level")) && await page.isVisible(R("tempo-box")), "Start reading opens a Level 7 line with the tempo slider");
+    // 14. a clean take at the level tempo earns 3 stars and a best; a slowed take is practice: no stars, still counts for today
+    r = await takeOnce(page, CLEAN);
+    expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="3 of 3 stars"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns 3 stars and a best (" + await txt(page, "msg") + ")");
+    await page.click(R("play"));
+    for (let k = 0; k < 8; k++) {                         // a line with no speed difficulty to take away stays a counted take even slowed down: find one that has some
+      await page.evaluate(() => { const t = document.querySelector('#aam-sight [data-r="tempo"]'); t.value = t.min; t.dispatchEvent(new Event("input")); });
+      if (/Practice only/.test(await txt(page, "tempo-chip"))) break; await page.click(R("skip"));
+    }
+    expect(/Practice only/.test(await txt(page, "tempo-chip")), "slowing a line enough to make it easier makes it practice");
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).days);
+    r = await takeOnce(page, CLEAN);
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).days);
+    const sum = o => Object.values(o || {}).reduce((a, v) => a + v, 0);
+    expect(r && /practice/.test(await txt(page, "msg")) && !(await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] .stars'))) && sum(after) === sum(before) + 1, "a slowed take earns no stars but counts for today (" + await txt(page, "msg") + ")");
+    await page.context().close();
+    // 15. the streak: days in a row, and up to two missed days a week are rest days
+    page = await open(b, {}, PAGE + "?beta", () => { const d = new Date(), k = x => x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(), days = {};
+      for (let i = 1; i <= 5; i++) { const x = new Date(d); x.setDate(d.getDate() - i); if (i !== 2) days[k(x)] = 3; }
+      localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 3 }, mic: true, hist: {}, days, total: 20, placed: true, best: {}, stars: {}, goal: 3 })); });
+    const st = await S(page, "0") === 0 ? await txt(page, "streak") : "";
+    expect(/^4\s*days$/.test(st.replace(/\u00a0/g, " ").trim()), "four days played with one rest day between them is a 4-day streak (" + st + ")");
+    expect(/Today: 3 lines/.test(await txt(page, "today-t")), "a returning student sees today's goal");
     await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");

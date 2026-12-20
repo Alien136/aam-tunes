@@ -10,6 +10,11 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Added
+- Sight-reading start page (test copy): instrument, level and Start reading. The level shows one short line of what's new and a 4-bar sample near the middle of its difficulty; Length and Speed are gone (8 bars up to level 9, 16 from level 10; the tempo comes from the difficulty number). Line of the day: the same line for everyone at a level, new each day.
+- Sight-reading warm-up: a first visit plays three short lines that climb (level 2, then up 3 levels after 85% or 1 after 70%, stopping when the score drops), says "You read at Level N" and starts one level lower so the first line goes well. "I know my level" skips it. The microphone note says nothing is recorded.
+- Sight-reading reading screen: a tempo slider (60% to 130% of the level tempo) shows the difficulty and whether a take counts toward the next level or is practice. Stars at 60, 75 and 90% for takes that count; best score per level; longest run of right notes; "new best".
+- Sight-reading daily goal and streak: 3 lines a day with a ring on the start page and the reading screen, days in a row with up to two rest days a week, best streak, and a "Today's goal done" moment. Practice takes and takes without the microphone count for the day.
+- Sight-reading level up: "Level N unlocked" with what the next level adds, and a picture card for home with no name on it (saved, or shared on phones that can).
 
 ### Changed
 - Sight-reading: each level is named by what it adds to the reading ("New notes: C and D", "6/8 time · Keys of E minor and D minor") with a line listing everything it uses (notes, keys, time, rhythms, dynamics), instead of the booklet unit's title ("Book 2 · Unit 1: Warm-up: loud and soft"). Two saxophone levels that added nothing new to read are gone: 17 levels (flute 9).
