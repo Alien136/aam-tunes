@@ -19,5 +19,6 @@ export function createUserWithEmailAndPassword(a, email, pass) {
 export function sendEmailVerification(u, opts) { const s = st(); s.sent.push(["verify", u.email, opts && opts.url]); put(s); return Promise.resolve(); }
 export function signInWithEmailAndPassword(a, email, pass) { const s = st(); if (!s.users[email] || s.users[email].pass !== pass) return fail("auth/invalid-credential"); setCurrent(email); return Promise.resolve({ user: auth.currentUser }); }
 export function sendPasswordResetEmail(a, email) { const s = st(); s.sent.push(["reset", email]); put(s); return Promise.resolve(); }
+export function updateProfile(u, p) { const s = st(); s.users[u.email].displayName = p.displayName; put(s); return Promise.resolve(); }
 export function signOut() { setCurrent(null); return Promise.resolve(); }
 export function deleteUser(u) { const s = st(); delete s.users[u.email]; put(s); setCurrent(null); return Promise.resolve(); }

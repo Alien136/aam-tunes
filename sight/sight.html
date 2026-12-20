@@ -152,6 +152,7 @@
       <form data-r="acct-form" hidden novalidate>
         <b data-r="acct-title"></b>
         <p class="muted" data-r="acct-text" hidden></p>
+        <label data-r="acct-name-l">First name <span class="muted" style="font-weight:400">(optional)</span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40"></label>
         <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off"></label>
         <label data-r="acct-pass-l">Password<input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8"></label>
         <label class="tick" data-r="acct-age-l"><input type="checkbox" data-r="acct-age"><span>I'm 13 or older, or I'm a parent or teacher setting this up for a student.</span></label>
@@ -1133,7 +1134,7 @@
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"] }[mode];
     $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
     var showEmail = mode !== "verify", showPass = mode === "up" || mode === "in";
-    $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up";
+    $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up";
     $("acct-pass").setAttribute("autocomplete", mode === "up" ? "new-password" : "current-password");
     $("acct-text").hidden = mode !== "verify" && mode !== "reset";
     if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
@@ -1169,7 +1170,11 @@
     go.disabled = true;
     fbLoad().then(function () {
       var A = acct.A;
-      if (mode === "up") return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = ""; return A.sendEmailVerification(c.user, { url: location.href.split("#")[0] }); }).then(function () { acctOpen("verify"); });
+      if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
+        var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
+        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = "";
+          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { return A.sendEmailVerification(c.user, { url: location.href.split("#")[0] }); }); }).then(function () { acctOpen("verify"); });
+      }
       if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
       if (mode === "reset") return A.sendPasswordResetEmail(acct.auth, email).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
       if (mode === "verify") return acct.user.reload().then(function () {

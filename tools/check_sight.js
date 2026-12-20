@@ -220,13 +220,15 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 4 }, placed: true, cv: 2, t: 1000, days: {}, total: 5, best: { "sax|4": 80 }, stars: { "sax|4": 2 } })); });
     expect(await page.isVisible(R("acct-signup")) && /Keep your stars on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
     await page.click(R("acct-signup")); expect(await page.isVisible(R("acct-form")) && await page.isVisible(R("acct-age")), "Create free account opens the form with the age box");
-    await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
+    await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
     expect(/13 or older/.test(await txt(page, "acct-err")), "the age box must be ticked (" + await txt(page, "acct-err") + ")");
     await page.check(R("acct-age")); await page.fill(R("acct-pass"), "short"); await page.click(R("acct-go")); expect(/at least 8/.test(await txt(page, "acct-err")), "a short password is refused");
     await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
     await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("__fbmock")).sent || []).length > 0, null, { timeout: 8000 }).catch(() => {});
     let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(/student@example\.com/.test(await txt(page, "acct-text")) && fb.sent.some(x => x[0] === "verify" && x[1] === "student@example.com" && /alexattardmusic\.com\/sight/.test(x[2])), "signing up sends the confirmation email and says where it went");
+    expect(fb.users["student@example.com"].displayName === "Maya", "the first name goes on the account, so the email says Hello Maya");
     await page.click(R("acct-go")); await page.waitForTimeout(300); expect(/Not confirmed yet/.test(await txt(page, "acct-err")), "before the link is clicked, the page says it isn't confirmed yet");
     expect(!Object.keys(fb.docs).length, "nothing is saved to the account before the email is confirmed");
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["student@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
