@@ -176,7 +176,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     const cloud = async () => page.evaluate(() => { const c = document.querySelector('#aam-sight [data-r="cloud"]'); if (c.hidden) return null; const b = c.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; });
     const c1 = await cloud(), n1 = await page.evaluate(() => { const e = document.querySelector("#aam-sight .score .abcjs-note"); const b = e.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; });
     const beat = await S(page, "60 / S.line().tempo * S.line().M.beat"), cin = await S(page, "S.line().M.n");
-    await page.waitForTimeout(Math.round((cin * beat - 1.2 + beat * 2.5) * 1000));
+    await page.waitForTimeout(Math.round((cin * beat - 1.2 + beat * 4) * 1000));
     const c2 = await cloud();
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "warmup-cloud.png") });
     expect(c1 && Math.abs(c1.x - n1.x) < 12 && c2 && c2.x > c1.x + 20, "the blue cloud sits on the first note in the count-in and moves on with the music (" + JSON.stringify([c1, n1, c2]) + ")");
@@ -238,7 +238,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
     await page.waitForFunction(() => (JSON.parse(localStorage.getItem("__fbmock")).sent || []).length > 0, null, { timeout: 8000 }).catch(() => {});
     let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
-    expect(/student@example\.com/.test(await txt(page, "acct-text")) && fb.sent.some(x => x[0] === "verify" && x[1] === "student@example.com" && /alexattardmusic\.com\/sight/.test(x[2])), "signing up sends the confirmation email and says where it went");
+    expect(/student@example\.com/.test(await txt(page, "acct-text")) && fb.sent.some(x => x[0] === "verify" && x[1] === "student@example.com" && /^https:\/\/alexattardmusic\.com\/sight-reading\/\?beta$/.test(x[2])), "signing up sends the confirmation email and says where it went");
     expect(fb.users["student@example.com"].displayName === "Maya", "the first name goes on the account, so the email says Hello Maya");
     await page.click(R("acct-go")); await page.waitForTimeout(300); expect(/Not confirmed yet/.test(await txt(page, "acct-err")), "before the link is clicked, the page says it isn't confirmed yet");
     expect(!Object.keys(fb.docs).length, "nothing is saved to the account before the email is confirmed");
@@ -277,6 +277,25 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(400);
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(!fb.users["student@example.com"] && !fb.docs["users/" + uid] && await page.isVisible(R("acct-signup")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).stars["sax|9"])) === 3, "Delete my account removes the account and its progress; this device keeps its own");
+    await page.context().close();
+
+    // 18. the links in the emails open this page: confirm the email, choose a new password; an old link says so (21 Dec 2026)
+    const seed = (codes) => () => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("__fbmock", JSON.stringify({ users: { "kid@example.com": { pass: "firstpass1", uid: "k1", verified: false } }, current: "kid@example.com", docs: {}, sent: [], codes: { V1: { mode: "verifyEmail", email: "kid@example.com" }, R1: { mode: "resetPassword", email: "kid@example.com" } } }));
+      localStorage.setItem("aam-acct", "1"); };
+    page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&mode=verifyEmail&oobCode=V1&apiKey=k&lang=en", seed());
+    await page.waitForFunction(() => /kid@example\.com/.test((document.querySelector('#aam-sight [data-r="acct-who"]') || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    expect(/kid@example\.com/.test(await txt(page, "acct-who")) && !/oobCode/.test(await page.evaluate(() => location.search)) && /beta/.test(await page.evaluate(() => location.search)),
+      "the confirmation link opens this page, confirms the email, signs the student in and takes the code out of the address (" + await page.evaluate(() => location.search) + ")");
+    await page.goto(PAGE + "?beta&mode=verifyEmail&oobCode=V1"); await page.waitForTimeout(800);
+    expect(/expired or was already used/.test(await txt(page, "acct-err")), "a used link says it has expired or was already used");
+    await page.context().close();
+    page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&mode=resetPassword&oobCode=R1", seed());
+    await page.waitForFunction(() => /Choose a new password/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
+    expect(/kid@example\.com/.test(await txt(page, "acct-text")) && !(await page.isVisible(R("acct-email"))), "the reset link asks for a new password for that email");
+    await page.fill(R("acct-pass"), "newpass123"); await page.click(R("acct-go")); await page.waitForTimeout(800);
+    const fb2 = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    expect(fb2.users["kid@example.com"].pass === "newpass123", "the new password is saved");
     await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");

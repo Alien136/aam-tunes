@@ -1112,7 +1112,7 @@
     acct.user = u || null;
     if (!u) { acct.pulled = false; acctFlag(false); acctDraw(); return; }
     acctFlag(true);
-    if (!u.emailVerified) { acctOpen("verify"); return; }
+    if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
     acct.mode = ""; acctDraw(); if (!acct.pulled) acctPull();
   }
@@ -1131,18 +1131,20 @@
   function acctOpen(mode) {                               // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link
     acct.mode = mode; acctMsg();
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
-    var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"] }[mode];
+    var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
     $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
-    var showEmail = mode !== "verify", showPass = mode === "up" || mode === "in";
+    var showEmail = mode !== "verify" && mode !== "newpass", showPass = mode === "up" || mode === "in" || mode === "newpass";
     $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up";
-    $("acct-pass").setAttribute("autocomplete", mode === "up" ? "new-password" : "current-password");
-    $("acct-text").hidden = mode !== "verify" && mode !== "reset";
+    $("acct-pass").setAttribute("autocomplete", mode === "up" || mode === "newpass" ? "new-password" : "current-password");
+    $("acct-text").hidden = mode !== "verify" && mode !== "reset" && mode !== "newpass";
+    if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
     if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
     if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
     var cancel = ["Not now", function () { acct.mode = ""; acctDraw(); }];
     acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }], cancel]
       : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }], ["Create an account", function () { acctOpen("up"); }], cancel]
       : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }], cancel]
+      : mode === "newpass" ? [cancel]
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
     acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
@@ -1183,14 +1185,14 @@
   }
   function acctResend() {
     if (!acct.user) return;
-    acct.A.sendEmailVerification(acct.user, { url: location.href.split("#")[0] }).then(function () { acctMsg("", "Sent. Check your email (and the spam folder)."); }, function (e) { acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
+    acct.A.sendEmailVerification(acct.user, acctBack()).then(function () { acctMsg("", "Sent. Check your email (and the spam folder)."); }, function (e) { acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   }
   $("acct-signup").onclick = function () { acctOpen("up"); };
   $("acct-signin").onclick = function () { acctOpen("in"); };
   $("acct-form").onsubmit = function (ev) {
     ev.preventDefault(); acctMsg();
     var mode = acct.mode, email = ($("acct-email").value || "").trim(), pass = $("acct-pass").value || "", go = $("acct-go");
-    if (mode !== "verify" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return acctMsg("Enter your email address.");
+    if (mode !== "verify" && mode !== "newpass" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return acctMsg("Enter your email address.");
     if (mode === "up" && pass.length < 8) return acctMsg("Use at least 8 characters for your password.");
     if (mode === "in" && !pass) return acctMsg("Enter your password.");
     if (mode === "up" && !$("acct-age").checked) return acctMsg("Tick the box to say you're 13 or older, or a parent or teacher. Under 13? Ask a parent to make the account.");
@@ -1200,10 +1202,14 @@
       if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
         var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
         return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = "";
-          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { return A.sendEmailVerification(c.user, { url: location.href.split("#")[0] }); }); }).then(function () { acctOpen("verify"); });
+          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { return A.sendEmailVerification(c.user, acctBack()); }); }).then(function () { acctOpen("verify"); });
       }
       if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
-      if (mode === "reset") return A.sendPasswordResetEmail(acct.auth, email).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
+      if (mode === "reset") return A.sendPasswordResetEmail(acct.auth, email, acctBack()).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
+      if (mode === "newpass") {
+        if (pass.length < 8) return acctMsg("Use at least 8 characters for your password.");
+        return A.confirmPasswordReset(acct.auth, acct.resetCode, pass).then(function () { $("acct-pass").value = ""; acct.mode = "in"; return A.signInWithEmailAndPassword(acct.auth, acct.resetEmail, pass); });
+      }
       if (mode === "verify") return acct.user.reload().then(function () {
         if (!acct.user.emailVerified) return acctMsg("Not confirmed yet. Click the link in the email first, then try again.");
         return acct.user.getIdToken(true).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); });
@@ -1217,8 +1223,29 @@
     F.deleteDoc(F.doc(acct.db, "users", u.uid)).then(function () { return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   };
+  function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
+    return { url: "https://alexattardmusic.com" + location.pathname + (/[?&]beta(=|&|$)/.test(location.search) ? "?beta" : "") };
+  }
+  function acctAction() {                                 // the link in a Firebase email lands here (Authentication > Templates > action URL): confirm the email, or choose a new password
+    var sp; try { sp = new URLSearchParams(location.search); } catch (e) { return false; }
+    var mode = sp.get("mode"), code = sp.get("oobCode"); if (!code || (mode !== "verifyEmail" && mode !== "resetPassword")) return false;
+    try { history.replaceState(null, "", location.pathname + (sp.has("beta") ? "?beta" : "") + location.hash); } catch (e) {}   // the one-time code leaves the address bar at once
+    var bad = function (e) { var c = e && e.code; acctOpen("in"); acctMsg(c === "auth/invalid-action-code" || c === "auth/expired-action-code" ? "That link has expired or was already used. Sign in, then ask for a new one." : ERR[c] || "That link didn't work. Check your connection, then try again."); };
+    acct.mode = "action";
+    fbLoad().then(function () {
+      var A = acct.A;
+      if (mode === "verifyEmail") return A.applyActionCode(acct.auth, code).then(function () {
+        track("aam_acct_verified", {});
+        var u = acct.auth.currentUser;
+        if (u) return u.reload().then(function () { return u.getIdToken(true); }).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); acctSync("Email confirmed. You're signed in."); });
+        acctOpen("in"); acctMsg("", "Email confirmed. Sign in to save your progress.");
+      }, bad);
+      return A.verifyPasswordResetCode(acct.auth, code).then(function (email) { acct.resetCode = code; acct.resetEmail = email; acctOpen("newpass"); }, bad);
+    }, function () { acctOpen("in"); acctMsg("Accounts can't load right now. Check your connection, then try again."); });
+    return true;
+  }
   var acctWas = false; try { acctWas = localStorage.getItem("aam-acct") === "1"; } catch (e) {}
-  if (acctWas) fbLoad().catch(function () {});              // signed in before: bring the account back (Firebase keeps the sign-in on the device)
+  if (!acctAction() && acctWas) fbLoad().catch(function () {});              // signed in before: bring the account back (Firebase keeps the sign-in on the device)
 
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
