@@ -1137,7 +1137,7 @@
     list.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = x[0]; b.onclick = x[1]; box.appendChild(b); });
   }
   function acctOpen(mode) {                               // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link
-    acct.mode = mode; acctMsg();
+    acct.mode = mode; acctMsg(); if (typeof acctModeChanged === "function") acctModeChanged(mode);
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
     $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
@@ -1148,11 +1148,11 @@
     if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
     if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
     if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
-    var cancel = ["Not now", function () { acct.mode = ""; acctDraw(); }];
-    acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }], cancel]
-      : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }], ["Create an account", function () { acctOpen("up"); }], cancel]
-      : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }], cancel]
-      : mode === "newpass" ? [cancel]
+    var cancel = typeof ACCT_PAGE !== "undefined" ? [] : [["Not now", function () { acct.mode = ""; acctDraw(); }]];   // the My account page has nothing to go back to
+    acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }]].concat(cancel)
+      : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }]].concat(typeof ACCT_PAGE !== "undefined" ? [] : [["Create an account", function () { acctOpen("up"); }]], cancel)   // My account has its own New here? button
+      : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }]].concat(cancel)
+      : mode === "newpass" ? cancel
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
     acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;

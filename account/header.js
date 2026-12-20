@@ -66,6 +66,8 @@
   }
   window.__aamHeader = draw;
   draw();
-  window.addEventListener("resize", function () { [].forEach.call(document.querySelectorAll("header.nav"), fit); });
+  var refit = function () { [].forEach.call(document.querySelectorAll("header.nav"), fit); };
+  window.addEventListener("resize", refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);   // the site's heading font can arrive late and change the name's width
   window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") draw(); });   // signed in or out in another tab
 })();

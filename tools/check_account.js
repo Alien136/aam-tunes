@@ -38,16 +38,16 @@ async function wire(ctx) {
     expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && /\/account\/\?beta$/.test(await page.getAttribute("nav.links .aam-acct a", "href")), "signed out, the menu bar shows Sign in, linking to My account");
     expect(await page.evaluate(() => { const l = document.querySelector("nav.links"), a = l.querySelector(".aam-acct"), bk = l.querySelector("a.btn"); return a.nextElementSibling === bk; }), "Sign in sits just before Book a free lesson");
     await page.click("nav.links .aam-acct a"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
-    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")), "My account, signed out: the sign-in form is open");
+    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-out.png") });
     // 2. create an account here, confirm it: the page greets by first name and shows this device's progress
-    await page.click("text=Create an account"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
+    await page.click(R("newhere-go")); expect(!(await page.isVisible(R("newhere"))), "New here? hides once the create form is open"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
     await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["maya@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
     await page.click(R("acct-go")); await page.waitForFunction(() => !document.querySelector('#aam-sight [data-r="prof"]').hidden, null, { timeout: 8000 });
     await page.waitForFunction(() => /Progress saved/.test(document.querySelector('#aam-sight [data-r="acct-sync"]').textContent), null, { timeout: 8000 });
     expect(await txt(page, "hi") === "Hi Maya" && /maya@example\.com/.test(await txt(page, "mail")), "signed in: Hi Maya and the email");
-    expect(await txt(page, "st-level") === "Level 24 of 80" && /^New notes: Upper B and Upper C · Section 3: The whole staff$/.test(await txt(page, "st-sec")) && await txt(page, "st-stars") === "5" && await txt(page, "st-streak") === "3" && /best 5/.test(await txt(page, "st-best")) && await txt(page, "st-lines") === "42",
+    expect(await txt(page, "st-level") === "Level 24 of 80" && await txt(page, "st-sec") === "New notes: Upper B and Upper C" && /^Section 3, The whole staff: level 4 of 10$/.test(await txt(page, "st-bar-t")) && await txt(page, "st-stars") === "5" && await txt(page, "st-streak") === "3" && /best 5/.test(await txt(page, "st-best")) && await txt(page, "st-lines") === "42",
       "the profile shows level, section, stars, streak and lines (" + [await txt(page, "st-level"), await txt(page, "st-stars"), await txt(page, "st-streak"), await txt(page, "st-lines")].join(" / ") + ")");
     expect(/^Hi Maya/.test((await page.textContent("nav.links .aam-acct > a")).trim()), "the menu bar now says Hi Maya");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-profile.png"), fullPage: true });
@@ -70,11 +70,22 @@ async function wire(ctx) {
     await ctx.addInitScript(() => { localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
     page = await ctx.newPage(); await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("header.nav .aam-me.on", { timeout: 8000 });
     const fitsLine = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const br = r("header.nav a.brand"), me = r("header.nav .aam-me"), mm = r("header.nav details.mmenu > summary"); return Math.abs(br.top - me.top) < 30 && me.right <= mm.left && mm.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; });
-    expect(fitsLine && await page.getAttribute("header.nav .aam-me", "aria-label") === "My account (Maya)" && await page.isVisible("header.nav .aam-me .dot"), "phone: the account button sits between the name and Menu, with a green signed-in dot, no sideways scroll");
+    expect(fitsLine && await page.getAttribute("header.nav .aam-me", "aria-label") === "My account (Maya)" && (await page.textContent("header.nav .aam-me.in b")) === "M", "phone: the account button sits between the name and Menu, a gold circle with M, no sideways scroll");
     await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200);
     expect((await page.textContent("header.nav details.mmenu nav > a")).trim() === "My account (Maya)", "phone: My account (Maya) is first in the Menu list");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-phone-menu.png") });
     await ctx.close();
+    // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
+    for (const signed of [false, true]) {
+      ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
+      if (signed) await ctx.addInitScript(() => { localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", docs: {}, sent: [] })); localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
+      page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(signed ? R("prof") + ":not([hidden])" : R("acct-form") + ":not([hidden])", { timeout: 8000 }); await page.waitForTimeout(500);
+      const m = await page.evaluate(sg => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, last: sg ? q("st-go").bottom : q("acct-go").bottom, h: innerHeight }; }, signed);
+      expect(m.sw <= 390 && m.last <= m.h, "phone, " + (signed ? "signed in: greeting, level, stars and Continue" : "signed out: the whole sign-in form") + " fit the first screen (" + Math.round(m.last) + " of " + m.h + ")");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, signed ? "account-phone-profile.png" : "account-phone-signin.png"), fullPage: signed });
+      await ctx.close();
+    }
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " account checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
   process.exit(problems.length ? 1 : 0);

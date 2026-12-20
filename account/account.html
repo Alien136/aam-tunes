@@ -57,6 +57,12 @@
 #aam-sight .stat b { display: block; font: 600 20px/1.2 var(--display); color: var(--ink); }
 #aam-sight .stat span { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
 #aam-sight .stat.wide { grid-column: 1 / -1; }
+#aam-sight .stat b { display: flex; align-items: center; gap: 6px; }
+#aam-sight .stat b > span { display: inline; font: inherit; color: inherit; }
+#aam-sight .ic { width: 22px; height: 22px; flex: none; }
+#aam-sight .bar { height: 10px; border-radius: 999px; background: #dcebf6; overflow: hidden; margin: 8px 0 4px; }
+#aam-sight .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--now); }
+#aam-sight .newhere { display: grid; gap: 8px; text-align: center; }
 #aam-sight .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 #aam-sight .row .alt { min-height: 46px; }
 </style>
@@ -68,9 +74,9 @@
       <div class="panel">
         <h2>Sight-reading</h2>
         <div class="stats">
-          <div class="stat wide"><b data-r="st-level"></b><span data-r="st-sec"></span></div>
-          <div class="stat"><b data-r="st-stars">0</b><span>stars earned</span></div>
-          <div class="stat"><b data-r="st-streak">0</b><span data-r="st-best">days in a row</span></div>
+          <div class="stat wide"><b data-r="st-level"></b><span data-r="st-sec"></span><div class="bar" data-r="st-bar-box"><i data-r="st-bar"></i></div><span data-r="st-bar-t"></span></div>
+          <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e2a400" d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4-4.8-4.5 6.5-.8z"/></svg><span data-r="st-stars">0</span></b><span>stars earned</span></div>
+          <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e8590c" d="M12 2c1 3.2-1.6 4.8-1.6 7.4 0 1.3.9 2.3 2 2.3 1.4 0 2.2-1.3 1.9-3.2C17 10.5 19 13.4 19 16a7 7 0 0 1-14 0c0-3.4 2.3-5.4 3.6-7.2C10.3 6.5 11.3 4.4 12 2z"/></svg><span data-r="st-streak">0</span></b><span data-r="st-best">days in a row</span></div>
           <div class="stat"><b data-r="st-lines">0</b><span>lines played</span></div>
           <div class="stat"><b data-r="st-month">0</b><span>days practiced this month</span></div>
         </div>
@@ -109,6 +115,7 @@
       </div>
     </div>
 
+    <div class="panel newhere" data-r="newhere" hidden><b>New here?</b><button class="alt" type="button" data-r="newhere-go">Create a free account</button></div>
   </div>
 </div>
 <script>
@@ -133,17 +140,24 @@
     }
     return n;
   }
+  var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
+  function acctModeChanged(mode) { $("newhere").hidden = mode !== "in"; }
   function drawSetup() { drawProfile(); }                  // the shared code calls this after bringing the account's progress here
   function acctChanged() { drawProfile(); }
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {
     var inn = acctSignedIn(); $("prof").hidden = !inn; $("prof-out").hidden = inn;
+    if (inn) $("newhere").hidden = true;
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;
     var inst = save.inst || "alto", set = inst === "flute" ? "flute" : "sax", names = LEVEL_NAMES[set] || [], i = Math.max(0, Math.min(names.length - 1, +(save.level[set]) || 0));
     $("st-level").textContent = save.placed || save.total ? "Level " + (i + 1) + " of " + names.length : "No level yet";
-    $("st-sec").textContent = save.placed || save.total ? names[i] + " · Section " + (Math.floor(i / 10) + 1) + ": " + SECTIONS[Math.floor(i / 10)] : "Play a warm-up on the sight-reading page to find your level.";
+    var has = !!(save.placed || save.total), inSec = i % 10 + 1;
+    $("st-sec").textContent = has ? names[i] : "Play a warm-up on the sight-reading page to find your level.";
+    $("st-bar-box").hidden = !has; $("st-bar-t").hidden = !has;
+    $("st-bar").style.width = (inSec * 10) + "%";
+    $("st-bar-t").textContent = "Section " + (Math.floor(i / 10) + 1) + ", " + SECTIONS[Math.floor(i / 10)] + ": level " + inSec + " of 10";
     var stars = 0; Object.keys(save.stars).forEach(function (k) { stars += +save.stars[k] || 0; });
     var s = streak(), mk = new Date(), pre = mk.getFullYear() + "-" + (mk.getMonth() + 1) + "-", month = Object.keys(save.days).filter(function (k) { return k.indexOf(pre) === 0 && save.days[k] > 0; }).length;
     $("st-stars").textContent = stars; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");
@@ -151,6 +165,7 @@
     $("st-inst").textContent = "Instrument: " + (INST_NAME[inst] || inst);
     $("st-go").textContent = save.total ? "Continue sight-reading" : "Start sight-reading";
   }
+  $("newhere-go").onclick = function () { acctOpen("up"); };
   $("name-save").onclick = function () {
     var v = ($("name").value || "").trim().replace(/\s+/g, " ").slice(0, 40); msg();
     fbLoad().then(function () { return acct.A.updateProfile(acct.user, { displayName: v || "there" }); })
@@ -228,7 +243,7 @@
     list.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = x[0]; b.onclick = x[1]; box.appendChild(b); });
   }
   function acctOpen(mode) {                               // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link
-    acct.mode = mode; acctMsg();
+    acct.mode = mode; acctMsg(); if (typeof acctModeChanged === "function") acctModeChanged(mode);
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
     $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
@@ -239,11 +254,11 @@
     if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
     if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
     if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
-    var cancel = ["Not now", function () { acct.mode = ""; acctDraw(); }];
-    acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }], cancel]
-      : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }], ["Create an account", function () { acctOpen("up"); }], cancel]
-      : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }], cancel]
-      : mode === "newpass" ? [cancel]
+    var cancel = typeof ACCT_PAGE !== "undefined" ? [] : [["Not now", function () { acct.mode = ""; acctDraw(); }]];   // the My account page has nothing to go back to
+    acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }]].concat(cancel)
+      : mode === "in" ? [["Forgot password?", function () { acctOpen("reset"); }]].concat(typeof ACCT_PAGE !== "undefined" ? [] : [["Create an account", function () { acctOpen("up"); }]], cancel)   // My account has its own New here? button
+      : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }]].concat(cancel)
+      : mode === "newpass" ? cancel
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
     acctTop($("acct-form"));                              // the form at the top of the screen, under the site's header, so the keyboard has room below it
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
