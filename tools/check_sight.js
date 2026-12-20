@@ -74,9 +74,11 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       page = await open(b, { viewport: vp });
       expect(await page.isVisible(R("setup")), name + ": the setup screen shows");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), name + ": no sideways scrolling on setup");
-      expect(/Level 1 of 19/.test(await txt(page, "lv-name")) && /Beginner Booklet · Unit 1/.test(await txt(page, "lv-book")), name + ": level 1 is Beginner Booklet unit 1");
+      expect(/Level 1 of 17/.test(await txt(page, "lv-name")) && /^First notes: B, A and G$/.test(await txt(page, "lv-book")) && /^3 notes, G to B/.test(await txt(page, "lv-what")), name + ": level 1 is named by what it teaches, not a booklet unit (" + await txt(page, "lv-book") + ")");
       for (let i = 0; i < 4; i++) await page.click(R("lv-up"));
-      expect(/Level 5 of 19/.test(await txt(page, "lv-name")) && /eighth notes/.test(await txt(page, "lv-what")), name + ": level 5 names its new rhythm (" + await txt(page, "lv-what") + ")");
+      expect(/Level 5 of 17/.test(await txt(page, "lv-name")) && /eighth notes/.test(await txt(page, "lv-book")) && /eighth notes/.test(await txt(page, "lv-what")), name + ": level 5 names its new rhythm (" + await txt(page, "lv-book") + " / " + await txt(page, "lv-what") + ")");
+      expect(await page.evaluate(() => { const L = document.getElementById("aam-sight").__sight.levels; return Object.keys(L).every(k => L[k].every((l, i) => !/Unit|Warm-up|Book/.test(l.name) && (i === 0 || l.name !== L[k][i - 1].name))); }), name + ": no level name is a booklet unit title, and no two levels in a row are the same");
+      expect(await page.evaluate(() => [].map.call(document.querySelectorAll('#aam-sight [data-r="bars"] button'), b => b.textContent).join("|")) === "8 bars|16 bars", name + ": the lengths are 8 and 16 bars");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-" + name.replace(" ", "-") + ".png") });
       await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
       const n = await S(page, "S.line().notes.filter(x => !x.rest).length"), drawn = await page.evaluate(() => document.querySelectorAll("#aam-sight .score .abcjs-note").length);
@@ -89,6 +91,11 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       // 8 bars at a high level
       await page.click(R("back")); for (let i = 0; i < 12; i++) await page.click(R("lv-up")); await page.click(R("bars") + ' [data-v="8"]'); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), name + ": an 8-bar line at level 17 fits");
+      // 16 bars (20 Dec 2026): the whole line is drawn, nothing runs off the side, and the level reads by its content, not a book unit
+      await page.click(R("back")); await page.click(R("bars") + ' [data-v="16"]'); await page.click(R("start")); await page.waitForSelector("#aam-sight .score svg");
+      const l16 = await page.evaluate(() => ({ n: window.__sightLine ? 0 : document.querySelector("#aam-sight").__sight.line().nbars, bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
+      expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a 16-bar line is drawn whole and fits; the level is named by what it adds (" + JSON.stringify(l16) + ")");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line16-" + name.replace(" ", "-") + ".png"), fullPage: true });
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "line8-" + name.replace(" ", "-") + ".png"), fullPage: true });
       await page.context().close();
     }

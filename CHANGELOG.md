@@ -23,6 +23,8 @@ moves that block under the new version when Alex says "ship".
 - In Learn, the fingering card could cover the note to play at the right end of a line. It now moves left, below or above that note and is never over it (Alex's new student, 19 Dec 2026).
 
 ### Changed
+- Sight-reading: each level is named by what it adds to the reading ("New notes: C and D", "6/8 time · Keys of E minor and D minor") with a line listing everything it uses (notes, keys, time, rhythms, dynamics), instead of the booklet unit's title ("Book 2 · Unit 1: Warm-up: loud and soft"). Two saxophone levels that added nothing new to read are gone: 17 levels (flute 9).
+- Sight-reading: lines are 8 or 16 bars (was 4 or 8). A 16-bar line is four phrases with a full stop halfway; the page follows the bar being played. 8-bar lines are unchanged, and old 4-bar links still open their line.
 - While Learn listens, both Play buttons are hidden ("Learn is listening. Tap Stop to play with the band."); they come back when the line is finished. The space bar no longer starts the band during Learn.
 
 ### Prevented
