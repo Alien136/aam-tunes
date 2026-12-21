@@ -62,9 +62,9 @@ def main():
             print("%s  %-7s play-along %-7s theory %-7s sight-reading %-7s scans %d" % (d["day"], m(day), m(d["player"]), m(d["theory"]), m(d["sight"]), d["scans"]))
             for k in tot: tot[k] += d[k]
             for s_, v in d["tunes"].items(): tunes[s_] = tunes.get(s_, 0) + v
-        print("Last %d days: %s practiced (play-along %s, theory %s, sight-reading %s), %d pages scanned, %d days with practice." % (
+        print("Last %d days: %s practiced (play-along %s, theory %s, sight-reading %s), %d pages scanned, %s with practice." % (
             a.days, m(tot["player"] + tot["theory"] + tot["sight"]), m(tot["player"]), m(tot["theory"]), m(tot["sight"]), tot["scans"],
-            sum(1 for d in r["days"] if d["player"] + d["theory"] + d["sight"] >= 60)))
+            (lambda k: "%d day%s" % (k, "" if k == 1 else "s"))(sum(1 for d in r["days"] if d["player"] + d["theory"] + d["sight"] >= 60))))
         if tunes: print("Most played:", ", ".join("%s (%s)" % (k, m(v)) for k, v in sorted(tunes.items(), key=lambda kv: -kv[1])[:5]))
         if r.get("books"): print("Books in their account:", "; ".join(r["books"]))
         return

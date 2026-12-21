@@ -58,7 +58,7 @@
         <h2>Your practice</h2>
         <div class="stats">
           <div class="stat"><b data-r="pr-week">0 min</b><span>this week</span></div>
-          <div class="stat"><b data-r="pr-days">0</b><span>days practiced this week</span></div>
+          <div class="stat"><b data-r="pr-days">0</b><span data-r="pr-days-t">days practiced this week</span></div>
         </div>
         <div class="week" data-r="pr-chart" aria-hidden="true"></div>
         <p class="tools" data-r="pr-tools"></p>
@@ -149,7 +149,7 @@
     if (!practice) return;
     var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, sight: 0 }, scans = 0, tunes = {};
     week.forEach(function (o) { tot += o.total; if (o.total >= 60) days++; Object.keys(by).forEach(function (k) { by[k] += o[k]; }); scans += o.scans; Object.keys(o.tunes).forEach(function (s) { tunes[s] = (tunes[s] || 0) + o.tunes[s]; }); });
-    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days;
+    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = (days === 1 ? "day" : "days") + " practiced this week";
     var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); ch.innerHTML = "";
     week.slice().reverse().forEach(function (o) {
       var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
