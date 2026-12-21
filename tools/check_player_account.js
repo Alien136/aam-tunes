@@ -21,7 +21,7 @@ const { ROOT, NM } = require("./wire.js");
   });
   // a new device: signed in (Maya, confirmed), nothing unlocked here; her account holds the alto Beginner Booklet
   await ctx.addInitScript(() => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("aam-acct", "1");
+    localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya");
     localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "u1x", verified: true } }, current: "maya@example.com", sent: [],
       docs: { "users/u1x/data/library": { pdfs: { "sax-beginner-alto": { title: "sax-beginner-alto", at: 1 } }, keys: { "sax-beginner-alto": "00ff" } } } })); });
   const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
@@ -35,6 +35,12 @@ const { ROOT, NM } = require("./wire.js");
   const L = fb.docs["users/u1x/data/library"];
   expect(L.pdfs["sax-beginner-alto"].title === "Saxophone Beginner Booklet · Alto" && /^sax-beginner-alto-/.test(L.pdfs["sax-beginner-alto"].first || ""), "the account gets the booklet's real name and first tune (" + JSON.stringify(L.pdfs) + ")");
   expect(passAsked >= 1 && await page.evaluate(() => localStorage.getItem("aam-scan-pass")) === "PASSFROMACCOUNT0123456789.abcdef", "signed in: the free scanner pass comes from the account, no email needed");
+  const btn = await page.evaluate(() => { const b = document.querySelector('#aam-play [data-r="acct-btn"]'), r = b.getBoundingClientRect(), l = document.querySelector('#aam-play [data-r="lib-btn"]').getBoundingClientRect();
+    return { shown: !b.hidden && r.width > 0, text: b.textContent, label: b.getAttribute("aria-label"), href: b.href, beside: Math.abs(r.top - l.top) < 4 && r.right <= l.left }; });
+  expect(btn.shown && btn.text === "M" && /saved/.test(btn.label) && btn.href === "https://alexattardmusic.com/account/" && btn.beside, "the account button shows M beside My tunes and goes to My account (" + JSON.stringify(btn) + ")");
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(800);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "on a phone the header still fits with the account button");
+  if (process.argv.includes("--shots")) await page.screenshot({ path: process.argv[process.argv.indexOf("--shots") + 1] + "/player-account-phone.png" });
   await b.close();
   console.log(bad ? bad + " PROBLEM(S) of " + n : n + " player account checks passed");
   process.exit(bad ? 1 : 0);

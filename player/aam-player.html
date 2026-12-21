@@ -131,7 +131,12 @@
 /* header + My tunes menu */
 #aam-play .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 #aam-play .head-text { min-width: 0; }
-#aam-play .lib { position: relative; flex: none; margin-top: 4px; }
+#aam-play .lib { position: relative; flex: none; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+/* the student's account (21 Dec 2026): a round button beside My tunes. Signed in: the first letter of their name in gold; signed out: a person to tap to sign in */
+#aam-play .acct-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none; text-decoration: none; background: var(--surface); color: var(--accent-text); border: 1px solid var(--line); box-sizing: border-box; }
+#aam-play .acct-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#aam-play .acct-btn.in { background: #e9b949; color: #15181d; border-color: #e9b949; font-weight: 700; font-size: 18px; line-height: 1; }
+#aam-play .acct-btn:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 #aam-play .lib-btn { height: 40px; padding: 0 38px 0 16px; border-radius: 999px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c77ba' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 15px center;
   border: 1px solid var(--line); font: 600 14px var(--body); color: var(--accent-text); display: inline-flex; align-items: center; white-space: nowrap; }
 #aam-play .lib-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
@@ -661,6 +666,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     </div>
     <a class="x-site" data-r="home-a" href="/">← Website</a>
     <div class="lib" data-r="lib" hidden>
+      <a class="acct-btn" data-r="acct-btn" href="https://alexattardmusic.com/account/" hidden></a>
       <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="My tunes" title="My tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h9M4 16.5h6"/><path d="M17.6 17.2V9.4l3.2-1"/><circle cx="15.6" cy="17.3" r="2.1" fill="currentColor" stroke="none"/></svg></button>
       <div class="lib-menu" data-r="lib-menu" hidden>
         <div class="lib-top">
@@ -5653,6 +5659,18 @@ function aamLibrary() {
     var done = false, fin = function () { if (!done) { done = true; go(window.AAM_ACCT || null); } };
     window.addEventListener("aam-acct-ready", fin, { once: true }); setTimeout(fin, 2500); }); };
   var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  function acctBtn() {                                   // the account button beside My tunes: who is signed in on this device, or a way to sign in
+    var b = $("acct-btn"); if (!b || DEMO) return;
+    var name = ""; try { name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
+    var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search);
+    b.href = "https://alexattardmusic.com/account/" + (beta ? "?beta" : "");
+    b.classList.toggle("in", on);
+    b.innerHTML = on && name ? "" : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    if (on && name) b.textContent = name.charAt(0).toUpperCase();
+    var lab = on ? "My account" + (name ? " (" + name + "): your practice is saved" : ": your practice is saved") : "Sign in to save your practice and books";
+    b.setAttribute("aria-label", lab); b.title = lab; b.hidden = false;
+  }
+  window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") acctBtn(); });
   function acctLibPut() {
     if (DEMO || !signedHere()) return;
     acctCore().then(function (A) { if (!A) return; var titles = {}; CAT.pdfs.forEach(function (p) { titles[p.id] = { title: p.title, first: p.tunes[0] || "" }; }); A.libPut(lib, titles); });
@@ -5815,7 +5833,7 @@ function aamLibrary() {
   var go = function (slug) { if (DEMO) { try { window.parent.aamDemoGo(slug); } catch (e) {} return; } AAM_MINE.settle().then(function () { location.href = urlFor(slug); }); };
 
   function menu(current) {
-    $("lib").hidden = false;
+    $("lib").hidden = false; acctBtn();
     var html = "";
     myPdfs().forEach(function (p) {
       if (!p.contents) html += '<div class="lib-pdf">' + esc(p.title) + "</div>";
