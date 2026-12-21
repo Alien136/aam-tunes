@@ -83,13 +83,14 @@ async function wire(ctx) {
     expect(JSON.stringify(await page.evaluate(() => window.AAM_ACCT.libGet().then(l => Object.keys(l.pdfs)))) === '["sax-beginner-alto"]', "the library comes back from the account");
     await page.evaluate(() => window.AAM_ACCT.dataPut("theory", { best: { a: 7 }, miss: {} })); await page.waitForTimeout(300);
     expect((await page.evaluate(() => window.AAM_ACCT.dataGet("theory"))).best.a === 7, "theory progress is saved to the account and read back");
-    // My account shows the week and the library
+    // My account shows the week and the library (ten more minutes on that tune, as if played on another device)
+    await page.evaluate(([u, d]) => { const s = JSON.parse(localStorage.getItem("__fbmock")), x = s.docs["users/" + u + "/days/" + d]; x.player += 600; x.tunes["sax-beginner-alto-ode-to-joy"] += 600; localStorage.setItem("__fbmock", JSON.stringify(s)); }, [uid, today]);
     await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll('#aam-sight [data-r="lib"] li').length > 0, null, { timeout: 8000 }); await page.waitForTimeout(400);
     const pr = await page.evaluate(() => ({ week: document.querySelector('#aam-sight [data-r="pr-week"]').textContent, bars: document.querySelectorAll('#aam-sight [data-r="pr-chart"] div').length,
       tools: document.querySelector('#aam-sight [data-r="pr-tools"]').textContent, tunes: document.querySelector('#aam-sight [data-r="pr-tunes"]').textContent,
       lib: document.querySelector('#aam-sight [data-r="lib"] li b').textContent, href: document.querySelector('#aam-sight [data-r="lib"] li a').href }));
-    expect(/^\d+ min$/.test(pr.week) && pr.bars === 7 && /Pages scanned 1/.test(pr.tools) && /Most played: Sax beginner alto ode to joy/.test(pr.tunes), "My account: this week's minutes, seven days, what was used and the most played tune (" + JSON.stringify(pr) + ")");
+    expect(/^\d+ min$/.test(pr.week) && pr.bars === 7 && /Pages scanned 1/.test(pr.tools) && /^Most played: Ode to joy \(10 min\)$/.test(pr.tunes) && /Play-along 10 min/.test(pr.tools), "My account: this week's minutes, seven days, what was used and the most played tune (" + JSON.stringify(pr) + ")");
     expect(pr.lib === "Saxophone Beginner Booklet · Alto" && pr.href === "https://alexattardmusic.com/play/?tune=sax-beginner-alto-01-first-note&player=test", "My account lists the booklet with an Open button into the play-along");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-practice.png"), fullPage: true });
     // 6. Sign out from the menu: back to Sign in everywhere

@@ -194,7 +194,9 @@
   var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", sight: "Sight-reading" };
   var dayKey = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
-  var tuneName = function (s) { s = String(s).replace(/-(alto|tenor|flute|piano|clarinet|trumpet|bari|soprano)$/, ""); return s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " "); };
+  var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
+  var tuneName = function (s) { s = String(s); var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+    if (pre) s = s.slice(pre.length + 1); s = s.replace(/-(alto|tenor|flute|piano|clarinet|trumpet|bari|soprano)$/, ""); return s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " "); };
   var practice = null;
   function loadPractice() {
     if (!acct.F || !acct.user) return;
@@ -226,7 +228,7 @@
     var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
     if (scans) parts.push("<span>Pages scanned <b>" + scans + "</b></span>");
     $("pr-tools").innerHTML = parts.length ? parts.join("") : "<span>Nothing yet this week. Open the play-along, theory or sight-reading to start.</span>";
-    var top = Object.keys(tunes).sort(function (a, b) { return tunes[b] - tunes[a]; }).slice(0, 3);
+    var top = Object.keys(tunes).filter(function (k) { return tunes[k] >= 60; }).sort(function (a, b) { return tunes[b] - tunes[a]; }).slice(0, 3);
     $("pr-tunes").hidden = !top.length; $("pr-tunes").textContent = top.length ? "Most played: " + top.map(function (s) { return tuneName(s) + " (" + mins(tunes[s]) + ")"; }).join(", ") : "";
     var last = plans[0] && plans[0].date, since = 0;
     if (last) practice.forEach(function (o) { if (o.day >= last) since += o.total; });
@@ -238,7 +240,7 @@
     var F = acct.F;
     F.getDoc(F.doc(acct.db, "users", acct.user.uid, "data", "library")).then(function (d) {
       var pdfs = d.exists() ? (d.data() || {}).pdfs || {} : {}, ids = Object.keys(pdfs).sort(function (a, b) { return (pdfs[b].at || 0) - (pdfs[a].at || 0); });
-      var ul = $("lib"); ul.innerHTML = ""; $("lib-none").hidden = ids.length > 0;
+      var ul = $("lib"); ul.innerHTML = ""; $("lib-none").hidden = ids.length > 0; libIds = ids; drawPractice();
       ids.forEach(function (id) {
         var li = document.createElement("li"), b = document.createElement("b"), a = document.createElement("a"), x = pdfs[id];
         b.textContent = x.title || id; a.textContent = "Open";
