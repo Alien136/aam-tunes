@@ -35,9 +35,12 @@ async function wire(ctx) {
     let page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
     // 1. signed out: the menu bar says Sign in and goes to the account page, which opens the sign-in form
     await page.goto("https://alexattardmusic.com/sight/?beta"); await page.waitForSelector("nav.links .aam-acct", { timeout: 8000 });
-    expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && /\/account\/\?beta$/.test(await page.getAttribute("nav.links .aam-acct a", "href")), "signed out, the menu bar shows Sign in, linking to My account");
-    expect(await page.evaluate(() => { const l = document.querySelector("nav.links"), a = l.querySelector(".aam-acct"), bk = l.querySelector("a.btn"); return a.nextElementSibling === bk; }), "Sign in sits just before Book a free lesson");
-    await page.click("nav.links .aam-acct a"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
+    expect(/^Free apps$/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && /\/student-login\/$/.test(await page.getAttribute("nav.links .aam-acct > a", "href")), "signed out, the menu bar shows Free apps, linking to the student page");
+    expect(await page.evaluate(() => { const l = document.querySelector("nav.links"), a = l.querySelector(".aam-acct"), bk = l.querySelector("a.btn"); return a.nextElementSibling === bk; }), "Free apps sits just before Book a free lesson");
+    expect(await page.evaluate(() => [...document.querySelectorAll("nav.links > .sub")].filter(x => getComputedStyle(x).display !== "none").length === 1), "the old Students drop-down is gone: one menu item for students");
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Play-along|Theory|Sight-reading|Free scanner|Sign in or create a free account|Lessons and billing", "Free apps lists the four apps, sign in, and lessons and billing");
+    await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
+    await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
     expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-out.png") });
     // 2. create an account here, confirm it: the page greets by first name and shows this device's progress
@@ -53,7 +56,7 @@ async function wire(ctx) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-profile.png"), fullPage: true });
     // 3. the menu: My account, Sight-reading, Sign out
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
-    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "My account|Sight-reading|Sign out", "the Hi menu holds My account, Sight-reading, Sign out");
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "My account|Play-along|Theory|Sight-reading|Free scanner|Lessons and billing|Sign out", "the Hi menu holds My account, the four apps, Lessons and billing, Sign out");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-menu.png"), clip: { x: 600, y: 0, width: 680, height: 260 } });
     // 4. change the first name: the page and the menu bar follow
     await page.fill(R("name"), "Mia"); await page.click(R("name-save")); await page.waitForTimeout(400);
@@ -95,7 +98,7 @@ async function wire(ctx) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-practice.png"), fullPage: true });
     // 6. Sign out from the menu: back to Sign in everywhere
     await page.goto("https://alexattardmusic.com/account/?beta&signout=1"); await page.waitForFunction(() => /signed out/.test((document.querySelector('#aam-sight [data-r="acct-ok"]') || {}).textContent || ""), null, { timeout: 8000 });
-    expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("prof-out")), "Sign out signs out, says so, and the menu bar says Sign in again");
+    expect(/^Free apps$/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("prof-out")), "Sign out signs out, says so, and the menu bar says Free apps again");
     await ctx.close();
     // 7. phone: a round account button next to Menu; My account at the top of the Menu list
     ctx = await b.newContext({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true }); await wire(ctx);
@@ -105,6 +108,9 @@ async function wire(ctx) {
     expect(fitsLine && await page.getAttribute("header.nav .aam-me", "aria-label") === "My account (Maya)" && (await page.textContent("header.nav .aam-me.in b")) === "M", "phone: the account button sits between the name and Menu, a gold circle with M, no sideways scroll");
     await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200);
     expect((await page.textContent("header.nav details.mmenu nav > a")).trim() === "My account (Maya)", "phone: My account (Maya) is first in the Menu list");
+    expect(await page.evaluate(() => { const g = document.querySelector("header.nav details.mmenu details.msub.aam-acct-m"), old = [...document.querySelectorAll("header.nav details.mmenu details.msub")].filter(x => !x.classList.contains("aam-acct-m"));
+      return !!g && g.open && [...g.querySelectorAll("a")].map(a => a.textContent).join("|") === "Play-along|Theory|Sight-reading|Free scanner|Lessons and billing|Sign out" && old.every(x => getComputedStyle(x).display === "none") && g.nextElementSibling && g.nextElementSibling.matches("a.mbook"); }),
+      "phone: the Menu list shows the four apps open, Lessons and billing and Sign out, in place of Students");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-phone-menu.png") });
     await ctx.close();
     // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
