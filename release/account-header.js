@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-20 23:56 UTC (after d289ac1)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 13:03 UTC (after f0f957b)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    Signed out: "Sign in". Signed in: "Hi <name>" with My account, Sight-reading and Sign out. It does not load Firebase:
    the account code on the sight-reading and My account pages keeps "aam-acct" and "aam-acct-name" up to date on this device. */
@@ -70,4 +70,140 @@
   window.addEventListener("resize", refit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);   // the site's heading font can arrive late and change the name's width
   window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") draw(); });   // signed in or out in another tab
+})();
+
+/* ---------------------------------------------------------------------------------------------------------------------------
+   Alex Attard Music · ACCOUNT CORE (21 Dec 2026). One small layer that every tool shares, loaded with the menu-bar button above.
+   - Practice time: on the tool pages (/play/, /theory/, /sight/) it counts the minutes a student is really practicing: the page
+     is in front and they touched it in the last minute, or the band is playing, or the microphone is listening. Seconds pile up
+     on the device per day and per tool ("aam-usage-q"); a signed-in student's pile goes to their account (users/<uid>/days/<date>),
+     so practice done before they signed up is credited too. Only minutes: no recordings, nothing about the music itself
+     except which tunes were played.
+   - Library: the booklets a student has unlocked go to their account (users/<uid>/data/library) and come back on any device
+     where they sign in. The teacher code is never stored.
+   - Theory progress: users/<uid>/data/theory.
+   - Scanner: a signed-in, confirmed student gets the free scanner without the emailed link (the service makes the same pass).
+   Firebase loads only on tool pages, and only when this device is signed in ("aam-acct" = "1"). Rules: tools/firestore.rules.
+   Tools call window.AAM_ACCT (or wait for the "aam-acct-ready" event): busy(tool, what, on, label), count(what), libGet(),
+   libPut(lib, titles), dataGet(name), dataPut(name, obj), scanPass(), usage(days). */
+(function () {
+  "use strict";
+  if (window.AAM_ACCT && window.AAM_ACCT.v >= 1) return;
+  var CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
+    storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
+  var URL0 = "https://www.gstatic.com/firebasejs/12.0.0/", SERVICE = "https://aam-tunes-793937527349.us-west1.run.app";
+  var P = location.pathname, PAGE_TOOL = /^\/play(\/|$)/.test(P) ? "player" : /^\/theory(\/|$)/.test(P) ? "theory" : /^\/sight(\/|$)/.test(P) ? "sight" : "";
+  var TOOLS = ["player", "theory", "sight"], QK = "aam-usage-q";
+  var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  var day = function (t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var getQ = function () { try { return JSON.parse(localStorage.getItem(QK) || "{}") || {}; } catch (e) { return {}; } };
+  var putQ = function (q) { try { localStorage.setItem(QK, JSON.stringify(q)); } catch (e) {} };
+  var slugOk = function (s) { s = String(s || ""); return /^[a-z0-9][a-z0-9-]{0,80}$/.test(s) ? s : ""; };   // a scanned tune ("~...") or anything odd is not named
+  function add(tool, secs, label) {                        // pile seconds (or a count) onto today's line on this device
+    var q = getQ(), d = day(), e = q[d] = q[d] || {};
+    e[tool] = (e[tool] || 0) + secs;
+    var s = slugOk(label); if (s && tool === "player") { e.tunes = e.tunes || {}; e.tunes[s] = (e.tunes[s] || 0) + secs; }
+    var keys = Object.keys(q).sort(); while (keys.length > 60) delete q[keys.shift()];            // two months at most waits on one device
+    putQ(q);
+  }
+
+  // ---- Firebase, shared with the account code on the sight-reading and My account pages (same app name, so the same sign-in)
+  var fb = null, user = null, ready = null, readyGo = null;
+  ready = new Promise(function (r) { readyGo = r; });
+  function load() {
+    if (fb) return fb;
+    fb = Promise.all([import(URL0 + "firebase-app.js"), import(URL0 + "firebase-auth.js"), import(URL0 + "firebase-firestore.js")]).then(function (m) {
+      var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(CFG, "aam-sight");
+      var o = { A: m[1], F: m[2], auth: m[1].getAuth(app), db: m[2].getFirestore(app) };
+      m[1].onAuthStateChanged(o.auth, function (u) { user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
+      return o;
+    });
+    fb.catch(function () { fb = null; readyGo(null); });
+    return fb;
+  }
+  function me() { if (!signedHere()) return Promise.resolve(null); load(); return Promise.race([ready, new Promise(function (r) { setTimeout(function () { r(user); }, 6000); })]); }
+  function fire(name) { try { window.dispatchEvent(new Event(name)); } catch (e) {} }
+
+  // ---- sending the pile: increments, so two devices never overwrite each other
+  var sending = false;
+  function flush() {
+    if (sending || !user || !fb) return Promise.resolve();
+    var q = getQ(), days = Object.keys(q); if (!days.length) return Promise.resolve();
+    sending = true; putQ({});                              // taken off the pile now; put back if the account can't be reached
+    return fb.then(function (o) {
+      var F = o.F, uid = user.uid;
+      return Promise.all(days.map(function (d) {
+        var e = q[d], out = { t: F.serverTimestamp() };
+        Object.keys(e).forEach(function (k) {
+          if (k === "tunes") { out.tunes = {}; Object.keys(e.tunes).forEach(function (s) { out.tunes[s] = F.increment(Math.round(e.tunes[s])); }); }
+          else if (TOOLS.indexOf(k) >= 0 || k === "scans") out[k] = F.increment(Math.round(e[k]));
+        });
+        return F.setDoc(F.doc(o.db, "users", uid, "days", d), out, { merge: true });
+      }));
+    }).catch(function () { var now = getQ(); days.forEach(function (d) { var a = now[d] = now[d] || {}, b = q[d]; Object.keys(b).forEach(function (k) {
+        if (k === "tunes") { a.tunes = a.tunes || {}; Object.keys(b.tunes).forEach(function (s) { a.tunes[s] = (a.tunes[s] || 0) + b.tunes[s]; }); } else a[k] = (a[k] || 0) + b[k]; }); });
+      putQ(now); }).then(function () { sending = false; });
+  }
+
+  // ---- the practice meter: every 5 seconds, on a tool page, while the student is practicing
+  var busy = {}, lastInput = 0, STEP = 5;
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = Date.now(); }, { passive: true, capture: true }); });
+  function busyTool() { var k = Object.keys(busy); return k.length ? busy[k[0]] : null; }
+  setInterval(function () {
+    if (document.hidden) return;
+    var b = busyTool(), tool = b ? b.tool : PAGE_TOOL; if (!tool) return;
+    if (!b && Date.now() - lastInput > 60000) return;        // a page left open is not practice
+    add(tool, STEP, b && b.label);
+  }, STEP * 1000);
+  setInterval(function () { if (user) flush(); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden && user) flush(); });
+
+  var API = {
+    v: 1,
+    busy: function (tool, what, on, label) { var k = tool + ":" + what; if (on) busy[k] = { tool: tool, label: label || "" }; else delete busy[k]; },
+    count: function (what) { add(what, 1); if (user) flush(); },
+    user: me,
+    libGet: function () { return me().then(function (u) { if (!u) return null; return fb.then(function (o) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid, "data", "library")); }).then(function (d) { return d.exists() ? d.data() : {}; }); }).catch(function () { return null; }); },
+    libPut: function (lib, titles) {                         // the booklets this device has unlocked, joined to the account's (never "all": the teacher code stays on its device)
+      return me().then(function (u) {
+        if (!u || !lib) return;
+        var ids = (lib.pdfs || []).filter(function (x) { return x && x !== "all"; }), keys = {}; Object.keys(lib.keys || {}).forEach(function (k) { if (k !== "all") keys[k] = lib.keys[k]; });
+        return API.libGet().then(function (have) {
+          have = have || {}; var pdfs = have.pdfs || {}, changed = false;
+          ids.forEach(function (id) {                          // titles[id] = { title, first }: what My account shows, and the tune its Open button starts on
+            var t = (titles || {})[id] || {}, was = pdfs[id];
+            if (!was) { pdfs[id] = { title: t.title || id, first: t.first || "", at: Date.now() }; changed = true; }
+            else if ((t.title && was.title !== t.title) || (t.first && was.first !== t.first)) { was.title = t.title || was.title; was.first = t.first || was.first || ""; changed = true; }
+          });
+          var kk = have.keys || {}; Object.keys(keys).forEach(function (k) { if (kk[k] !== keys[k]) { kk[k] = keys[k]; changed = true; } });
+          if (!changed) return;
+          return fb.then(function (o) { return o.F.setDoc(o.F.doc(o.db, "users", u.uid, "data", "library"), { pdfs: pdfs, keys: kk, t: o.F.serverTimestamp() }); });
+        });
+      }).catch(function () {});
+    },
+    dataGet: function (name) { return me().then(function (u) { if (!u) return null; return fb.then(function (o) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid, "data", name)); }).then(function (d) { return d.exists() ? (d.data() || {}).v || null : null; }); }).catch(function () { return null; }); },
+    dataPut: function (name, obj) { return me().then(function (u) { if (!u) return; return fb.then(function (o) { return o.F.setDoc(o.F.doc(o.db, "users", u.uid, "data", name), { v: JSON.parse(JSON.stringify(obj)), t: o.F.serverTimestamp() }); }); }).catch(function () {}); },
+    scanPass: function () {                                  // the free scanner for a signed-in, confirmed student: the service checks the sign-in and answers with a pass
+      return me().then(function (u) {
+        if (!u) return null;
+        return u.getIdToken().then(function (tok) {
+          var fd = new FormData(); fd.append("token", tok);
+          return fetch(SERVICE + "/account-pass", { method: "POST", body: fd }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.ok && j.pass ? j.pass : null; });
+        });
+      }).catch(function () { return null; });
+    },
+    usage: function (n) {                                    // the last n days from the account, newest first: [{ day, player, theory, sight, scans, tunes }]
+      return me().then(function (u) {
+        if (!u) return null;
+        var list = []; for (var i = 0; i < (n || 7); i++) list.push(day(Date.now() - i * 86400000));
+        return fb.then(function (o) { return Promise.all(list.map(function (d) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid, "days", d)).then(function (x) { var v = x.exists() ? x.data() : {}; v.day = d; return v; }, function () { return { day: d }; }); })); });
+      }).catch(function () { return null; });
+    },
+    pending: function () { return getQ(); },
+    flush: flush,
+    signOut: function () { user = null; }
+  };
+  window.AAM_ACCT = API;
+  if (PAGE_TOOL && signedHere()) load();                     // tool pages: sign-in state and the pile, as early as possible
+  fire("aam-acct-ready");
 })();

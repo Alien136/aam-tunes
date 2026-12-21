@@ -77,6 +77,17 @@
 #aam-sight details.older > summary { cursor: pointer; color: var(--accent-text); font: 600 14px/1.4 var(--body); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 #aam-sight .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 #aam-sight .row .alt { min-height: 46px; }
+#aam-sight .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 96px; margin: 4px 0 2px; }
+#aam-sight .week div { display: grid; gap: 4px; justify-items: center; align-content: end; height: 100%; min-width: 0; }
+#aam-sight .week i { display: block; width: 100%; max-width: 30px; border-radius: 6px 6px 3px 3px; background: var(--now); min-height: 3px; }
+#aam-sight .week i.none { background: #dcebf6; }
+#aam-sight .week span { font-size: 12px; color: var(--muted); line-height: 1; }
+#aam-sight .tools { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+#aam-sight .tools b { color: var(--ink); font-weight: 600; }
+#aam-sight .books { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#aam-sight .books li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+#aam-sight .books li b { font: 600 15px/1.35 var(--body); min-width: 0; }
+#aam-sight .books a { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font: 600 14px/1 var(--body); color: var(--accent-text); }
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
@@ -87,6 +98,18 @@
         <h2>Your planners</h2>
         <div data-r="plans" style="display:grid;gap:10px"></div>
         <p class="muted" data-r="plans-none">No planners yet. When your teacher sends a planner after a lesson, it shows up here.</p>
+      </div>
+      <div class="panel" data-r="prac-box">
+        <h2>Your practice</h2>
+        <div class="stats">
+          <div class="stat"><b data-r="pr-week">0 min</b><span>this week</span></div>
+          <div class="stat"><b data-r="pr-days">0</b><span data-r="pr-days-t">days practiced this week</span></div>
+        </div>
+        <div class="week" data-r="pr-chart" aria-hidden="true"></div>
+        <p class="tools" data-r="pr-tools"></p>
+        <p class="muted" data-r="pr-since" hidden></p>
+        <p class="muted" data-r="pr-tunes" hidden></p>
+        <p class="muted" style="font-size:13px">Counted while you practice on the play-along, theory and sight-reading pages: only minutes, never recordings.</p>
       </div>
       <div class="panel">
         <h2>Sight-reading</h2>
@@ -99,6 +122,11 @@
         </div>
         <p class="muted" data-r="st-inst"></p>
         <a class="go" data-r="st-go" href="https://alexattardmusic.com/sight/" style="text-decoration:none">Continue sight-reading</a>
+      </div>
+      <div class="panel" data-r="lib-box">
+        <h2>Your books and play-alongs</h2>
+        <ul class="books" data-r="lib"></ul>
+        <p class="muted" data-r="lib-none">Nothing here yet. When you type a booklet's code in the play-along, the booklet is saved to your account and opens on any device where you sign in.</p>
       </div>
       <div class="panel acct">
         <h2>Your details</h2>
@@ -160,7 +188,68 @@
   var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
   function acctModeChanged(mode) { $("newhere").hidden = mode !== "in"; }
   function drawSetup() { drawProfile(); }                  // the shared code calls this after bringing the account's progress here
-  function acctChanged() { drawProfile(); if (acctSignedIn()) loadPlans(); else { plans = []; drawPlans(); } }
+  function acctChanged() { drawProfile(); if (acctSignedIn()) { loadPlans(); loadPractice(); loadLib(); } else { plans = []; drawPlans(); } }
+  // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
+  // waiting on this device ("aam-usage-q") are added so the page is never behind
+  var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", sight: "Sight-reading" };
+  var dayKey = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
+  var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
+  var tuneName = function (s) { s = String(s); var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+    if (pre) s = s.slice(pre.length + 1); s = s.replace(/-(alto|tenor|flute|piano|clarinet|trumpet|bari|soprano)$/, ""); return s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " "); };
+  var practice = null;
+  function loadPractice() {
+    if (!acct.F || !acct.user) return;
+    var F = acct.F, uid = acct.user.uid, list = [];
+    for (var i = 0; i < 28; i++) list.push(dayKey(Date.now() - i * 86400000));
+    Promise.all(list.map(function (d) { return F.getDoc(F.doc(acct.db, "users", uid, "days", d)).then(function (x) { return x.exists() ? x.data() : {}; }, function () { return {}; }); })).then(function (rows) {
+      var q = {}; try { q = JSON.parse(localStorage.getItem("aam-usage-q") || "{}") || {}; } catch (e) {}
+      practice = list.map(function (d, i) {
+        var r = rows[i] || {}, w = q[d] || {}, o = { day: d, tunes: {} };
+        ["player", "theory", "sight", "scans"].forEach(function (k) { o[k] = (+r[k] || 0) + (+w[k] || 0); });
+        [r.tunes || {}, w.tunes || {}].forEach(function (t) { Object.keys(t).forEach(function (s) { o.tunes[s] = (o.tunes[s] || 0) + (+t[s] || 0); }); });
+        o.total = o.player + o.theory + o.sight; return o;
+      });
+      drawPractice();
+    });
+  }
+  function drawPractice() {
+    if (!practice) return;
+    var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, sight: 0 }, scans = 0, tunes = {};
+    week.forEach(function (o) { tot += o.total; if (o.total >= 60) days++; Object.keys(by).forEach(function (k) { by[k] += o[k]; }); scans += o.scans; Object.keys(o.tunes).forEach(function (s) { tunes[s] = (tunes[s] || 0) + o.tunes[s]; }); });
+    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = (days === 1 ? "day" : "days") + " practiced this week";
+    var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); ch.innerHTML = "";
+    week.slice().reverse().forEach(function (o) {
+      var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
+      bar.style.height = Math.max(3, Math.round(80 * o.total / max)) + "px"; if (o.total < 60) bar.className = "none";
+      var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === dayKey(Date.now()) ? "·" : "");
+      c.title = DAYN[dd.getDay()] + ": " + mins(o.total); c.appendChild(bar); c.appendChild(lab); ch.appendChild(c);
+    });
+    var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
+    if (scans) parts.push("<span>Pages scanned <b>" + scans + "</b></span>");
+    $("pr-tools").innerHTML = parts.length ? parts.join("") : "<span>Nothing yet this week. Open the play-along, theory or sight-reading to start.</span>";
+    var top = Object.keys(tunes).filter(function (k) { return tunes[k] >= 60; }).sort(function (a, b) { return tunes[b] - tunes[a]; }).slice(0, 3);
+    $("pr-tunes").hidden = !top.length; $("pr-tunes").textContent = top.length ? "Most played: " + top.map(function (s) { return tuneName(s) + " (" + mins(tunes[s]) + ")"; }).join(", ") : "";
+    var last = plans[0] && plans[0].date, since = 0;
+    if (last) practice.forEach(function (o) { if (o.day >= last) since += o.total; });
+    $("pr-since").hidden = !last; if (last) $("pr-since").textContent = "Since your last planner (" + fmtDate(last) + "): " + mins(since) + ".";
+  }
+  // ---- books and play-alongs unlocked with a code: the player saves them to the account (users/<uid>/data/library)
+  function loadLib() {
+    if (!acct.F || !acct.user) return;
+    var F = acct.F;
+    F.getDoc(F.doc(acct.db, "users", acct.user.uid, "data", "library")).then(function (d) {
+      var pdfs = d.exists() ? (d.data() || {}).pdfs || {} : {}, ids = Object.keys(pdfs).sort(function (a, b) { return (pdfs[b].at || 0) - (pdfs[a].at || 0); });
+      var ul = $("lib"); ul.innerHTML = ""; $("lib-none").hidden = ids.length > 0; libIds = ids; drawPractice();
+      ids.forEach(function (id) {
+        var li = document.createElement("li"), b = document.createElement("b"), a = document.createElement("a"), x = pdfs[id];
+        b.textContent = x.title || id; a.textContent = "Open";
+        a.href = "https://alexattardmusic.com/play/" + (x.first ? "?tune=" + encodeURIComponent(x.first) : "") + (/[?&]beta(=|&|$)/.test(location.search) ? (x.first ? "&" : "?") + "player=test&beta" : "");
+        a.setAttribute("aria-label", "Open " + (x.title || id) + " in the play-along");
+        li.appendChild(b); li.appendChild(a); ul.appendChild(li);
+      });
+    }, function () {});
+  }
   // ---- planners: the teacher's planner chat sends them (scan service /planner); the student opens the PDF and ticks the homework here
   var plans = [], plansFor = "";
   var fmtDate = function (d) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); if (!m) return d || ""; return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] + " " + (+m[3]) + ", " + m[1]; };
@@ -171,7 +260,7 @@
     F.getDocs(F.query(F.collection(acct.db, "planners"), F.where("email", "==", em))).then(function (qs) {
       plans = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; plans.push(x); });
       plans.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
-      drawPlans();
+      drawPlans(); drawPractice();
     }, function () { plansFor = ""; $("plans-none").hidden = false; $("plans-none").textContent = "Couldn't load your planners. Check your connection, then reload the page."; });
   }
   function planCard(p, old) {
@@ -265,8 +354,9 @@
   function acctSignedIn() { return !!(acct.user && acct.user.emailVerified); }
   function fbLoad() {
     if (acct.load) return acct.load;
+    // the same app as the account core in the site's menu-bar script (account/header.js), which may have made it already
     acct.load = Promise.all([import(FB_URL + "firebase-app.js"), import(FB_URL + "firebase-auth.js"), import(FB_URL + "firebase-firestore.js")]).then(function (m) {
-      var app = m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
+      var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
       m[1].onAuthStateChanged(acct.auth, acctUser); return acct;
     });
     acct.load.catch(function () { acct.load = null; });
@@ -419,7 +509,10 @@
   $("acct-del").onclick = function () {
     if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
     var F = acct.F, u = acct.user;
-    F.deleteDoc(F.doc(acct.db, "users", u.uid)).then(function () { return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
+    var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
+    Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")),
+      F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})])
+    .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   };
   function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
