@@ -1068,8 +1068,9 @@ var AAM_TRACK = (function () {
     who: "student",                                           // "teacher" on a device unlocked with the master code, "visitor" in the public demo
     event: function (name, p) { send(name, p || {}); },
     open: function (tune) { T.stop(); send("aam_open", { tune: tune.slug, tune_title: tune.title, instrument: tune.instrument || "" }); },
-    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; },
+    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", true, tune.slug); },
     stop: function () {                                       // one stretch of playing, from play to stop (or to leaving the page)
+      if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", false);
       if (!cur) return;
       var c = cur, secs = Math.round((Date.now() - c.t0) / 1000), now = c.get(); cur = null;
       if (secs < 10) return;                                  // a false start is not practice
@@ -2410,7 +2411,7 @@ function aamBoot(TUNE) {
   // ---------- the microphone is given back the moment the student leaves the page
   // Another tab, another app, a locked phone or a closed page: whatever was listening (Tuner, Learn the notes, Play it through) is closed and
   // the microphone is released, so a video call in another tab can have it. (A student's call lost its microphone after using the player, Dec 2026.)
-  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); }
+  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "mic", !!ear.stream(), TUNE.slug); }
   var micLeft = false;
   function micRelease() {
     if (!ear.stream()) return false;
@@ -5645,7 +5646,29 @@ function aamLibrary() {
   var LK = "aam-library";
   var lib = { pdfs: [], all: false, last: null };
   try { var saved = JSON.parse(localStorage.getItem(LK) || "null"); if (saved) lib = saved; } catch (e) {}
-  function save() { try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {} }
+  function save() { try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {} acctLibPut(); }
+  // ---- the student's account (21 Dec 2026): booklets unlocked on any device where they signed in open here too, and the ones unlocked
+  // here go to the account. The account core (window.AAM_ACCT) comes with the site's menu-bar script; without it nothing changes.
+  var acctCore = function () { return window.AAM_ACCT ? Promise.resolve(window.AAM_ACCT) : new Promise(function (go) {
+    var done = false, fin = function () { if (!done) { done = true; go(window.AAM_ACCT || null); } };
+    window.addEventListener("aam-acct-ready", fin, { once: true }); setTimeout(fin, 2500); }); };
+  var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  function acctLibPut() {
+    if (DEMO || !signedHere()) return;
+    acctCore().then(function (A) { if (!A) return; var titles = {}; CAT.pdfs.forEach(function (p) { titles[p.id] = { title: p.title, first: p.tunes[0] || "" }; }); A.libPut(lib, titles); });
+  }
+  function acctLibGet() {                                // waits at most a few seconds: the player never hangs on the account
+    if (DEMO || !signedHere()) return Promise.resolve();
+    var got = acctCore().then(function (A) { return A ? A.libGet() : null; }).then(function (have) {
+      if (!have) return;
+      var add = Object.keys(have.pdfs || {}).filter(function (id) { return lib.pdfs.indexOf(id) < 0; }), kk = have.keys || {};
+      add.forEach(function (id) { lib.pdfs.push(id); });
+      lib.keys = lib.keys || {}; Object.keys(kk).forEach(function (k) { if (!lib.keys[k]) lib.keys[k] = kk[k]; });
+      try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {}
+      if (add.length) AAM_TRACK.event("aam_acct_library", { added: add.length });
+    }).catch(function () {});
+    return Promise.race([got, new Promise(function (go) { setTimeout(go, 6000); })]);
+  }
   var norm = function (c) { return (c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); };
   function sha256(bytes) {                               // plain SHA-256, for pages where the browser's own isn't available (an http:// address)
     var K = [], H = [], i, j, p = 2, n = 0;
@@ -5889,6 +5912,9 @@ function aamLibrary() {
       $("scan-free-code").hidden = !free;
     };
     $("scan-free-code").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
+    if (!DEMO && signedHere() && !passKept()) acctCore().then(function (A) { return A && !passKept() && !scanKept() ? A.scanPass() : null; }).then(function (p) {   // signed in: the account is the free pass
+      if (!p || passKept()) return; try { localStorage.setItem("aam-scan-pass", p); } catch (e) {} AAM_TRACK.event("aam_scan_pass_account", {}); codeShow();
+    });
     fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) fMail.focus(); };
     fGo.onclick = function () {
       var em = (fMail.value || "").trim();
@@ -5978,7 +6004,7 @@ function aamLibrary() {
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           var free = /^pass:/.test(used);
-          if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); return j; }      // the reader took the code: this device is not asked again
+          if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); if (window.AAM_ACCT) window.AAM_ACCT.count("scans"); return j; }      // the reader took the code: this device is not asked again
           if (r.status === 403) { if (free) passForget(); else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1, keep); }); }
@@ -6426,8 +6452,8 @@ function aamLibrary() {
     var qh = q.get("how"), qb = parseInt(q.get("bpm"), 10), qr = /^(\d{1,4})-(\d{1,4})$/.exec(q.get("bars") || "");
     window.AAM_ASSIGN = { slug: want, how: ["play", "learn", "through"].indexOf(qh) >= 0 ? qh : "play", bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   }
-  ready.then(function () { return AAM_MINE.woke; }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
-    if (r) { grant(r); keep(code, r); }
+  ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
+    if (r) { grant(r); keep(code, r); } else acctLibPut();
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
     if (code && r) { sessionCode = norm(code); scanKeep(code); }

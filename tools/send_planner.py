@@ -8,6 +8,8 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
       --title "Lesson 12: Blue Bossa" --item "G major scale, 3 times at 80" --item "Blue Bossa bars 1-16" --pdf planner.pdf
   AAM_CODE=... python3 tools/send_planner.py --list parent@example.com      the planners that student has
   AAM_CODE=... python3 tools/send_planner.py --delete <id>                   take one back (a mistake)
+  AAM_CODE=... python3 tools/send_planner.py --usage parent@example.com [--days 14]
+                                                                             practice minutes per day and tool, from the student's account
 
 Needs the Cloud Run address allowed for Claude's workspace (claude.ai > Settings > Capabilities).
 """
@@ -37,6 +39,7 @@ def main():
     ap.add_argument("--email"); ap.add_argument("--student", default=""); ap.add_argument("--date"); ap.add_argument("--title", default="")
     ap.add_argument("--item", action="append", default=[], help="one homework line (repeat)"); ap.add_argument("--pdf")
     ap.add_argument("--list", metavar="EMAIL"); ap.add_argument("--delete", metavar="ID")
+    ap.add_argument("--usage", metavar="EMAIL"); ap.add_argument("--days", type=int, default=14); ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     code = os.environ.get("AAM_CODE")
     if not code: sys.exit("Set AAM_CODE to the teacher code.")
@@ -45,6 +48,25 @@ def main():
         if not r.get("ok"): sys.exit("Not listed: " + r.get("error", "?"))
         for p in r["planners"]: print("%s  %-40s %s/%s done%s" % (p["date"], p["title"][:40], p["done"], p["items"], "" if p["seen"] else "  (not opened yet)"))
         if not r["planners"]: print("No planners for", a.list)
+        return
+    if a.usage:
+        r = post("/usage", {"code": code, "email": a.usage, "days": str(a.days)})
+        if not r.get("ok"): sys.exit("Not read: " + r.get("error", "?"))
+        if a.json: print(json.dumps(r, indent=1)); return
+        if not r.get("account"): print("No account with", a.usage, "yet."); return
+        m = lambda s: "%d min" % round((s or 0) / 60)
+        tot = {"player": 0, "theory": 0, "sight": 0, "scans": 0}; tunes = {}
+        for d in sorted(r["days"], key=lambda d: d["day"]):
+            day = d["player"] + d["theory"] + d["sight"]
+            if day < 60 and not d["scans"]: continue
+            print("%s  %-7s play-along %-7s theory %-7s sight-reading %-7s scans %d" % (d["day"], m(day), m(d["player"]), m(d["theory"]), m(d["sight"]), d["scans"]))
+            for k in tot: tot[k] += d[k]
+            for s_, v in d["tunes"].items(): tunes[s_] = tunes.get(s_, 0) + v
+        print("Last %d days: %s practiced (play-along %s, theory %s, sight-reading %s), %d pages scanned, %d days with practice." % (
+            a.days, m(tot["player"] + tot["theory"] + tot["sight"]), m(tot["player"]), m(tot["theory"]), m(tot["sight"]), tot["scans"],
+            sum(1 for d in r["days"] if d["player"] + d["theory"] + d["sight"] >= 60)))
+        if tunes: print("Most played:", ", ".join("%s (%s)" % (k, m(v)) for k, v in sorted(tunes.items(), key=lambda kv: -kv[1])[:5]))
+        if r.get("books"): print("Books in their account:", "; ".join(r["books"]))
         return
     if a.delete:
         r = post("/planner-delete", {"code": code, "id": a.delete}); print("Deleted." if r.get("ok") else "Not deleted: " + r.get("error", "?")); return

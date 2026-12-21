@@ -273,9 +273,11 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.click(R("lv-up")); await page.waitForTimeout(3200);
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(fb.docs["users/" + uid].sight.level.sax === 10, "changing level saves to the account within a few seconds");
-    //    delete the account: the account and its progress go, this device keeps its own
-    page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(400);
+    //    delete the account: the account and its progress go (practice days, library and theory too), this device keeps its own
+    await page.evaluate(u => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.docs["users/" + u + "/days/2026-12-20"] = { player: 60 }; s.docs["users/" + u + "/data/library"] = { pdfs: {} }; s.docs["users/" + u + "/data/theory"] = { v: {} }; localStorage.setItem("__fbmock", JSON.stringify(s)); }, uid);
+    page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(600);
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    expect(!Object.keys(fb.docs).some(k => k.startsWith("users/" + uid + "/")), "Delete my account also removes the practice days, library and theory progress");
     expect(!fb.users["student@example.com"] && !fb.docs["users/" + uid] && await page.isVisible(R("acct-signup")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).stars["sax|9"])) === 3, "Delete my account removes the account and its progress; this device keeps its own");
     await page.context().close();
 

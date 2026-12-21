@@ -128,7 +128,20 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
   var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, best: {}, miss: {} };
   try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; } } catch (e) {}
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
+  var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
+  // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
+  // The account core comes with the site's menu-bar script (window.AAM_ACCT); the practice minutes on this page are counted there.
+  (function () {
+    if (!signedHere()) return;
+    var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet("theory").then(function (r) {
+      if (!r) { A.dataPut("theory", mem); return; }
+      Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
+      Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem);
+    }); };
+    if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
+  })();
   var S = mem.set;
   if (!MODES_FOR[S.inst]) S.inst = "piano";                 // a device that last used an instrument no longer offered (Other) starts on Piano
   var track = function (name, p) {                          // an anonymous count, when the website has Analytics

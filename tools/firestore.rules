@@ -1,6 +1,6 @@
 rules_version = '2';
 // Firestore security rules for alex-attard-music (paste into Firebase console > Firestore Database > Rules, then Publish).
-// users/{uid}: a student's own progress; only that student, signed in with a confirmed email, can read or write it.
+// users/{uid}: a student's own sight-reading progress; only that student, signed in with a confirmed email, can read or write it.
 // planners/{id}: written only by the scan service (the teacher sends them); the student whose confirmed email matches can read
 // them and tick the homework (only the ticks and "seen" can change).
 service cloud.firestore {
@@ -11,6 +11,19 @@ service cloud.firestore {
       allow create, update: if confirmed() && request.auth.uid == uid
                             && request.resource.data.keys().hasOnly(['sight', 'updated'])
                             && request.resource.data.sight is map;
+    }
+    // users/{uid}/days/{date}: practice seconds per tool for one day (the account core in account/header.js adds to them).
+    match /users/{uid}/days/{day} {
+      allow read, delete: if confirmed() && request.auth.uid == uid;
+      allow create, update: if confirmed() && request.auth.uid == uid
+                            && day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+                            && request.resource.data.keys().hasOnly(['player', 'theory', 'sight', 'scans', 'tunes', 't'])
+                            && (!('tunes' in request.resource.data) || request.resource.data.tunes is map);
+    }
+    // users/{uid}/data/library (booklets unlocked with a code) and users/{uid}/data/theory (theory best scores).
+    match /users/{uid}/data/{name} {
+      allow read, delete: if confirmed() && request.auth.uid == uid;
+      allow create, update: if confirmed() && request.auth.uid == uid && name in ['library', 'theory'];
     }
     match /planners/{id} {
       allow read: if confirmed() && request.auth.token.email.lower() == resource.data.email;

@@ -61,6 +61,37 @@ async function wire(ctx) {
     // 5. another page of the site: the menu bar remembers, with no Firebase loaded
     await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("nav.links .aam-acct");
     expect(/^Hi Mia/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name)))), "on another page the menu bar says Hi Mia without loading Firebase");
+    // 5b. the account core (21 Dec 2026): practice minutes, scans, library and theory progress go to the account
+    await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForFunction(() => window.AAM_ACCT && window.AAM_ACCT.v >= 1, null, { timeout: 8000 });
+    expect(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name))), "a tool page, signed in: the account core loads Firebase");
+    await page.mouse.click(300, 300); await page.waitForTimeout(11000);                   // two ticks of the practice meter while the student is using the page
+    const qd = await page.evaluate(() => window.AAM_ACCT.pending());
+    const today = Object.keys(qd)[0] || "";
+    expect(/^20\d\d-\d\d-\d\d$/.test(today) && qd[today].theory >= 5, "the practice meter counts time on the theory page (" + JSON.stringify(qd) + ")");
+    await page.evaluate(() => window.AAM_ACCT.busy("player", "band", true, "sax-beginner-alto-ode-to-joy"));
+    await page.waitForTimeout(5600); await page.evaluate(() => { window.AAM_ACCT.busy("player", "band", false); window.AAM_ACCT.count("scans"); });
+    await page.evaluate(() => window.AAM_ACCT.flush()); await page.waitForTimeout(500);
+    let fbm = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    const uid = fbm.users["maya@example.com"].uid, dd = fbm.docs["users/" + uid + "/days/" + today] || {};
+    expect(dd.theory >= 5 && dd.player >= 5 && dd.scans === 1 && dd.tunes && dd.tunes["sax-beginner-alto-ode-to-joy"] >= 5 && !Object.keys(await page.evaluate(() => window.AAM_ACCT.pending())).length,
+      "the minutes go to the account: theory, play-along with the tune's name, and a scanned page (" + JSON.stringify(dd) + ")");
+    await page.evaluate(() => window.AAM_ACCT.libPut({ pdfs: ["sax-beginner-alto", "all"], keys: { "sax-beginner-alto": "ab12", all: "zz" } }, { "sax-beginner-alto": { title: "Saxophone Beginner Booklet · Alto", first: "sax-beginner-alto-01-first-note" } }));
+    await page.waitForTimeout(400); fbm = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+    const lib = fbm.docs["users/" + uid + "/data/library"] || {};
+    expect(lib.pdfs && lib.pdfs["sax-beginner-alto"] && lib.pdfs["sax-beginner-alto"].title === "Saxophone Beginner Booklet · Alto" && !lib.pdfs.all && lib.keys["sax-beginner-alto"] === "ab12" && !("all" in lib.keys),
+      "a booklet unlocked here goes to the account, and the teacher code never does");
+    expect(JSON.stringify(await page.evaluate(() => window.AAM_ACCT.libGet().then(l => Object.keys(l.pdfs)))) === '["sax-beginner-alto"]', "the library comes back from the account");
+    await page.evaluate(() => window.AAM_ACCT.dataPut("theory", { best: { a: 7 }, miss: {} })); await page.waitForTimeout(300);
+    expect((await page.evaluate(() => window.AAM_ACCT.dataGet("theory"))).best.a === 7, "theory progress is saved to the account and read back");
+    // My account shows the week and the library
+    await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#aam-sight [data-r="lib"] li').length > 0, null, { timeout: 8000 }); await page.waitForTimeout(400);
+    const pr = await page.evaluate(() => ({ week: document.querySelector('#aam-sight [data-r="pr-week"]').textContent, bars: document.querySelectorAll('#aam-sight [data-r="pr-chart"] div').length,
+      tools: document.querySelector('#aam-sight [data-r="pr-tools"]').textContent, tunes: document.querySelector('#aam-sight [data-r="pr-tunes"]').textContent,
+      lib: document.querySelector('#aam-sight [data-r="lib"] li b').textContent, href: document.querySelector('#aam-sight [data-r="lib"] li a').href }));
+    expect(/^\d+ min$/.test(pr.week) && pr.bars === 7 && /Pages scanned 1/.test(pr.tools) && /Most played: Sax beginner alto ode to joy/.test(pr.tunes), "My account: this week's minutes, seven days, what was used and the most played tune (" + JSON.stringify(pr) + ")");
+    expect(pr.lib === "Saxophone Beginner Booklet · Alto" && pr.href === "https://alexattardmusic.com/play/?tune=sax-beginner-alto-01-first-note&player=test", "My account lists the booklet with an Open button into the play-along");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-practice.png"), fullPage: true });
     // 6. Sign out from the menu: back to Sign in everywhere
     await page.goto("https://alexattardmusic.com/account/?beta&signout=1"); await page.waitForFunction(() => /signed out/.test((document.querySelector('#aam-sight [data-r="acct-ok"]') || {}).textContent || ""), null, { timeout: 8000 });
     expect(/^Sign in$/.test((await page.textContent("nav.links .aam-acct")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("prof-out")), "Sign out signs out, says so, and the menu bar says Sign in again");

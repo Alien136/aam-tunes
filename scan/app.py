@@ -13,7 +13,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
+import base64, datetime, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -1085,6 +1085,45 @@ def planner_delete_route():
     except Exception: pass
     ref.delete()
     return jsonify(ok=True)
+
+
+# ---- Accounts (21 Dec 2026). A signed-in student with a confirmed email gets the free scanner without the emailed link: the sign-in
+# token is checked here and the same pass as the email would carry comes back (same daily limit per address). The teacher reads a
+# student's practice minutes (users/<uid>/days, written by the account core in account/header.js) with tools/send_planner.py --usage.
+@app.route("/account-pass", methods=["POST", "OPTIONS"])
+def account_pass_route():
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    if not MS_KEY: return no("Free scanning is not switched on yet.", 503)
+    tok = str(request.form.get("token") or "").strip()
+    if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+    try: info = fbx()["auth"].verify_id_token(tok)
+    except Exception: return no("Sign in again, then try once more.", 401)
+    email = str(info.get("email") or "").strip().lower()
+    if not info.get("email_verified") or not EMAIL_RE.match(email): return no("Confirm your email first: click the link we sent you.", 403)
+    return cors(jsonify(ok=True, **{"pass": make_pass(email)}))
+
+
+@app.route("/usage", methods=["POST"])
+def usage_route():
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
+    email = (request.form.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email): return jsonify(ok=False, error="That doesn't look like the student's email address."), 400
+    try: n = max(1, min(90, int(request.form.get("days") or 14)))
+    except ValueError: n = 14
+    x = fbx()
+    try: uid = x["auth"].get_user_by_email(email).uid
+    except Exception: return jsonify(ok=True, account=False, days=[])
+    today = datetime.date.today(); out = []
+    for i in range(-1, n):                                    # from tomorrow: a student east of UTC can already be on the next day
+        d = (today - datetime.timedelta(days=i)).isoformat()
+        snap = x["db"].collection("users").document(uid).collection("days").document(d).get()
+        if snap.exists:
+            v = snap.to_dict() or {}
+            out.append({"day": d, "player": int(v.get("player") or 0), "theory": int(v.get("theory") or 0), "sight": int(v.get("sight") or 0),
+                        "scans": int(v.get("scans") or 0), "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
+    lib = x["db"].collection("users").document(uid).collection("data").document("library").get()
+    books = sorted(((b or {}).get("title") or k) for k, b in ((lib.to_dict() or {}).get("pdfs") or {}).items()) if lib.exists else []
+    return jsonify(ok=True, account=True, days=out, books=books)
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

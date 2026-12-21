@@ -687,7 +687,7 @@
     };
     return self;
   })();
-  function micShow() { $("mic").hidden = !ear.live(); }
+  function micShow() { $("mic").hidden = !ear.live(); if (window.AAM_ACCT) window.AAM_ACCT.busy("sight", "mic", ear.live()); }   // listening counts as practice time
   // Leaving the page, switching tab or locking the phone always releases the microphone.
   document.addEventListener("visibilitychange", function () { if (document.hidden) { if (take.on) stopTake(true); ear.stop(); } });
   window.addEventListener("pagehide", function () { ear.stop(); });
@@ -1081,8 +1081,9 @@
   function acctSignedIn() { return !!(acct.user && acct.user.emailVerified); }
   function fbLoad() {
     if (acct.load) return acct.load;
+    // the same app as the account core in the site's menu-bar script (account/header.js), which may have made it already
     acct.load = Promise.all([import(FB_URL + "firebase-app.js"), import(FB_URL + "firebase-auth.js"), import(FB_URL + "firebase-firestore.js")]).then(function (m) {
-      var app = m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
+      var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
       m[1].onAuthStateChanged(acct.auth, acctUser); return acct;
     });
     acct.load.catch(function () { acct.load = null; });
@@ -1235,7 +1236,10 @@
   $("acct-del").onclick = function () {
     if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
     var F = acct.F, u = acct.user;
-    F.deleteDoc(F.doc(acct.db, "users", u.uid)).then(function () { return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
+    var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
+    Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")),
+      F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})])
+    .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   };
   function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
