@@ -106,7 +106,7 @@ var FLUTE_BOX = [-2.1, 2.5, -0.95, 13.35];
 var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: both low keys"],"61":[["Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: low C♯ key"],"62":[["L1","L2","L3","R1","R2","R3","T"],"RH pinky up"],"63":[["Eb","L1","L2","L3","R1","R2","R3","T"],""],"64":[["Eb","L1","L2","L3","R1","R2","T"],""],"65":[["Eb","L1","L2","L3","R1","T"],""],"66":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"67":[["Eb","L1","L2","L3","T"],""],"68":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"69":[["Eb","L1","L2","T"],""],"70":[["Eb","L1","R1","T"],"B plus RH index"],"71":[["Eb","L1","T"],""],"72":[["Eb","L1"],"Thumb off"],"73":[["Eb"],"Only the RH pinky"],"74":[["L2","L3","R1","R2","R3","T"],"LH index up, pinky up"],"75":[["Eb","L2","L3","R1","R2","R3","T"],"LH index up"],"76":[["Eb","L1","L2","L3","R1","R2","T"],""],"77":[["Eb","L1","L2","L3","R1","T"],""],"78":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"79":[["Eb","L1","L2","L3","T"],""],"80":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"81":[["Eb","L1","L2","T"],""],"82":[["Eb","L1","R1","T"],"B plus RH index"],"83":[["Eb","L1","T"],""],"84":[["Eb","L1"],"Thumb off"],"85":[["Eb"],"Only the RH pinky"],"86":[["Eb","L2","L3","T"],"LH 2 and 3, no right-hand fingers"],"87":[["Eb","Gs","L1","L2","L3","R1","R2","R3","T"],"Every finger, plus the G♯ key"],"88":[["Eb","L1","L2","R1","R2","T"],""],"89":[["Eb","L1","L3","R1","T"],"LH middle finger up"],"90":[["Eb","L1","L3","R3","T"],"LH middle finger up"],"91":[["Eb","L1","L2","L3"],"Thumb off"]};
 /* FINGERINGS:END */
 (function () {
-  var CARDS_VERSION = "v1.12 · 2026-12-19 22:50 UTC (after 5e03ca6)";                          // stamped when a version is released
+  var CARDS_VERSION = "v1.12 · 2026-12-21 13:54 UTC (after 7f2a2ef)";                          // stamped when a version is released
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -128,7 +128,20 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
   var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, best: {}, miss: {} };
   try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; } } catch (e) {}
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
+  var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
+  // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
+  // The account core comes with the site's menu-bar script (window.AAM_ACCT); the practice minutes on this page are counted there.
+  (function () {
+    if (!signedHere()) return;
+    var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet("theory").then(function (r) {
+      if (!r) { A.dataPut("theory", mem); return; }
+      Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
+      Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem);
+    }); };
+    if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
+  })();
   var S = mem.set;
   if (!MODES_FOR[S.inst]) S.inst = "piano";                 // a device that last used an instrument no longer offered (Other) starts on Piano
   var track = function (name, p) {                          // an anonymous count, when the website has Analytics

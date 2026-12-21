@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 13:03 UTC (after f0f957b)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 14:02 UTC (after 7f2a2ef)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    Signed out: "Sign in". Signed in: "Hi <name>" with My account, Sight-reading and Sign out. It does not load Firebase:
    the account code on the sight-reading and My account pages keeps "aam-acct" and "aam-acct-name" up to date on this device. */

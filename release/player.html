@@ -131,7 +131,12 @@
 /* header + My tunes menu */
 #aam-play .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 #aam-play .head-text { min-width: 0; }
-#aam-play .lib { position: relative; flex: none; margin-top: 4px; }
+#aam-play .lib { position: relative; flex: none; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+/* the student's account (21 Dec 2026): a round button beside My tunes. Signed in: the first letter of their name in gold; signed out: a person to tap to sign in */
+#aam-play .acct-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none; text-decoration: none; background: var(--surface); color: var(--accent-text); border: 1px solid var(--line); box-sizing: border-box; }
+#aam-play .acct-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#aam-play .acct-btn.in { background: #e9b949; color: #15181d; border-color: #e9b949; font-weight: 700; font-size: 18px; line-height: 1; }
+#aam-play .acct-btn:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 #aam-play .lib-btn { height: 40px; padding: 0 38px 0 16px; border-radius: 999px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c77ba' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 15px center;
   border: 1px solid var(--line); font: 600 14px var(--body); color: var(--accent-text); display: inline-flex; align-items: center; white-space: nowrap; }
 #aam-play .lib-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
@@ -661,6 +666,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     </div>
     <a class="x-site" data-r="home-a" href="/">← Website</a>
     <div class="lib" data-r="lib" hidden>
+      <a class="acct-btn" data-r="acct-btn" href="https://alexattardmusic.com/account/" hidden></a>
       <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="My tunes" title="My tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h9M4 16.5h6"/><path d="M17.6 17.2V9.4l3.2-1"/><circle cx="15.6" cy="17.3" r="2.1" fill="currentColor" stroke="none"/></svg></button>
       <div class="lib-menu" data-r="lib-menu" hidden>
         <div class="lib-top">
@@ -785,7 +791,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <span class="fx-hint" data-r="fx-hint" hidden>Fixing notes: tap any bar to open it below</span>
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
-      <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i>In time</span><span><i class="a"></i>Early or late</span><span><i class="r"></i>Wrong or not heard</span><span>Tap a coloured note to see what happened.</span></div></div>
+      <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i>In time</span><span><i class="a"></i>Early or late</span><span><i class="r"></i>Wrong or not heard</span><span>Tap a colored note to see what happened.</span></div></div>
       <div class="learn-bar asg-bar" data-r="asg-bar" hidden><b data-r="asg-msg"></b><span><button data-r="asg-go">Start</button><button data-r="asg-close">Close</button></span></div>
 
       <div class="row" data-r="row-loop" style="justify-content:space-between">
@@ -1026,7 +1032,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.12 · 2026-12-19 22:50 UTC (after 5e03ca6)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.12 · 2026-12-21 13:54 UTC (after 7f2a2ef)";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "Student home";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
@@ -1068,8 +1074,9 @@ var AAM_TRACK = (function () {
     who: "student",                                           // "teacher" on a device unlocked with the master code, "visitor" in the public demo
     event: function (name, p) { send(name, p || {}); },
     open: function (tune) { T.stop(); send("aam_open", { tune: tune.slug, tune_title: tune.title, instrument: tune.instrument || "" }); },
-    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; },
+    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", true, tune.slug); },
     stop: function () {                                       // one stretch of playing, from play to stop (or to leaving the page)
+      if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", false);
       if (!cur) return;
       var c = cur, secs = Math.round((Date.now() - c.t0) / 1000), now = c.get(); cur = null;
       if (secs < 10) return;                                  // a false start is not practice
@@ -2410,7 +2417,7 @@ function aamBoot(TUNE) {
   // ---------- the microphone is given back the moment the student leaves the page
   // Another tab, another app, a locked phone or a closed page: whatever was listening (Tuner, Learn the notes, Play it through) is closed and
   // the microphone is released, so a video call in another tab can have it. (A student's call lost its microphone after using the player, Dec 2026.)
-  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); }
+  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "mic", !!ear.stream(), TUNE.slug); }
   var micLeft = false;
   function micRelease() {
     if (!ear.stream()) return false;
@@ -2738,7 +2745,7 @@ function aamBoot(TUNE) {
     var marks = sec ? sec.abc.marks.join("") : "", notes = q(".abcjs-note.abcjs-v0");
     if (notes.length === marks.length) notes.forEach(function (n, i) { if (marks[i] !== ".") n.classList.add("mk-" + marks[i]); });
     var key = sec ? [sec.desc + "."] : ["Improvise or write your own line over the changes. The left hand shows the guide tones (3rds and 7ths)."];
-    if (/g/.test(marks)) key.push('<i style="background:#8a99a8"></i>Passing tones in grey');
+    if (/g/.test(marks)) key.push('<i style="background:#8a99a8"></i>Passing tones in gray');
     if (/t/.test(marks)) key.push('<i style="background:var(--accent-text)"></i>Guide tones (3rd and 7th) in blue');
     if (/l/.test(marks)) key.push('<i style="background:var(--accent-text)"></i>The ii–V–I licks in blue');
     $("key").innerHTML = key.map(function (k) { return "<span>" + k + "</span>"; }).join("");
@@ -5645,7 +5652,41 @@ function aamLibrary() {
   var LK = "aam-library";
   var lib = { pdfs: [], all: false, last: null };
   try { var saved = JSON.parse(localStorage.getItem(LK) || "null"); if (saved) lib = saved; } catch (e) {}
-  function save() { try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {} }
+  function save() { try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {} acctLibPut(); }
+  // ---- the student's account (21 Dec 2026): booklets unlocked on any device where they signed in open here too, and the ones unlocked
+  // here go to the account. The account core (window.AAM_ACCT) comes with the site's menu-bar script; without it nothing changes.
+  var acctCore = function () { return window.AAM_ACCT ? Promise.resolve(window.AAM_ACCT) : new Promise(function (go) {
+    var done = false, fin = function () { if (!done) { done = true; go(window.AAM_ACCT || null); } };
+    window.addEventListener("aam-acct-ready", fin, { once: true }); setTimeout(fin, 2500); }); };
+  var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  function acctBtn() {                                   // the account button beside My tunes: who is signed in on this device, or a way to sign in
+    var b = $("acct-btn"); if (!b || DEMO) return;
+    var name = ""; try { name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
+    var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search);
+    b.href = "https://alexattardmusic.com/account/" + (beta ? "?beta" : "");
+    b.classList.toggle("in", on);
+    b.innerHTML = on && name ? "" : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    if (on && name) b.textContent = name.charAt(0).toUpperCase();
+    var lab = on ? "My account" + (name ? " (" + name + "): your practice is saved" : ": your practice is saved") : "Sign in to save your practice and books";
+    b.setAttribute("aria-label", lab); b.title = lab; b.hidden = false;
+  }
+  window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") acctBtn(); });
+  function acctLibPut() {
+    if (DEMO || !signedHere()) return;
+    acctCore().then(function (A) { if (!A) return; var titles = {}; CAT.pdfs.forEach(function (p) { titles[p.id] = { title: p.title, first: p.tunes[0] || "" }; }); A.libPut(lib, titles); });
+  }
+  function acctLibGet() {                                // waits at most a few seconds: the player never hangs on the account
+    if (DEMO || !signedHere()) return Promise.resolve();
+    var got = acctCore().then(function (A) { return A ? A.libGet() : null; }).then(function (have) {
+      if (!have) return;
+      var add = Object.keys(have.pdfs || {}).filter(function (id) { return lib.pdfs.indexOf(id) < 0; }), kk = have.keys || {};
+      add.forEach(function (id) { lib.pdfs.push(id); });
+      lib.keys = lib.keys || {}; Object.keys(kk).forEach(function (k) { if (!lib.keys[k]) lib.keys[k] = kk[k]; });
+      try { localStorage.setItem(LK, JSON.stringify(lib)); } catch (e) {}
+      if (add.length) AAM_TRACK.event("aam_acct_library", { added: add.length });
+    }).catch(function () {});
+    return Promise.race([got, new Promise(function (go) { setTimeout(go, 6000); })]);
+  }
   var norm = function (c) { return (c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); };
   function sha256(bytes) {                               // plain SHA-256, for pages where the browser's own isn't available (an http:// address)
     var K = [], H = [], i, j, p = 2, n = 0;
@@ -5736,7 +5777,7 @@ function aamLibrary() {
     try { var rest = location.search.replace(/([?&])pass=[^&]*(&|$)/, function (_a, a, b) { return b ? a : ""; }); history.replaceState(null, "", location.pathname + rest + location.hash); } catch (e) {}      // the pass does not stay in the address bar
   })();
   var sessionCode = "", canStore = (function () { try { localStorage.setItem("aam-t", "1"); localStorage.removeItem("aam-t"); return true; } catch (e) { return false; } })();
-  var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" : "";      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
+  var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" + (/[?&]beta(=|&|$)/.test(location.search) ? "&beta" : "") : "";   // "&beta" keeps the site's test menu-bar script (with the account core) from line to line      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
   var urlFor = function (slug) { return location.pathname + "?tune=" + encodeURIComponent(slug) + (!canStore && sessionCode ? "&c=" + sessionCode : "") + TESTQ; };   // no storage: the code rides along
   // ---------- install on the phone: the page gets an icon, a name and "open full screen", and a short how-to in Practice settings.
   // Nothing here needs an app store. Offline is a separate file on the website (player/app/sw.js -> /aam-sw.js); it is asked for
@@ -5792,7 +5833,7 @@ function aamLibrary() {
   var go = function (slug) { if (DEMO) { try { window.parent.aamDemoGo(slug); } catch (e) {} return; } AAM_MINE.settle().then(function () { location.href = urlFor(slug); }); };
 
   function menu(current) {
-    $("lib").hidden = false;
+    $("lib").hidden = false; acctBtn();
     var html = "";
     myPdfs().forEach(function (p) {
       if (!p.contents) html += '<div class="lib-pdf">' + esc(p.title) + "</div>";
@@ -5889,6 +5930,9 @@ function aamLibrary() {
       $("scan-free-code").hidden = !free;
     };
     $("scan-free-code").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
+    if (!DEMO && signedHere() && !passKept()) acctCore().then(function (A) { return A && !passKept() && !scanKept() ? A.scanPass() : null; }).then(function (p) {   // signed in: the account is the free pass
+      if (!p || passKept()) return; try { localStorage.setItem("aam-scan-pass", p); } catch (e) {} AAM_TRACK.event("aam_scan_pass_account", {}); codeShow();
+    });
     fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) fMail.focus(); };
     fGo.onclick = function () {
       var em = (fMail.value || "").trim();
@@ -5978,7 +6022,7 @@ function aamLibrary() {
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           var free = /^pass:/.test(used);
-          if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); return j; }      // the reader took the code: this device is not asked again
+          if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); if (window.AAM_ACCT) window.AAM_ACCT.count("scans"); return j; }      // the reader took the code: this device is not asked again
           if (r.status === 403) { if (free) passForget(); else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1, keep); }); }
@@ -6426,8 +6470,8 @@ function aamLibrary() {
     var qh = q.get("how"), qb = parseInt(q.get("bpm"), 10), qr = /^(\d{1,4})-(\d{1,4})$/.exec(q.get("bars") || "");
     window.AAM_ASSIGN = { slug: want, how: ["play", "learn", "through"].indexOf(qh) >= 0 ? qh : "play", bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   }
-  ready.then(function () { return AAM_MINE.woke; }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
-    if (r) { grant(r); keep(code, r); }
+  ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
+    if (r) { grant(r); keep(code, r); } else acctLibPut();
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
     if (code && r) { sessionCode = norm(code); scanKeep(code); }
