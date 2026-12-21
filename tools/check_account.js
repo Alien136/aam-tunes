@@ -91,7 +91,7 @@ async function wire(ctx) {
       tools: document.querySelector('#aam-sight [data-r="pr-tools"]').textContent, tunes: document.querySelector('#aam-sight [data-r="pr-tunes"]').textContent,
       lib: document.querySelector('#aam-sight [data-r="lib"] li b').textContent, href: document.querySelector('#aam-sight [data-r="lib"] li a').href }));
     expect(/^\d+ min$/.test(pr.week) && pr.bars === 7 && /Pages scanned 1/.test(pr.tools) && /^Most played: Ode to joy \(10 min\)$/.test(pr.tunes) && /Play-along 10 min/.test(pr.tools), "My account: this week's minutes, seven days, what was used and the most played tune (" + JSON.stringify(pr) + ")");
-    expect(pr.lib === "Saxophone Beginner Booklet · Alto" && pr.href === "https://alexattardmusic.com/play/?tune=sax-beginner-alto-01-first-note&player=test", "My account lists the booklet with an Open button into the play-along");
+    expect(pr.lib === "Saxophone Beginner Booklet · Alto" && pr.href === "https://alexattardmusic.com/play/?tune=sax-beginner-alto-01-first-note&player=test&beta", "My account lists the booklet with an Open button into the play-along");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-practice.png"), fullPage: true });
     // 6. Sign out from the menu: back to Sign in everywhere
     await page.goto("https://alexattardmusic.com/account/?beta&signout=1"); await page.waitForFunction(() => /signed out/.test((document.querySelector('#aam-sight [data-r="acct-ok"]') || {}).textContent || ""), null, { timeout: 8000 });

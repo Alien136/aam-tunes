@@ -5759,7 +5759,7 @@ function aamLibrary() {
     try { var rest = location.search.replace(/([?&])pass=[^&]*(&|$)/, function (_a, a, b) { return b ? a : ""; }); history.replaceState(null, "", location.pathname + rest + location.hash); } catch (e) {}      // the pass does not stay in the address bar
   })();
   var sessionCode = "", canStore = (function () { try { localStorage.setItem("aam-t", "1"); localStorage.removeItem("aam-t"); return true; } catch (e) { return false; } })();
-  var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" : "";      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
+  var TESTQ = PLAYER_VERSION === "test copy" ? "&player=test" + (/[?&]beta(=|&|$)/.test(location.search) ? "&beta" : "") : "";   // "&beta" keeps the site's test menu-bar script (with the account core) from line to line      // the test copy stays the test copy from line to line (it used to drop back to the released player on the first Next)
   var urlFor = function (slug) { return location.pathname + "?tune=" + encodeURIComponent(slug) + (!canStore && sessionCode ? "&c=" + sessionCode : "") + TESTQ; };   // no storage: the code rides along
   // ---------- install on the phone: the page gets an icon, a name and "open full screen", and a short how-to in Practice settings.
   // Nothing here needs an app store. Offline is a separate file on the website (player/app/sw.js -> /aam-sw.js); it is asked for

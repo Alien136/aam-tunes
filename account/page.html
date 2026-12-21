@@ -176,7 +176,7 @@
       ids.forEach(function (id) {
         var li = document.createElement("li"), b = document.createElement("b"), a = document.createElement("a"), x = pdfs[id];
         b.textContent = x.title || id; a.textContent = "Open";
-        a.href = "https://alexattardmusic.com/play/" + (x.first ? "?tune=" + encodeURIComponent(x.first) : "") + (/[?&]beta(=|&|$)/.test(location.search) ? (x.first ? "&" : "?") + "player=test" : "");
+        a.href = "https://alexattardmusic.com/play/" + (x.first ? "?tune=" + encodeURIComponent(x.first) : "") + (/[?&]beta(=|&|$)/.test(location.search) ? (x.first ? "&" : "?") + "player=test&beta" : "");
         a.setAttribute("aria-label", "Open " + (x.title || id) + " in the play-along");
         li.appendChild(b); li.appendChild(a); ul.appendChild(li);
       });
