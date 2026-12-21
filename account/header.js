@@ -15,6 +15,60 @@
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+  // ---- the phone menu (22 Dec 2026): a full-screen panel with the page locked behind it and the booking button always in view; the
+  // gold initial opens a small account menu. Both are <dialog>s, so Escape, screen readers and focus work by themselves.
+  var D = "dialog.aam-dlg", MENU_CSS =
+    D + "{box-sizing:border-box;border:0;padding:0;margin:0;max-width:none;max-height:none;color:#15181d;background:#fff;font:600 17px/1.3 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}" + D + " *{box-sizing:border-box}" +
+    D + "#aam-menu{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden}" + D + "#aam-menu[open]{display:flex;flex-direction:column}" +
+    D + " .mtop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:env(safe-area-inset-top) 20px 0;background:#15181d;color:#fff}" +
+    D + " .mtop b{font:600 18px/1.2 Fraunces,Georgia,serif}" +
+    D + " button{-webkit-appearance:none;appearance:none;cursor:pointer;margin:0;box-shadow:none;text-transform:none;letter-spacing:0}" +
+    D + " .mtop button{min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:999px;background:transparent;color:#fff;font:700 14px/1 Figtree,system-ui,sans-serif}" +
+    D + " .mlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 20px 16px}" +
+    D + " a{display:flex;align-items:center;min-height:48px;color:#15181d;text-decoration:none;border-bottom:1px solid #d7dbe0}" +
+    D + " h2{margin:18px 0 10px;padding:0;color:#626b78;font:600 15px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none}" +
+    D + " .mapps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}" + D + " .mapps a{justify-content:center;border:1px solid #d7dbe0;border-radius:12px;background:#f1f2f4;padding:0 8px;font-size:16px;text-align:center}" +
+    D + " .mlist > a:last-child{border-bottom:0}" +
+    D + " .mfoot{flex:none;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d7dbe0;background:#fff}" +
+    D + " .mfoot a{justify-content:center;min-height:52px;border:0;border-radius:999px;background:#e2b552;color:#15181d;font-weight:700}" +
+    D + "#aam-me-menu{position:fixed;inset:auto;width:min(300px,calc(100vw - 24px));border-radius:16px;padding:8px 18px;box-shadow:0 18px 50px rgba(21,24,29,.35)}" + D + "#aam-me-menu a:last-child{border-bottom:0}" + D + "#aam-me-menu p{margin:0;padding:12px 0 4px;color:#626b78;font-size:15px}" +
+    D + "::backdrop{background:rgba(21,24,29,.45)}" + D + " a:active," + D + " button:active{opacity:.65}" + D + " a:focus-visible," + D + " button:focus-visible{outline:3px solid #1766a6;outline-offset:2px}" + D + " .mtop button:focus-visible{outline-color:#e9b949}" +
+    "@media (prefers-reduced-motion:no-preference){" + D + "[open]{animation:aam-in .16s ease-out}}@keyframes aam-in{from{opacity:0}to{opacity:1}}";
+  var CAN = typeof HTMLDialogElement === "function" && !!HTMLDialogElement.prototype.showModal;   // an older phone keeps the drop-down menu
+  function dlg(id, label, html) {
+    var o = document.getElementById(id); if (o) { if (o.open) o.close(); o.remove(); }
+    var d = document.createElement("dialog"); d.id = id; d.className = "aam-dlg"; d.setAttribute("aria-label", label); d.innerHTML = html; document.body.appendChild(d); return d;
+  }
+  function lockPage() {                                    // iPhones scroll a page behind a panel unless the page itself is pinned; it goes back to the same place
+    var b = document.body, y = window.scrollY, was = b.getAttribute("style"), set = { position: "fixed", top: -y + "px", left: "0", right: "0", width: "100%" };
+    Object.keys(set).forEach(function (k) { b.style.setProperty(k, set[k], "important"); });
+    return function () { if (was === null) b.removeAttribute("style"); else b.setAttribute("style", was); try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } };
+  }
+  function leaves(d) {                                     // a link to a place on this same page: close first, then go there. Any other link: the panel stays until the next page shows
+    [].forEach.call(d.querySelectorAll("a"), function (a) { a.addEventListener("click", function () {
+      if (a.hash && a.pathname === location.pathname && a.origin === location.origin) (d.aamClose || d.close).call(d); }); });
+    window.addEventListener("pagehide", function () { if (d.open) d.close(); }, { once: true });
+  }
+  function openMenu(h) {
+    var u = who(), nav = h.querySelector("details.mmenu nav"), book = nav.querySelector("a.mbook");
+    var pages = [].filter.call(nav.children, function (a) { return a.tagName === "A" && a !== book && !a.classList.contains("aam-acct-m"); });
+    var link = function (a) { return item([esc(a.textContent.trim()), esc(a.href)]); };
+    var d = dlg("aam-menu", "Menu", '<div class="mtop"><b>Alex Attard Music</b><button type="button" autofocus>Close</button></div><nav class="mlist" aria-label="Main">' + pages.map(link).join("") +
+      '<h2>Free apps</h2><div class="mapps">' + APPS.map(function (x) { return item(x); }).join("") + "</div>" + (u ? "" : item(["Sign in or create a free account", ACCOUNT]) + item(BILLING)) + "</nav>" + (book ? '<div class="mfoot">' + link(book) + "</div>" : ""));
+    var free = lockPage(), undo = function () { if (free) { var f = free; free = null; f(); } };
+    d.aamClose = function () { undo(); d.close(); };          // unlock before closing: "close" is announced a moment later, too late for a jump to a place on the page
+    d.querySelector("button").onclick = d.aamClose; d.addEventListener("close", undo); d.showModal();
+    leaves(d);
+  }
+  function openMe(me) {
+    var u = who(); if (!u) return;
+    var r = me.getBoundingClientRect(), d = dlg("aam-me-menu", "My account", "<p>Hi" + (u.name ? " " + esc(u.name) : "") + "</p>" + item(["My account", ACCOUNT]) + item(BILLING) + item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]));
+    d.style.top = Math.round(r.bottom + 8) + "px"; d.style.right = Math.max(12, Math.round(document.documentElement.clientWidth - r.right - 60)) + "px";
+    d.addEventListener("click", function (e) { if (e.target === d) { var b = d.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) d.close(); } });   // a tap outside
+    ["touchmove", "wheel"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });      // the page behind stays still
+    d.showModal(); leaves(d);
+  }
+
   // ".aam header.nav": the site-wide header (class "aam aam-site") and the home page's own Menu block (class "aam", no "aam-site") alike
   var st = document.getElementById("aam-acct-css");        // a newer copy replaces the styles of an older one
   if (!st) { st = document.createElement("style"); st.id = "aam-acct-css"; document.head.appendChild(st); }
@@ -33,7 +87,7 @@
       ".aam header.nav [data-aam-old]{display:none!important}" +
       ".aam header.nav nav.links .aam-acct > a{white-space:nowrap}" +
       ".aam header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}" +
-      ".aam header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}";
+      ".aam header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}" + MENU_CSS;
   }
 
   function draw() {
@@ -60,6 +114,9 @@
         me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" + (name ? " (" + name + ")" : "") : "Sign in"); me.title = u ? (name ? "Hi " + name : "My account") : "Sign in";
         me.classList.toggle("in", !!u);
         me.innerHTML = u ? (name ? '<b aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + "</b>" : PERSON) : PERSON + "<span>Sign in</span>";
+        me.onclick = CAN && u ? function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openMe(me); } : null;
+        if (u && CAN) me.setAttribute("aria-haspopup", "dialog"); else me.removeAttribute("aria-haspopup");
+        var sum = mm.querySelector("summary"); if (sum && CAN) { sum.setAttribute("aria-haspopup", "dialog"); sum.onclick = function (e) { e.preventDefault(); openMenu(h); }; }
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
@@ -133,22 +190,64 @@
     fb = Promise.all([import(URL0 + "firebase-app.js"), import(URL0 + "firebase-auth.js"), import(URL0 + "firebase-firestore.js")]).then(function (m) {
       var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(CFG, "aam-sight");
       var o = { A: m[1], F: m[2], auth: m[1].getAuth(app), db: m[2].getFirestore(app) };
-      m[1].onAuthStateChanged(o.auth, function (u) { user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
+      m[1].onAuthStateChanged(o.auth, function (u) { if (u && u.emailVerified && !claim(u.uid)) return; user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
       return o;
     });
     fb.catch(function () { fb = null; readyGo(null); });
     return fb;
   }
-  function me() { if (!signedHere()) return Promise.resolve(null); load(); return Promise.race([ready, new Promise(function (r) { setTimeout(function () { r(user); }, 6000); })]); }
+  // one device, more than one student (22 Dec 2026): "aam-owner" is the account whose progress is on this device. Someone else signing in
+  // starts clean (the same rule as acctClaim / acctWipe in sight/sight.html: keep the two alike)
+  function claim(uid) {
+    if (window.__aamSwap) return false;
+    var o = null; try { o = localStorage.getItem("aam-owner"); } catch (e) {}
+    if (o && o !== uid) {
+      window.__aamSwap = true;
+      try {
+        ["aam-sight", "aam-cards", "aam-usage-q", "aam-scan-pass"].forEach(function (k) { localStorage.removeItem(k); });
+        var l = JSON.parse(localStorage.getItem("aam-library") || "null");
+        if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
+        localStorage.setItem("aam-owner", uid);
+      } catch (e) {}
+      location.reload(); return false;
+    }
+    if (!o) try { localStorage.setItem("aam-owner", uid); } catch (e) {}
+    return true;
+  }
+  window.addEventListener("storage", function (e) { if (e.key === "aam-owner" && e.oldValue && e.newValue !== e.oldValue && (PAGE_TOOL || /^\/account(\/|$)/.test(P))) location.reload(); });   // signed out in another tab: this one lets go too
+  function leave() {                                       // before signing out: minutes, booklets and theory scores into the account -> true once all of it is there
+    return me().then(function (u) {
+      if (!u) return false;
+      var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+      return fb.then(function (o) {
+        var lib = get("aam-library"), cards = get("aam-cards"), F = o.F, th = F.doc(o.db, "users", u.uid, "data", "theory");
+        return flush().then(function () { if (Object.keys(getQ()).length) return flush(); }).then(function () {
+          if (Object.keys(getQ()).length) return false;
+          return API.libPut(lib || {}, {}).then(function () { return API.libGet(); }).then(function (have) {
+            return !!have && ((lib && lib.pdfs) || []).every(function (id) { return !id || id === "all" || (have.pdfs || {})[id]; });
+          });
+        }).then(function (ok) {
+          if (!ok || !cards) return ok;
+          return F.getDoc(th).then(function (d) {
+            var r = d.exists() ? (d.data() || {}).v || {} : {}, v = JSON.parse(JSON.stringify(cards));
+            ["best", "miss"].forEach(function (f) { v[f] = v[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { v[f][k] = Math.max(v[f][k] || 0, r[f][k] || 0); }); });
+            return F.setDoc(th, { v: v, t: F.serverTimestamp() }).then(function () { return true; });
+          });
+        });
+      });
+    }).catch(function () { return false; });
+  }
+  function me() { if (user) return Promise.resolve(user); if (!signedHere()) return Promise.resolve(null); load(); return Promise.race([ready, new Promise(function (r) { setTimeout(function () { r(user); }, 6000); })]); }
   function fire(name) { try { window.dispatchEvent(new Event(name)); } catch (e) {} }
 
   // ---- sending the pile: increments, so two devices never overwrite each other
-  var sending = false;
+  var sending = false, sent = Promise.resolve();
   function flush() {
-    if (sending || !user || !fb) return Promise.resolve();
+    if (sending) return sent;
+    if (!user || !fb) return Promise.resolve();
     var q = getQ(), days = Object.keys(q); if (!days.length) return Promise.resolve();
     sending = true; putQ({});                              // taken off the pile now; put back if the account can't be reached
-    return fb.then(function (o) {
+    return sent = fb.then(function (o) {
       var F = o.F, uid = user.uid;
       return Promise.all(days.map(function (d) {
         var e = q[d], out = { t: F.serverTimestamp() };
@@ -219,6 +318,7 @@
     },
     pending: function () { return getQ(); },
     flush: flush,
+    leave: leave,
     signOut: function () { user = null; }
   };
   window.AAM_ACCT = API;

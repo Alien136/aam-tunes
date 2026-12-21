@@ -717,8 +717,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
   if (want("bar")) {                                        // less on the screen (Alex, 22 Nov): a printed line has no key controls, the repeats and the tour are in the settings
     const page = await open({ ...devices["iPhone 13"] }, "sax-beginner-alto-hot-cross-buns");
     const lean = await page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), l = q("lib-btn").getBoundingClientRect();
-      return [q("p-key").hidden, q("cycle").hidden, getComputedStyle(q("p-reps")).display === "none", l.width <= 44 && q("lib-btn").getAttribute("aria-label") === "My tunes", !document.querySelector("ol.tips")].join(); });
-    expect(lean === "true,true,true,true,true", "a booklet line: no key button, no \"Through the keys\", no repeats on the bar, My tunes is an icon, no list of tips (" + lean + ")");
+      return [q("p-key").hidden, q("cycle").hidden, (() => { const b = q("p-reps").getBoundingClientRect(), pl = q("p-play").getBoundingClientRect(), g = q("p-gear").getBoundingClientRect(); return b.width >= 36 && b.left >= pl.right && b.right <= g.left && g.right <= innerWidth && b.left - pl.right < 30; })(), l.width <= 44 && q("lib-btn").getAttribute("aria-label") === "My tunes", !document.querySelector("ol.tips")].join(); });
+    expect(lean === "true,true,true,true,true", "a booklet line: no key button, no \"Through the keys\", the repeats beside Play, My tunes is an icon, no list of tips (" + lean + ")");
     await page.click('[data-r="p-bpm"]'); await page.waitForTimeout(400);
     const chips = await page.evaluate(() => [].map.call(document.querySelectorAll('[data-r="tp-chips"] button'), b => b.textContent).join(" | "));
     expect(chips === "Andante · 76 | Moderato · 96 | Allegro · 116", "tempo: the three speeds carry their musical terms (" + chips + ")");
@@ -726,7 +726,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.click('[data-r="tp-close"]'); await page.waitForTimeout(200);
     await page.evaluate(() => [].forEach.call(document.querySelectorAll(".tour"), t => t.remove()));
     await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300);
-    expect(await page.evaluate(() => { const r = document.querySelector('[data-r="reps"]').getBoundingClientRect(); return r.width > 0 && document.querySelector('[data-r="reps"]').textContent === "Play 2×"; }), "settings: the repeats are here, and a line plays twice");
+    expect(await page.evaluate(() => { const r = document.querySelector('[data-r="reps"]').getBoundingClientRect(); return r.width === 0 && document.querySelector('[data-r="p-reps"]').textContent === "2×"; }), "settings: no repeats here any more; the play bar says a line plays twice");
     await page.click('[data-r="tour-btn"]'); await page.waitForTimeout(500);
     expect(await page.evaluate(() => !!document.querySelector(".tour") && /1 of 6/.test(document.querySelector(".tour").textContent) && !document.querySelector('[data-r="sheet"]').classList.contains("open")), "settings: \"Show me around\" closes the settings and starts the tour");
     await page.context().close();
@@ -747,8 +747,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
   if (want("apply")) {                                      // changes made while the band plays wait for "Apply changes"; the page-turn copy carries no cloud
     const page = await open({ ...devices["iPhone 13"] }, "f-blues-piano");
     const pill = () => page.evaluate(() => { const b = document.querySelector('[data-r="apply"]'); return b.hidden ? "" : b.textContent; });
-    const setReps = async n => { await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300); await page.click('[data-r="reps"]'); await page.click('[data-r="reps-list"] li[data-n="' + n + '"]'); await page.waitForTimeout(150); await page.evaluate(() => document.querySelector('[data-r="backdrop"]').click()); await page.waitForTimeout(250); };      // the repeats are set in the settings
-    expect(await page.evaluate(() => { const b = document.querySelector('[data-r="p-reps"]'); return getComputedStyle(b).display === "none" && document.querySelector('[data-r="reps"]').getAttribute("aria-label") === "Number of repeats"; }), "repeats: no button on the play bar; the settings have \"Number of repeats\"");
+    const setReps = async n => { await page.click('[data-r="p-reps"]'); await page.click('[data-r="p-reps-pop"] button[data-n="' + n + '"]'); await page.waitForTimeout(250); };      // the repeats are on the play bar
+    expect(await page.evaluate(() => { const b = document.querySelector('[data-r="p-reps"]'); return b.getBoundingClientRect().width >= 36 && b.getAttribute("aria-label") === "Number of repeats" && getComputedStyle(document.querySelector('[data-r="reps-wrap"]')).display === "none"; }), "repeats: the button is on the play bar, not in the settings");
     await setReps(3);
     expect((await pill()) === "" && (await txt(page, "p-reps")) === "3×", "stopped: a new number of repeats applies at once, with no prompt");
     await page.click('[data-r="views"] button:nth-child(3)'); await page.waitForTimeout(500);

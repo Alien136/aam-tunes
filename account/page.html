@@ -124,7 +124,7 @@
   // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
   // waiting on this device ("aam-usage-q") are added so the page is never behind
   var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", sight: "Sight-reading" };
-  var dayKey = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var isoDay = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
   var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
   var tuneName = function (s) { s = String(s); var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
@@ -133,7 +133,7 @@
   function loadPractice() {
     if (!acct.F || !acct.user) return;
     var F = acct.F, uid = acct.user.uid, list = [];
-    for (var i = 0; i < 28; i++) list.push(dayKey(Date.now() - i * 86400000));
+    for (var i = 0; i < 28; i++) list.push(isoDay(Date.now() - i * 86400000));
     Promise.all(list.map(function (d) { return F.getDoc(F.doc(acct.db, "users", uid, "days", d)).then(function (x) { return x.exists() ? x.data() : {}; }, function () { return {}; }); })).then(function (rows) {
       var q = {}; try { q = JSON.parse(localStorage.getItem("aam-usage-q") || "{}") || {}; } catch (e) {}
       practice = list.map(function (d, i) {
@@ -154,7 +154,7 @@
     week.slice().reverse().forEach(function (o) {
       var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
       bar.style.height = Math.max(3, Math.round(80 * o.total / max)) + "px"; if (o.total < 60) bar.className = "none";
-      var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === dayKey(Date.now()) ? "·" : "");
+      var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === isoDay(Date.now()) ? "·" : "");
       c.title = DAYN[dd.getDay()] + ": " + mins(o.total); c.appendChild(bar); c.appendChild(lab); ch.appendChild(c);
     });
     var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
@@ -257,12 +257,18 @@
     $("st-bar-box").hidden = !has; $("st-bar-t").hidden = !has;
     $("st-bar").style.width = (inSec * 10) + "%";
     $("st-bar-t").textContent = "Section " + (Math.floor(i / 10) + 1) + ", " + SECTIONS[Math.floor(i / 10)] + ": level " + inSec + " of 10";
-    var stars = 0; Object.keys(save.stars).forEach(function (k) { stars += +save.stars[k] || 0; });
+    var stars = 0; Object.keys(save.stars).forEach(function (k) { var x = save.stars[k];   // as on the sight-reading page: a level's three best lines count
+      stars += x && typeof x === "object" ? Object.keys(x).map(function (n) { return +x[n] || 0; }).sort(function (p, q) { return q - p; }).slice(0, 3).reduce(function (p, q) { return p + q; }, 0) : +x || 0; });
     var s = streak(), mk = new Date(), pre = mk.getFullYear() + "-" + (mk.getMonth() + 1) + "-", month = Object.keys(save.days).filter(function (k) { return k.indexOf(pre) === 0 && save.days[k] > 0; }).length;
     $("st-stars").textContent = stars; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");
     $("st-lines").textContent = save.total || 0; $("st-month").textContent = month;
     $("st-inst").textContent = "Instrument: " + (INST_NAME[inst] || inst);
     $("st-go").textContent = save.total ? "Continue sight-reading" : "Start sight-reading";
+  }
+  function acctLeft(ok) {                                  // signed out: the page forgets this student too, and is ready for the next one
+    acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {}
+    if (ok) { Object.keys(save).forEach(function (k) { delete save[k]; }); ["days", "level", "stars", "best", "hist", "names"].forEach(function (f) { save[f] = {}; }); practice = null; plans = []; plansFor = ""; libIds = []; window.__aamSwap = false; }
+    if (window.__aamHeader) window.__aamHeader(); drawPlans(); drawProfile(); acctOpen("in"); acctMsg("", ok ? OUT_OK : OUT_KEPT);
   }
   $("newhere-go").onclick = function () { acctOpen("up"); };
   $("name-save").onclick = function () {
@@ -280,7 +286,8 @@
   var sp = {}; try { sp = new URLSearchParams(location.search); } catch (e) {}
   if (sp.get && sp.get("signout") === "1") {               // "Sign out" in the site's menu bar comes here
     try { history.replaceState(null, "", location.pathname + (sp.has("beta") ? "?beta" : "")); } catch (e) {}
-    fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} if (window.__aamHeader) window.__aamHeader(); drawProfile(); acctOpen("in"); acctMsg("", "You're signed out."); });
+    acctOpen("in", true); acctMsg("", "Saving your progress, then signing you out…"); $("acct-go").disabled = true;
+    acctLeave().then(acctLeft, function () { acct.mode = ""; acctDraw(); drawProfile(); msg("Signing out didn't work. Check your connection, then try again."); }).then(function () { $("acct-go").disabled = false; });
   } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
   drawProfile();
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };

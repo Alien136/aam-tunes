@@ -111,13 +111,69 @@ async function wire(ctx) {
     page = await ctx.newPage(); await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("header.nav .aam-me.on", { timeout: 8000 });
     const fitsLine = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const br = r("header.nav a.brand"), me = r("header.nav .aam-me"), mm = r("header.nav details.mmenu > summary"); return Math.abs(br.top - me.top) < 30 && me.right <= mm.left && mm.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; });
     expect(fitsLine && await page.getAttribute("header.nav .aam-me", "aria-label") === "My account (Maya)" && (await page.textContent("header.nav .aam-me.in b")) === "M", "phone: the account button sits between the name and Menu, a gold circle with M, no sideways scroll");
-    await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200);
-    expect((await page.textContent("header.nav details.mmenu nav > a")).trim() === "My account (Maya)", "phone: My account (Maya) is first in the Menu list");
-    expect(await page.evaluate(() => { const g = document.querySelector("header.nav details.mmenu details.msub.aam-acct-m"), old = [...document.querySelectorAll("header.nav details.mmenu details.msub")].filter(x => !x.classList.contains("aam-acct-m"));
-      return !!g && g.open && [...g.querySelectorAll("a")].map(a => a.textContent).join("|") === "Play-along|Theory|Sight-reading|Free scanner|Lessons and billing|Sign out" && old.every(x => getComputedStyle(x).display === "none") && g.nextElementSibling && g.nextElementSibling.matches("a.mbook"); }),
-      "phone: the Menu list shows the four apps open, Lessons and billing and Sign out, in place of Students");
+    // the phone menu (22 Dec 2026): full screen, the page locked behind it, booking always in view; the account items under the gold initial
+    for (const [w, h] of [[375, 548], [390, 664], [430, 740]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => { if (!document.getElementById("tall")) { const t = document.createElement("div"); t.id = "tall"; t.style.height = "3000px"; t.innerHTML = "<p id='spot' style='margin-top:1500px'>spot</p>"; document.body.appendChild(t); } window.scrollTo(0, 700); });
+      await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(300);
+      const mv = await page.evaluate(() => { const d = document.getElementById("aam-menu"), r = s => d.querySelector(s).getBoundingClientRect(), y0 = document.body.getBoundingClientRect().top; window.scrollTo(0, 1500); window.scrollBy(0, 300);
+        return { open: d.open && d.matches(":modal"), full: d.getBoundingClientRect().height >= innerHeight - 1, still: document.body.getBoundingClientRect().top === y0, book: r(".mfoot a").bottom <= innerHeight, bh: r(".mfoot a").height, close: r(".mtop button").height, over: d.querySelector(".mlist").scrollHeight - d.querySelector(".mlist").clientHeight, items: [...d.querySelectorAll("a")].map(a => a.textContent).join("|"), sw: d.scrollWidth <= innerWidth }; });
+      expect(mv.open && mv.full && mv.still && mv.book && mv.bh >= 44 && mv.close >= 44 && mv.sw && mv.items === "Lessons|About|Events|Shop|Blog|Play-along|Theory|Sight-reading|Free scanner|Book a free lesson", "phone menu " + w + "x" + h + ": full screen, the page behind cannot move, booking in view (" + JSON.stringify(mv) + ")");
+      if (h >= 664) expect(mv.over <= 0, "phone menu " + w + "x" + h + ": everything fits without scrolling");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-menu-in-" + w + ".png") });
+      await page.tap("#aam-menu .mtop button"); await page.waitForTimeout(200);
+      expect(await page.evaluate(() => !document.getElementById("aam-menu").open && Math.round(scrollY) === 700 && getComputedStyle(document.body).position !== "fixed"), "Close: the page is back where it was");
+    }
+    await page.tap("header.nav details.mmenu > summary"); await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    expect(await page.evaluate(() => !document.getElementById("aam-menu").open && Math.round(scrollY) === 700), "Escape closes the menu too, at the same place");
+    await page.evaluate(() => { document.querySelector("header.nav details.mmenu a.mbook").href = "#spot"; }); await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200); await page.tap("#aam-menu .mfoot a"); await page.waitForTimeout(400);
+    expect(await page.evaluate(() => !document.getElementById("aam-menu").open && document.getElementById("spot").getBoundingClientRect().top >= -1 && document.getElementById("spot").getBoundingClientRect().top < innerHeight), "a link to a place on the same page closes the menu and goes there (" + JSON.stringify(await page.evaluate(() => [scrollY, document.getElementById("spot").getBoundingClientRect().top, location.href, document.getElementById("aam-menu").open])) + ")");
+    await page.tap("header.nav .aam-me"); await page.waitForTimeout(300);
+    const am = await page.evaluate(() => { const d = document.getElementById("aam-me-menu"), b = d.getBoundingClientRect(); return { open: d.open, items: [...d.querySelectorAll("a")].map(a => a.textContent).join("|"), inside: b.left >= 0 && b.right <= innerWidth && b.top > 0 }; });
+    expect(am.open && am.inside && am.items === "My account|Lessons and billing|Sign out", "the gold initial opens the account menu (" + JSON.stringify(am) + ")");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-account-menu.png") });
+    await page.touchscreen.tap(20, 650); await page.waitForTimeout(200); expect(await page.evaluate(() => !document.getElementById("aam-me-menu").open), "a tap outside closes the account menu");
+    await page.evaluate(() => { localStorage.removeItem("aam-acct"); window.__aamHeader(); }); await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(200);
+    expect(/Free scanner\|Sign in or create a free account\|Lessons and billing\|Book/.test(await page.evaluate(() => [...document.querySelectorAll("#aam-menu a")].map(a => a.textContent).join("|"))) && await page.evaluate(() => document.querySelector("header.nav .aam-me").onclick === null), "signed out: the menu has Sign in and Lessons and billing, and the Sign in button is a plain link");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-menu-out.png") });
+    // a link in the menu is a real link
+    await page.tap("#aam-menu .mapps a:nth-child(2)"); await page.waitForURL(/\/theory\//); expect(true, "a menu link opens its page");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-phone-menu.png") });
     await ctx.close();
+    // 7b. one tablet, two students (22 Dec 2026): Maya signs out, Leo signs in, and gets only his own progress; Maya's is back when she returns
+    {
+      ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await wire(ctx);
+      await ctx.addInitScript(() => { if (sessionStorage.getItem("s2")) return; sessionStorage.setItem("s2", "1");
+        const sight = (lv, st, t) => ({ inst: "alto", level: { sax: lv }, placed: true, cv: 2, t, total: 9, bestStreak: 1, days: {}, best: { ["sax|" + lv]: 90 }, stars: { ["sax|" + lv]: st }, hist: {}, names: {} });
+        localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "mayapass1", uid: "m1", verified: true, displayName: "Maya" }, "leo@example.com": { pass: "leopass12", uid: "l1", verified: true, displayName: "Leo" } }, current: "maya@example.com", sent: [], docs: { "users/l1": { sight: sight(5, { 11: 2 }, 100) } } }));
+        localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya");
+        localStorage.setItem("aam-sight", JSON.stringify(sight(40, { 7: 3, 8: 2 }, 200))); localStorage.setItem("aam-library", JSON.stringify({ pdfs: ["sax-beginner-alto"], all: false, last: "x", keys: { "sax-beginner-alto": "ab" } }));
+        localStorage.setItem("aam-cards", JSON.stringify({ set: { inst: "piano" }, best: { q: 12 }, miss: {} })); localStorage.setItem("aam-scan-pass", "P"); localStorage.setItem("aam-usage-q", JSON.stringify({ "2026-12-20": { theory: 120 } })); localStorage.setItem("aam-mymusic", "keep"); });
+      page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      const go = u => page.goto("https://alexattardmusic.com/account/?beta" + (u || "")), into = async (e, p) => { await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.fill(R("acct-email"), e); await page.fill(R("acct-pass"), p); await page.click(R("acct-go")); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 12000 }); await page.waitForTimeout(700); };
+      const fbs = () => page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+      await go(); await page.waitForSelector(R("prof") + ":not([hidden])"); await page.waitForTimeout(700); await page.reload(); await page.waitForSelector(R("prof") + ":not([hidden])"); await page.waitForTimeout(700);
+      let F0 = await fbs(); expect(JSON.stringify(F0.docs["users/m1"].sight.stars["sax|40"]) === '{"7":3,"8":2}' && await txt(page, "st-stars") === "5", "stars survive signing in and reloading (" + JSON.stringify(F0.docs["users/m1"].sight.stars) + ", shown " + await txt(page, "st-stars") + ")");
+      await go("&signout=1"); await page.waitForFunction(() => /You're signed out\. Your progress is saved/.test(document.querySelector('#aam-sight [data-r="acct-ok"]').textContent), null, { timeout: 12000 });
+      F0 = await fbs(); const left = await page.evaluate(() => ["aam-sight", "aam-library", "aam-cards", "aam-usage-q", "aam-scan-pass", "aam-owner"].filter(k => localStorage.getItem(k)));
+      expect(!left.length && await page.evaluate(() => localStorage.getItem("aam-mymusic")) === "keep", "sign out clears the student's progress from the device, not the scanned music (left: " + left + ")");
+      expect(F0.docs["users/m1/data/library"].pdfs["sax-beginner-alto"] && F0.docs["users/m1/data/theory"].v.best.q === 12 && F0.docs["users/m1/days/2026-12-20"].theory === 120 && F0.docs["users/m1"].sight.level.sax === 40, "and everything was saved to the account first");
+      await into("leo@example.com", "leopass12"); F0 = await fbs();
+      expect(/^Level 6 of/.test(await txt(page, "st-level")) && F0.docs["users/l1"].sight.level.sax === 5 && !F0.docs["users/l1"].sight.stars["sax|40"] && !F0.docs["users/l1/data/library"], "the next student gets only his own level and stars (" + await txt(page, "st-level") + ")");
+      // the session ended without Sign out (Leo's progress still here): Maya signing in must not get it
+      await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.current = null; localStorage.setItem("__fbmock", JSON.stringify(s)); }); await go(); await page.waitForTimeout(500); await page.reload(); await into("maya@example.com", "mayapass1"); await page.waitForTimeout(1500); F0 = await fbs();
+      expect(/^Level 41 of/.test(await txt(page, "st-level")) && !F0.docs["users/m1"].sight.stars["sax|5"] && JSON.stringify(F0.docs["users/m1"].sight.stars["sax|40"]) === '{"7":3,"8":2}', "a session that just ended: the next student still starts clean, and her own progress is back (" + await txt(page, "st-level") + ")");
+      // signing out from the page's own button, with the account out of reach: nothing is lost
+      await page.evaluate(() => { window.AAM_ACCT.leave = () => Promise.resolve(false); }); await page.click(R("acct-out-btn")); await page.waitForFunction(() => /couldn't save everything/.test(document.querySelector('#aam-sight [data-r="acct-ok"]').textContent), null, { timeout: 12000 });
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).level.sax === 40 && localStorage.getItem("aam-owner") === "m1"), "can't save: signed out, but the progress stays here, marked as hers");
+      await ctx.close();
+      // the streak on My account in January
+      ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await wire(ctx); page = await ctx.newPage(); await page.clock.setFixedTime(new Date("2027-01-05T12:00:00"));
+      await page.addInitScript(() => { const days = {}; for (let i = 0; i < 10; i++) { const x = new Date(2027, 0, 5 - i); days[x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate()] = 3; } localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 3 }, placed: true, cv: 2, t: 1, total: 9, days, stars: {}, best: {} })); });
+      await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("acct-form"), { state: "attached" }); await page.waitForTimeout(500);
+      await page.evaluate(() => { localStorage.setItem("__fbmock", JSON.stringify({ users: { "j@example.com": { pass: "janpass12", uid: "j1", verified: true, displayName: "Jan" } }, current: null, sent: [], docs: {} })); });
+      await page.reload(); await into("j@example.com", "janpass12"); expect(await txt(page, "st-streak") === "10", "January: a 10-day streak shows 10 on My account (" + await txt(page, "st-streak") + ")");
+      await ctx.close();
+    }
     // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
     for (const signed of [false, true]) {
       ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);

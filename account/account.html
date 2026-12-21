@@ -192,7 +192,7 @@
   // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
   // waiting on this device ("aam-usage-q") are added so the page is never behind
   var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", sight: "Sight-reading" };
-  var dayKey = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var isoDay = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
   var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
   var tuneName = function (s) { s = String(s); var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
@@ -201,7 +201,7 @@
   function loadPractice() {
     if (!acct.F || !acct.user) return;
     var F = acct.F, uid = acct.user.uid, list = [];
-    for (var i = 0; i < 28; i++) list.push(dayKey(Date.now() - i * 86400000));
+    for (var i = 0; i < 28; i++) list.push(isoDay(Date.now() - i * 86400000));
     Promise.all(list.map(function (d) { return F.getDoc(F.doc(acct.db, "users", uid, "days", d)).then(function (x) { return x.exists() ? x.data() : {}; }, function () { return {}; }); })).then(function (rows) {
       var q = {}; try { q = JSON.parse(localStorage.getItem("aam-usage-q") || "{}") || {}; } catch (e) {}
       practice = list.map(function (d, i) {
@@ -222,7 +222,7 @@
     week.slice().reverse().forEach(function (o) {
       var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
       bar.style.height = Math.max(3, Math.round(80 * o.total / max)) + "px"; if (o.total < 60) bar.className = "none";
-      var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === dayKey(Date.now()) ? "·" : "");
+      var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === isoDay(Date.now()) ? "·" : "");
       c.title = DAYN[dd.getDay()] + ": " + mins(o.total); c.appendChild(bar); c.appendChild(lab); ch.appendChild(c);
     });
     var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
@@ -325,12 +325,18 @@
     $("st-bar-box").hidden = !has; $("st-bar-t").hidden = !has;
     $("st-bar").style.width = (inSec * 10) + "%";
     $("st-bar-t").textContent = "Section " + (Math.floor(i / 10) + 1) + ", " + SECTIONS[Math.floor(i / 10)] + ": level " + inSec + " of 10";
-    var stars = 0; Object.keys(save.stars).forEach(function (k) { stars += +save.stars[k] || 0; });
+    var stars = 0; Object.keys(save.stars).forEach(function (k) { var x = save.stars[k];   // as on the sight-reading page: a level's three best lines count
+      stars += x && typeof x === "object" ? Object.keys(x).map(function (n) { return +x[n] || 0; }).sort(function (p, q) { return q - p; }).slice(0, 3).reduce(function (p, q) { return p + q; }, 0) : +x || 0; });
     var s = streak(), mk = new Date(), pre = mk.getFullYear() + "-" + (mk.getMonth() + 1) + "-", month = Object.keys(save.days).filter(function (k) { return k.indexOf(pre) === 0 && save.days[k] > 0; }).length;
     $("st-stars").textContent = stars; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");
     $("st-lines").textContent = save.total || 0; $("st-month").textContent = month;
     $("st-inst").textContent = "Instrument: " + (INST_NAME[inst] || inst);
     $("st-go").textContent = save.total ? "Continue sight-reading" : "Start sight-reading";
+  }
+  function acctLeft(ok) {                                  // signed out: the page forgets this student too, and is ready for the next one
+    acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {}
+    if (ok) { Object.keys(save).forEach(function (k) { delete save[k]; }); ["days", "level", "stars", "best", "hist", "names"].forEach(function (f) { save[f] = {}; }); practice = null; plans = []; plansFor = ""; libIds = []; window.__aamSwap = false; }
+    if (window.__aamHeader) window.__aamHeader(); drawPlans(); drawProfile(); acctOpen("in"); acctMsg("", ok ? OUT_OK : OUT_KEPT);
   }
   $("newhere-go").onclick = function () { acctOpen("up"); };
   $("name-save").onclick = function () {
@@ -365,36 +371,73 @@
   function mergeSave(a, b) {                              // this device's progress and the account's: keep every star and every day played; the newer one decides the rest
     var m = JSON.parse(JSON.stringify(a || {})); if (!b) return m;
     var mx = function (x, y) { return Math.max(+x || 0, +y || 0); }, newer = (+b.t || 0) > (+m.t || 0);
-    ["best", "stars", "days"].forEach(function (f) { m[f] = m[f] || {}; Object.keys(b[f] || {}).forEach(function (k) { m[f][k] = mx(m[f][k], b[f][k]); }); });
+    var each = function (x) { return x && typeof x === "object"; };
+    ["best", "stars", "days"].forEach(function (f) { m[f] = m[f] || {}; Object.keys(b[f] || {}).forEach(function (k) {
+      var p = m[f][k], q = b[f][k];                        // a level's stars are kept line by line ({ line: stars }): join them line by line (22 Dec 2026: they were compared as numbers, which emptied them)
+      if (!each(p) && !each(q)) { m[f][k] = mx(p, q); return; }
+      if (!each(p)) { m[f][k] = Object.assign({}, q); return; } if (!each(q)) return;
+      Object.keys(q).forEach(function (n) { p[n] = mx(p[n], q[n]); });
+    }); });
     m.hist = m.hist || {}; Object.keys(b.hist || {}).forEach(function (k) { var bh = b.hist[k] || [], mh = m.hist[k]; if (!mh || (newer ? bh.length >= mh.length : bh.length > mh.length)) m.hist[k] = bh.slice(); });
     m.total = mx(m.total, b.total); m.bestStreak = mx(m.bestStreak, b.bestStreak); m.placed = !!(m.placed || b.placed);
     if (newer) { ["inst", "mic", "goal"].forEach(function (f) { if (b[f] != null) m[f] = b[f]; }); m.level = Object.assign({}, m.level || {}, b.level || {}); m.names = Object.assign({}, m.names || {}, b.names || {}); m.t = b.t; }
     else { m.level = Object.assign({}, b.level || {}, m.level || {}); m.names = Object.assign({}, b.names || {}, m.names || {}); }
     m.cv = 2; return m;
   }
+  // ---- one device, more than one student (22 Dec 2026). "aam-owner" names the account whose progress is on this device. Signing out saves
+  // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
+  function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
+    try {
+      ["aam-sight", "aam-cards", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      var l = JSON.parse(localStorage.getItem("aam-library") || "null");
+      if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
+    } catch (e) {}
+  }
+  function acctClaim(uid) {                               // false: the device held another student's progress; it is cleared and the page starts again
+    if (window.__aamSwap) return false;
+    var o = null; try { o = localStorage.getItem("aam-owner"); } catch (e) {}
+    if (o && o !== uid) { window.__aamSwap = true; acctWipe(); try { localStorage.setItem("aam-owner", uid); } catch (e) {} location.reload(); return false; }
+    if (!o) try { localStorage.setItem("aam-owner", uid); } catch (e) {}
+    return true;
+  }
+  function acctCore() { return window.AAM_ACCT ? Promise.resolve(window.AAM_ACCT) : new Promise(function (go) { var f = function () { go(window.AAM_ACCT || null); }; window.addEventListener("aam-acct-ready", f, { once: true }); setTimeout(f, 3000); }); }
+  function acctLeave() {                                  // sign out: save first, then clear. -> true: saved and cleared; false: couldn't save, so it stays here for this student
+    if (acct.leaving) return acct.leaving;
+    var stop = function () { return acct.A.signOut(acct.auth); };
+    return acct.leaving = fbLoad().then(function () {
+      return new Promise(function (go) { var off = acct.A.onAuthStateChanged(acct.auth, function (u) { go(u); setTimeout(function () { if (off) off(); }, 0); }); });
+    }).then(function (u) {
+      if (!u || !u.emailVerified) return stop().then(function () { return true; });
+      var late = new Promise(function (go) { setTimeout(function () { go(false); }, 9000); });
+      var saved = Promise.resolve(acct.pulling || acctPull()).then(function (ok) { clearTimeout(acct.timer); return ok && acctPushNow(); })
+        .then(function (ok) { return !ok ? false : acctCore().then(function (A) { return A && A.leave ? A.leave() : false; }); }).catch(function () { return false; });
+      return Promise.race([saved, late]).then(function (ok) { return stop().then(function () { if (ok) { window.__aamSwap = true; acctWipe(); } return !!ok; }); });
+    }).then(function (ok) { acct.leaving = null; return ok; }, function (e) { acct.leaving = null; throw e; });
+  }
   function acctSync(txt) { var e = $("acct-sync"); if (e) e.textContent = txt || ""; }
   function acctPull() {                                   // on sign-in: bring the account's progress here, then save both together
     var u = acct.user, F = acct.F; acctSync("Loading your progress…");
-    return F.getDoc(F.doc(acct.db, "users", u.uid)).then(function (d) {
+    return acct.pulling = F.getDoc(F.doc(acct.db, "users", u.uid)).then(function (d) {
       var remote = d.exists() ? (d.data() || {}).sight : null, m = mergeSave(save, remote);
       Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, m);
       try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {}
       acct.pulled = true; drawSetup(); return acctPushNow();
-    }).catch(function () { acctSync("Couldn't reach your account. Your progress is safe on this device."); });
+    }).catch(function () { acct.pulling = null; acctSync("Couldn't reach your account. Your progress is safe on this device."); return false; });
   }
   function acctPushNow() {
-    if (!acctSignedIn() || !acct.pulled) return Promise.resolve();
+    if (!acctSignedIn() || !acct.pulled) return Promise.resolve(false);   // -> true once it is saved
     var F = acct.F; acctSync("Saving…");
     return F.setDoc(F.doc(acct.db, "users", acct.user.uid), { sight: JSON.parse(JSON.stringify(save)), updated: F.serverTimestamp() })
-      .then(function () { acctSync("Progress saved"); }, function () { acctSync("Not saved yet: it will try again next time."); });
+      .then(function () { acctSync("Progress saved"); return true; }, function () { acctSync("Not saved yet: it will try again next time."); return false; });
   }
   window.__aamAcctPush = function () { if (!acctSignedIn() || !acct.pulled) return; clearTimeout(acct.timer); acct.timer = setTimeout(acctPushNow, 2500); };
   function acctName(u) { var n = u && u.displayName || ""; return n === "there" ? "" : n; }   // "there" fills Firebase's "Hello %DISPLAY_NAME%," when no name was given
   function acctUser(u) {
     acct.user = u || null;
-    if (!u) { acct.pulled = false; acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} acctDraw(); if (window.__aamHeader) window.__aamHeader(); if (typeof acctChanged === "function") acctChanged(); return; }
+    if (!u) { acct.pulled = false; acct.pulling = null; acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} acctDraw(); if (window.__aamHeader) window.__aamHeader(); if (typeof acctChanged === "function") acctChanged(); return; }
     acctFlag(true); try { localStorage.setItem("aam-acct-name", acctName(u)); } catch (e) {} if (window.__aamHeader) window.__aamHeader();
     if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
+    if (!acctClaim(u.uid)) return;
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
     acct.mode = ""; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
   }
@@ -420,7 +463,7 @@
     $("acct-pass").setAttribute("autocomplete", mode === "up" || mode === "newpass" ? "new-password" : "current-password");
     $("acct-text").hidden = mode !== "verify" && mode !== "reset" && mode !== "newpass";
     if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
-    if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
+    if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || ($("acct-email").value || "").trim() || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
     if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
     var cancel = typeof ACCT_PAGE !== "undefined" ? [] : [["Not now", function () { acct.mode = ""; acctDraw(); }]];   // the My account page has nothing to go back to
     acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }]].concat(cancel)
@@ -505,14 +548,19 @@
       });
     }).catch(function (e) { acctMsg(ERR[e && e.code] || "Something went wrong. Try again in a minute."); }).then(function () { go.disabled = false; });
   };
-  $("acct-out-btn").onclick = function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctSync(""); }); };
+  var OUT_OK = "You're signed out. Your progress is saved in your account.", OUT_KEPT = "You're signed out. We couldn't save everything, so your latest progress stays on this device until you sign in here again.";
+  $("acct-out-btn").onclick = function () {
+    var b = $("acct-out-btn"); b.disabled = true; acctSync("Saving your progress, then signing you out…");
+    acctLeave().then(function (ok) { b.disabled = false; acctSync(""); if (typeof acctLeft === "function") acctLeft(ok); else if (ok) location.reload(); else { acctOpen("in"); acctMsg("", OUT_KEPT); } },
+      function () { b.disabled = false; acctSync("That didn't work. Check your connection, then try again."); });
+  };
   $("acct-del").onclick = function () {
     if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
     var F = acct.F, u = acct.user;
     var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
     Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")),
       F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})])
-    .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
+    .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); localStorage.removeItem("aam-owner"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   };
   function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
@@ -543,7 +591,8 @@
   var sp = {}; try { sp = new URLSearchParams(location.search); } catch (e) {}
   if (sp.get && sp.get("signout") === "1") {               // "Sign out" in the site's menu bar comes here
     try { history.replaceState(null, "", location.pathname + (sp.has("beta") ? "?beta" : "")); } catch (e) {}
-    fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} if (window.__aamHeader) window.__aamHeader(); drawProfile(); acctOpen("in"); acctMsg("", "You're signed out."); });
+    acctOpen("in", true); acctMsg("", "Saving your progress, then signing you out…"); $("acct-go").disabled = true;
+    acctLeave().then(acctLeft, function () { acct.mode = ""; acctDraw(); drawProfile(); msg("Signing out didn't work. Check your connection, then try again."); }).then(function () { $("acct-go").disabled = false; });
   } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
   drawProfile();
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };

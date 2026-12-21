@@ -249,7 +249,8 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     const uid = fb.users["student@example.com"].uid, d0 = fb.docs["users/" + uid];
     expect(/student@example\.com/.test(await txt(page, "acct-who")) && d0 && d0.sight.stars["sax|4"] === 2 && d0.sight.level.sax === 4, "once confirmed: signed in, and this device's progress is saved to the account");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-in.png") });
-    await page.click(R("acct-out-btn")); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.AAM_ACCT = Object.assign({ v: 1, busy() {} }, window.AAM_ACCT, { leave: () => Promise.resolve(true) }); });   // the account core comes with the site's menu-bar script, which this page doesn't load
+    await page.click(R("acct-out-btn")); await page.waitForFunction(() => !localStorage.getItem("aam-owner"), null, { timeout: 12000 }); await page.waitForTimeout(1500);      // saved, cleared, and the page starts again
     expect(await page.isVisible(R("acct-signup")) && await page.evaluate(() => localStorage.getItem("aam-acct") === null), "Sign out shows the offer again");
     const mock = await page.evaluate(() => localStorage.getItem("__fbmock")); await page.context().close();
     //    another device: its own progress at a higher level, played later; signing in keeps both
