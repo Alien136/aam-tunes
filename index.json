@@ -3790,6 +3790,150 @@
    "tunes": [
     "blue-bossa-alto"
    ]
+  },
+  {
+   "id": "be5-alto",
+   "title": "Blues Études Vol. 5 · Alto Sax",
+   "hash": "55567cd9c864ac27f00cead15471e5348f1673008e377efffba85cbf6a021553",
+   "tunes": [
+    "be5-1-alto",
+    "be5-2-alto",
+    "be5-3-alto",
+    "be5-4-alto",
+    "be5-5-alto",
+    "be5-6-alto",
+    "be5-7-alto",
+    "be5-8-alto"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-1-alto",
+      "be5-2-alto",
+      "be5-3-alto",
+      "be5-4-alto",
+      "be5-5-alto",
+      "be5-6-alto",
+      "be5-7-alto",
+      "be5-8-alto"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be5-alto-sample",
+   "title": "Blues Études Vol. 5 · Free Sample · Alto Sax",
+   "hash": "b01f4c2b6cb3cf1357e91e82c499d355b2d875bad35d959bc890f880896314a6",
+   "tunes": [
+    "be5-2-alto",
+    "be5-5-alto"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-2-alto",
+      "be5-5-alto"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be5-tenor",
+   "title": "Blues Études Vol. 5 · Tenor Sax",
+   "hash": "0161826d01585039c8d7ba760f1d652afe781bee3509d2250df2121ffe0004b8",
+   "tunes": [
+    "be5-1-tenor",
+    "be5-2-tenor",
+    "be5-3-tenor",
+    "be5-4-tenor",
+    "be5-5-tenor",
+    "be5-6-tenor",
+    "be5-7-tenor",
+    "be5-8-tenor"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-1-tenor",
+      "be5-2-tenor",
+      "be5-3-tenor",
+      "be5-4-tenor",
+      "be5-5-tenor",
+      "be5-6-tenor",
+      "be5-7-tenor",
+      "be5-8-tenor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be5-tenor-sample",
+   "title": "Blues Études Vol. 5 · Free Sample · Tenor Sax",
+   "hash": "59e131b6e66bd7efa37fb7323a4c51d97b8737cbcbd69e3e1f8906f780618718",
+   "tunes": [
+    "be5-2-tenor",
+    "be5-5-tenor"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-2-tenor",
+      "be5-5-tenor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be5-flute",
+   "title": "Blues Études Vol. 5 · Flute",
+   "hash": "0d46fc6068a6dd8425c69720c57ed0fa8ddf7aeb4073e0d9580647f303ab1678",
+   "tunes": [
+    "be5-1-flute",
+    "be5-2-flute",
+    "be5-3-flute",
+    "be5-4-flute",
+    "be5-5-flute",
+    "be5-6-flute",
+    "be5-7-flute",
+    "be5-8-flute"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-1-flute",
+      "be5-2-flute",
+      "be5-3-flute",
+      "be5-4-flute",
+      "be5-5-flute",
+      "be5-6-flute",
+      "be5-7-flute",
+      "be5-8-flute"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be5-flute-sample",
+   "title": "Blues Études Vol. 5 · Free Sample · Flute",
+   "hash": "6dcd88d657c5c7efc8a5dd6bfc131a9b9d2909c31e12d2904c71bac36348d6e4",
+   "tunes": [
+    "be5-2-flute",
+    "be5-5-flute"
+   ],
+   "contents": [
+    {
+     "title": "",
+     "items": [
+      "be5-2-flute",
+      "be5-5-flute"
+     ]
+    }
+   ]
   }
  ],
  "tunes": {
@@ -7064,6 +7208,102 @@
   "blue-bossa-alto": {
    "title": "Blue Bossa",
    "subtitle": "16 bars · Alto Sax · arpeggios, scales, voice leading, licks, solo"
+  },
+  "be5-1-alto": {
+   "title": "Étude 1: One-Note Riot",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Illinois Jacquet"
+  },
+  "be5-2-alto": {
+   "title": "Étude 2: Growl and Bite",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Earl Bostic"
+  },
+  "be5-3-alto": {
+   "title": "Étude 3: Honk the House Down",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Big Jay McNeely"
+  },
+  "be5-4-alto": {
+   "title": "Étude 4: Late Bus Shuffle",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Sam “The Man” Taylor"
+  },
+  "be5-5-alto": {
+   "title": "Étude 5: Crescent Stroll",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Lee Allen"
+  },
+  "be5-6-alto": {
+   "title": "Étude 6: Short Order Soul",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of King Curtis"
+  },
+  "be5-7-alto": {
+   "title": "Étude 7: Top Shelf Holler",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Junior Walker"
+  },
+  "be5-8-alto": {
+   "title": "Étude 8: Tight Change",
+   "subtitle": "Blues Études Vol. 5 · Alto Sax · in the style of Maceo Parker"
+  },
+  "be5-1-tenor": {
+   "title": "Étude 1: One-Note Riot",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Illinois Jacquet"
+  },
+  "be5-2-tenor": {
+   "title": "Étude 2: Growl and Bite",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Earl Bostic"
+  },
+  "be5-3-tenor": {
+   "title": "Étude 3: Honk the House Down",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Big Jay McNeely"
+  },
+  "be5-4-tenor": {
+   "title": "Étude 4: Late Bus Shuffle",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Sam “The Man” Taylor"
+  },
+  "be5-5-tenor": {
+   "title": "Étude 5: Crescent Stroll",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Lee Allen"
+  },
+  "be5-6-tenor": {
+   "title": "Étude 6: Short Order Soul",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of King Curtis"
+  },
+  "be5-7-tenor": {
+   "title": "Étude 7: Top Shelf Holler",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Junior Walker"
+  },
+  "be5-8-tenor": {
+   "title": "Étude 8: Tight Change",
+   "subtitle": "Blues Études Vol. 5 · Tenor Sax · in the style of Maceo Parker"
+  },
+  "be5-1-flute": {
+   "title": "Étude 1: One-Note Riot",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Illinois Jacquet"
+  },
+  "be5-2-flute": {
+   "title": "Étude 2: Growl and Bite",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Earl Bostic"
+  },
+  "be5-3-flute": {
+   "title": "Étude 3: Honk the House Down",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Big Jay McNeely"
+  },
+  "be5-4-flute": {
+   "title": "Étude 4: Late Bus Shuffle",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Sam “The Man” Taylor"
+  },
+  "be5-5-flute": {
+   "title": "Étude 5: Crescent Stroll",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Lee Allen"
+  },
+  "be5-6-flute": {
+   "title": "Étude 6: Short Order Soul",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of King Curtis"
+  },
+  "be5-7-flute": {
+   "title": "Étude 7: Top Shelf Holler",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Junior Walker"
+  },
+  "be5-8-flute": {
+   "title": "Étude 8: Tight Change",
+   "subtitle": "Blues Études Vol. 5 · Flute · in the style of Maceo Parker"
   }
  }
 }
