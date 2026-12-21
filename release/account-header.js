@@ -1,11 +1,16 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 14:02 UTC (after 7f2a2ef)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 16:43 UTC (after 0cffaa7)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
-   Signed out: "Sign in". Signed in: "Hi <name>" with My account, Sight-reading and Sign out. It does not load Firebase:
-   the account code on the sight-reading and My account pages keeps "aam-acct" and "aam-acct-name" up to date on this device. */
+   One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
+   signed out it reads "Free apps" (Play-along, Theory, Sight-reading, Free scanner, Sign in or create a free account, Lessons and billing);
+   signed in it reads "Hi <name>" (My account, the four apps, Lessons and billing, Sign out). The phone menu gets the same list.
+   It does not load Firebase: the account code keeps "aam-acct" and "aam-acct-name" up to date on this device. */
 (function () {
   "use strict";
   var BETA = /[?&]beta(=|&|$)/.test(location.search), SITE = "https://alexattardmusic.com";
   var ACCOUNT = SITE + "/account/" + (BETA ? "?beta" : ""), SIGHT = SITE + "/sight/" + (BETA ? "?beta" : "");
+  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Sight-reading", SIGHT], ["Free scanner", SITE + "/scan/"]];
+  var HUB = SITE + "/student-login/", BILLING = ["Lessons and billing", HUB + "#billing"];
+  var item = function (x, cls) { return '<a href="' + x[1] + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + x[0] + "</a>"; };
   var who = function () { try { return localStorage.getItem("aam-acct") === "1" ? { name: localStorage.getItem("aam-acct-name") || "" } : null; } catch (e) { return null; } };
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -23,7 +28,11 @@
       ".aam-site header.nav .aam-me:focus-visible,.aam-site header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
       ".aam-site header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
       ".aam-site header.nav nav.links .aam-acct > a svg{flex:none}" +
-      ".aam-site header.nav .mmenu nav .aam-acct-m{font-weight:700}";
+      ".aam-site header.nav .mmenu nav .aam-acct-m{font-weight:700}" +
+      ".aam-site header.nav [data-aam-old]{display:none!important}" +
+      ".aam-site header.nav nav.links .aam-acct > a{white-space:nowrap}" +
+      ".aam-site header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}" +
+      ".aam-site header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}";
   }
 
   function draw() {
@@ -35,8 +44,11 @@
       if (links) {
         var old = links.querySelector(".aam-acct"); if (old) old.remove();
         var box = document.createElement("div"); box.className = "sub aam-acct";
-        if (u) box.innerHTML = '<a href="' + ACCOUNT + '" aria-haspopup="true">' + PERSON + "<span>" + label + '</span><span class="car" aria-hidden="true"></span></a><div class="drop"><a href="' + ACCOUNT + '">My account</a><a href="' + SIGHT + '">Sight-reading</a><a href="' + ACCOUNT + (BETA ? "&" : "?") + 'signout=1">Sign out</a></div>';
-        else box.innerHTML = '<a href="' + ACCOUNT + '">' + PERSON + "<span>Sign in</span></a>";
+        [].forEach.call(links.querySelectorAll(":scope > .sub:not(.aam-acct)"), function (x) { var a = x.querySelector("a"); if (a && /^\s*Students/.test(a.textContent)) x.setAttribute("data-aam-old", ""); });   // the old Students drop-down: its links are in this one now
+        if (u) box.innerHTML = '<a href="' + ACCOUNT + '" aria-haspopup="true">' + PERSON + "<span>" + label + '</span><span class="car" aria-hidden="true"></span></a><div class="drop">' +
+          item(["My account", ACCOUNT], "aam-strong") + APPS.map(function (x) { return item(x); }).join("") + item(BILLING, "aam-sep") + item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]) + "</div>";
+        else box.innerHTML = '<a href="' + HUB + '" aria-haspopup="true"><span>Free apps</span><span class="car" aria-hidden="true"></span></a><div class="drop">' +
+          APPS.map(function (x) { return item(x); }).join("") + item(["Sign in or create a free account", ACCOUNT], "aam-sep aam-strong") + item(BILLING) + "</div>";
         var book = links.querySelector("a.btn"); links.insertBefore(box, book || null);
       }
       // phone: a round button next to Menu, and the same item at the top of the Menu list
@@ -50,8 +62,13 @@
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
+          [].forEach.call(mnav.querySelectorAll("details.msub:not(.aam-acct-m)"), function (x) { var sm = x.querySelector("summary"); if (sm && /^\s*Students/.test(sm.textContent)) x.setAttribute("data-aam-old", ""); });
           var first = mnav.firstElementChild;
-          var a1 = document.createElement("a"); a1.className = "aam-acct-m"; a1.href = ACCOUNT; a1.textContent = u ? (name ? "My account (" + name + ")" : "My account") : "Sign in"; mnav.insertBefore(a1, first);
+          var a1 = document.createElement("a"); a1.className = "aam-acct-m"; a1.href = ACCOUNT; a1.textContent = u ? (name ? "My account (" + name + ")" : "My account") : "Sign in or create a free account"; mnav.insertBefore(a1, first);
+          // the apps, where the Students list was (just before "Book a free lesson"), open so a phone shows them at once
+          var apps = document.createElement("details"); apps.className = "msub aam-acct-m"; apps.open = true;
+          apps.innerHTML = '<summary>Free apps<span class="car" aria-hidden="true"></span></summary>' + APPS.map(function (x) { return item(x); }).join("") + item(BILLING) + (u ? item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]) : "");
+          mnav.insertBefore(apps, mnav.querySelector("a.mbook"));
         }
         fit(h);
       }
