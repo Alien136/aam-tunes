@@ -1,0 +1,105 @@
+<div class="aamr aam-hub">
+<style>
+/* Student page, left door (22 Dec 2026): the family of free apps, with the account that keeps them together.
+   Each tile shows the app's one trick in a small loop; Reduce Motion shows them still. Signed in (this device's "aam-acct"),
+   the door greets the student by name with this week's minutes (window.AAM_ACCT from the menu-bar script). */
+.aam-hub [hidden]{display:none!important}
+.aam-hub .door{background:#15181D;color:#fff;border-radius:16px;padding:clamp(22px,3vw,32px);display:flex;flex-direction:column;gap:18px}
+.aam-hub h2{font-size:clamp(24px,2.6vw,30px);line-height:1.12;color:#fff}
+.aam-hub .lead{font-size:16px;line-height:1.55;color:#DDE1E7;max-width:520px}
+.aam-hub .apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aam-hub .app{display:flex;flex-direction:column;gap:8px;background:#22272E;border:1px solid #2E343D;border-radius:14px;padding:14px;color:#fff;text-decoration:none;min-height:44px}
+.aam-hub .app:hover,.aam-hub .app:focus-visible{border-color:#E2B552;opacity:1}
+.aam-hub .app:focus-visible{outline:3px solid #E2B552;outline-offset:2px}
+.aam-hub .app b{font-size:17px;line-height:1.2}
+.aam-hub .app span{font-size:14px;line-height:1.4;color:#C9CED6}
+.aam-hub .pic{height:84px;border-radius:10px;background:#F7F4EC;overflow:hidden;position:relative}
+.aam-hub .pic svg{width:100%;height:100%;display:block}
+.aam-hub .btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.aam-hub .gold{background:#E2B552;color:#15181D;text-decoration:none;padding:15px 26px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block;min-height:22px}
+.aam-hub .line{border:2px solid #fff;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:700;font-size:17px;display:inline-block}
+.aam-hub .small{font-size:14px;line-height:1.5;color:#C9CED6}
+.aam-hub .week{font-size:16px;color:#DDE1E7}.aam-hub .week b{color:#E2B552;font-size:20px}
+/* the four loops */
+.aam-hub .scanbar{animation:ah-scan 2.6s ease-in-out infinite}
+@keyframes ah-scan{0%{transform:translateY(-6px)}60%,100%{transform:translateY(70px)}}
+.aam-hub .scan-n{opacity:0;animation:ah-show 2.6s infinite}
+.aam-hub .scan-n.n2{animation-delay:.25s}.aam-hub .scan-n.n3{animation-delay:.5s}.aam-hub .scan-n.n4{animation-delay:.75s}
+@keyframes ah-show{0%,20%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
+.aam-hub .cursor{animation:ah-play 3.2s linear infinite}
+@keyframes ah-play{0%{transform:translateX(0)}100%{transform:translateX(150px)}}
+.aam-hub .flip{position:absolute;inset:10px 0;margin:auto;width:64px;perspective:400px}
+.aam-hub .flip i{position:absolute;inset:0;transform-style:preserve-3d;animation:ah-flip 3.4s ease-in-out infinite}
+.aam-hub .flip em{position:absolute;inset:0;border-radius:8px;background:#fff;border:1px solid #D9DEE3;backface-visibility:hidden;display:grid;place-items:center;font:700 30px/1 Fraunces,Georgia,serif;color:#15181D;font-style:normal}
+.aam-hub .flip em+em{transform:rotateY(180deg);background:#15181D;color:#E2B552;border-color:#15181D}
+.aam-hub .flip svg{width:56px;height:56px}
+@keyframes ah-flip{0%,35%{transform:rotateY(0)}50%,85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.aam-hub .star{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:ah-star 3s ease-out infinite}
+.aam-hub .star.s2{animation-delay:.35s}.aam-hub .star.s3{animation-delay:.7s}
+@keyframes ah-star{0%,10%{transform:scale(0)}25%{transform:scale(1.25)}35%,85%{transform:scale(1)}100%{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.aam-hub .scanbar,.aam-hub .scan-n,.aam-hub .cursor,.aam-hub .flip i,.aam-hub .star{animation:none}.aam-hub .scan-n,.aam-hub .star{opacity:1;transform:none}.aam-hub .cursor{transform:translateX(70px)}}
+@media (max-width:380px){.aam-hub .apps{gap:8px}.aam-hub .app{padding:10px}.aam-hub .pic{height:72px}}
+</style>
+<div class="door">
+  <div data-hub="out" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Your practice apps</h2>
+    <p class="lead">Free for my students and anyone learning. One free account keeps your practice minutes, your books and your progress on every device.</p>
+  </div>
+  <div data-hub="in" hidden style="display:flex;flex-direction:column;gap:8px">
+    <h2 data-hub="hi">Welcome back</h2>
+    <p class="week" data-hub="week">Pick up where you left off.</p>
+  </div>
+  <div class="apps">
+    <a class="app" href="https://alexattardmusic.com/scan/" data-app="scan">
+      <div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid meet"><rect x="40" y="6" width="80" height="72" rx="4" fill="#fff" stroke="#D9DEE3"/>
+        <g stroke="#9AA3AF" stroke-width="1"><line x1="48" y1="28" x2="112" y2="28"/><line x1="48" y1="33" x2="112" y2="33"/><line x1="48" y1="38" x2="112" y2="38"/><line x1="48" y1="43" x2="112" y2="43"/><line x1="48" y1="48" x2="112" y2="48"/></g>
+        <g fill="#15181D"><ellipse class="scan-n" cx="60" cy="43" rx="4" ry="3"/><ellipse class="scan-n n2" cx="76" cy="38" rx="4" ry="3"/><ellipse class="scan-n n3" cx="92" cy="33" rx="4" ry="3"/><ellipse class="scan-n n4" cx="104" cy="40.5" rx="4" ry="3"/></g>
+        <rect class="scanbar" x="40" y="6" width="80" height="4" fill="#1677BD" opacity=".55"/></svg></div>
+      <b>Free scanner</b><span>Photo your music, hear it.</span>
+    </a>
+    <a class="app" href="https://alexattardmusic.com/play/" data-app="play">
+      <div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g stroke="#9AA3AF" stroke-width="1"><line x1="4" y1="26" x2="156" y2="26"/><line x1="4" y1="33" x2="156" y2="33"/><line x1="4" y1="40" x2="156" y2="40"/><line x1="4" y1="47" x2="156" y2="47"/><line x1="4" y1="54" x2="156" y2="54"/></g>
+        <g fill="#15181D"><ellipse cx="22" cy="50.5" rx="4.5" ry="3.3"/><ellipse cx="46" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="70" cy="36.5" rx="4.5" ry="3.3"/><ellipse cx="94" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="118" cy="29.5" rx="4.5" ry="3.3"/><ellipse cx="142" cy="36.5" rx="4.5" ry="3.3"/></g>
+        <rect class="cursor" x="4" y="18" width="10" height="44" rx="3" fill="#E2B552" opacity=".6"/><g fill="#1677BD"><rect x="10" y="68" width="6" height="10" rx="1"/><rect x="20" y="64" width="6" height="14" rx="1"/><rect x="30" y="70" width="6" height="8" rx="1"/></g></svg></div>
+      <b>Play-along</b><span>Your book with a band.</span>
+    </a>
+    <a class="app" href="https://alexattardmusic.com/theory/" data-app="theory">
+      <div class="pic" aria-hidden="true"><span class="flip"><i><em><svg viewBox="0 0 56 56"><g stroke="#9AA3AF" stroke-width="1"><line x1="6" y1="18" x2="50" y2="18"/><line x1="6" y1="24" x2="50" y2="24"/><line x1="6" y1="30" x2="50" y2="30"/><line x1="6" y1="36" x2="50" y2="36"/><line x1="6" y1="42" x2="50" y2="42"/></g><ellipse cx="28" cy="27" rx="5" ry="3.6" fill="#15181D"/></svg></em><em>C</em></i></span></div>
+      <b>Theory</b><span>Notes, keys and rhythms.</span>
+    </a>
+    <a class="app" href="https://alexattardmusic.com/sight/" data-app="sight">
+      <div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g fill="#E2B552" stroke="#C9972E" stroke-width="1"><g transform="translate(-12 0)"><path class="star" d="M44 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L44 57.2 31 64l2.5-14.5L23 39.3l14.5-2.1z"/></g><path class="star s2" d="M80 18l7.6 15.4 17 2.5-12.3 12 2.9 16.9L80 56.8 64.8 64.8l2.9-16.9-12.3-12 17-2.5z"/><g transform="translate(12 0)"><path class="star s3" d="M116 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L116 57.2 103 64l2.5-14.5L95 39.3l14.5-2.1z"/></g></g></svg></div>
+      <b>Sight-reading</b><span>A new line every time.</span>
+    </a>
+  </div>
+  <div class="btns" data-hub="out-btns">
+    <a class="gold" data-hub="new" href="https://alexattardmusic.com/account/?new=1">Create a free account</a>
+    <a class="line" data-hub="signin" href="https://alexattardmusic.com/account/">Sign in</a>
+  </div>
+  <div class="btns" data-hub="in-btns" hidden>
+    <a class="gold" data-hub="acct" href="https://alexattardmusic.com/account/">My account</a>
+  </div>
+  <p class="small" data-hub="note">Under 13? Ask a parent to make the account with you.</p>
+</div>
+<script>
+(function () {
+  var R = document.currentScript.closest(".aam-hub"), q = function (k) { return R.querySelector('[data-hub="' + k + '"]'); };
+  var beta = /[?&]beta(=|&|$)/.test(location.search), signed = false, name = "";
+  try { signed = localStorage.getItem("aam-acct") === "1"; name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
+  if (beta) {                                               // the test copies of the apps and the account page
+    var add = { scan: "", play: "?player=test&beta", theory: "?beta", sight: "?beta" };
+    [].forEach.call(R.querySelectorAll("[data-app]"), function (a) { a.href += add[a.getAttribute("data-app")] || ""; });
+    ["new", "signin", "acct"].forEach(function (k) { var a = q(k); a.href += (a.href.indexOf("?") > 0 ? "&" : "?") + "beta"; });
+  }
+  if (!signed) return;
+  q("out").hidden = q("out-btns").hidden = q("note").hidden = true; q("in").hidden = q("in-btns").hidden = false;
+  q("hi").textContent = name ? "Hi " + name : "Welcome back";
+  var go = function () { var A = window.AAM_ACCT; if (!A || !A.usage) return; A.usage(7).then(function (days) {
+    if (!days) return; var s = 0, n = 0; days.forEach(function (d) { var t = (+d.player || 0) + (+d.theory || 0) + (+d.sight || 0); s += t; if (t >= 60) n++; });
+    var pend = A.pending ? A.pending() : {}; Object.keys(pend).forEach(function (d) { var e = pend[d]; s += (+e.player || 0) + (+e.theory || 0) + (+e.sight || 0); });
+    var m = Math.round(s / 60); q("week").innerHTML = m ? "This week: <b>" + m + " min</b> over " + n + (n === 1 ? " day" : " days") + "." : "Nothing yet this week. Pick an app to start.";
+  }); };
+  if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
+})();
+</script>
+</div>
