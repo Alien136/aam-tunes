@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 16:43 UTC (after 0cffaa7)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-21 17:23 UTC (after e208cbb)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Play-along, Theory, Sight-reading, Free scanner, Sign in or create a free account, Lessons and billing);
@@ -15,24 +15,25 @@
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+  // ".aam header.nav": the site-wide header (class "aam aam-site") and the home page's own Menu block (class "aam", no "aam-site") alike
   var st = document.getElementById("aam-acct-css");        // a newer copy replaces the styles of an older one
   if (!st) { st = document.createElement("style"); st.id = "aam-acct-css"; document.head.appendChild(st); }
   {
     st.textContent =
-      ".aam-site header.nav .aam-me{display:none;align-items:center;justify-content:center;flex:none;height:40px;padding:0 14px;margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}" +
-      ".aam-site header.nav .aam-me svg{display:none}" +
-      ".aam-site header.nav .aam-me.compact{width:40px;padding:0}.aam-site header.nav .aam-me.compact span{display:none}.aam-site header.nav .aam-me.compact svg,.aam-site header.nav .aam-me.in svg{display:block}" +
-      ".aam-site header.nav .aam-me.in{width:40px;padding:0;border:0;background:#e9b949;color:#15181d}" +
-      ".aam-site header.nav .aam-me.in b{font:700 18px/1 inherit}" +
-      ".aam-site header.nav .aam-me.on{display:inline-flex}" +
-      ".aam-site header.nav .aam-me:focus-visible,.aam-site header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
-      ".aam-site header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
-      ".aam-site header.nav nav.links .aam-acct > a svg{flex:none}" +
-      ".aam-site header.nav .mmenu nav .aam-acct-m{font-weight:700}" +
-      ".aam-site header.nav [data-aam-old]{display:none!important}" +
-      ".aam-site header.nav nav.links .aam-acct > a{white-space:nowrap}" +
-      ".aam-site header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}" +
-      ".aam-site header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}";
+      ".aam header.nav .aam-me{display:none;align-items:center;justify-content:center;flex:none;height:40px;padding:0 14px;margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}" +
+      ".aam header.nav .aam-me svg{display:none}" +
+      ".aam header.nav .aam-me.compact{width:40px;padding:0}.aam header.nav .aam-me.compact span{display:none}.aam header.nav .aam-me.compact svg,.aam header.nav .aam-me.in svg{display:block}" +
+      ".aam header.nav .aam-me.in{width:40px;padding:0;border:0;background:#e9b949;color:#15181d}" +
+      ".aam header.nav .aam-me.in b{font:700 18px/1 inherit}" +
+      ".aam header.nav .aam-me.on{display:inline-flex}" +
+      ".aam header.nav .aam-me:focus-visible,.aam header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
+      ".aam header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
+      ".aam header.nav nav.links .aam-acct > a svg{flex:none}" +
+      ".aam header.nav .mmenu nav .aam-acct-m{font-weight:700}" +
+      ".aam header.nav [data-aam-old]{display:none!important}" +
+      ".aam header.nav nav.links .aam-acct > a{white-space:nowrap}" +
+      ".aam header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}" +
+      ".aam header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}";
   }
 
   function draw() {

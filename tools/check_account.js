@@ -38,6 +38,11 @@ async function wire(ctx) {
     expect(/^Free apps$/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && /\/student-login\/$/.test(await page.getAttribute("nav.links .aam-acct > a", "href")), "signed out, the menu bar shows Free apps, linking to the student page");
     expect(await page.evaluate(() => { const l = document.querySelector("nav.links"), a = l.querySelector(".aam-acct"), bk = l.querySelector("a.btn"); return a.nextElementSibling === bk; }), "Free apps sits just before Book a free lesson");
     expect(await page.evaluate(() => [...document.querySelectorAll("nav.links > .sub")].filter(x => getComputedStyle(x).display !== "none").length === 1), "the old Students drop-down is gone: one menu item for students");
+    expect(await page.evaluate(() => {                          // the home page's own Menu block has no "aam-site" class: the same menu there
+      const src = document.querySelector(".aam-site"), copy = src.cloneNode(true); copy.className = "v2 aam aam-dark"; copy.querySelectorAll(".aam-acct, [data-aam-old]").forEach(x => { x.remove ? (x.classList.contains("aam-acct") ? x.remove() : x.removeAttribute("data-aam-old")) : 0; });
+      document.body.appendChild(copy); window.__aamHeader();
+      const subs = [...copy.querySelectorAll("nav.links > .sub")].filter(x => getComputedStyle(x).display !== "none"); const ok = subs.length === 1 && subs[0].classList.contains("aam-acct"); copy.remove(); return ok; }),
+      "a menu block without the aam-site class (the home page) also shows only Free apps");
     expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Play-along|Theory|Sight-reading|Free scanner|Sign in or create a free account|Lessons and billing", "Free apps lists the four apps, sign in, and lessons and billing");
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
     await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
