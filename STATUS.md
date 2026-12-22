@@ -1355,3 +1355,13 @@ Everything needed to carry on from any conversation is in this repository and in
   group is in them). The release check was run alone in 26 groups with `--only` (`be5-` first; counts add up to all 842 tunes):
   clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed). Main moved during the night
   (a session's release commit, files in `release/` only: not covered by these checks); rebased, guard again, pushed.
+
+## 2026-12-23 · Theory cards: five topics (TEST COPY, not released)
+- `theory/cards.html`: instrument -> topic (Notes, Rhythms, Keys, Classical theory, Jazz theory) -> decks -> cards. Alex's names and order.
+- New decks live in `DECK` (each has a topic, a line per level, a one-line tip, `pool(level)` and `card(one, level)`). Pitches are on the line
+  of fifths, so spellings come out right. A scale that also fits a chord is never offered as a wrong answer (`fits`).
+- Jazz keys start with the ones the instrument reads (concert C F Bb Eb, written). Sounds are at the instrument's real pitch.
+- The blues is I I I I IV IV I I V IV I I; Expert is the jazz blues with a minor 2-5 in measure 8. Minor 2-5-1s are m7b5, 7b9, m6.
+- Theory corrections wait for a tap and stop the clock. `Hear it, pick it` is ten rhythms, no clock (round "ear" in the scores).
+- Next level offered at 15 right a minute for quick decks, 12 for theory decks (90% right), or 18 of 20 (9 of 10 by ear).
+- Checks: `check_features.js --only cards` (48), and `tools/dump_theory.js` + `tools/verify_theory.py`: every card against music21.

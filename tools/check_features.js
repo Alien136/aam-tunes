@@ -500,21 +500,25 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const C = k => '#aam-cards [data-c="' + k + '"]', txt2 = k => page.evaluate(k => document.querySelector('#aam-cards [data-c="' + k + '"]').textContent, k), mem = () => page.evaluate(() => JSON.parse(localStorage.getItem("aam-cards") || "{}")), openTheory = async () => { await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForSelector(C("title")); await page.waitForTimeout(700); };
     const pick = async (g, id) => { if (!(await page.isVisible(C("set")))) await page.click(C("chip")); await page.click(C(g) + ' button[data-id="' + id + '"]'); };
     const level = async (deck, l) => { await page.click('#aam-cards [data-deck="' + deck + '"] .lv'); await page.click('#aam-cards [data-deck="' + deck + '"] [data-level="' + l + '"]'); };
+    const topic = async t => { if (await page.isVisible(C("back"))) { await page.click(C("back")); await page.waitForTimeout(150); } await page.click('#aam-cards [data-topic="' + t + '"] .deck-go'); await page.waitForSelector("#aam-cards .deck .lv"); };
     const go = deck => page.click('#aam-cards [data-deck="' + deck + '"] .deck-go');
     const lvName = deck => page.evaluate(d => document.querySelector('#aam-cards [data-deck="' + d + '"] .lv').textContent.trim(), deck);
     // the first visit asks for the instrument, once
     await page.waitForSelector(C("first") + ":not([hidden])");
     expect(!(await page.isVisible(C("decks"))) && !(await page.isVisible(C("chip"))) && await page.$$eval(C("first-inst") + " button", b => b.length === 5 && b.every(e => e.scrollWidth <= e.clientWidth + 1)), "note cards: a first visit asks one question, which instrument");
     await page.click(C("first-inst") + ' [data-id="alto"]');
+    const tops = await page.evaluate(() => { const d = [...document.querySelectorAll("#aam-cards .deck")]; return { names: d.map(e => e.querySelector(".deck-go").textContent).join(), bottom: Math.round(d[d.length - 1].getBoundingClientRect().bottom), h: innerHeight, sw: document.documentElement.scrollWidth <= innerWidth }; });
+    expect(tops.names === "Notes,Rhythms,Keys,Classical theory,Jazz theory" && tops.bottom <= tops.h && tops.sw && !(await page.isVisible(C("back"))), "theory cards: after the instrument, five topics on the first phone screen (" + JSON.stringify(tops) + ")");
+    await topic("notes");
     const home = await page.evaluate(() => { const vis = [...document.querySelectorAll("#aam-cards button")].filter(e => e.offsetParent !== null), d = [...document.querySelectorAll("#aam-cards .deck")], q = d[d.length - 1].getBoundingClientRect();
       return { decks: d.map(e => e.dataset.deck).join(), small: vis.filter(e => !e.classList.contains("deck-go") && e.getBoundingClientRect().height < 44).length, other: vis.filter(e => !e.closest(".deck")).length, bottom: Math.round(q.bottom), h: innerHeight, sw: document.documentElement.scrollWidth <= innerWidth, link: (document.querySelector('#aam-cards [data-c="foot"] a') || {}).href }; });
-    expect(home.decks === "name,fing,staff" && home.other === 1 && !home.small && home.bottom <= home.h && home.sw, "note cards: three decks and one settings button, all on the first phone screen (" + JSON.stringify(home) + ")");
+    expect(home.decks === "name,fing,staff" && home.other === 2 && !home.small && home.bottom <= home.h && home.sw, "note cards: three decks, Back and one settings button, all on the first phone screen (" + JSON.stringify(home) + ")");
     expect(/\/account\/\?new=1$/.test(home.link), "note cards: signed out, the footer offers the free account");
-    await openTheory(); expect(await page.isVisible(C("decks")) && !(await page.isVisible(C("first"))), "note cards: the instrument is not asked again");
+    await openTheory(); expect(await page.isVisible(C("decks")) && !(await page.isVisible(C("first"))), "note cards: the instrument is not asked again"); await topic("notes");
     // every deck keeps its own level, any level is open, and it is there after a reload
     await level("fing", 4); await level("name", 2);
     expect(await lvName("fing") === "Expert" && await lvName("name") === "Medium" && await lvName("staff") === "Easy" && !(await page.$("#aam-cards .lvs")), "note cards: each deck has its own level, and Expert is open from the start");
-    await openTheory(); expect(await lvName("fing") === "Expert" && await lvName("name") === "Medium", "note cards: the levels are remembered");
+    await openTheory(); await topic("notes"); expect(await lvName("fing") === "Expert" && await lvName("name") === "Medium", "note cards: the levels are remembered");
     await pick("inst", "flute"); expect(await lvName("name") === "Easy", "note cards: another instrument has its own levels"); expect(!(await page.isVisible(C("clef-grp"))), "note cards: no clef choice for a treble instrument");
     const NEED = { 1: 2, 2: 3, 3: 4, 4: 4 };
     for (const [inst, mode, clef, lv] of [["piano", "name", "both", 1], ["piano", "key", "bass", 2], ["piano", "staff", "treble", 3], ["alto", "fing", "", 4], ["tenor", "staff", "", 2], ["flute", "fing", "", 3], ["flute", "name", "", 4], ["clarinet", "name", "", 4]]) {
@@ -529,7 +533,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.click(C("quit")); await page.click(C("change"));
     }
     // whole rounds: the answers are read off the staff (the page's own drawing call tells the test which note was drawn)
-    await openTheory(); await page.evaluate(() => { const f = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (d, t) { window.__abc = t; return f.apply(this, arguments); }; });
+    await openTheory(); await topic("notes"); await page.evaluate(() => { const f = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (d, t) { window.__abc = t; return f.apply(this, arguments); }; });
     const round = async wrongs => { for (let k = 0; k < 20; k++) { await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right") && document.querySelectorAll("#aam-cards .opt").length > 1);
       await page.evaluate(bad => { const L = window.__abc.trim().split("\n").pop().replace(/[^A-Ga-g]/g, "").toUpperCase(), o = [...document.querySelectorAll("#aam-cards .opt")]; o.find(e => (e.textContent.trim()[0] === L) !== bad).click(); }, k < wrongs); }
       await page.waitForSelector(C("done") + ":not([hidden])", { timeout: 4000 }).catch(() => {}); };
@@ -543,8 +547,27 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(m.lv["piano|name"] === 2 && await txt2("title-sub") === "Medium" && await page.$$eval("#aam-cards .opt", o => o.length) === 3, "note cards: Yes moves the deck up and starts the next round");
     await page.click(C("quit")); expect(await page.isVisible(C("decks")), "note cards: Stop before the first answer goes back to the decks");
     // a device from before the decks: the scores and the last level stay
-    await page.evaluate(() => localStorage.setItem("aam-cards", JSON.stringify({ set: { inst: "tenor", mode: "fing", clef: "treble", level: 3, round: "sprint" }, best: { "tenor|fing|treble|3|sprint": 21 }, miss: {} }))); await openTheory();
+    await page.evaluate(() => localStorage.setItem("aam-cards", JSON.stringify({ set: { inst: "tenor", mode: "fing", clef: "treble", level: 3, round: "sprint" }, best: { "tenor|fing|treble|3|sprint": 21 }, miss: {} }))); await openTheory(); await topic("notes");
     expect(await lvName("fing") === "Hard" && /Best 21 in 60 seconds/.test(await page.textContent('#aam-cards [data-deck="fing"]')) && !(await page.isVisible(C("first"))), "note cards: a student who used the old screen keeps the instrument, level and best score");
+    // the theory decks: each instrument gets its own list; every deck draws at every level and fits a phone; a wrong answer explains itself and waits
+    const decks = () => page.$$eval("#aam-cards .deck", d => d.map(e => e.dataset.deck).join());
+    await topic("keys"); expect(await decks() === "ksig,kacc,ktrans,krel", "theory cards: a tenor gets What key do you play?"); await pick("inst", "flute"); expect(await decks() === "ksig,kacc,krel", "theory cards: a flute, which reads the band's own key, does not"); await pick("inst", "alto"); await pick("round", "calm");
+    for (const [t, list] of [["rhythms", "beats,fill,hear"], ["keys", "ksig,kacc,ktrans,krel"], ["classical", "ivl,triad,roman,cad"], ["jazz", "sym,tones,two5,scale,blues"]]) {
+      await topic(t); expect(await decks() === list, "theory cards: the decks in " + t);
+      for (const d of list.split(",")) { let ok = true, why = "", waited = false;
+        for (const lv of [1, 2, 3, 4]) { await level(d, lv); await go(d); await page.waitForTimeout(80);
+          for (let k = 0; k < 3; k++) {
+            const st = await page.evaluate(() => { const r = document.getElementById("aam-cards"), o = [...r.querySelectorAll(".opt")]; return { n: o.length, same: new Set(o.map(e => e.dataset.k)).size, faces: o.every(e => e.querySelector("svg") || e.textContent.trim()), fit: o.every(e => e.scrollWidth <= e.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth, ask: r.querySelector('[data-c="ask"]').textContent, bad: /undefined|NaN/.test(r.innerText) }; });
+            if (st.n !== NEED[lv] || st.same !== st.n || !st.faces || !st.fit || !st.ask || st.bad) { ok = false; why = lv + JSON.stringify(st); }
+            await page.click("#aam-cards .opt >> nth=" + (k % st.n)); await page.waitForTimeout(40);
+            if (await page.$("#aam-cards .opt.wrong")) { const said = await txt2("said"); await page.waitForTimeout(waited ? 330 : 1500); if (!(await page.$("#aam-cards .opt.wrong")) || !/Tap to go on/.test(said) || said.length < 14) { ok = false; why = "the correction did not wait: " + said; } waited = true; await page.click(C("ask")); }
+            await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right"), null, { timeout: 3000 }).catch(() => { ok = false; why = "stuck"; });
+          }
+          await page.click(C("quit")); await page.click(C("change")); }
+        expect(ok, "theory cards " + d + ": four levels, the right number of different answers, all fitting; a wrong answer waits for a tap " + why); }
+    }
+    // the phone's Back button goes one step back and never leaves the page
+    await go("sym"); await page.goBack(); await page.waitForTimeout(200); expect(await txt2("title") === "Jazz theory", "theory cards: Back from a round goes to its decks"); await page.goBack(); await page.waitForTimeout(200); expect(await txt2("title") === "Theory cards" && /\/theory\//.test(page.url()), "theory cards: Back again goes to the topics");
     await ctx.close();
   }
   const HAS_LEVELS = fs.readFileSync(FILE_OF, "utf8").includes('data-r="learn-lvl"');
