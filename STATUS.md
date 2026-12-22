@@ -1379,3 +1379,12 @@ Everything needed to carry on from any conversation is in this repository and in
 - `release/cards.html` = the five topics, the placement test and the Theory Level. Released alone with the new `tools/release_cards.py`, because the
   player, sight-reading and account copies had no changes. `tools/release.py` still sends the cards out with every full release.
 - Undo: `git checkout da5407a -- release/cards.html`, guard `--release`, commit, push.
+
+## 2026-12-22 · Placement test clock, and Ear training (TEST COPY, not released)
+- Placement test: 20 seconds a question, 30 for the slow ones (`SLOW`) and for ear training. Running out is a miss; the clock stops while the page is hidden.
+- Ear training: `/theory/?beta&ear` (flag `EARS` in `theory/cards.html`): 13 decks (`EDECK`) in five topics, 15 ear levels, its own scores
+  (localStorage `aam-ear`, NOT saved to accounts yet). Cards play by themselves; after a miss every answer can be tapped and heard.
+- Checks: `tools/check_ear.js` works out each answer from the notes the card would play; `check_features.js --only cards` covers the screens.
+- **Before it ships:** a page and menu entry of its own (/ear), remove "Test version" from the footer, save to the account (data name "ear"),
+  add `aam-ear` to the sign-out wipe (`acctWipe` in sight/sight.html and account/header.js) and "ear" to the practice minutes.
+  Until then `EARS` is on only while CARDS_VERSION says "test copy", so releasing the cards does not release it.
