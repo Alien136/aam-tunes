@@ -11,7 +11,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
   await ctx.route("**/*", route => {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") {
-      const band = u.pathname.startsWith("/account") && opt.band ? "<div style='background:#15181d;color:#fff;padding:26px 20px'><h1 style='font:700 34px Georgia,serif;margin:0 auto;max-width:1040px'>My account</h1></div>" : "";
+      const band = u.pathname.startsWith("/account") && opt.band ? "<div style='background:#15181d;color:#fff;padding:26px 20px'><h2 style='font:700 34px Georgia,serif;margin:0 auto;max-width:1040px'>My account</h2></div>" : "";
       const loader = u.pathname.startsWith("/account") ? fs.readFileSync(path.join(ROOT, "account", "loader.html"), "utf8") : u.pathname.startsWith("/sight") ? fs.readFileSync(path.join(ROOT, "sight", "loader.html"), "utf8") : "<p style='padding:20px'>Another page</p>";
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + band + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
     }
@@ -184,7 +184,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, deviceScaleFactor: mob ? 2 : 1 }); await wire(ctx, { band: true, mail: f => { mails.push(f); return [200, { ok: true }]; } });
       page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
       await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 }); await page.waitForTimeout(400);
-      const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1")].filter(x => x.offsetParent !== null);
+      const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1, h2")].filter(x => x.offsetParent !== null && !x.closest(".fam"));
         return { h1: hs.map(x => x.textContent).join("|"), tiles: [...document.querySelectorAll("#aam-sight .fam li b")].map(x => x.textContent).join("|"), links: document.querySelectorAll("#aam-sight .fam a").length, side: r("fam").left > r("acct-form").right, below: r("fam").top > r("acct-go").bottom,
           go: r("acct-go").bottom, title: q("acct-title").offsetParent !== null, sw: document.documentElement.scrollWidth, gold: getComputedStyle(q("acct-go")).backgroundColor, btn: q("acct-go").textContent, h: innerHeight }; });
       expect(u.h1 === "Create your free account" && !u.title && u.tiles === "Free scanner|Play-along|Theory|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
@@ -200,7 +200,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-check-" + w + ".png") });
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["maya@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
       await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 9000 }).catch(() => {});
-      expect(await txt(page, "hi") === "Hi Maya" && await page.evaluate(() => document.querySelector("h1").textContent === "My account") && !(await page.isVisible(R("fam"))), "once the link is opened, the page moves on by itself");
+      expect(await txt(page, "hi") === "Hi Maya" && await page.evaluate(() => document.querySelector("h2").textContent === "My account") && !(await page.isVisible(R("fam"))), "once the link is opened, the page moves on by itself");
       await ctx.close();
     }
     // 7d. our mailer is down: Google's email goes out; too many asked for: says so and sends nothing

@@ -164,7 +164,7 @@
   }
   var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
   // signed out: the heading says what this page is for right now, in the site's own band at the top when there is one ("My account")
-  var band = [].filter.call(document.querySelectorAll("h1"), function (h) { return !root.contains(h) && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
+  var band = [].filter.call(document.querySelectorAll("h1, h2"), function (h) { return !root.contains(h) && !h.closest("header, footer") && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
   var OUT = { up: ["Create your free account", ""], in: ["Sign in", "Pick up where you left off, on any device."] };
   function acctModeChanged(mode) {
     var x = OUT[mode] || ["Your account", ""], pair = mode === "up" || mode === "in";
