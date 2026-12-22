@@ -391,7 +391,7 @@
   #aam-play .sheet-head .done { background: var(--now); color: var(--now-ink); font: 600 14px var(--body); padding: 8px 16px; border-radius: 999px; }
   #aam-play .sheet-body { display: grid; gap: 18px; }
   #aam-play .sheet-body .reps-list { right: auto; left: 0; }
-  #aam-play .sheet-body [data-r="row-tempo"] { display: none; }   /* tempo is on the play bar. Repeats, the key and the one-line hint about bars and loops are here (they left the bar and the tips, 22 Nov) */
+  #aam-play .sheet-body [data-r="row-tempo"] { display: none; }   /* tempo is on the play bar. The key and the one-line hint about bars and loops are here (they left the bar and the tips, 22 Nov) */
   #aam-play .sheet-body .hint { font-size: 13px; color: var(--muted); margin: 0; }
   #aam-play .sheet-body .key-btn { display: none; }      /* the key has its own button on the play bar */
   #aam-play .sheet-body .tips-panel { border: 0; padding: 0; background: transparent; gap: 10px; }
@@ -573,7 +573,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .lib-btn { width: 40px !important; height: 40px !important; padding: 0 !important; display: grid; place-items: center; background-image: none !important; color: var(--accent-text); flex: none; }
 #aam-play .lib-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .lib-btn[aria-expanded="true"] { background-color: var(--now); color: var(--now-ink); }
-#aam-play .pbar .p-reps { display: none !important; }      /* the number of repeats is set in the settings (Alex, 22 Nov: less on the bar) */
+#aam-play [data-r="reps-wrap"] { display: none; }          /* how many times to play is on the play bar again, not in the settings (Alex, 21 Dec 2026) */
+#aam-play .p-right .p-reps { order: -1; margin-right: auto; }     /* right beside Play */
 #aam-play .tips-panel .tour-btn { justify-self: start; }
 #aam-play .tp-chips { display: flex; gap: 6px; flex-wrap: wrap; } #aam-play .tp-chips:empty { display: none; }
 #aam-play .tp-chips button { flex: 1 1 0; height: 38px; padding: 0 10px; border-radius: 999px; background: var(--tint); color: var(--ink); font: 600 13px var(--body); white-space: nowrap; text-align: center; }
@@ -1032,7 +1033,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.12 · 2026-12-21 13:54 UTC (after 7f2a2ef)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.12 · 2026-12-21 23:57 UTC (after 847a799)";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "Student home";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
