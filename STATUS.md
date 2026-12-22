@@ -1,5 +1,10 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 22 Dec 2026: tracking audit (test copies, NOT released)
+- account/header.js, theory/cards.html: an account that can't be read is never written over; offline minutes stay on the device; one failed day no longer re-sends the days that went in; the level practice has reached (`now`) is saved.
+- scan/app.py v25 (needs a Cloud Build): /usage reports ear training minutes, levels and whether the email is confirmed. tools/send_planner.py prints them.
+- Checks: check_account.js 72, check_cards_account.js (new) 8, check_planner_api.py 26. To ship: release_cards.py, release_sight.py, guard --release, push, Cloud Build.
+
 Everything needed to carry on from any conversation is in this repository and in the saved skills (`lead-sheet`, `starter-book`).
 
 ## What is live

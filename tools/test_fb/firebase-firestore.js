@@ -3,10 +3,11 @@ const K = "__fbmock";
 const st = () => JSON.parse(localStorage.getItem(K) || '{"users":{},"current":null,"docs":{},"sent":[]}');
 const put = s => localStorage.setItem(K, JSON.stringify(s));
 function allowed(path) { const s = st(), u = s.current && s.users[s.current]; return !!(u && u.verified && (path === "users/" + u.uid || path.startsWith("users/" + u.uid + "/"))); }
+const down = path => !!(typeof window !== "undefined" && window.__fbDown && window.__fbDown.test(path));       // a test can take part of the account out of reach
 const denied = () => Promise.reject(Object.assign(new Error("permission-denied"), { code: "permission-denied" }));
 export function getFirestore() { return {}; }
 export function doc(db, ...seg) { return { path: seg.join("/") }; }
-export function getDoc(d) { if (!allowed(d.path)) return denied(); const v = st().docs[d.path]; return Promise.resolve({ exists: () => !!v, data: () => v }); }
+export function getDoc(d) { if (!allowed(d.path) || down(d.path)) return denied(); const v = st().docs[d.path]; return Promise.resolve({ exists: () => !!v, data: () => v }); }
 export function increment(n) { return { __inc: n }; }
 function mergeIn(cur, v) {                                   // setDoc with { merge: true }: nested maps merge, increments add
   for (const k of Object.keys(v)) {
@@ -18,8 +19,8 @@ function mergeIn(cur, v) {                                   // setDoc with { me
   return cur;
 }
 export function setDoc(d, v, opt) {
-  if (!allowed(d.path)) return denied(); const s = st();
-  if (d.path.split("/").length === 4 && d.path.split("/")[2] === "days" && Object.keys(v).some(k => ["player", "theory", "sight", "scans", "tunes", "t"].indexOf(k) < 0)) return denied();   // the real rules' field list
+  if (!allowed(d.path) || down(d.path)) return denied(); const s = st();
+  if (d.path.split("/").length === 4 && d.path.split("/")[2] === "days" && Object.keys(v).some(k => ["player", "theory", "ear", "sight", "scans", "tunes", "t"].indexOf(k) < 0)) return denied();   // the real rules' field list
   s.docs[d.path] = opt && opt.merge ? mergeIn(s.docs[d.path] || {}, v) : mergeIn({}, v); put(s); return Promise.resolve();
 }
 export function deleteDoc(d) { if (!allowed(d.path)) return denied(); const s = st(); delete s.docs[d.path]; put(s); return Promise.resolve(); }

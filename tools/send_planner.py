@@ -54,17 +54,22 @@ def main():
         if not r.get("ok"): sys.exit("Not read: " + r.get("error", "?"))
         if a.json: print(json.dumps(r, indent=1)); return
         if not r.get("account"): print("No account with", a.usage, "yet."); return
+        if r.get("confirmed") is False: print("They have not confirmed their email yet: until they click the link in it, nothing is saved and planners don't show.")
         m = lambda s: "%d min" % round((s or 0) / 60)
-        tot = {"player": 0, "theory": 0, "sight": 0, "scans": 0}; tunes = {}
+        TOOLS = (("player", "play-along"), ("theory", "theory"), ("ear", "ear training"), ("sight", "sight-reading"))
+        tot = {k: 0 for k, _ in TOOLS}; tot["scans"] = 0; tunes = {}; practiced = 0; no_ear = bool(r["days"]) and "ear" not in r["days"][0]
         for d in sorted(r["days"], key=lambda d: d["day"]):
-            day = d["player"] + d["theory"] + d["sight"]
+            day = sum(d.get(k, 0) for k, _ in TOOLS)
             if day < 60 and not d["scans"]: continue
-            print("%s  %-7s play-along %-7s theory %-7s sight-reading %-7s scans %d" % (d["day"], m(day), m(d["player"]), m(d["theory"]), m(d["sight"]), d["scans"]))
-            for k in tot: tot[k] += d[k]
+            practiced += day >= 60
+            print("%s  %-7s %s  scans %d" % (d["day"], m(day), "  ".join("%s %-7s" % (n, m(d.get(k, 0))) for k, n in TOOLS), d["scans"]))
+            for k in tot: tot[k] += d.get(k, 0)
             for s_, v in d["tunes"].items(): tunes[s_] = tunes.get(s_, 0) + v
-        print("Last %d days: %s practiced (play-along %s, theory %s, sight-reading %s), %d pages scanned, %s with practice." % (
-            a.days, m(tot["player"] + tot["theory"] + tot["sight"]), m(tot["player"]), m(tot["theory"]), m(tot["sight"]), tot["scans"],
-            (lambda k: "%d day%s" % (k, "" if k == 1 else "s"))(sum(1 for d in r["days"] if d["player"] + d["theory"] + d["sight"] >= 60))))
+        print("Last %d days: %s practiced (%s), %d pages scanned, %d day%s with practice." % (a.days, m(sum(tot[k] for k, _ in TOOLS)),
+            ", ".join("%s %s" % (n, m(tot[k])) for k, n in TOOLS), tot["scans"], practiced, "" if practiced == 1 else "s"))
+        if no_ear: print("(The service in use doesn't report ear training yet: it needs a new build.)")
+        lv = r.get("levels") or {}
+        if lv: print("Levels:", "; ".join("%s %s" % ({"theory": "theory", "ear": "ear training", "sight": "sight-reading"}[k], ", ".join("%d (%s)" % (v, i) for i, v in lv[k].items())) for k in ("theory", "ear", "sight") if lv.get(k)))
         if tunes: print("Most played:", ", ".join("%s (%s)" % (k, m(v)) for k, v in sorted(tunes.items(), key=lambda kv: -kv[1])[:5]))
         if r.get("books"): print("Books in their account:", "; ".join(r["books"]))
         return

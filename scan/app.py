@@ -1017,7 +1017,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=24, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=25, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1119,7 +1119,7 @@ def acct_mail(kind, email, name, link):
     hello = "Hi %s," % name if name else "Hi,"
     if kind == "verify":
         subject, line, button = "Confirm your email for Alex Attard Music", "Thanks for making an account. Confirm your email and your practice is saved from then on.", "Confirm my email"
-        after = ("Your account works in all four free practice apps: the scanner, the play-along, theory and sight-reading.", "If you did not make this account, ignore this email.")
+        after = ("Your account works in all five free practice apps: the scanner, the play-along, theory, ear training and sight-reading.", "If you did not make this account, ignore this email.")
     else:
         subject, line, button = "Choose a new password for Alex Attard Music", "Here is the link to choose a new password for your account.", "Choose a new password"
         after = ("The link works once, for one hour.", "If you did not ask for this, ignore this email: your password stays the same.")
@@ -1184,7 +1184,7 @@ def usage_route():
     try: n = max(1, min(90, int(request.form.get("days") or 14)))
     except ValueError: n = 14
     x = fbx()
-    try: uid = x["auth"].get_user_by_email(email).uid
+    try: who = x["auth"].get_user_by_email(email); uid = who.uid
     except Exception: return jsonify(ok=True, account=False, days=[])
     today = datetime.date.today(); out = []
     for i in range(-1, n):                                    # from tomorrow: a student east of UTC can already be on the next day
@@ -1192,11 +1192,20 @@ def usage_route():
         snap = x["db"].collection("users").document(uid).collection("days").document(d).get()
         if snap.exists:
             v = snap.to_dict() or {}
-            out.append({"day": d, "player": int(v.get("player") or 0), "theory": int(v.get("theory") or 0), "sight": int(v.get("sight") or 0),
+            out.append({"day": d, "player": int(v.get("player") or 0), "theory": int(v.get("theory") or 0), "ear": int(v.get("ear") or 0), "sight": int(v.get("sight") or 0),
                         "scans": int(v.get("scans") or 0), "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
     lib = x["db"].collection("users").document(uid).collection("data").document("library").get()
     books = sorted(((b or {}).get("title") or k) for k, b in ((lib.to_dict() or {}).get("pdfs") or {}).items()) if lib.exists else []
-    return jsonify(ok=True, account=True, days=out, books=books)
+    levels = {}                                               # where the student stands: theory and ear per instrument, sight-reading per level set
+    for name in ("theory", "ear"):
+        s = x["db"].collection("users").document(uid).collection("data").document(name).get()
+        v = ((s.to_dict() or {}).get("v") or {}) if s.exists else {}
+        lv = dict(v.get("th") or {}); lv.update({k: max(n, lv.get(k, 0)) for k, n in (v.get("now") or {}).items()})     # placed at, or raised since by practice
+        if lv: levels[name] = {str(k): int(n) for k, n in lv.items()}
+    s = x["db"].collection("users").document(uid).get()
+    sv = ((s.to_dict() or {}).get("sight") or {}) if s.exists else {}
+    if sv.get("placed") and isinstance(sv.get("level"), dict): levels["sight"] = {str(k): int(v) + 1 for k, v in sv["level"].items() if isinstance(v, (int, float))}
+    return jsonify(ok=True, account=True, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

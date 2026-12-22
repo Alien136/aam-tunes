@@ -110,12 +110,15 @@ expect(ap.get("ok") and A.read_pass(ap.get("pass")) == "has@example.com", "a sig
 expect(c.post("/account-pass", data=dict(token="unconfirmed")).status_code == 403, "an unconfirmed email gets no pass")
 expect(c.post("/account-pass", data=dict(token="forged")).status_code == 401 and c.post("/account-pass", data=dict()).status_code == 401, "a bad or missing sign-in gets no pass")
 today = A.datetime.date.today().isoformat()
-db.store["users/u-has/days/" + today] = {"player": 600, "theory": 120, "sight": 0, "scans": 2, "tunes": {"blue-bossa-alto": 540}, "t": "SERVER_TIME"}
+db.store["users/u-has/days/" + today] = {"player": 600, "theory": 120, "ear": 300, "sight": 0, "scans": 2, "tunes": {"blue-bossa-alto": 540}, "t": "SERVER_TIME"}
 db.store["users/u-has/days/2020-01-01"] = {"player": 999}
+db.store["users/u-has/data/theory"] = {"v": {"th": {"alto": 6}, "now": {"alto": 7}}}; db.store["users/u-has/data/ear"] = {"v": {"th": {"alto": 3}}}
+db.store["users/u-has"] = {"sight": {"placed": True, "level": {"sax": 11}}}
 db.store["users/u-has/data/library"] = {"pdfs": {"sax-beginner-alto": {"title": "Saxophone Beginner Booklet · Alto"}}, "keys": {}}
 u = c.post("/usage", data=dict(code=CODE, email="Has@Example.com", days="7")).get_json() or {}
 expect(u.get("ok") and u.get("account") and [x["day"] for x in u["days"]] == [today] and u["days"][0]["player"] == 600 and u["days"][0]["tunes"] == {"blue-bossa-alto": 540} and u.get("books") == ["Saxophone Beginner Booklet · Alto"],
        "the teacher reads the last days' practice and the books in the account (older days left out)")
+expect(u["days"][0].get("ear") == 300 and u.get("levels") == {"theory": {"alto": 7}, "ear": {"alto": 3}, "sight": {"sax": 12}}, "ear training minutes and the levels of theory, ear training and sight-reading are in the report (%s)" % u.get("levels"))
 expect((c.post("/usage", data=dict(code=CODE, email="nobody@example.com")).get_json() or {}).get("account") is False, "no account: says so")
 expect(c.post("/usage", data=dict(code="WRONG-1234", email="has@example.com")).status_code == 403, "practice minutes need the teacher code")
 # account emails (22 Dec 2026): our own confirmation and new-password emails

@@ -98,6 +98,21 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     expect((await page.evaluate(() => window.AAM_ACCT.dataGet("theory"))).best.a === 7, "theory progress is saved to the account and read back");
     await page.evaluate(() => window.AAM_ACCT.dataPut("ear", { best: {}, miss: {}, th: { alto: 4 } })); await page.waitForTimeout(300);
     expect((await page.evaluate(() => window.AAM_ACCT.dataGet("ear"))).th.alto === 4 && (await page.evaluate(() => window.AAM_ACCT.dataGet("theory"))).best.a === 7, "ear training has its own place in the account");
+    // when the account can't be read or reached, nothing in it is written over and no minute is lost or counted twice (22 Dec 2026)
+    const docs = () => page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs);
+    await page.evaluate(() => { window.__fbDown = /data\//; });
+    expect(await page.evaluate(() => window.AAM_ACCT.dataGet("theory").then(r => r === undefined)), "an account that can't be read says so (not the same as empty)");
+    await page.evaluate(() => { const g = window.AAM_ACCT.libPut({ pdfs: ["other-book"], keys: {} }, {}); setTimeout(() => { window.__fbDown = null; }, 0); return g; });
+    expect(!!((await docs())["users/" + uid + "/data/library"].pdfs || {})["sax-beginner-alto"], "a booklet unlocked while the account can't be read doesn't wipe the others");
+    const old = "2026-01-02", was = ((await docs())["users/" + uid + "/days/" + today] || {}).ear || 0;
+    await page.evaluate(([d, o]) => { window.__fbDown = new RegExp("days/" + o); localStorage.setItem("aam-usage-q", JSON.stringify({ [d]: { ear: 60 }, [o]: { ear: 30 } })); return window.AAM_ACCT.flush(); }, [today, old]);
+    let pend = await page.evaluate(() => window.AAM_ACCT.pending());
+    expect(((await docs())["users/" + uid + "/days/" + today] || {}).ear === was + 60 && !(pend[today] || {}).ear && (pend[old] || {}).ear === 30, "one day saved, one not: only the unsaved one waits (" + JSON.stringify(pend) + ")");
+    await page.evaluate(() => { window.__fbDown = null; return window.AAM_ACCT.flush(); });
+    expect(((await docs())["users/" + uid + "/days/" + old] || {}).ear === 30, "and it goes in at the next try, once; ear training minutes are taken");
+    await page.evaluate(() => { Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); localStorage.setItem("aam-usage-q", JSON.stringify({ "2026-01-03": { theory: 45 } })); return window.AAM_ACCT.flush(); });
+    expect(((await page.evaluate(() => window.AAM_ACCT.pending()))["2026-01-03"] || {}).theory === 45, "offline: the minutes stay on the device");
+    await page.evaluate(() => { localStorage.removeItem("aam-usage-q"); delete navigator.onLine; });
     // My account shows the week and the library (ten more minutes on that tune, as if played on another device)
     await page.evaluate(([u, d]) => { const s = JSON.parse(localStorage.getItem("__fbmock")), x = s.docs["users/" + u + "/days/" + d]; x.player += 600; x.tunes["sax-beginner-alto-ode-to-joy"] += 600; localStorage.setItem("__fbmock", JSON.stringify(s)); }, [uid, today]);
     await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 8000 });
