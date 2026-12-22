@@ -1400,3 +1400,4 @@ Everything needed to carry on from any conversation is in this repository and in
   cleared decks and levels (`clr`, `th`) when joining the device's scores to the account's.
 - **Ship order (matters):** 1. publish `tools/firestore.rules` in the Firebase console. 2. release sight/account/header and cards. 3. publish the page.
   If the header goes first, every practice day that holds "ear" minutes is refused whole.
+- WordPress draft made 22 Dec: page 3963 (/ear-training/, status Draft, open to Google once published, unlike /theory/). Preview: /?page_id=3963&preview=true

@@ -746,7 +746,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     show("decks"); save();
   }
   function home() {
-    $("round-grp").hidden = EARS; foot(); title(topic ? TOPICS.filter(function (t) { return t[0] === topic; })[0][1] : EARS ? "Ear training" : "Theory cards");
+    $("round-grp").hidden = EARS; foot(); title(topic ? TOPICS.filter(function (t) { return t[0] === topic; })[0][1] : EARS ? "Ear cards" : "Theory cards");
     if (!known) {                                           // the first visit asks one thing, once
       seg($("first-inst"), INSTS.map(function (i) { return [i[0], i[2] || i[1]]; }), "", function (v) { S.inst = v; known = true; save(); home(); window.scrollTo && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); });
       $("first-inst").style.setProperty("--k", 1);
