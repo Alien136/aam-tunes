@@ -497,36 +497,54 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     page.on("pageerror", e => { if (!/not a fault/.test(e.message)) expect(false, "flash cards: script error: " + e.message); });
     await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForTimeout(2500);
     expect(!!(await page.$("#aam-cards")) && !(await page.$("#aam-play")), "theory page: /theory/?beta opens the test copy of the cards, with no code screen and no player");
-    const fits = await page.evaluate(() => { const q = document.querySelector('#aam-cards [data-c="start"]').getBoundingClientRect(); return q.bottom <= innerHeight && q.top > 0; });
-    expect(fits, "flash cards: the whole setup, Start button included, fits a phone screen without scrolling");
-    const pick = (g, id) => page.click('#aam-cards [data-c="' + g + '"] button[data-id="' + id + '"]');
+    const C = k => '#aam-cards [data-c="' + k + '"]', txt2 = k => page.evaluate(k => document.querySelector('#aam-cards [data-c="' + k + '"]').textContent, k), mem = () => page.evaluate(() => JSON.parse(localStorage.getItem("aam-cards") || "{}")), openTheory = async () => { await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForSelector(C("title")); await page.waitForTimeout(700); };
+    const pick = async (g, id) => { if (!(await page.isVisible(C("set")))) await page.click(C("chip")); await page.click(C(g) + ' button[data-id="' + id + '"]'); };
+    const level = async (deck, l) => { await page.click('#aam-cards [data-deck="' + deck + '"] .lv'); await page.click('#aam-cards [data-deck="' + deck + '"] [data-level="' + l + '"]'); };
+    const go = deck => page.click('#aam-cards [data-deck="' + deck + '"] .deck-go');
+    const lvName = deck => page.evaluate(d => document.querySelector('#aam-cards [data-deck="' + d + '"] .lv').textContent.trim(), deck);
+    // the first visit asks for the instrument, once
+    await page.waitForSelector(C("first") + ":not([hidden])");
+    expect(!(await page.isVisible(C("decks"))) && !(await page.isVisible(C("chip"))) && await page.$$eval(C("first-inst") + " button", b => b.length === 5 && b.every(e => e.scrollWidth <= e.clientWidth + 1)), "note cards: a first visit asks one question, which instrument");
+    await page.click(C("first-inst") + ' [data-id="alto"]');
+    const home = await page.evaluate(() => { const vis = [...document.querySelectorAll("#aam-cards button")].filter(e => e.offsetParent !== null), d = [...document.querySelectorAll("#aam-cards .deck")], q = d[d.length - 1].getBoundingClientRect();
+      return { decks: d.map(e => e.dataset.deck).join(), small: vis.filter(e => !e.classList.contains("deck-go") && e.getBoundingClientRect().height < 44).length, other: vis.filter(e => !e.closest(".deck")).length, bottom: Math.round(q.bottom), h: innerHeight, sw: document.documentElement.scrollWidth <= innerWidth, link: (document.querySelector('#aam-cards [data-c="foot"] a') || {}).href }; });
+    expect(home.decks === "name,fing,staff" && home.other === 1 && !home.small && home.bottom <= home.h && home.sw, "note cards: three decks and one settings button, all on the first phone screen (" + JSON.stringify(home) + ")");
+    expect(/\/account\/\?new=1$/.test(home.link), "note cards: signed out, the footer offers the free account");
+    await openTheory(); expect(await page.isVisible(C("decks")) && !(await page.isVisible(C("first"))), "note cards: the instrument is not asked again");
+    // every deck keeps its own level, any level is open, and it is there after a reload
+    await level("fing", 4); await level("name", 2);
+    expect(await lvName("fing") === "Expert" && await lvName("name") === "Medium" && await lvName("staff") === "Easy" && !(await page.$("#aam-cards .lvs")), "note cards: each deck has its own level, and Expert is open from the start");
+    await openTheory(); expect(await lvName("fing") === "Expert" && await lvName("name") === "Medium", "note cards: the levels are remembered");
+    await pick("inst", "flute"); expect(await lvName("name") === "Easy", "note cards: another instrument has its own levels"); expect(!(await page.isVisible(C("clef-grp"))), "note cards: no clef choice for a treble instrument");
     const NEED = { 1: 2, 2: 3, 3: 4, 4: 4 };
-    for (const [inst, mode, clef, level] of [["piano", "name", "both", 1], ["piano", "key", "bass", 2], ["piano", "staff", "treble", 3], ["alto", "fing", "", 4], ["tenor", "staff", "", 2], ["flute", "fing", "", 3], ["flute", "name", "", 4], ["clarinet", "name", "", 4]]) {
-      await pick("inst", inst); await pick("mode", mode); if (clef) await pick("clef", clef); await pick("level", level); await pick("round", "calm"); await page.click('#aam-cards [data-c="start"]'); await page.waitForTimeout(250);
+    for (const [inst, mode, clef, lv] of [["piano", "name", "both", 1], ["piano", "key", "bass", 2], ["piano", "staff", "treble", 3], ["alto", "fing", "", 4], ["tenor", "staff", "", 2], ["flute", "fing", "", 3], ["flute", "name", "", 4], ["clarinet", "name", "", 4]]) {
+      await pick("inst", inst); if (clef) await pick("clef", clef); await pick("round", "calm"); await level(mode, lv); await go(mode); await page.waitForTimeout(250);
       let ok = true, why = "";
       for (let k = 0; k < 6 && ok; k++) {
         const st = await page.evaluate(() => { const r = document.getElementById("aam-cards"), o = [...r.querySelectorAll(".opt")]; return { n: o.length, pic: !!r.querySelector('[data-c="show"] svg'), faces: o.every(e => e.querySelector("svg") || e.textContent.trim()), fit: o.every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth + 1; }), same: new Set(o.map(e => e.innerHTML)).size }; });
-        if (st.n !== NEED[level] || !st.pic || !st.faces || !st.fit || st.same !== st.n) { ok = false; why = JSON.stringify(st); }
+        if (st.n !== NEED[lv] || !st.pic || !st.faces || !st.fit || st.same !== st.n) { ok = false; why = JSON.stringify(st); }
         await page.click("#aam-cards .opt >> nth=" + (k % st.n)); await page.waitForTimeout(1250);
       }
-      expect(ok, "flash cards " + inst + " / " + mode + " / level " + level + ": a picture, " + NEED[level] + " different answers, all on the screen " + why);
-      await page.click('#aam-cards [data-c="quit"]'); await page.click('#aam-cards [data-c="change"]');
+      expect(ok, "note cards " + inst + " / " + mode + " / level " + lv + ": a picture, " + NEED[lv] + " different answers, all on the screen " + why);
+      await page.click(C("quit")); await page.click(C("change"));
     }
-    await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForTimeout(2500);
-    if (!fs.existsSync(path.join(ROOT, "release", "cards.html"))) {
-      const p2 = await ctx.newPage(); await p2.goto("https://alexattardmusic.com/theory/"); await p2.waitForTimeout(1500);
-      expect(/coming soon/i.test(await p2.textContent("body")) && !(await p2.$("#aam-cards")), "theory page: before a release, visitors see \"coming soon\" and not the test copy"); await p2.close();
-    }
-    await pick("inst", "piano"); await pick("mode", "name"); await pick("clef", "treble"); await pick("level", 1); await pick("round", "calm"); await page.click('#aam-cards [data-c="start"]');
-    let right = 0;
-    for (let k = 0; k < 20; k++) {                            // a whole round, answered by reading the note off the staff the way a student would
-      await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right") && document.querySelectorAll("#aam-cards .opt").length === 2);
-      await page.click("#aam-cards .opt >> nth=" + (k < 15 ? 0 : 1)); const hit = await page.evaluate(() => /Yes/.test(document.querySelector('#aam-cards [data-c="said"]').textContent)); if (hit) right++;
-    }
-    await page.waitForSelector('#aam-cards [data-c="done"]:not([hidden])', { timeout: 4000 }).catch(() => {});
-    const end = await page.evaluate(() => ({ shown: !document.querySelector('#aam-cards [data-c="done"]').hidden, score: +document.querySelector('#aam-cards [data-c="score"]').textContent, mem: JSON.parse(localStorage.getItem("aam-cards") || "{}") }));
-    expect(end.shown && end.score === right, "flash cards: 20 cards end the round and the score is the number answered right (" + end.score + " shown, " + right + " counted)");
-    expect(end.mem.best && end.mem.best["piano|name|treble|1|calm"] >= right && (right === 20 || Object.keys(end.mem.miss || {}).length > 0), "flash cards: the best score and the missed notes are remembered on the device");
+    // whole rounds: the answers are read off the staff (the page's own drawing call tells the test which note was drawn)
+    await openTheory(); await page.evaluate(() => { const f = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (d, t) { window.__abc = t; return f.apply(this, arguments); }; });
+    const round = async wrongs => { for (let k = 0; k < 20; k++) { await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right") && document.querySelectorAll("#aam-cards .opt").length > 1);
+      await page.evaluate(bad => { const L = window.__abc.trim().split("\n").pop().replace(/[^A-Ga-g]/g, "").toUpperCase(), o = [...document.querySelectorAll("#aam-cards .opt")]; o.find(e => (e.textContent.trim()[0] === L) !== bad).click(); }, k < wrongs); }
+      await page.waitForSelector(C("done") + ":not([hidden])", { timeout: 4000 }).catch(() => {}); };
+    await pick("inst", "piano"); await pick("clef", "treble"); await pick("round", "calm"); await level("name", 1); await go("name"); await round(4);
+    let m = await mem();
+    expect(await txt2("score") === "16" && !(await page.isVisible(C("up"))) && await txt2("again") === "Play again", "note cards: 16 of 20 ends the round with 16, and no next level is offered");
+    expect(m.best["piano|name|treble|1|calm"] === 16 && Object.keys(m.miss).length > 0, "note cards: the best score and the missed notes are remembered");
+    await page.click(C("again")); await round(1); m = await mem();
+    expect(await txt2("score") === "19" && await txt2("up-h") === "Ready for Medium?" && await txt2("again") === "Stay on Easy" && m.lv["piano|name"] === 1, "note cards: a strong round offers the next level and changes nothing by itself");
+    await page.click(C("up")); await page.waitForTimeout(200); m = await mem();
+    expect(m.lv["piano|name"] === 2 && await txt2("title-sub") === "Medium" && await page.$$eval("#aam-cards .opt", o => o.length) === 3, "note cards: Yes moves the deck up and starts the next round");
+    await page.click(C("quit")); expect(await page.isVisible(C("decks")), "note cards: Stop before the first answer goes back to the decks");
+    // a device from before the decks: the scores and the last level stay
+    await page.evaluate(() => localStorage.setItem("aam-cards", JSON.stringify({ set: { inst: "tenor", mode: "fing", clef: "treble", level: 3, round: "sprint" }, best: { "tenor|fing|treble|3|sprint": 21 }, miss: {} }))); await openTheory();
+    expect(await lvName("fing") === "Hard" && /Best 21 in 60 seconds/.test(await page.textContent('#aam-cards [data-deck="fing"]')) && !(await page.isVisible(C("first"))), "note cards: a student who used the old screen keeps the instrument, level and best score");
     await ctx.close();
   }
   const HAS_LEVELS = fs.readFileSync(FILE_OF, "utf8").includes('data-r="learn-lvl"');

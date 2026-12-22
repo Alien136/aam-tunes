@@ -12,13 +12,12 @@
 #aam-cards *, #aam-cards *::before, #aam-cards *::after { box-sizing: border-box; }
 #aam-cards button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #aam-cards [hidden] { display: none !important; }
-#aam-cards .eyebrow { font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
-#aam-cards h1 { font: 700 26px/1.1 var(--display); margin: 4px 0 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-cards h1 { font: 700 26px/1.1 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
 #aam-cards p { margin: 0; }
 #aam-cards .muted { color: var(--muted); font-size: 14px; }
 #aam-cards .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
 #aam-cards .grp { display: grid; gap: 5px; }
-#aam-cards .lbl { font: 600 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#aam-cards .lbl { font: 600 14px var(--body); color: var(--muted); }
 #aam-cards .seg { display: grid; grid-template-columns: repeat(var(--k, 3), minmax(0, 1fr)); gap: 6px; }      /* one row of equal buttons for each choice, so the whole setup fits a phone screen */
 #aam-cards .seg button { min-height: 44px; padding: 2px 4px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: 600 14px/1.15 var(--body); color: var(--ink); display: flex; align-items: center; justify-content: center; text-align: center; }
 #aam-cards .seg button[aria-pressed="true"] { background: var(--now); border-color: var(--now); color: #fff; }
@@ -56,24 +55,49 @@
 #aam-cards .work div { border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; font: 700 18px var(--display); }
 #aam-cards .foot { text-align: center; font-size: 13px; color: var(--muted); }
 #aam-cards .foot a { color: var(--accent-text); }
-@media (max-width: 540px) { #aam-cards [data-c="level-note"] { min-height: 3em; } }      /* the level note can wrap to two lines on a phone: keep room for two so the box does not change size */
+/* the home screen (22 Dec 2026): one deck a row. Tap the deck to start; its level is a button of its own */
+#aam-cards header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+#aam-cards header p { font-size: 14px; color: var(--muted); }
+#aam-cards .chip { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
+#aam-cards .chv { width: 12px; height: 12px; flex: none; transition: transform .15s; } #aam-cards [aria-expanded="true"] > .chv { transform: rotate(180deg); }
+#aam-cards .decks { display: grid; gap: 10px; }
+#aam-cards .deck { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; column-gap: 14px; align-items: center; }
+@media (hover: hover) { #aam-cards .deck:hover, #aam-cards .chip:hover { border-color: var(--accent); } }
+#aam-cards .deck .dpic { width: 64px; height: 64px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+#aam-cards .deck .dpic svg { display: block; } #aam-cards .deck .dpic .kb { width: 54px; } #aam-cards .deck .dpic .fg { height: 56px; }
+#aam-cards .deck .deck-go { font: 700 18px/1.25 var(--display); display: block; } #aam-cards .deck .deck-go::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+#aam-cards .deck .deck-go:focus-visible::after, #aam-cards .deck .lv:focus-visible, #aam-cards .chip:focus-visible, #aam-cards .lvs button:focus-visible, #aam-cards .foot a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-cards .deck .sub { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); min-width: 0; }
+#aam-cards .deck .lv { position: relative; z-index: 1; min-height: 44px; margin: -4px 0 -8px -2px; display: inline-flex; align-items: center; flex: none; }
+#aam-cards .deck .lv span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; background: var(--bg); color: var(--accent-text); font: 600 14px/1.35 var(--body); }
+#aam-cards .deck .lv[aria-expanded="true"] .chv { transform: rotate(180deg); }
+#aam-cards .deck .pl { width: 44px; height: 44px; border-radius: 50%; background: var(--now); display: grid; place-items: center; } #aam-cards .deck .pl svg { width: 16px; height: 16px; margin-left: 3px; }
+#aam-cards .lvs { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#aam-cards .lvs button { min-height: 52px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; display: grid; align-content: center; font: 600 15px/1.3 var(--body); }
+#aam-cards .lvs button small { font: 400 13px/1.35 var(--body); color: var(--muted); }
+#aam-cards .lvs button[aria-pressed="true"] { border-color: var(--now); box-shadow: inset 0 0 0 1px var(--now); background: #f4faff; }
+#aam-cards .seg.wrap { display: flex; flex-wrap: wrap; } #aam-cards .seg.wrap button { padding: 2px 14px; }
+@media (prefers-reduced-motion: reduce) { #aam-cards .chv { transition: none; } }
 @media (max-width: 420px) { #aam-cards .opt { font-size: 24px; } #aam-cards .opt .fg { height: 112px; } }
 </style>
 <div id="aam-cards">
   <header>
-    <div class="eyebrow">Alex Attard Music · Theory</div>
-    <h1>Note flash cards</h1>
+    <div><h1 data-c="title">Note cards</h1><p data-c="title-sub" hidden></p></div>
+    <button class="chip" type="button" data-c="chip" aria-expanded="false" aria-controls="aam-cards-set"></button>
   </header>
 
-  <section class="panel" data-c="setup">
-    <div class="grp"><div class="lbl">Instrument</div><div class="seg" data-c="inst"></div></div>
-    <div class="grp"><div class="lbl">Card</div><div class="seg" data-c="mode"></div></div>
-    <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
-    <div class="grp"><div class="lbl">Level</div><div class="seg" data-c="level"></div><p class="muted" data-c="level-note"></p></div>
-    <div class="grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
-    <button class="go" data-c="start">Start</button>
-    <p class="muted" data-c="best" style="text-align:center;min-height:1.5em;margin:0"></p>
+  <section class="panel" data-c="first" hidden>
+    <p class="ask" style="text-align:left">Which instrument do you play?</p>
+    <div class="seg" data-c="first-inst"></div>
   </section>
+
+  <section class="panel" data-c="set" id="aam-cards-set" hidden>
+    <div class="grp"><div class="lbl">Instrument</div><div class="seg wrap" data-c="inst"></div></div>
+    <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
+    <div class="grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
+  </section>
+
+  <section class="decks" data-c="decks" hidden></section>
 
   <section class="panel" data-c="game" hidden>
     <div class="top"><span data-c="count">0</span><span data-c="clock"></span><button class="quit" data-c="quit">Stop</button></div>
@@ -90,11 +114,13 @@
     <p class="muted" data-c="score-note" style="text-align:center"></p>
     <div class="stats"><div><b data-c="s-acc">0%</b><span>right</span></div><div><b data-c="s-rate">0</b><span>cards a minute</span></div><div><b data-c="s-best">0</b><span>your best</span></div></div>
     <div class="grp" data-c="work-grp"><div class="lbl">Work on these</div><div class="work" data-c="work"></div></div>
-    <button class="go" data-c="again">Again</button>
-    <button class="go ghost" data-c="change">Change the settings</button>
+    <p class="ask" data-c="up-h" hidden></p>
+    <button class="go" data-c="up" hidden></button>
+    <button class="go" data-c="again">Play again</button>
+    <button class="go ghost" data-c="change">All decks</button>
   </section>
 
-  <p class="foot">Your scores stay on this device.</p>
+  <p class="foot" data-c="foot"></p>
 </div>
 <script>
 /* FINGERINGS:BEGIN (written by tools/export_fingerings.py from tools/build_book.py and tools/beginner_flute.py: do not edit by hand) */
@@ -112,7 +138,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
 
   // ---------- what there is to choose
-  var INSTS = [["piano", "Piano"], ["alto", "Alto", "Alto saxophone"], ["tenor", "Tenor", "Tenor saxophone"], ["flute", "Flute"], ["clarinet", "Clarinet", "B♭ clarinet"]];      // Clarinet took the place of Other (Alex, 23 Nov 2026); its fingering cards come with the clarinet booklet
+  var INSTS = [["piano", "Piano"], ["alto", "Alto sax", "Alto saxophone"], ["tenor", "Tenor sax", "Tenor saxophone"], ["flute", "Flute"], ["clarinet", "Clarinet", "B♭ clarinet"]];      // Clarinet took the place of Other (Alex, 23 Nov 2026); its fingering cards come with the clarinet booklet
   var TREBLE_ONLY = { alto: 1, tenor: 1, flute: 1, clarinet: 1 };
   var FGS = { alto: { keys: SAX_KEYS, box: SAX_BOX, fing: SAX_FING, split: 6.6 }, tenor: { keys: SAX_KEYS, box: SAX_BOX, fing: SAX_FING, split: 6.6 }, flute: { keys: FLUTE_KEYS, box: FLUTE_BOX, fing: FLUTE_FING, split: 6.4 } };
   var MODES = { name: "Name the note", key: "Find the key", fing: "Find the fingering", staff: "Find it on the staff" };
@@ -123,11 +149,10 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     { name: "Hard", n: 4, note: "More ledger lines. Four answers.", treble: [57, 84], bass: [36, 64] },
     { name: "Expert", n: 4, note: "Sharps and flats too. Four answers.", treble: [57, 84], bass: [36, 64], acc: true }];
   var ROUNDS = [["sprint", "60-second sprint"], ["calm", "20 cards, no timer"]];
-  var MODE_SHORT = { name: "Name the note", key: "Find the key", fing: "Find the fingering", staff: "Find it on the staff" };
 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
-  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, best: {}, miss: {} };
-  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; } } catch (e) {}
+  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
+  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
   // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
@@ -135,10 +160,12 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   (function () {
     if (!signedHere()) return;
     var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet("theory").then(function (r) {
-      if (!r) { A.dataPut("theory", mem); return; }
+      if (!r) { if (known) A.dataPut("theory", mem); return; }
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
-      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem);
+      Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
+      if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem); if (!G) home();
     }); };
     if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
   })();
@@ -215,31 +242,71 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     return { ans: ans, opts: opts };
   }
 
-  // ---------- the setup screen
+  // ---------- the home screen: the decks, each with its own level; instrument, clef and round behind one button
   function seg(el, items, cur, pick) {
     el.innerHTML = ""; el.style.setProperty("--k", items.length);
     items.forEach(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it[1]; if (it[2]) b.setAttribute("aria-label", it[2]); b.dataset.id = it[0]; b.setAttribute("aria-pressed", String(it[0]) === String(cur)); b.onclick = function () { pick(it[0]); }; el.appendChild(b); });
   }
-  var bestKey = function () { return [S.inst, S.mode, TREBLE_ONLY[S.inst] ? "treble" : S.clef, S.level, S.round].join("|"); };
-  function setup() {
+  var bestKey = function (mode, level) { return [S.inst, mode || S.mode, TREBLE_ONLY[S.inst] ? "treble" : S.clef, level || S.level, S.round].join("|"); };
+  var levelOf = function (mode) { var l = +mem.lv[S.inst + "|" + mode]; return LEVELS[l] ? l : 1; }, setLevel = function (mode, l) { mem.lv[S.inst + "|" + mode] = l; };
+  var CHV = '<svg class="chv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SET = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g stroke="#0c77ba" stroke-width="1.8" stroke-linecap="round" fill="#fff"><path d="M2 5.5h14M2 12.5h14"/><circle cx="11.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="12.5" r="2.3"/></g></svg>';
+  var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  function deckPic(mode) {                                  // what the deck shows, in small
+    if (mode === "key") return keySvg(5);
+    if (mode === "fing") return fingerSvg(FGS[S.inst], 67);
+    var o = '<svg width="54" height="44" viewBox="0 0 54 44" aria-hidden="true"><g stroke="#8fa3b3" stroke-width="1.2">' + [6, 14, 22, 30, 38].map(function (y) { return '<path d="M2 ' + y + 'h50"/>'; }).join("") + "</g>";
+    var nt = function (x, y, on) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="6" ry="4.4" transform="rotate(-18 ' + x + " " + y + ')" fill="' + (on ? "#14171a" : "#e8f5fe") + '" stroke="' + (on ? "#14171a" : "#0c77ba") + '" stroke-width="1.8"/>'; };
+    return o + (mode === "name" ? nt(27, 22, true) : nt(11, 34) + nt(27, 22) + nt(43, 10)) + "</svg>";
+  }
+  var openLv = "";                                          // the deck whose level list is open
+  function show(what) { ["first", "decks", "game", "done"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; if (what !== "decks") setOpen(false); }
+  function setOpen(on) { $("set").hidden = !on; $("chip").setAttribute("aria-expanded", String(on)); }
+  function title(h, sub) { $("title").textContent = h; $("title-sub").textContent = sub || ""; $("title-sub").hidden = !sub; }
+  function foot() {
+    $("foot").innerHTML = signedHere() ? "Your scores are saved to your account." : 'Your scores stay on this device. <a href="https://alexattardmusic.com/account/?new=1">Save them free</a>';
+  }
+  function home() {
+    foot(); title("Note cards");
+    if (!known) {                                           // the first visit asks one thing, once
+      seg($("first-inst"), INSTS.map(function (i) { return [i[0], i[2] || i[1]]; }), "", function (v) { S.inst = v; known = true; save(); home(); window.scrollTo && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); });
+      $("first-inst").style.setProperty("--k", 1);
+      return show("first");
+    }
     if (MODES_FOR[S.inst].indexOf(S.mode) < 0) S.mode = "name";
-    seg($("inst"), INSTS, S.inst, function (v) { S.inst = v; setup(); });
-    seg($("mode"), MODES_FOR[S.inst].map(function (m) { return [m, MODES[m]]; }), S.mode, function (v) { S.mode = v; setup(); });
-    // the Clef row stays on screen for every instrument, so the box keeps one size (Alex, 23 Nov 2026); saxophones and flute read treble clef only
-    if (TREBLE_ONLY[S.inst]) seg($("clef"), [["treble", "Treble", "Treble clef: the clef this instrument reads"]], "treble", function () {});
-    else seg($("clef"), [["treble", "Treble"], ["bass", "Bass"], ["both", "Both"]], S.clef, function (v) { S.clef = v; setup(); });
-    seg($("level"), [1, 2, 3, 4].map(function (l) { return [l, LEVELS[l].name]; }), S.level, function (v) { S.level = +v; setup(); });
-    $("level-note").textContent = LEVELS[S.level].note;
-    seg($("round"), ROUNDS, S.round, function (v) { S.round = v; setup(); });
-    var b = mem.best[bestKey()]; $("best").textContent = b ? "Your best with these settings: " + b + (S.round === "sprint" ? " in 60 seconds" : " out of 20") : "";
-    save();
+    $("chip").innerHTML = "<span>" + INSTS.filter(function (i) { return i[0] === S.inst; })[0][1] + "</span>" + SET; $("chip").setAttribute("aria-label", "Settings: " + INSTS.filter(function (i) { return i[0] === S.inst; })[0][1]);
+    seg($("inst"), INSTS, S.inst, function (v) { S.inst = v; openLv = ""; home(); });
+    $("clef-grp").hidden = !!TREBLE_ONLY[S.inst];           // saxophones, flute and clarinet read the treble clef only
+    seg($("clef"), [["treble", "Treble"], ["bass", "Bass"], ["both", "Both"]], S.clef, function (v) { S.clef = v; home(); });
+    seg($("round"), ROUNDS, S.round, function (v) { S.round = v; home(); });
+    var box = $("decks"); box.innerHTML = "";
+    MODES_FOR[S.inst].forEach(function (m) {
+      var l = levelOf(m), b = mem.best[bestKey(m, l)], d = document.createElement("div"), open = openLv === m; d.className = "deck"; d.dataset.deck = m;
+      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(m) + '</span><div><button type="button" class="deck-go">' + MODES[m] + '</button><div class="sub"><button type="button" class="lv" aria-expanded="' + open + '" aria-label="' + MODES[m] + ", level: " + LEVELS[l].name + '. Change"><span>' + LEVELS[l].name + CHV + "</span></button><span>" +
+        (b ? "Best " + b + (S.round === "sprint" ? " in 60 seconds" : " of 20") : "Not played yet") + '</span></div></div><span class="pl" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg></span>';
+      if (open) {
+        var L = document.createElement("div"); L.className = "lvs"; L.setAttribute("role", "group"); L.setAttribute("aria-label", "Level");
+        [1, 2, 3, 4].forEach(function (n) {
+          var o = document.createElement("button"); o.type = "button"; o.dataset.level = n; o.setAttribute("aria-pressed", String(n === l)); o.innerHTML = esc(LEVELS[n].name) + "<small>" + esc(LEVELS[n].note) + "</small>";
+          o.onclick = function () { setLevel(m, n); openLv = ""; home(); root.querySelector('[data-deck="' + m + '"] .lv').focus({ preventScroll: true }); }; L.appendChild(o);
+        });
+        d.appendChild(L);
+      }
+      d.querySelector(".deck-go").onclick = function () { start(m); };
+      d.querySelector(".lv").onclick = function () { openLv = open ? "" : m; home(); root.querySelector('[data-deck="' + m + '"] .lv').focus({ preventScroll: true }); };
+      box.appendChild(d);
+    });
+    show("decks"); save();
   }
 
   // ---------- a round
   var G = null, SPRINT = 60, CALM = 20;
-  function start() {
+  function start(mode) {
+    if (typeof mode === "string") S.mode = mode;
+    S.level = levelOf(S.mode); openLv = ""; save();
     G = { P: pool(), right: 0, asked: 0, t0: 0, last: "", wrongs: {}, lock: false, timer: null, card: null, shownAt: 0 };
-    $("setup").hidden = true; $("done").hidden = true; $("game").hidden = false;
+    show("game"); title(MODES[S.mode], LEVELS[S.level].name);
+    if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
     $("fill").style.transform = "scaleX(" + (S.round === "sprint" ? 1 : 0) + ")"; $("clock").textContent = S.round === "sprint" ? "1:00" : "";
     next();
     track("aam_cards_start", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: S.round });
@@ -281,25 +348,31 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     clearInterval(G.timer);
     var secs = G.t0 ? Math.min(S.round === "sprint" ? SPRINT : 1e9, (Date.now() - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;
     if (G.right > was) mem.best[bk] = G.right; save();
-    $("game").hidden = true; $("done").hidden = false;
+    show("done");
     $("done-h").textContent = G.right > was && was ? "A new best" : "Round over";
     $("score").textContent = G.right; $("score-note").textContent = S.round === "sprint" ? "right in 60 seconds" : "right out of " + G.asked;
     $("s-acc").textContent = acc + "%"; $("s-rate").textContent = secs > 3 ? Math.round(G.asked / secs * 60) : "–"; $("s-best").textContent = mem.best[bk] || 0;
     var w = Object.keys(G.wrongs).map(function (k) { return G.wrongs[k]; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3), box = $("work"); box.innerHTML = "";
     $("work-grp").hidden = !w.length;
+    // a strong round: offer the next level. The student decides; nothing moves by itself (Alex, 22 Dec 2026)
+    var up = S.level < 4 && (S.round === "sprint" ? G.right >= 20 && acc >= 90 : G.right >= 18);
+    $("up-h").hidden = $("up").hidden = !up; $("again").classList.toggle("ghost", up); $("again").textContent = up ? "Stay on " + LEVELS[S.level].name : "Play again";
+    if (up) { $("up-h").textContent = "Ready for " + LEVELS[S.level + 1].name + "?"; $("up").textContent = "Yes, play " + LEVELS[S.level + 1].name; }
     w.forEach(function (o) { var d = document.createElement("div"); d.appendChild(staffEl(o.n)); d.appendChild(document.createTextNode(nameOf(o.n))); box.appendChild(d); });
     track("aam_cards_round", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: S.round, score: G.right, asked: G.asked, accuracy: acc });
     G = null;
   }
-  $("start").onclick = start; $("again").onclick = start;
-  $("change").onclick = function () { $("done").hidden = true; $("setup").hidden = false; setup(); };
-  $("quit").onclick = function () { if (G && G.asked) finish(); else { if (G) clearInterval(G.timer); G = null; $("game").hidden = true; $("setup").hidden = false; setup(); } };
+  $("again").onclick = function () { start(); };
+  $("up").onclick = function () { setLevel(S.mode, S.level + 1); track("aam_cards_level", { inst: S.inst, mode: S.mode, level: S.level + 1 }); start(); };
+  $("change").onclick = home;
+  $("quit").onclick = function () { if (G && G.asked) finish(); else { if (G) clearInterval(G.timer); G = null; home(); } };
+  $("chip").onclick = function () { setOpen($("set").hidden); };
   document.addEventListener("keydown", function (e) {      // a keyboard: 1 to 4 pick an answer; on letter cards the letter itself does too
     if (!G || G.lock || e.metaKey || e.ctrlKey || e.altKey) return;
     var i = "1234".indexOf(e.key);
     if (i < 0 && S.mode === "name" && /^[a-g]$/i.test(e.key)) { var hits = G.card.opts.filter(function (n) { return letter(n) === e.key.toUpperCase(); }); if (hits.length === 1) i = G.card.opts.indexOf(hits[0]); }
     if (i >= 0 && G.card.opts[i]) { e.preventDefault(); answer(i); }
   });
-  setup();
+  home();
 })();
 </script>
