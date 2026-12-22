@@ -1,7 +1,7 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 00:04 UTC (after 847a799)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 09:15 UTC (after f1eaaa9)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
-   signed out it reads "Free apps" (Play-along, Theory, Sight-reading, Free scanner, Sign in or create a free account, Lessons and billing);
+   signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Sight-reading, Free scanner, Lessons and billing);
    signed in it reads "Hi <name>" (My account, the four apps, Lessons and billing, Sign out). The phone menu gets the same list.
    It does not load Firebase: the account code keeps "aam-acct" and "aam-acct-name" up to date on this device. */
 (function () {
@@ -86,7 +86,7 @@
       ".aam header.nav .mmenu nav .aam-acct-m{font-weight:700}" +
       ".aam header.nav [data-aam-old]{display:none!important}" +
       ".aam header.nav nav.links .aam-acct > a{white-space:nowrap}" +
-      ".aam header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}" +
+      ".aam header.nav nav.links .aam-acct .drop .aam-sep{border-top:1px solid rgba(21,24,29,.12);margin-top:6px;padding-top:12px}.aam header.nav nav.links .aam-acct .drop .aam-first{border-bottom:1px solid rgba(21,24,29,.12);margin-bottom:6px;padding-bottom:12px}" +
       ".aam header.nav nav.links .aam-acct .drop .aam-strong{font-weight:700}" + MENU_CSS;
   }
 
@@ -103,7 +103,7 @@
         if (u) box.innerHTML = '<a href="' + ACCOUNT + '" aria-haspopup="true">' + PERSON + "<span>" + label + '</span><span class="car" aria-hidden="true"></span></a><div class="drop">' +
           item(["My account", ACCOUNT], "aam-strong") + APPS.map(function (x) { return item(x); }).join("") + item(BILLING, "aam-sep") + item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]) + "</div>";
         else box.innerHTML = '<a href="' + HUB + '" aria-haspopup="true"><span>Free apps</span><span class="car" aria-hidden="true"></span></a><div class="drop">' +
-          APPS.map(function (x) { return item(x); }).join("") + item(["Sign in or create a free account", ACCOUNT], "aam-sep aam-strong") + item(BILLING) + "</div>";
+          item(["Sign in or create a free account", ACCOUNT], "aam-first aam-strong") + APPS.map(function (x) { return item(x); }).join("") + item(BILLING, "aam-sep") + "</div>";
         var book = links.querySelector("a.btn"); links.insertBefore(box, book || null);
       }
       // phone: a round button next to Menu, and the same item at the top of the Menu list

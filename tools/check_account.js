@@ -43,7 +43,7 @@ async function wire(ctx) {
       document.body.appendChild(copy); window.__aamHeader();
       const subs = [...copy.querySelectorAll("nav.links > .sub")].filter(x => getComputedStyle(x).display !== "none"); const ok = subs.length === 1 && subs[0].classList.contains("aam-acct"); copy.remove(); return ok; }),
       "a menu block without the aam-site class (the home page) also shows only Free apps");
-    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Play-along|Theory|Sight-reading|Free scanner|Sign in or create a free account|Lessons and billing", "Free apps lists the four apps, sign in, and lessons and billing");
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Sign in or create a free account|Play-along|Theory|Sight-reading|Free scanner|Lessons and billing", "Free apps lists sign in first, then the four apps, and lessons and billing");
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
     await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
     expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
