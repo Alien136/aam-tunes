@@ -1401,3 +1401,8 @@ Everything needed to carry on from any conversation is in this repository and in
 - **Ship order (matters):** 1. publish `tools/firestore.rules` in the Firebase console. 2. release sight/account/header and cards. 3. publish the page.
   If the header goes first, every practice day that holds "ear" minutes is refused whole.
 - WordPress draft made 22 Dec: page 3963 (/ear-training/, status Draft, open to Google once published, unlike /theory/). Preview: /?page_id=3963&preview=true
+
+## 2026-12-22 · Ear training RELEASED (Alex: "yeah it feels good for now lets ship it")
+- Order used: Firestore rules published (1:51 pm Pacific; only 'ear' added in two places), page 3963 published, then cards, sight, account and header pushed.
+- `player/` was not released: it has no changes. Undo: check out release/{cards,sight,account}.html and account-header.js from 27d911b, guard `--release`,
+  push, and set page 3963 back to Draft. The rules can stay (they only allow more names in a student's own records).

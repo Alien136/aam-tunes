@@ -36,6 +36,16 @@ moves that block under the new version when Alex says "ship".
 ### Prevented
 - New check `spelling` in `check_features.js`: reads the words of the player (not its comments or code names) and fails on a British spelling. The live player fails it on the two words above.
 
+## Ear training · 2026-12-22 (v1.12: cards, menu, accounts)
+
+### Added
+- Ear training at /ear-training/: 13 decks in five topics (notes and melodies, rhythms, intervals and scales, chords, jazz ears), a placement test and an Ear Level from 1 to 15. After a miss, every answer can be tapped and heard.
+- "Ear training" in the menu, a link between Theory and Ear training, and ear scores, levels and minutes saved to the account.
+- A clock in both placement tests: 20 seconds a question, 30 for the ones to work out or listen to. It stops while the page is hidden.
+
+### Fixed
+- Signing out keeps cleared decks and levels when it joins this device's theory scores to the account's.
+
 ## Theory cards · 2026-12-22, button fix
 
 ### Fixed

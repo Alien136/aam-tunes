@@ -1,14 +1,14 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 14:29 UTC (after 45d39c0)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 21:57 UTC (after 27d911b)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
-   signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Sight-reading, Free scanner, Lessons and billing);
-   signed in it reads "Hi <name>" (My account, the four apps, Lessons and billing, Sign out). The phone menu gets the same list.
+   signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
+   signed in it reads "Hi <name>" (My account, the five apps, Lessons and billing, Sign out). The phone menu gets the same list.
    It does not load Firebase: the account code keeps "aam-acct" and "aam-acct-name" up to date on this device. */
 (function () {
   "use strict";
   var BETA = /[?&]beta(=|&|$)/.test(location.search), SITE = "https://alexattardmusic.com";
   var ACCOUNT = SITE + "/account/" + (BETA ? "?beta" : ""), SIGHT = SITE + "/sight/" + (BETA ? "?beta" : "");
-  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Sight-reading", SIGHT], ["Free scanner", SITE + "/scan/"]];
+  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Ear training", SITE + (BETA ? "/theory/?beta&ear" : "/ear-training/")], ["Sight-reading", SIGHT], ["Free scanner", SITE + "/scan/"]];
   var HUB = SITE + "/student-login/", BILLING = ["Lessons and billing", HUB + "#billing"];
   var item = function (x, cls) { return '<a href="' + x[1] + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + x[0] + "</a>"; };
   var who = function () { try { return localStorage.getItem("aam-acct") === "1" ? { name: localStorage.getItem("aam-acct-name") || "" } : null; } catch (e) { return null; } };
@@ -27,7 +27,7 @@
     D + " .mlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 20px 16px}" +
     D + " a{display:flex;align-items:center;min-height:48px;color:#15181d;text-decoration:none;border-bottom:1px solid #d7dbe0}" +
     D + " h2{margin:18px 0 10px;padding:0;color:#626b78;font:600 15px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none}" +
-    D + " .mapps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}" + D + " .mapps a{justify-content:center;border:1px solid #d7dbe0;border-radius:12px;background:#f1f2f4;padding:0 8px;font-size:16px;text-align:center}" +
+    D + " .mapps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}" + D + " .mapps a{justify-content:center;border:1px solid #d7dbe0;border-radius:12px;background:#f1f2f4;padding:0 8px;font-size:16px;text-align:center}" + D + " .mapps a:last-child:nth-child(odd){grid-column:1/-1}" +
     D + " .mlist > a:last-child{border-bottom:0}" +
     D + " .mfoot{flex:none;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d7dbe0;background:#fff}" +
     D + " .mfoot a{justify-content:center;min-height:52px;border:0;border-radius:999px;background:#e2b552;color:#15181d;font-weight:700}" +
@@ -149,14 +149,15 @@
 
 /* ---------------------------------------------------------------------------------------------------------------------------
    Alex Attard Music · ACCOUNT CORE (21 Dec 2026). One small layer that every tool shares, loaded with the menu-bar button above.
-   - Practice time: on the tool pages (/play/, /theory/, /sight/) it counts the minutes a student is really practicing: the page
+   - Practice time: on the tool pages (/play/, /theory/, /ear-training/, /sight/) it counts the minutes a student is really practicing: the page
      is in front and they touched it in the last minute, or the band is playing, or the microphone is listening. Seconds pile up
      on the device per day and per tool ("aam-usage-q"); a signed-in student's pile goes to their account (users/<uid>/days/<date>),
      so practice done before they signed up is credited too. Only minutes: no recordings, nothing about the music itself
      except which tunes were played.
    - Library: the booklets a student has unlocked go to their account (users/<uid>/data/library) and come back on any device
      where they sign in. The teacher code is never stored.
-   - Theory progress: users/<uid>/data/theory.
+   - Theory progress: users/<uid>/data/theory. Ear training: users/<uid>/data/ear. Both, and "ear" in the practice days, need the rules in tools/firestore.rules
+     to be published BEFORE this file is released: a day with a field the rules do not know is refused whole.
    - Scanner: a signed-in, confirmed student gets the free scanner without the emailed link (the service makes the same pass).
    Firebase loads only on tool pages, and only when this device is signed in ("aam-acct" = "1"). Rules: tools/firestore.rules.
    Tools call window.AAM_ACCT (or wait for the "aam-acct-ready" event): busy(tool, what, on, label), count(what), libGet(),
@@ -167,8 +168,8 @@
   var CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
     storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
   var SERVICE = "https://aam-tunes-793937527349.us-west1.run.app";
-  var P = location.pathname, PAGE_TOOL = /^\/play(\/|$)/.test(P) ? "player" : /^\/theory(\/|$)/.test(P) ? "theory" : /^\/sight(\/|$)/.test(P) ? "sight" : "";
-  var TOOLS = ["player", "theory", "sight"], QK = "aam-usage-q";
+  var P = location.pathname, PAGE_TOOL = /^\/play(\/|$)/.test(P) ? "player" : /^\/ear-training(\/|$)/.test(P) || window.AAM_APP === "ear" || /^\/theory(\/|$)/.test(P) && /[?&]ear(=|&|$)/.test(location.search) ? "ear" : /^\/theory(\/|$)/.test(P) ? "theory" : /^\/sight(\/|$)/.test(P) ? "sight" : "";
+  var TOOLS = ["player", "theory", "ear", "sight"], QK = "aam-usage-q";
   var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var day = function (t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var getQ = function () { try { return JSON.parse(localStorage.getItem(QK) || "{}") || {}; } catch (e) { return {}; } };
@@ -225,7 +226,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-usage-q", "aam-scan-pass"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);
@@ -241,19 +242,19 @@
       if (!u) return false;
       var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
       return fb.then(function (o) {
-        var lib = get("aam-library"), cards = get("aam-cards"), F = o.F, th = F.doc(o.db, "users", u.uid, "data", "theory");
+        var lib = get("aam-library"), F = o.F, sets = [["theory", get("aam-cards")], ["ear", get("aam-ear")]].filter(function (x) { return !!x[1]; });
         return flush().then(function () { if (Object.keys(getQ()).length) return flush(); }).then(function () {
           if (Object.keys(getQ()).length) return false;
           return API.libPut(lib || {}, {}).then(function () { return API.libGet(); }).then(function (have) {
             return !!have && ((lib && lib.pdfs) || []).every(function (id) { return !id || id === "all" || (have.pdfs || {})[id]; });
           });
         }).then(function (ok) {
-          if (!ok || !cards) return ok;
-          return F.getDoc(th).then(function (d) {
-            var r = d.exists() ? (d.data() || {}).v || {} : {}, v = JSON.parse(JSON.stringify(cards));
-            ["best", "miss"].forEach(function (f) { v[f] = v[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { v[f][k] = Math.max(v[f][k] || 0, r[f][k] || 0); }); });
-            return F.setDoc(th, { v: v, t: F.serverTimestamp() }).then(function () { return true; });
-          });
+          if (!ok || !sets.length) return ok;
+          return Promise.all(sets.map(function (x) { var th = F.doc(o.db, "users", u.uid, "data", x[0]); return F.getDoc(th).then(function (d) {
+            var r = d.exists() ? (d.data() || {}).v || {} : {}, v = JSON.parse(JSON.stringify(x[1]));
+            ["best", "miss", "clr", "th"].forEach(function (f) { v[f] = v[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { v[f][k] = Math.max(v[f][k] || 0, r[f][k] || 0); }); });
+            return F.setDoc(th, { v: v, t: F.serverTimestamp() });
+          }); })).then(function () { return true; });
         });
       });
     }).catch(function () { return false; });
@@ -330,7 +331,7 @@
         });
       }).catch(function () { return null; });
     },
-    usage: function (n) {                                    // the last n days from the account, newest first: [{ day, player, theory, sight, scans, tunes }]
+    usage: function (n) {                                    // the last n days from the account, newest first: [{ day, player, theory, ear, sight, scans, tunes }]
       return me().then(function (u) {
         if (!u) return null;
         var list = []; for (var i = 0; i < (n || 7); i++) list.push(day(Date.now() - i * 86400000));
