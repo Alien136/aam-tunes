@@ -1388,3 +1388,6 @@ Everything needed to carry on from any conversation is in this repository and in
 - **Before it ships:** a page and menu entry of its own (/ear), remove "Test version" from the footer, save to the account (data name "ear"),
   add `aam-ear` to the sign-out wipe (`acctWipe` in sight/sight.html and account/header.js) and "ear" to the practice minutes.
   Until then `EARS` is on only while CARDS_VERSION says "test copy", so releasing the cards does not release it.
+- 22 Dec, found by Alex: the "Hear it" / "Hear it again" button was drawn but never connected, in the test copy AND in the released theory cards
+  (5f436be). Fixed in the test copy; `check_features.js --only cards` now taps it on every deck that shows it and counts the sounds.
+  The live page needs the same two lines: wait for Alex's "ship".

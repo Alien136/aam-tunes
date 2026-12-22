@@ -805,7 +805,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (!G.timed) $("fill").style.transform = "scaleX(" + G.asked / G.of + ")";
   }
   function soon(c) {                                        // a card that plays by itself: right away, or as soon as the piano has loaded (2.5 seconds at most)
-    var me = G, t0 = Date.now(), first = !G.asked; (function wait() { if (G !== me || G.card !== c || G.lock) return; if (Date.now() - t0 < (first ? 500 : 150) || Date.now() - t0 < 2500 && !(PIANO[60] && PIANO[60].b && PIANO[48] && PIANO[48].b && PIANO[72] && PIANO[72].b)) return setTimeout(wait, 60); playIt(c.play()); })();
+    var me = G, t0 = Date.now(), first = !G.asked; (function wait() { if (G !== me || G.card !== c || G.lock || c.heard) return; if (Date.now() - t0 < (first ? 500 : 150) || Date.now() - t0 < 2500 && !(PIANO[60] && PIANO[60].b && PIANO[48] && PIANO[48].b && PIANO[72] && PIANO[72].b)) return setTimeout(wait, 60); playIt(c.play()); })();
   }
   function deal(c, tip) {                                   // put one card on the table
     if (!G.test) $("skip").hidden = true;
@@ -871,6 +871,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     G = null;
   }
   $("again").onclick = function () { start(); };
+  $("hearit").onclick = function () { var c = G && G.card; if (!c || !c.play) return; c.heard = true; playIt(c.play()); };      // the same sound again (22 Dec 2026: the button was drawn but never connected)
   $("change").onclick = home; $("back").onclick = topicsAgain;
   $("quit").onclick = function () { hush(); if (G && G.asked && !G.test) finish(); else { dropRound(); home(); } };
   $("skip").onclick = function (e) { if (G && G.test && !G.lock) testAnswer(-1); else if (G && G.held) { e.stopPropagation(); hush(); go(); } };
