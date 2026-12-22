@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 12:27 UTC (after 5a6eea3)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 13:34 UTC (after 45d39c0)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Sight-reading, Free scanner, Lessons and billing);
@@ -166,7 +166,7 @@
   if (window.AAM_ACCT && window.AAM_ACCT.v >= 1) return;
   var CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
     storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
-  var URL0 = "https://www.gstatic.com/firebasejs/12.0.0/", SERVICE = "https://aam-tunes-793937527349.us-west1.run.app";
+  var SERVICE = "https://aam-tunes-793937527349.us-west1.run.app";
   var P = location.pathname, PAGE_TOOL = /^\/play(\/|$)/.test(P) ? "player" : /^\/theory(\/|$)/.test(P) ? "theory" : /^\/sight(\/|$)/.test(P) ? "sight" : "";
   var TOOLS = ["player", "theory", "sight"], QK = "aam-usage-q";
   var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
@@ -185,12 +185,33 @@
   // ---- Firebase, shared with the account code on the sight-reading and My account pages (same app name, so the same sign-in)
   var fb = null, user = null, ready = null, readyGo = null;
   ready = new Promise(function (r) { readyGo = r; });
+  // Google's sign-in code, from Google; if this connection can't reach it (22 Dec 2026: a phone on 5G), the copy in the repository, which comes
+  // from the same place as this page. One load for the whole page: the same function is in sight/sight.html and account/header.js, keep them alike.
+  function fbFiles() {
+    if (window.__aamFb) return window.__aamFb;
+    var G = "https://www.gstatic.com/firebasejs/12.0.0/", C = ["https://raw.githubusercontent.com/Alien136/aam-tunes/main/account/firebase-12.0.0.js", "https://cdn.jsdelivr.net/gh/Alien136/aam-tunes@main/account/firebase-12.0.0.js"];
+    var soon = function (p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, ms); })]); };
+    var copy = function (i) {
+      return soon(fetch(C[i]).then(function (r) { if (!r.ok) throw new Error("copy " + r.status); return r.text(); }), 15000)
+        .then(function (t) { return import(URL.createObjectURL(new Blob([t], { type: "text/javascript" }))); })
+        .then(function (m) { return { App: m, A: m, F: m, from: "copy", storage: function () { return Promise.resolve(m); } }; })
+        .catch(function (e) { if (i + 1 < C.length) return copy(i + 1); throw e; });
+    };
+    var p = window.__aamFb = soon(Promise.all([import(G + "firebase-app.js"), import(G + "firebase-auth.js"), import(G + "firebase-firestore.js")]), 6000)
+      .then(function (m) { return { App: m[0], A: m[1], F: m[2], from: "google", storage: function () { return import(G + "firebase-storage.js"); } }; })
+      .catch(function (e) {
+        try { if (window.gtag) window.gtag("event", "aam_acct_backup", { why: String(e && e.message || e).slice(0, 80) }); } catch (x) {}
+        return copy(0);
+      });
+    p.catch(function () { if (window.__aamFb === p) window.__aamFb = null; });      // the next try starts again
+    return p;
+  }
   function load() {
     if (fb) return fb;
-    fb = Promise.all([import(URL0 + "firebase-app.js"), import(URL0 + "firebase-auth.js"), import(URL0 + "firebase-firestore.js")]).then(function (m) {
-      var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(CFG, "aam-sight");
-      var o = { A: m[1], F: m[2], auth: m[1].getAuth(app), db: m[2].getFirestore(app) };
-      m[1].onAuthStateChanged(o.auth, function (u) { if (u && u.emailVerified && !claim(u.uid)) return; user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
+    fb = fbFiles().then(function (m) {
+      var app = (m.App.getApps ? m.App.getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m.App.initializeApp(CFG, "aam-sight");
+      var o = { A: m.A, F: m.F, auth: m.A.getAuth(app), db: m.F.getFirestore(app) };
+      m.A.onAuthStateChanged(o.auth, function (u) { if (u && u.emailVerified && !claim(u.uid)) return; user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
       return o;
     });
     fb.catch(function () { fb = null; readyGo(null); });
