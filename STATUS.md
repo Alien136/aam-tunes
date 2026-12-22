@@ -1390,4 +1390,4 @@ Everything needed to carry on from any conversation is in this repository and in
   Until then `EARS` is on only while CARDS_VERSION says "test copy", so releasing the cards does not release it.
 - 22 Dec, found by Alex: the "Hear it" / "Hear it again" button was drawn but never connected, in the test copy AND in the released theory cards
   (5f436be). Fixed in the test copy; `check_features.js --only cards` now taps it on every deck that shows it and counts the sounds.
-  The live page needs the same two lines: wait for Alex's "ship".
+  The live page got the same two lines the same day (Alex: "lets ship it"), without the test clock or ear training.

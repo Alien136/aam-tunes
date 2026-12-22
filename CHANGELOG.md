@@ -36,6 +36,11 @@ moves that block under the new version when Alex says "ship".
 ### Prevented
 - New check `spelling` in `check_features.js`: reads the words of the player (not its comments or code names) and fails on a British spelling. The live player fails it on the two words above.
 
+## Theory cards · 2026-12-22, button fix
+
+### Fixed
+- "Hear it" and "Hear it again" on the theory cards made no sound; they play the card's sound now. A check taps the button on every deck that shows it.
+
 ## Theory cards · 2026-12-22 (v1.12, cards only)
 
 ### Added
