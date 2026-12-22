@@ -75,9 +75,20 @@
 #aam-cards .deck .pl { width: 44px; height: 44px; border-radius: 50%; background: var(--now); display: grid; place-items: center; } #aam-cards .deck .pl svg { width: 16px; height: 16px; margin-left: 3px; }
 #aam-cards .lvs { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 #aam-cards .lvs button { min-height: 52px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; display: grid; align-content: center; font: 600 15px/1.3 var(--body); }
-#aam-cards .lvs button small { font: 400 13px/1.35 var(--body); color: var(--muted); }
+#aam-cards .lvs button span { display: inline-flex; align-items: center; gap: 6px; } #aam-cards .lvs button small { font: 400 13px/1.35 var(--body); color: var(--muted); }
 #aam-cards .lvs button[aria-pressed="true"] { border-color: var(--now); box-shadow: inset 0 0 0 1px var(--now); background: #f4faff; }
 #aam-cards .seg.wrap { display: flex; flex-wrap: wrap; } #aam-cards .seg.wrap button { padding: 2px 14px; }
+/* the theory level and the placement test (23 Dec 2026) */
+#aam-cards .lcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+#aam-cards .lhead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; } #aam-cards .lcard h2 { font: 700 19px/1.25 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-cards .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--now); color: #fff; font: 700 24px/1 var(--display); display: grid; place-items: center; } #aam-cards .badge.big { width: 104px; height: 104px; font-size: 48px; margin: 0 auto; box-shadow: 0 0 0 8px var(--bg); }
+#aam-cards .lbar { display: flex; gap: 5px; } #aam-cards .lbar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } #aam-cards .lbar i.on { background: var(--good); }
+#aam-cards .link { min-height: 44px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: center; text-align: center; } #aam-cards .link[aria-expanded="true"] .chv { transform: rotate(180deg); } #aam-cards .link:focus-visible, #aam-cards .skills button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-cards .skills { display: grid; gap: 6px; } #aam-cards .skills button { min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 15px/1.3 var(--body); } #aam-cards .skills button small { font: 500 14px var(--body); color: var(--muted); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#aam-cards .ck { width: 15px; height: 15px; flex: none; } #aam-cards .placed { text-align: center; } #aam-cards .rose { display: grid; gap: 10px; text-align: center; padding: 10px 0 4px; } #aam-cards .prog { display: grid; gap: 6px; text-align: center; }
+#aam-cards .lives { display: inline-flex; gap: 6px; align-items: center; } #aam-cards .lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); } #aam-cards .lives i.on { background: var(--bad); }
+#aam-cards .topic { padding: 10px 14px; } #aam-cards .topic .dpic { height: 52px; }
+@media (prefers-reduced-motion: no-preference) { #aam-cards .badge.big { animation: aamPop .45s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes aamPop { from { transform: scale(.4); opacity: 0; } } }
 /* topics and the theory decks (23 Dec 2026) */
 #aam-cards .back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 6px; }
 #aam-cards .topic .sub { line-height: 1.35; margin-top: 2px; } #aam-cards .topic .more { color: var(--accent-text); justify-self: center; display: grid; }
@@ -112,6 +123,7 @@
     <div class="grp"><div class="lbl">Instrument</div><div class="seg wrap" data-c="inst"></div></div>
     <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
     <div class="grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
+    <button class="link" type="button" data-c="retest" hidden>Find my theory level again</button>
     <p class="muted" style="font-size:12px">Piano sound: Salamander Grand Piano by Alexander Holm, CC BY 3.0.</p>
   </section>
 
@@ -124,14 +136,19 @@
     <div class="show" data-c="show"></div>
     <button class="hearit" type="button" data-c="hearit" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="currentColor"/></svg><span data-c="hearit-t">Hear it</span></button>
     <div class="opts" data-c="opts"></div>
+    <button class="go ghost" type="button" data-c="skip" hidden>I don't know yet</button>
     <p class="said" data-c="said" aria-live="polite"></p>
   </section>
 
+  <section class="panel placed" data-c="placed" hidden></section>
+
   <section class="panel" data-c="done" hidden>
+    <div class="rose" data-c="rose" hidden><span class="badge big" data-c="rose-n"></span><p class="ask">Level up!</p><p class="muted" data-c="rose-t"></p></div>
     <p class="lbl" data-c="done-h" style="text-align:center">Round over</p>
     <p class="big" data-c="score">0</p>
     <p class="muted" data-c="score-note" style="text-align:center"></p>
     <div class="stats"><div><b data-c="s-acc">0%</b><span>right</span></div><div><b data-c="s-rate">0</b><span>cards a minute</span></div><div><b data-c="s-best">0</b><span>your best</span></div></div>
+    <div class="prog" data-c="prog" hidden></div>
     <div class="grp" data-c="work-grp"><div class="lbl">Work on these</div><div class="work" data-c="work"></div></div>
     <p class="ask" data-c="up-h" hidden></p>
     <button class="go" data-c="up" hidden></button>
@@ -170,8 +187,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var ROUNDS = [["sprint", "60-second sprint"], ["calm", "20 cards, no timer"]];
 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
-  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
-  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
+  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
+  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
   // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
@@ -183,6 +200,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
       Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
+      ["clr", "th"].forEach(function (f) { Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
       if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
       try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem); if (!G) home();
     }); };
@@ -249,8 +267,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
              show: function (n) { return S.inst === "piano" ? html(keySvg(pcOf(n))) : html(fingerSvg(FGS[S.inst], n.m)); }, face: staffEl }
   };
   function html(s) { var t = document.createElement("div"); t.innerHTML = s; return t.firstChild; }
-  function makeCard(P, last) {
-    var K = KIND[S.mode], L = LEVELS[S.level];
+  function makeCard(P, last, many) {
+    var K = KIND[S.mode], L = { n: many || LEVELS[S.level].n };
     var w = P.map(function (n) { return idOf(n) === last ? 0 : 1 + 2 * (mem.miss[S.mode + "|" + idOf(n)] || 0); });   // notes that went wrong come back more often
     var tot = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * tot, i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var ans = P[i], seen = {}, near = []; seen[K.same(ans)] = 1;
@@ -263,8 +281,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       cls: S.mode === "staff" || (S.mode === "key" && opts.length > 3) ? "pics" : "", opts: opts.map(face), at: opts.indexOf(ans), said: "It is " + said(ans) };
   }
   // the theory decks: one of the deck's cards, the missed ones more often, with its answers in their natural order
-  function makeTheory(P, last) {
-    var D = DECK[S.mode], l = S.level, n = LEVELS[l].n;
+  function makeTheory(P, last, many) {
+    var D = DECK[S.mode], l = S.level, n = many || LEVELS[l].n;
     var w = P.map(function (c) { return c.id === last ? 0 : (c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var c = D.card(P[i], l), seen = {}, near = []; seen[c.right.k] = 1;
     c.wrong.forEach(function (o) { if (o && !seen[o.k]) { seen[o.k] = 1; near.push(o); } });
@@ -490,9 +508,93 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
         return { ask: (l > 3 ? "Jazz blues" : "12-bar blues") + (c.k == null ? "" : " in " + nm(c.k)) + ": which chord" + (c.b.length > 1 ? "s are" : " is") + " in measure " + c.n + "?", cls: c.k == null ? "" : "chords", show: function () { return grid(c.n); }, right: word(a, c.k == null ? "I IV V".split(" ").indexOf(a) : null), wrong: W.map(function (t) { return word(t, c.k == null ? "I IV V".split(" ").indexOf(t) : null); }), near: 9, said: "Measure " + c.n + ": " + a, recap: ["Measure " + c.n + (c.k == null ? "" : " in " + nm(c.k)), a] }; } }
   };
   Object.keys(DECK).forEach(function (k) { MODES[k] = DECK[k].name; DECK[k].lv.unshift(null); });
-  var TOPICS = [["notes", "Notes", ""], ["rhythms", "Rhythms", "Count them, finish them, hear them"], ["keys", "Keys", "Key signatures and what they change"], ["classical", "Classical theory", "Intervals, chords and cadences"], ["jazz", "Jazz theory", "Chord symbols, 2-5-1s, scales, the blues"]];
+  var TOPICS = [["notes", "Notes", ""], ["rhythms", "Rhythms", "Count, finish and hear them"], ["keys", "Keys", "Sharps, flats and signatures"], ["classical", "Classical theory", "Intervals, chords and cadences"], ["jazz", "Jazz theory", "Symbols, 2-5-1s, scales, blues"]];
   var topicOf = function (m) { return DECK[m] ? DECK[m].topic : "notes"; };
   var decksIn = function (t) { return t === "notes" ? MODES_FOR[S.inst] : Object.keys(DECK).filter(function (k) { return DECK[k].topic === t && (!DECK[k].insts || DECK[k].insts.indexOf(S.inst) >= 0); }); };
+
+  // ---------- the theory level (23 Dec 2026): twenty steps, each a few decks at one of their four levels, from easy to hard.
+  // A deck counts as cleared after a strong round. Clear all but one of a step's decks (at least two) and the theory level goes up; practice never takes it down.
+  // "find" is the fingering deck, or the piano-key deck on piano; decks an instrument does not have are left out.
+  var LADDER = ["name1 beats1", "find1 fill1", "staff1 hear1 ksig1", "name2 ivl1 kacc1", "find2 beats2 triad1", "staff2 fill2 sym1 blues1", "ksig2 roman1 hear2", "name3 ivl2 kacc2 ktrans1", "cad1 sym2 tones1 krel1", "find3 beats3 triad2 blues2",
+    "fill3 roman2 cad2", "staff3 ksig3 two51", "hear3 ivl3 scale1 ktrans2", "name4 triad3 tones2 krel2", "find4 kacc3 roman3 two52", "staff4 cad3 sym3 blues3 krel3", "beats4 ksig4 tones3 scale2 ktrans3", "fill4 ivl4 two53 kacc4 krel4", "hear4 triad4 roman4 scale3 blues4", "cad4 sym4 tones4 two54 scale4 ktrans4"].map(function (t) {
+      return t.split(" ").map(function (x) { return [x.slice(0, -1), +x.slice(-1)]; }); }), TOP = LADDER.length;
+  function skills(l) {                                      // the decks of one step for this instrument: [[deck, its level]]
+    return LADDER[l - 1].map(function (x) { return [x[0] === "find" ? (S.inst === "piano" ? "key" : "fing") : x[0], x[1]]; }).filter(function (x) { return DECK[x[0]] ? !DECK[x[0]].insts || DECK[x[0]].insts.indexOf(S.inst) >= 0 : MODES_FOR[S.inst].indexOf(x[0]) >= 0; });
+  }
+  var cleared = function (m, d) { return (mem.clr[S.inst + "|" + m] || 0) >= d; }, need = function (l) { var n = skills(l).length; return Math.max(Math.min(2, n), n - 1); };
+  var doneIn = function (l) { return skills(l).filter(function (x) { return cleared(x[0], x[1]); }).length; }, inLevel = function (l, m, d) { return skills(l).some(function (x) { return x[0] === m && x[1] === d; }); };
+  function theoryLevel() { var l = mem.th[S.inst] || 1; while (l < TOP && doneIn(l) >= need(l)) l++; return l; }
+  function nextUp(not) {                                    // the next deck to play in the student's step; after the top step is full, null
+    var left = skills(theoryLevel()).filter(function (x) { return !cleared(x[0], x[1]); }), other = left.filter(function (x) { return x[0] !== not; }); return other[0] || left[0] || null;
+  }
+  var CHECK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#12805c"/><path d="M4.5 8.3l2.4 2.4 4.6-5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function levelBar() { var l = theoryLevel(), n = need(l), d = Math.min(n, doneIn(l)), o = ""; for (var i = 0; i < n; i++) o += '<i class="' + (i < d ? "on" : "") + '"></i>'; return '<div class="lbar" role="img" aria-label="' + d + " of " + n + ' decks cleared">' + o + "</div>"; }
+  function levelLine() { var l = theoryLevel(), n = need(l), d = Math.min(n, doneIn(l)); return d >= n ? "Every level cleared." : "Theory Level " + l + ": " + d + " of " + n + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared"); }
+  function listNames(l) { var a = skills(l).map(function (x) { return MODES[x[0]]; }); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function btn(cls, t, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = t; b.onclick = fn; return b; }
+  function playSkill(x) { audio(); setLevel(x[0], x[1]); start(x[0], true); }
+  function skillList(l) {
+    var d = el("skills", ""); skills(l).forEach(function (x) { var ok = cleared(x[0], x[1]), b = btn("", "", function () { playSkill(x); }); b.dataset.skill = x[0] + x[1]; b.innerHTML = "<span>" + esc(MODES[x[0]]) + "</span><small>" + LEVELS[x[1]].name + (ok ? CHECK : "") + "</small>"; if (ok) b.setAttribute("aria-label", MODES[x[0]] + ", " + LEVELS[x[1]].name + ", cleared"); d.appendChild(b); }); return d;
+  }
+  var openSkills = false;
+  function levelCard() {
+    var d = el("lcard", ""), l = theoryLevel(), nx = nextUp();
+    if (!mem.th[S.inst]) {
+      d.innerHTML = "<h2>Find your theory level</h2><p class=\"muted\">The questions start easy and get harder. Three misses in a row and it stops. About 3 minutes.</p>";
+      var a = btn("go", "Find my level", startTest); a.dataset.c = "test"; d.appendChild(a);
+      var z = btn("link", "I'm new to theory. Start at Level 1", function () { place(1); home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
+    }
+    d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>Theory Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
+    if (nx) { var p = btn("go", "Play: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name, function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }
+    var m = btn("link", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>What's in Level " + l + "</span>" + CHV; d.appendChild(m);
+    if (openSkills) d.appendChild(skillList(l)); return d;
+  }
+  // set the student's step, and open every deck at the level that comes next for them
+  function place(l) {
+    mem.th[S.inst] = l; var set = {};
+    for (var i = 1; i <= TOP; i++) skills(i).forEach(function (x) { if (i < l) set[x[0]] = Math.min(4, x[1] + 1); else if (!set[x[0]]) set[x[0]] = x[1]; });
+    Object.keys(set).forEach(function (m) { setLevel(m, set[m]); }); save();
+  }
+
+  // ---------- the placement test (Alex, 22 Dec 2026): it starts very easy, every right answer goes up a step, three misses in a row end it.
+  // The level comes from all the answers, not from where it stopped: with four answers to choose from, one guess in four is right, and in a
+  // simulation "where it stopped" put 30% of pure guessers three or more steps too high (all answers: 8%; with "I don't know yet" used half the time: 2%).
+  function startTest() {
+    audio(); topic = ""; pushOne(); G = { test: true, was: S.mode, step: 1, row: 0, ans: [], asked: 0, right: 0, last: "", deck: "", used: {}, lock: false, timer: null, wait: null, held: 0 };
+    show("game"); title("Find your level", "Three misses in a row and it stops"); $("skip").hidden = false; if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+    track("aam_cards_test", { inst: S.inst }); testNext();
+  }
+  function testNext() {                                     // no sound cards, and none with only two answers
+    var list = skills(G.step).filter(function (x) { return !/^(hear.|cad1|triad1|tones1)$/.test(x[0] + x[1]); }), fresh = list.filter(function (x) { return x[0] !== G.deck; }); if (fresh.length) list = fresh;
+    var least = Math.min.apply(null, list.map(function (x) { return G.used[x[0]] || 0; })), x = any(list.filter(function (y) { return (G.used[y[0]] || 0) === least; }));      // the deck asked least often so far
+    G.used[x[0]] = (G.used[x[0]] || 0) + 1; G.deck = x[0]; S.mode = x[0]; S.level = x[1]; G.D = DECK[x[0]];
+    $("count").textContent = "Question " + (G.asked + 1); $("clock").innerHTML = '<span class="lives" role="img" aria-label="' + G.row + ' of 3 misses in a row">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < G.row ? "on" : "") + '"></i>'; }).join("") + "</span>";
+    $("fill").style.transform = "scaleX(" + (G.step - 1) / TOP + ")"; deal(G.D ? makeTheory(G.D.pool(x[1]), "", 4) : makeCard(pool(), "", 4), G.asked ? "" : "No clock. Take your time.");
+  }
+  function testAnswer(i) {                                  // i < 0: "I don't know yet", which counts as a miss
+    G.lock = true; G.asked++; var ok = i === G.card.at, btns = root.querySelectorAll(".opt");
+    if (i >= 0) btns[i].classList.add(ok ? "right" : "wrong"); $("said").textContent = ok ? "Yes" : i < 0 ? "No problem" : "Not that one"; $("said").className = "said " + (ok ? "good" : i < 0 ? "tip" : "bad");
+    G.ans.push([G.step, ok]); G.row = ok ? 0 : G.row + 1; if (ok) G.right++;
+    var over = G.row >= 3 || ok && G.step >= TOP || G.asked >= 45; if (ok && G.step < TOP) G.step++;
+    G.wait = setTimeout(function () { if (!G) return; if (over) testDone(); else testNext(); }, ok ? 450 : 800);
+  }
+  function placeFrom(ans) {                                 // the step that explains all the answers best -> the first step the student does not know yet
+    var best = -1e9, at = 0;
+    for (var t = 0; t <= TOP; t++) { var L = 0; ans.forEach(function (a) { var p = a[0] < t ? 0.92 : a[0] === t ? 0.85 : a[0] === t + 1 ? 0.4 : 0.28; L += Math.log(a[1] ? p : 1 - p); }); if (L > best + 1e-9) { best = L; at = t; } }
+    return Math.min(TOP, at + 1);
+  }
+  function testDone() {
+    var had = mem.th[S.inst] ? theoryLevel() : 0, got = placeFrom(G.ans), l = Math.max(had, got), right = G.right, of = G.asked; dropRound(); topic = ""; place(l); l = theoryLevel();
+    track("aam_cards_placed", { inst: S.inst, level: got, right: right, asked: of });
+    showPlaced(l, had && got < had ? "You keep Level " + had + ". Practice only takes you up." : right + " of " + of + " right" + (l > 1 ? ". The easier decks stay open for a refresher." : ". This is the place to start."));
+  }
+  function showPlaced(l, line) {
+    var b = $("placed"), nx = nextUp(); b.innerHTML = '<span class="badge big" aria-hidden="true">' + l + '</span><p class="ask" data-c="placed-t">You are at Theory Level ' + l + '</p><p class="muted">' + line + '</p><p class="lbl" style="text-align:left">In Level ' + l + "</p>"; b.appendChild(skillList(l));
+    if (nx) b.appendChild(btn("go", "Start: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name, function () { playSkill(nx); }));
+    b.appendChild(btn("go ghost", "See everything", function () { topic = ""; home(); }));
+    if (l > 1 && doneIn(l - 1) < need(l - 1)) b.appendChild(btn("link", "Too hard? Start at Level " + (l - 1), function () { place(l - 1); showPlaced(theoryLevel(), "You can take the test again any time, in the settings."); }));
+    title("Your theory level"); show("placed"); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+  }
 
   // ---------- the home screens: topics, then the decks of one topic, each with its own level; instrument, clef and round behind one button
   function seg(el, items, cur, pick) {
@@ -516,7 +618,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     return o + (mode === "name" ? nt(27, 22, true) : nt(11, 34) + nt(27, 22) + nt(43, 10)) + "</svg>";
   }
   var openLv = "";                                          // the deck whose level list is open
-  function show(what) { ["first", "decks", "game", "done"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; $("back").hidden = what !== "decks" || !topic; if (what !== "decks") setOpen(false); }
+  function show(what) { ["first", "decks", "game", "done", "placed"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; $("back").hidden = what !== "decks" || !topic; if (what !== "decks") setOpen(false); }
   function setOpen(on) { $("set").hidden = !on; $("chip").setAttribute("aria-expanded", String(on)); }
   function title(h, sub) { $("title").textContent = h; $("title-sub").textContent = sub || ""; $("title-sub").hidden = !sub; }
   function foot() {
@@ -524,17 +626,19 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
   // the phone's Back button: one step from a topic (or a round in it) to where it was opened, instead of leaving the page
   var topic = "", pushed = false;
-  function openTopic(t) { topic = t; openLv = ""; if (!pushed) { try { history.pushState({ aamTopic: 1 }, ""); pushed = true; } catch (e) {} } home(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); }
+  function pushOne() { if (!pushed) { try { history.pushState({ aamTopic: 1 }, ""); pushed = true; } catch (e) {} } }
+  function openTopic(t) { topic = t; openLv = ""; pushOne(); home(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); }
   function topicsAgain() { if (pushed) history.back(); else { topic = ""; home(); } }
   window.addEventListener("popstate", function () {
     if (!pushed) return; pushed = false; hush();
-    if (G || !$("done").hidden) { if (G) { clearInterval(G.timer); clearTimeout(G.wait); G = null; } openTopic(topic || topicOf(S.mode)); } else { topic = ""; openLv = ""; home(); }
+    if (!topic) { dropRound(); home(); }
+    else if (G || !$("done").hidden) { dropRound(); openTopic(topic); } else { topic = ""; openLv = ""; home(); }
   });
   function topicList() {
-    var box = $("decks"); box.innerHTML = "";
+    var box = $("decks"); box.innerHTML = ""; box.appendChild(levelCard());
     TOPICS.forEach(function (t) {
       var d = document.createElement("div"); d.className = "deck topic"; d.dataset.topic = t[0];
-      var sub = t[2] || (S.inst === "clarinet" ? "Name them fast" : S.inst === "piano" ? "Name them, find them on the keys" : "Name them, find the fingering");
+      var sub = t[2] || (S.inst === "clarinet" ? "Name them fast" : S.inst === "piano" ? "Name them, find the key" : "Name them, find the fingering");
       d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(t[0] === "notes" ? "staff" : t[0]) + '</span><div><button type="button" class="deck-go">' + t[1] + '</button><div class="sub">' + sub + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
       d.querySelector(".deck-go").onclick = function () { openTopic(t[0]); }; box.appendChild(d);
     });
@@ -552,17 +656,18 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     seg($("inst"), INSTS, S.inst, function (v) { S.inst = v; openLv = ""; home(); });
     $("clef-grp").hidden = !!TREBLE_ONLY[S.inst];           // saxophones, flute and clarinet read the treble clef only
     seg($("clef"), [["treble", "Treble"], ["bass", "Bass"], ["both", "Both"]], S.clef, function (v) { S.clef = v; home(); });
+    $("retest").hidden = !mem.th[S.inst];
     seg($("round"), ROUNDS, S.round, function (v) { S.round = v; home(); });
     if (!topic) return topicList();
     var box = $("decks"); box.innerHTML = "";
     decksIn(topic).forEach(function (m) {
       var l = levelOf(m), b = mem.best[bestKey(m, l)], d = document.createElement("div"), open = openLv === m; d.className = "deck"; d.dataset.deck = m;
-      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(m) + '</span><div><button type="button" class="deck-go">' + MODES[m] + '</button><div class="sub"><button type="button" class="lv" aria-expanded="' + open + '" aria-label="' + MODES[m] + ", level: " + LEVELS[l].name + '. Change"><span>' + LEVELS[l].name + CHV + "</span></button><span>" +
+      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(m) + '</span><div><button type="button" class="deck-go">' + MODES[m] + '</button><div class="sub"><button type="button" class="lv" aria-expanded="' + open + '" aria-label="' + MODES[m] + ", level: " + LEVELS[l].name + (cleared(m, l) ? ", cleared" : "") + '. Change"><span>' + (cleared(m, l) ? CHECK : "") + LEVELS[l].name + CHV + "</span></button><span>" +
         (b ? "Best " + b + (roundOf(m) === "sprint" ? " in 60 seconds" : " of " + (roundOf(m) === "ear" ? EAR : CALM)) : "Not played yet") + '</span></div></div><span class="pl" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg></span>';
       if (open) {
         var L = document.createElement("div"); L.className = "lvs"; L.setAttribute("role", "group"); L.setAttribute("aria-label", "Level");
         [1, 2, 3, 4].forEach(function (n) {
-          var o = document.createElement("button"); o.type = "button"; o.dataset.level = n; o.setAttribute("aria-pressed", String(n === l)); o.innerHTML = esc(LEVELS[n].name) + "<small>" + esc(DECK[m] ? DECK[m].lv[n] : LEVELS[n].note) + "</small>";
+          var o = document.createElement("button"); o.type = "button"; o.dataset.level = n; o.setAttribute("aria-pressed", String(n === l)); o.innerHTML = "<span>" + (cleared(m, n) ? CHECK : "") + esc(LEVELS[n].name) + "</span><small>" + esc(DECK[m] ? DECK[m].lv[n] : LEVELS[n].note) + "</small>";
           o.onclick = function () { setLevel(m, n); openLv = ""; home(); root.querySelector('[data-deck="' + m + '"] .lv').focus({ preventScroll: true }); }; L.appendChild(o);
         });
         d.appendChild(L);
@@ -575,13 +680,14 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
 
   // ---------- a round
-  var G = null, SPRINT = 60, CALM = 20, EAR = 10;
-  function start(mode) {
-    if (typeof mode === "string") S.mode = mode;
-    S.level = levelOf(S.mode); topic = topicOf(S.mode); openLv = ""; save();
+  var G = null, SPRINT = 60, CALM = 20, EAR = 10, guided = false;
+  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; } G = null; }
+  function start(mode, path) {                              // path: opened from the theory level, so the next deck follows on and Back goes home
+    if (typeof mode === "string") { S.mode = mode; guided = !!path; }
+    S.level = levelOf(S.mode); topic = guided ? "" : topicOf(S.mode); openLv = ""; pushOne(); save();
     var D = DECK[S.mode], timed = roundOf(S.mode) === "sprint"; if (D) { audio(); if (!D.ear || !PIANO[60]) loadPiano(); }     // inside the tap, so an iPhone lets the page make sound
     G = { P: D ? D.pool(S.level) : pool(), D: D, timed: timed, of: D && D.ear ? EAR : CALM, right: 0, asked: 0, t0: 0, last: "", wrongs: {}, lock: false, timer: null, wait: null, held: 0, card: null, shownAt: 0 };
-    show("game"); title(MODES[S.mode], LEVELS[S.level].name);
+    show("game"); $("skip").hidden = true; title(MODES[S.mode], LEVELS[S.level].name);
     if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
     $("fill").style.transform = "scaleX(" + (timed ? 1 : 0) + ")"; $("clock").textContent = timed ? "1:00" : "";
     next();
@@ -594,26 +700,31 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     $("fill").style.transform = "scaleX(" + left / SPRINT + ")"; var s = Math.ceil(left); $("clock").textContent = s >= 60 ? "1:00" : "0:" + (s < 10 ? "0" : "") + s;
   }
   function next() {
+    if (G.test) return testNext();
     if (!G.timed && G.asked >= G.of) return finish();
-    var c = G.card = G.D ? makeTheory(G.P, G.last) : makeCard(G.P, G.last); G.last = c.id; G.lock = false; G.shownAt = Date.now();
-    $("ask").textContent = c.ask; $("count").textContent = G.right + " right";
-    var tip = G.D && !G.asked ? G.D.tip(S.level) : ""; $("said").textContent = tip; $("said").className = "said" + (tip ? " tip" : "");      // the first card, before the clock starts: how it works, in one line
-    var box = $("show"); box.innerHTML = ""; box.className = "show" + (G.D ? (c.auto ? " none" : " low") : ""); box.appendChild(c.show());
-    $("hearit").hidden = !c.play || !!c.quiet; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it";
+    var c = G.D ? makeTheory(G.P, G.last) : makeCard(G.P, G.last); $("count").textContent = G.right + " right";
+    deal(c, G.D && !G.asked ? G.D.tip(S.level) : "");
+    if (!G.timed) $("fill").style.transform = "scaleX(" + G.asked / G.of + ")";
+    if (c.auto) { var me = G; setTimeout(function () { if (G === me && G.card === c) playIt(c.play()); }, G.asked ? 150 : 700); }
+  }
+  function deal(c, tip) {                                   // put one card on the table
+    G.card = c; G.last = c.id; G.lock = false; G.shownAt = Date.now(); $("ask").textContent = c.ask;
+     $("said").textContent = tip; $("said").className = "said" + (tip ? " tip" : "");      // the first card, before the clock starts: how it works, in one line
+    var box = $("show"); box.innerHTML = ""; box.className = "show" + (G.D ? (c.auto ? " none" : " low") : "") + (G.test ? " low" : ""); box.appendChild(c.show());
+    $("hearit").hidden = !c.play || !!c.quiet || !!G.test; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it";
     box = $("opts"); box.innerHTML = ""; box.style.setProperty("--n", c.opts.length); box.className = "opts" + (c.cls ? " " + c.cls : "");
     c.opts.forEach(function (o, i) {
       var b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.dataset.i = i; b.dataset.k = o.k; b.appendChild(o.f ? o.f() : document.createTextNode(o.t));
       if (o.f) b.setAttribute("aria-label", o.aria && o.aria !== "Answer" ? o.aria : "Answer " + (i + 1)); else if (o.aria) b.setAttribute("aria-label", o.aria);
       b.onclick = function (e) { if (G && G.held) return; e.stopPropagation(); answer(i); }; box.appendChild(b);
     });
-    if (!G.timed) $("fill").style.transform = "scaleX(" + G.asked / G.of + ")";
-    if (c.auto) { var me = G; setTimeout(function () { if (G === me && G.card === c) playIt(c.play()); }, G.asked ? 150 : 700); }
   }
   function go() {                                           // on to the next card; the time spent reading a correction does not count
     if (!G) return; clearTimeout(G.wait); if (G.held && G.t0) G.t0 += Date.now() - G.held; G.held = 0; next();
   }
   function answer(i) {
     if (!G || G.lock || !G.card.opts[i]) return;
+    if (G.test) return testAnswer(i);
     if (!G.t0) { G.t0 = Date.now(); if (G.timed) G.timer = setInterval(tick, 100); }     // the clock starts with the first answer
     G.lock = true; G.asked++;
     var c = G.card, ok = i === c.at, k = S.mode + "|" + c.id, btns = root.querySelectorAll(".opt"), slow = Date.now() - G.shownAt > (G.D ? 9000 : 4000);
@@ -630,17 +741,25 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (!G) return;
     clearInterval(G.timer); clearTimeout(G.wait); hush();
     var now = G.held || Date.now(), secs = G.t0 ? Math.min(G.timed ? SPRINT : 1e9, (now - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;
-    if (G.right > was) mem.best[bk] = G.right; save();
+    if (G.right > was) mem.best[bk] = G.right;
     show("done");
     $("done-h").textContent = G.right > was && was ? "A new best" : "Round over";
     $("score").textContent = G.right; $("score-note").textContent = G.timed ? "right in 60 seconds" : "right out of " + G.asked;
     $("s-acc").textContent = acc + "%"; $("s-rate").textContent = secs > 3 ? Math.round(G.asked / secs * 60) : "–"; $("s-best").textContent = mem.best[bk] || 0;
     var w = Object.keys(G.wrongs).map(function (k) { return G.wrongs[k]; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3), box = $("work"); box.innerHTML = ""; box.className = "work" + (G.D ? " list" : "");
     $("work-grp").hidden = !w.length;
-    // a strong round: offer the next level. The student decides; nothing moves by itself (Alex, 22 Dec 2026)
-    var goal = G.D ? G.D.goal : 20, up = S.level < 4 && (G.timed ? G.right >= goal && acc >= 90 : G.asked >= G.of && G.right >= 0.9 * G.of);
-    $("up-h").hidden = $("up").hidden = !up; $("again").classList.toggle("ghost", up); $("again").textContent = up ? "Stay on " + LEVELS[S.level].name : "Play again";
-    if (up) { $("up-h").textContent = "Ready for " + LEVELS[S.level + 1].name + "?"; $("up").textContent = "Yes, play " + LEVELS[S.level + 1].name; }
+    // a strong round clears the deck at this level, and that is what moves the theory level up (23 Dec 2026)
+    var goal = G.D ? G.D.goal : 20, strong = G.timed ? G.right >= goal && acc >= 90 : G.asked >= G.of && G.right >= 0.9 * G.of, before = theoryLevel(), newly = strong && !cleared(S.mode, S.level);
+    if (strong) mem.clr[S.inst + "|" + S.mode] = Math.max(mem.clr[S.inst + "|" + S.mode] || 0, S.level);
+    var now2 = theoryLevel(), rose = !!mem.th[S.inst] && now2 > before; save();
+    $("rose").hidden = !rose; if (rose) { $("rose-n").textContent = now2; $("rose-t").textContent = "Now open: " + listNames(now2) + "."; track("aam_cards_theory_level", { inst: S.inst, level: now2 }); }
+    $("prog").hidden = rose || !mem.th[S.inst]; $("prog").innerHTML = rose ? "" : levelBar() + '<p class="muted">' + (newly && inLevel(before, S.mode, S.level) ? "Cleared. " : "") + levelLine() + "</p>";
+    // the next deck level is an offer: the student decides (Alex, 22 Dec 2026). Coming from the theory level, the next deck in it is the offer
+    var nx = guided ? nextUp(strong ? S.mode : "") : null, on = guided ? strong && !!nx : strong && S.level < 4;
+    $("up").hidden = !on; $("up-h").hidden = !on || guided; $("again").classList.toggle("ghost", on); $("again").textContent = on && !guided ? "Stay on " + LEVELS[S.level].name : "Play again"; $("change").textContent = guided ? "Home" : "All decks";
+    if (on && !guided) { $("up-h").textContent = "Ready for " + LEVELS[S.level + 1].name + "?"; $("up").textContent = "Yes, play " + LEVELS[S.level + 1].name; }
+    if (on && guided) $("up").textContent = "Next: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name;
+    $("up").onclick = !on ? null : guided ? function () { audio(); setLevel(nx[0], nx[1]); start(nx[0], true); } : function () { audio(); setLevel(S.mode, S.level + 1); track("aam_cards_level", { inst: S.inst, mode: S.mode, level: S.level + 1 }); start(); };
     w.forEach(function (o) {
       var d = document.createElement("div"), r = o.c.recap; box.appendChild(d);
       if (o.c.note) { d.appendChild(staffEl(o.c.note)); d.appendChild(document.createTextNode(nameOf(o.c.note))); return; }
@@ -650,9 +769,10 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     G = null;
   }
   $("again").onclick = function () { start(); };
-  $("up").onclick = function () { audio(); setLevel(S.mode, S.level + 1); track("aam_cards_level", { inst: S.inst, mode: S.mode, level: S.level + 1 }); start(); };
   $("change").onclick = home; $("back").onclick = topicsAgain;
-  $("quit").onclick = function () { hush(); if (G && G.asked) finish(); else { if (G) { clearInterval(G.timer); clearTimeout(G.wait); } G = null; home(); } };
+  $("quit").onclick = function () { hush(); if (G && G.asked && !G.test) finish(); else { dropRound(); home(); } };
+  $("skip").onclick = function () { if (G && G.test && !G.lock) testAnswer(-1); };
+  $("retest").onclick = function () { setOpen(false); startTest(); };
   $("game").addEventListener("click", function (e) { if (G && G.held && Date.now() - G.held > 300 && !e.target.closest("[data-c=quit], .hearit")) go(); });      // after a wrong answer: read it, then tap to go on
   $("chip").onclick = function () { setOpen($("set").hidden); };
   document.addEventListener("keydown", function (e) {      // a keyboard: 1 to 4 pick an answer; on letter cards the letter itself does too

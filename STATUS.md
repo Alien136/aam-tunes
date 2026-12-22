@@ -1365,3 +1365,12 @@ Everything needed to carry on from any conversation is in this repository and in
 - Theory corrections wait for a tap and stop the clock. `Hear it, pick it` is ten rhythms, no clock (round "ear" in the scores).
 - Next level offered at 15 right a minute for quick decks, 12 for theory decks (90% right), or 18 of 20 (9 of 10 by ear).
 - Checks: `check_features.js --only cards` (48), and `tools/dump_theory.js` + `tools/verify_theory.py`: every card against music21.
+
+## 2026-12-23 · Theory level and placement test (TEST COPY, not released)
+- `LADDER` in `theory/cards.html`: 20 theory levels made of the decks at their four levels, each deck level used once, easy to hard, for every
+  instrument (kept per instrument in `mem.th`, cleared decks in `mem.clr`). A strong round clears a deck; all but one of a level's decks
+  (at least two) moves the level up. Practice and later tests never take it down.
+- Placement test (Alex's rule: starts very easy, gets harder, three misses in a row end it): one question a level, four answers, "I don't know
+  yet" counts as a miss. `placeFrom` places from all the answers, not from the stopping point (see `tools/sim_theory_test.py`).
+- Home: a level card with "Play: <next deck>" and "What's in Level N". A round opened there offers the next deck.
+- Checks: `check_features.js --only cards` (placement for four made-up students, level up, never down, Back button).
