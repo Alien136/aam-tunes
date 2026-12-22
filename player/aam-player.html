@@ -137,11 +137,27 @@
 #aam-play .acct-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #aam-play .acct-btn.in { background: #e9b949; color: #15181d; border-color: #e9b949; font-weight: 700; font-size: 18px; line-height: 1; }
 #aam-play .acct-btn:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
-#aam-play .lib-btn { height: 40px; padding: 0 38px 0 16px; border-radius: 999px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c77ba' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 15px center;
-  border: 1px solid var(--line); font: 600 14px var(--body); color: var(--accent-text); display: inline-flex; align-items: center; white-space: nowrap; }
+#aam-play .lib-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none; background: var(--surface); border: 1px solid var(--line); color: var(--accent-text); }
+#aam-play .lib-btn svg, #aam-play .lib-qbox svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; flex: none; } #aam-play .lib-btn span { display: none; }
+#aam-play .acct-in { display: none; }
+#aam-play .acct-up { height: 40px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; white-space: pre; background: #e2b552; color: #15181d; font: 700 14px var(--body); text-decoration: none; }
+#aam-play .acct-btn .hi { display: none; } #aam-play .acct-btn i { font-style: normal; }
+#aam-play .acct-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 72; width: 230px; padding: 4px 16px; background: var(--surface); border-radius: 14px; box-shadow: 0 14px 40px rgba(20,24,29,.28); }
+#aam-play .acct-menu a { display: flex; align-items: center; min-height: 46px; border-bottom: 1px solid var(--line); color: var(--ink); font: 600 15px var(--body); text-decoration: none; } #aam-play .acct-menu a:last-child { border: 0; }
+/* the search box: in the bar on a computer, at the top of the search screen on a phone */
+#aam-play .lib-qbox { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 999px; background: #eef4f9; color: var(--muted); }
+#aam-play .lib-qbox .lib-q { all: unset; box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 0; height: 100%; color: var(--ink); font: 500 16px var(--body); } #aam-play .lib-qbox .lib-q::placeholder { color: var(--muted); opacity: 1; } #aam-play .lib-qbox:focus-within { outline: 2px solid var(--accent); }
+#aam-play .add-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+#aam-play .add-tiles button { display: grid; place-items: center; align-content: center; text-align: center; min-height: 58px; padding: 6px; border: 1.5px solid var(--line); border-radius: 14px; color: var(--accent-text); } #aam-play .add-tiles b { font: 600 14px/1.25 var(--body); } #aam-play .add-tiles small { display: none; }
+#aam-play .add-tiles button[aria-expanded="true"] { background: var(--tint); border-color: var(--accent); }
+#aam-play .lib-mine:not(:has(> :not([hidden]):not(input):not(.err:empty))) { display: none; }
+#aam-play .lib-menu { color: var(--ink); } #aam-play .lib-add .err:empty { display: none; }
+#aam-play .lib-found { display: grid; } #aam-play .lib-more { padding: 6px 10px; color: var(--muted); font: 500 13px var(--body); }
+#aam-play .lib-scan-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 10px; border-top: 1px solid var(--line); margin-top: 4px; font: 500 15px var(--body); } #aam-play .lib-scan-row b { color: var(--accent-text); font-weight: 600; }
+#aam-play .lib-btn:focus-visible, #aam-play .acct-up:focus-visible, #aam-play .acct-in:focus-visible, #aam-play .tb-apps:focus-visible, #aam-play .add-tiles button:focus-visible, #aam-play .lib-tune:focus-visible, #aam-play .lib-scan-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #aam-play .lib-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(20,23,26,.16); padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-#aam-play .lib-pdf { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; }
+#aam-play .lib-pdf { font: 600 13px var(--body); color: var(--muted); padding: 12px 10px 3px; }
 #aam-play .lib-tune { display: grid; gap: 1px; width: 100%; padding: 9px 10px; border-radius: 10px; text-align: left; }
 #aam-play .lib-tune:hover { background: var(--tint); }
 #aam-play .lib-tune b { font: 600 15px var(--display); color: var(--ink); }
@@ -149,13 +165,6 @@
 #aam-play .lib-tune[aria-current="true"] { background: var(--now); }
 #aam-play .lib-tune[aria-current="true"] b, #aam-play .lib-tune[aria-current="true"] small { color: var(--now-ink); }
 #aam-play .lib-add { padding: 0 6px 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-#aam-play .lib-top { position: sticky; top: -8px; z-index: 2; margin: -8px -8px 6px; padding: 12px 14px 10px; background: var(--surface); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }   /* the way home, the search and the code box stay at the top of the list however long it gets (Alex, Dec 2026: scrolling past every PDF to reach them was a chore) */
-#aam-play .lib-top form { display: flex; gap: 8px; margin: 0; }
-#aam-play .lib-top input[type=text], #aam-play .lib-top .lib-q { flex: 1 1 0; width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: 500 16px var(--body); margin: 0; box-shadow: none; background: var(--surface); color: var(--ink); -webkit-appearance: none; appearance: none; box-sizing: border-box; }
-#aam-play .lib-top .lib-q[hidden] { display: none; }
-#aam-play .lib-top input:focus { border-color: var(--accent); outline: 2px solid var(--tint); }
-#aam-play .lib-top .go { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--now); color: var(--now-ink); font: 600 14px var(--body); display: inline-flex; align-items: center; }
-#aam-play .lib-top .err:empty { display: none; }
 #aam-play .lib-tune[hidden], #aam-play .lib-pdf[hidden] { display: none; }
 /* My music: a small x on each of your own tunes marks it to remove; one or many, then "Remove" (Alex, 16 Dec 2026) */
 #aam-play .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 2px; } #aam-play .lib-row[hidden], #aam-play .lib-rmbar[hidden] { display: none; }
@@ -168,9 +177,9 @@
 #aam-play .lib-rmbar [data-r="lib-rm-go"] { background: #b3261e; border-color: #b3261e; color: #fff; }
 #aam-play .lib-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #aam-play .lib-x { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); font: 700 14px var(--body); white-space: nowrap; }
-#aam-play .lib-home { display: block; padding: 0 0 2px; font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
+#aam-play .lib-home { display: flex; align-items: center; min-height: 48px; padding: 0 10px; margin-top: 6px; border-top: 1px solid var(--line); font: 600 14px var(--body); color: var(--accent-text); text-decoration: none; }
 #aam-play .lib-add-t { font: 600 13px var(--body); }
-#aam-play .lib-mine { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; } #aam-play .lib-mine[hidden], #aam-play .lib-mine-rm[hidden] { display: none; }
+#aam-play .lib-mine { display: grid; gap: 6px; } #aam-play .lib-mine[hidden], #aam-play .lib-mine-rm[hidden] { display: none; }
 #aam-play .lib-mine-b { height: 40px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--accent-text); font: 600 14px var(--body); }
 #aam-play .lib-mine small { font: 500 12px/1.4 var(--body); color: var(--muted); }
 #aam-play .lib-scan { display: grid; gap: 8px; } #aam-play .lib-scan[hidden] { display: none; }
@@ -343,7 +352,7 @@
 @media (min-width: 0px) {   /* every screen uses the app layout; wide screens add the block further down */
   /* phones: the music fills the screen; play and tempo sit in a bar pinned to the bottom; the rest is in a settings sheet */
   #aam-play { padding: 14px 8px calc(92px + env(safe-area-inset-bottom)); gap: 14px; }
-  #aam-play .eyebrow { font-size: 10.5px; } #aam-play .lib-btn { height: 36px; font-size: 13px; padding: 0 32px 0 12px; background-position: right 12px center; } #aam-play h1 { font-size: 28px !important; margin: 4px 0 2px; } #aam-play .sub { font-size: 13px; }
+  #aam-play .eyebrow { font-size: 10.5px; } #aam-play h1 { font-size: 28px !important; margin: 4px 0 2px; } #aam-play .sub { font-size: 13px; }
   #aam-play .content { gap: 14px; }
   #aam-play .content, #aam-play .panel { grid-template-columns: minmax(0, 1fr); }
   #aam-play .content > .panel:first-child { padding: 10px 8px; gap: 10px; border-radius: 12px; }
@@ -420,7 +429,7 @@
 #aam-play .mix label[hidden] { display: none; }
 #aam-play .mix-reset { justify-self: start; font: 600 13px var(--body); color: var(--accent-text); padding: 4px 0; }
 /* the public demo (embedded on the lessons page) */
-#aam-play.is-demo .lib, #aam-play.is-demo .x-site, #aam-play.is-demo .sub { display: none !important; }
+#aam-play.is-demo .lib, #aam-play.is-demo .tbar, #aam-play.is-demo .sub { display: none !important; }
 #aam-play .demo-cta { flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: #e0475b; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
 #aam-play .demo-cta:hover { filter: brightness(1.06); }
 #aam-play .demo-bar { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; min-width: 0; }
@@ -476,7 +485,7 @@
   #aam-play .cell.is-start { box-shadow: inset 0 -3px 0 var(--accent); }
   #aam-play .tempo { grid-template-columns: 1fr; } #aam-play .bpm { min-width: 84px; font-size: 20px; } }
 /* wide screens (a computer, or a tablet on its side): the same app, centred in a column, with a roomier play bar */
-#aam-play .p-range, #aam-play .x-site { display: none; }
+#aam-play .p-range { display: none; }
 @media (min-width: 760px) {
   #aam-play.is-open { padding: 14px max(16px, calc((100vw - 1180px) / 2)) 92px; gap: 10px; }
   #aam-play h1 { font-size: 26px !important; } #aam-play .sub { font-size: 13px; }
@@ -499,9 +508,6 @@
   #aam-play .sheet.open { left: 50%; right: auto; bottom: 96px; width: min(560px, calc(100vw - 32px)); transform: translateX(-50%); border-radius: 18px; max-height: calc(100vh - 140px); }
   #aam-play .cell { min-height: 64px; } #aam-play .cell .r { font-size: 30px; } #aam-play .cell .q { font-size: 15px; }
   #aam-play .cell .two .r { font-size: 25px; } #aam-play .cell .two .q { font-size: 13px; }
-  #aam-play.is-open .x-site { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
-    color: var(--muted); font: 600 13px var(--body); text-decoration: none; white-space: nowrap; margin-left: auto; }
-  #aam-play.is-open .x-site:hover { color: var(--accent-text); }
   #aam-play.is-open .head { gap: 10px; } #aam-play.is-open .head-text { flex: 0 1 auto; }
 }
 #aam-play .cell .a { font-style: normal; font-size: .74em; margin-left: .02em; font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols2", "Noto Music", sans-serif; }
@@ -570,8 +576,6 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   #aam-play .p-bpm::after { content: "bpm"; font: 600 11px/1 var(--body); color: var(--muted); padding-top: 5px; }
 }
 @media (max-width: 1099px) { #aam-play .p-left .p-now { display: none; } }   /* with Play in the middle there is only room for the bar-and-chord readout on wide screens */
-#aam-play .lib-btn { width: 40px !important; height: 40px !important; padding: 0 !important; display: grid; place-items: center; background-image: none !important; color: var(--accent-text); flex: none; }
-#aam-play .lib-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .lib-btn[aria-expanded="true"] { background-color: var(--now); color: var(--now-ink); }
 #aam-play [data-r="reps-wrap"] { display: none; }          /* how many times to play is on the play bar again, not in the settings (Alex, 21 Dec 2026) */
 #aam-play .p-right .p-reps { order: -1; margin-right: auto; }     /* right beside Play */
@@ -617,6 +621,36 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .p-met[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .p-met.tick svg path:nth-child(2), #aam-play .p-met.tick svg circle { transform: rotate(-38deg); transform-origin: 12px 16.5px; }
 #aam-play .p-met svg path:nth-child(2), #aam-play .p-met svg circle { transition: transform .12s ease-out; transform-origin: 12px 16.5px; }
+/* the header (22 Dec 2026, Alex: a bar like the big apps have). Computer: a dark bar with All apps, the search box, Add music and the account.
+   Phone: the title keeps the row; the search button opens a full screen with the search box, the ways to add music and the list. */
+#aam-play .lib-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; background: var(--surface); }
+@media (max-width: 759px) {
+  #aam-play .lib-menu { position: fixed; inset: 0; z-index: 99993; width: auto; max-height: none; border: 0; border-radius: 0; box-shadow: none; align-content: start; gap: 6px; padding: 0 12px calc(20px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  #aam-play .lib-top { padding: calc(10px + env(safe-area-inset-top)) 0 8px; } #aam-play .lib-x { border: 0; padding: 0 6px; height: 44px; font-size: 16px; } #aam-play .lib-add { padding: 0; }
+  #aam-play .add-tiles b { font-size: 13.5px; } #aam-play .lib-tune { min-height: 48px; align-content: center; } #aam-play .lib { gap: 6px; margin-top: 0; } #aam-play .head { gap: 8px; } #aam-play .acct-up { padding: 0 11px; font-size: 13px; }
+}
+@media (max-width: 380px) { #aam-play .head:has(.acct-up:not([hidden])):has(.st-pill:not(.inst-pill)) .sub > .inst-ic { display: none; } }
+@media (min-width: 760px) {
+  #aam-play.is-open.has-bar { padding-top: 0; }
+  #aam-play .tbar:not([hidden]) { flex: none; position: relative; z-index: 75; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(170px, 440px) minmax(max-content, 1fr); align-items: center; gap: 16px; min-height: 60px; padding: env(safe-area-inset-top) max(16px, calc((100vw - 1180px) / 2)) 0; margin: 0 calc(-1 * max(16px, (100vw - 1180px) / 2)); background: #15181d; color: #fff; }
+  #aam-play .tb-l { display: flex; align-items: center; gap: 14px; min-width: 0; } #aam-play .tb-r { display: flex; justify-content: flex-end; }
+  #aam-play .tb-brand { color: #fff; text-decoration: none; font: 600 18px/1.2 Fraunces, Georgia, serif; white-space: nowrap; }
+  #aam-play .tb-apps, #aam-play .tbar .lib-btn { display: inline-flex; align-items: center; width: auto; height: 40px; padding: 0 15px; border-radius: 999px; border: 1px solid #4a525c; background: none; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
+  #aam-play .tb-apps:hover, #aam-play .tbar .lib-btn:hover { border-color: #fff; } #aam-play .tbar .lib-btn[aria-expanded="true"] { background: #fff; color: #15181d; }
+  #aam-play .tbar .lib-btn svg { display: none; } #aam-play .tbar .lib-btn span { display: inline; }
+  #aam-play .tbar .lib { position: static; margin: 0; gap: 12px; } #aam-play .tbar .acct-in:not([hidden]) { display: inline-flex; align-items: center; height: 40px; padding: 0 4px; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
+  #aam-play .tbar .acct-btn { width: auto; display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; color: #fff; font: 600 14px var(--body); } #aam-play .tbar .acct-btn .hi { display: inline; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  #aam-play .tbar .acct-btn i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #e2b552; color: #15181d; font-weight: 700; font-size: 17px; }
+  #aam-play .tb-s .lib-qbox { height: 42px; background: #2b3139; color: #c4cbd4; } #aam-play .tb-s .lib-q { color: #fff; font-size: 15px; } #aam-play .tb-s .lib-q::placeholder { color: #c4cbd4; }
+  #aam-play .tb-s .lib-qbox:focus-within { background: #fff; color: #5b7083; outline-color: #e2b552; } #aam-play .tb-s .lib-qbox:focus-within .lib-q { color: #15181d; } #aam-play .tb-s .lib-qbox:focus-within .lib-q::placeholder { color: #5b7083; }
+  #aam-play .tbar .acct-menu, #aam-play .tbar .lib-menu { right: max(16px, calc((100vw - 1180px) / 2)); }
+  #aam-play .tbar .lib-menu { width: 360px; padding: 10px 12px; } #aam-play .tbar .lib-top, #aam-play .tbar .lib-home { display: none; }
+  #aam-play .tbar .lib-menu.m-find { right: auto; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); } #aam-play .tbar .m-find .lib-add, #aam-play .tbar .m-add .lib-list, #aam-play .tbar .m-add .lib-found { display: none !important; }
+  #aam-play .tbar .lib-add { padding: 0; } #aam-play .tbar .add-tiles { grid-auto-flow: row; gap: 0; } #aam-play .tbar .add-tiles button { place-items: start; text-align: left; border: 0; border-radius: 10px; color: var(--ink); padding: 8px 10px; min-height: 54px; } #aam-play .tbar .add-tiles button:hover { background: var(--tint); }
+  #aam-play .tbar .add-tiles b { font-size: 15px; } #aam-play .tbar .add-tiles small { display: block; color: var(--muted); font: 400 13px var(--body); }
+  #aam-play.is-open.has-bar .head-text { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+}
+@media (min-width: 760px) and (max-width: 1023px) { #aam-play .tb-brand { display: none; } #aam-play .tbar:not([hidden]) { grid-template-columns: auto minmax(150px, 1fr) auto; } }
 /* Practice settings: one list of rows (22 Dec 2026) */
 #aam-play .sheet-body [data-r="row-band"], #aam-play .sheet-body [data-r="row-mix"], #aam-play .sheet-body [data-r="row-loop"], #aam-play .sheet-body .hint, #aam-play .sheet-body .tips-panel { display: none; }
 #aam-play .set [hidden] { display: none !important; }
@@ -686,6 +720,11 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 </style>
 
 <div id="aam-play">
+  <div class="tbar" data-r="tbar" hidden>
+    <div class="tb-l"><a class="tb-brand" href="https://alexattardmusic.com/">Alex Attard Music</a><a class="tb-apps" data-r="home-a" href="/">All apps</a></div>
+    <div class="tb-s" data-r="tb-s"></div>
+    <div class="tb-r" data-r="tb-r"></div>
+  </div>
   <header class="head">
     <div class="head-text">
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
@@ -693,29 +732,30 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <p class="sub" data-r="subtitle"></p>
       <span class="mic-on" data-r="mic-on" hidden>Microphone on</span>
     </div>
-    <a class="x-site" data-r="home-a" href="/">← Website</a>
     <div class="lib" data-r="lib" hidden>
+      <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="Find or add music"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>+ Add music</span></button>
+      <a class="acct-in" data-r="acct-in" href="https://alexattardmusic.com/account/" hidden>Log in</a>
+      <a class="acct-up" data-r="acct-up" href="https://alexattardmusic.com/account/?new=1" hidden>Sign up<span class="lg"> free</span></a>
       <a class="acct-btn" data-r="acct-btn" href="https://alexattardmusic.com/account/" hidden></a>
-      <button class="lib-btn" data-r="lib-btn" aria-haspopup="true" aria-expanded="false" aria-label="My tunes" title="My tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h9M4 16.5h6"/><path d="M17.6 17.2V9.4l3.2-1"/><circle cx="15.6" cy="17.3" r="2.1" fill="currentColor" stroke="none"/></svg></button>
+      <div class="acct-menu" data-r="acct-menu" hidden></div>
       <div class="lib-menu" data-r="lib-menu" hidden>
-        <div class="lib-top">
-          <div class="lib-bar"><a class="lib-home" data-r="home-b" href="/">← Website</a><button type="button" class="lib-x" data-r="lib-close" aria-label="Close this list and go back to the music">Close ✕</button></div>
-          <input type="search" class="lib-q" data-r="lib-q" placeholder="Search my tunes" aria-label="Search my tunes" autocomplete="off" spellcheck="false" hidden>
-          <div class="lib-add-t">Add another PDF</div>
-          <form data-r="add-form" autocomplete="off">
+        <div class="lib-top" data-r="lib-top">
+          <div class="lib-qbox" data-r="lib-qbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" class="lib-q" data-r="lib-q" placeholder="Search tunes and booklets" aria-label="Search my tunes and booklets" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"></div>
+          <button type="button" class="lib-x" data-r="lib-close" aria-label="Close and go back to the music">Close</button>
+        </div>
+        <div class="lib-add" data-r="lib-add">
+          <div class="add-tiles">
+            <button type="button" data-r="scan-btn" aria-expanded="false" hidden><b>Scan a page</b><small>Take a photo, hear it play</small></button>
+            <button type="button" data-r="code-btn" aria-expanded="false"><b>Enter a code</b><small>Printed on page 1 of your booklet</small></button>
+            <button type="button" data-r="mine-btn" hidden><b>Add a file</b><small>MusicXML from a notation app</small></button>
+          </div>
+          <form data-r="add-form" autocomplete="off" hidden>
             <input type="text" data-r="add-code" placeholder="Code from page 1" aria-label="Code from your PDF" autocapitalize="characters" spellcheck="false">
             <button type="submit" class="go">Add</button>
           </form>
           <div class="err" data-r="add-err" aria-live="polite"></div>
-        </div>
-        <div data-r="lib-list"></div>
-        <div class="lib-pdf" data-r="lib-none" hidden>No tune matches that.</div>
-        <div class="lib-add">
           <div class="lib-mine" data-r="mine" hidden>
-            <button type="button" class="lib-mine-b" data-r="mine-btn">Add my own music</button>
             <input type="file" data-r="mine-file" accept=".musicxml,.mxl,.xml" hidden>
-            <small>A MusicXML file from your notation app: a one-line melody or a piano part. It stays on this device.</small>
-            <button type="button" class="lib-mine-b" data-r="scan-btn" aria-expanded="false">Scan a page</button>
             <div class="lib-scan" data-r="scan-form" hidden>
               <label>This part is written for
                 <select data-r="scan-inst"><option value="alto">Alto saxophone</option><option value="tenor">Tenor saxophone</option><option value="bari">Baritone saxophone</option><option value="soprano">Soprano saxophone</option>
@@ -743,6 +783,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
             <button type="button" class="lib-mine-rm" data-r="mine-rm" hidden>Remove this tune from this device</button>
           </div>
         </div>
+        <div class="lib-found" data-r="lib-found" aria-live="polite" hidden></div>
+        <div class="lib-list" data-r="lib-list"></div>
+        <a class="lib-home" data-r="home-b" href="/">All apps</a>
       </div>
     </div>
   </header>
@@ -1064,7 +1107,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 var PLAYER_VERSION = "test copy";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
-var STUDENT_HOME_LABEL = "Student home";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
+var STUDENT_HOME_LABEL = "All apps";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
 var SAMPLE_BASE = "https://alexattardmusic.com/wp-content/uploads/2026/11/";    // folder with p36.mp3 ... d-ride.mp3 (keep the final "/")
 // The band's sounds (piano, upright bass, jazz drum kit). Addresses for the SAME folder, tried in order. If none can be
 // reached, the player falls back to the small classic sounds in SAMPLE_BASE. Add ?sound=classic to a link to hear those.
@@ -4011,7 +4054,7 @@ function aamBoot(TUNE) {
 
 (function () { var v = document.querySelector('#aam-play [data-r="ver"]'); if (v) v.textContent = "Player version: " + PLAYER_VERSION; })();
 (function () {   // the way back out of the player: to the student login page (see SETTINGS)
-  var label = "\u2190 " + (STUDENT_HOME_LABEL || (STUDENT_HOME === "/" ? "Website" : "Student login"));
+  var label = (STUDENT_HOME_LABEL || (STUDENT_HOME === "/" ? "Website" : "Student login"));
   [].slice.call(document.querySelectorAll('#aam-play [data-r="home-a"], #aam-play [data-r="home-b"]')).forEach(function (a) { a.href = STUDENT_HOME; a.textContent = label; });
 })();
 // ---------- My music (test copy only until Alex has tried it): a MusicXML file from the student's own device becomes a tune.
@@ -5717,16 +5760,17 @@ function aamLibrary() {
     var done = false, fin = function () { if (!done) { done = true; go(window.AAM_ACCT || null); } };
     window.addEventListener("aam-acct-ready", fin, { once: true }); setTimeout(fin, 2500); }); };
   var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
-  function acctBtn() {                                   // the account button beside My tunes: who is signed in on this device, or a way to sign in
-    var b = $("acct-btn"); if (!b || DEMO) return;
+  function acctBtn() {                                   // signed out: Log in and Sign up. Signed in: "Hi, name" (a phone: the gold initial), which opens a small menu
+    var b = $("acct-btn"), m = $("acct-menu"); if (!b || DEMO) return;
     var name = ""; try { name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
-    var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search);
-    b.href = "https://alexattardmusic.com/account/" + (beta ? "?beta" : "");
-    b.classList.toggle("in", on);
-    b.innerHTML = on && name ? "" : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-    if (on && name) b.textContent = name.charAt(0).toUpperCase();
-    var lab = on ? "My account" + (name ? " (" + name + "): your practice is saved" : ": your practice is saved") : "Sign in to save your practice and books";
-    b.setAttribute("aria-label", lab); b.title = lab; b.hidden = false;
+    var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com/account/";
+    b.href = $("acct-in").href = A + (beta ? "?beta" : ""); $("acct-up").href = A + "?new=1" + (beta ? "&beta" : "");
+    $("acct-in").hidden = $("acct-up").hidden = on; b.hidden = !on; b.classList.toggle("in", on); m.hidden = true;
+    if (!on) return;
+    b.innerHTML = '<span class="hi">' + (name ? "Hi, " + esc(name) : "My account") + "</span><i>" + (name ? esc(name.charAt(0).toUpperCase()) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>') + "</i>";
+    b.setAttribute("aria-label", "My account" + (name ? " (" + name + ")" : "") + ": your practice is saved"); b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
+    m.innerHTML = [["My account", b.href], ["Lessons and billing", "https://alexattardmusic.com/student-login/#billing"], [STUDENT_HOME_LABEL || "All apps", STUDENT_HOME], ["Sign out", A + "?signout=1" + (beta ? "&beta" : "")]].map(function (x) { return '<a href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>"; }).join("");
+    b.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); var show = m.hidden; open(false); m.hidden = !show; b.setAttribute("aria-expanded", String(show)); };
   }
   window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") acctBtn(); });
   function acctLibPut() {
@@ -5890,30 +5934,44 @@ function aamLibrary() {
   }
   var go = function (slug) { if (DEMO) { try { window.parent.aamDemoGo(slug); } catch (e) {} return; } AAM_MINE.settle().then(function () { location.href = urlFor(slug); }); };
 
+  var wideBar = window.matchMedia("(min-width: 760px)");
+  function place() {                                     // a computer: the search box, Add music and the account sit in the dark bar; a phone (and the code screen): beside the title
+    if (DEMO) return;
+    var bar = wideBar.matches && !!menuFor, lb = $("lib"), box = $("lib-qbox"), to = bar ? $("tb-r") : root.querySelector(".head"), qt = bar ? $("tb-s") : $("lib-top");
+    $("tbar").hidden = !bar; root.classList.toggle("has-bar", bar);
+    if (lb.parentNode !== to) to.appendChild(lb);
+    if (box.parentNode !== qt) qt.insertBefore(box, qt.firstChild);
+    $("lib-q").placeholder = bar ? "Search tunes and booklets" : "Search or type a code"; $("lib-btn").setAttribute("aria-label", bar ? "Add music" : "Find or add music");
+  }
+  if (wideBar.addEventListener) wideBar.addEventListener("change", function () { open(false); place(); }); else wideBar.addListener(function () { open(false); place(); });
+  var menuFor = null;
   function menu(current) {
-    $("lib").hidden = false; acctBtn();
-    var html = "";
+    menuFor = current; place(); $("lib").hidden = false; acctBtn();
+    var head = function (t) { return '<div class="lib-pdf">' + esc(t) + "</div>"; }, books = "", ones = "", sets = "", own = "", mineAll = {};
+    var line = function (s, sub) { var t = CAT.tunes[s]; return '<button class="lib-tune" data-slug="' + esc(s) + '"' + (s === current ? ' aria-current="true"' : "") + "><b>" + esc(t.title) + "</b><small>" + esc(sub == null ? t.subtitle : sub) + "</small></button>"; };
     myPdfs().forEach(function (p) {
-      if (!p.contents) html += '<div class="lib-pdf">' + esc(p.title) + "</div>";
+      p.tunes.forEach(function (s) { mineAll[s] = p; });
       if (p.contents) {                                  // a booklet: one entry that opens where you left off in it
         var here = p.tunes.indexOf(current) >= 0, to = here ? current : (lib.at && lib.at[p.id]) || p.tunes[0];
-        html += '<button class="lib-tune" data-slug="' + esc(to) + '"' + (here ? ' aria-current="true"' : "") + "><b>" + esc(p.title) + "</b><small>" + p.tunes.length + " exercises · tap the title for the contents</small></button>";
+        books += '<button class="lib-tune" data-slug="' + esc(to) + '"' + (here ? ' aria-current="true"' : "") + "><b>" + esc(p.title) + "</b><small>" + p.tunes.length + " exercises · tap the title for the contents</small></button>";
         return;
       }
-      var mine = p.id === AAM_MINE.PDF;
-      p.tunes.forEach(function (s) {
-        var t = CAT.tunes[s]; if (!t) return;
-        var row = '<button class="lib-tune" data-slug="' + esc(s) + '"' + (s === current ? ' aria-current="true"' : "") + "><b>" + esc(t.title) + "</b><small>" + esc(t.subtitle) + "</small></button>";
-        html += mine ? '<div class="lib-row' + (rmMarked[s] ? " marked" : "") + '">' + row + '<button type="button" class="lib-rmx" data-x="' + esc(s) + '" aria-pressed="' + (rmMarked[s] ? "true" : "false") + '" aria-label="Remove ' + esc(t.title) + '" title="Remove">\u00d7</button></div>' : row;
-      });
-      if (mine) html += '<div class="lib-rmbar" data-r="lib-rmbar" hidden><button type="button" data-r="lib-rm-go"></button><button type="button" data-r="lib-rm-all">Select all</button><button type="button" data-r="lib-rm-cancel">Cancel</button></div>';
+      if (p.id === AAM_MINE.PDF) {
+        p.tunes.forEach(function (s) { if (CAT.tunes[s]) own += '<div class="lib-row' + (rmMarked[s] ? " marked" : "") + '">' + line(s) + '<button type="button" class="lib-rmx" data-x="' + esc(s) + '" aria-pressed="' + (rmMarked[s] ? "true" : "false") + '" aria-label="Remove ' + esc(CAT.tunes[s].title) + '" title="Remove">\u00d7</button></div>'; });
+        own += '<div class="lib-rmbar" data-r="lib-rmbar" hidden><button type="button" data-r="lib-rm-go"></button><button type="button" data-r="lib-rm-all">Select all</button><button type="button" data-r="lib-rm-cancel">Cancel</button></div>';
+        return;
+      }
+      var rows = p.tunes.filter(function (s) { return CAT.tunes[s]; }).map(function (s) { return line(s); });
+      if (rows.length === 1) ones += rows[0]; else if (rows.length) sets += head(p.title) + rows.join("");
     });
+    var last = (lib.recent || []).filter(function (s) { return s !== current && CAT.tunes[s] && mineAll[s]; }).slice(0, 3);
+    var html = (last.length ? head("Recent") + last.map(function (s) { return line(s, mineAll[s].id === AAM_MINE.PDF ? "My music" : mineAll[s].contents ? mineAll[s].title : null); }).join("") : "") +
+      (own ? head("My music") + own : "") + (books ? head("My booklets") + books : "") + (ones ? head("Studies") + ones : "") + sets;
     $("lib-list").innerHTML = html || '<div class="lib-pdf">No tunes yet</div>';
-    $("lib-q").hidden = root.querySelectorAll(".lib-tune").length < 8; if ($("lib-q").hidden) $("lib-q").value = "";      // a short list needs no search
     libFilter();
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
     var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
-    [].forEach.call(root.querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { if (b.dataset.slug !== current) go(b.dataset.slug); else open(false); }; });
+    [].forEach.call($("lib-list").querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { pickTune(b.dataset.slug); }; });
     rmBar(current);
   }
   // Removing your own tunes from the list (16 Dec 2026, Alex: "lets just add a little X button so we can delete one or do group deletes"):
@@ -5944,25 +6002,63 @@ function aamLibrary() {
       } else AAM_MINE.settle().then(function () { menu(current); });
     };
   }
-  function libFilter() {                                   // show the tunes whose name or line under it holds every word typed; a PDF's heading stays only while one of its tunes does
-    var words = ($("lib-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), head = null, shown = 0, any = 0;
-    [].forEach.call($("lib-list").children, function (el) {
-      if (el.classList.contains("lib-pdf")) { if (head) head.hidden = !shown; head = el; shown = 0; return; }
-      if (el.classList.contains("lib-rmbar")) return;
-      var t = el.textContent.toLowerCase(), ok = words.every(function (w) { return t.indexOf(w) >= 0; });
-      el.hidden = !ok; if (ok) { shown++; any++; }
+  function pickTune(slug) { if (slug !== menuFor) go(slug); else open(false); }
+  // Search (22 Dec 2026): every song of every booklet on this device by name, number or booklet, not only the booklets' titles. Something that
+  // looks like a booklet code offers to unlock it. Only music the student has: other booklets wait for a catalog (Alex).
+  var flat = function (x) { x = String(x || "").toLowerCase(); return (x.normalize ? x.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : x).replace(/[\u2018\u2019']/g, ""); };
+  function libFilter() {
+    var q = $("lib-q").value || "", words = flat(q).split(/[^a-z0-9#\u266d\u266f]+/).filter(Boolean), box = $("lib-found"), MAX = 30;
+    $("lib-list").hidden = !!words.length; box.hidden = !words.length; if (!words.length) { box.innerHTML = ""; return; }
+    var has = function (k) { return words.every(function (w) { return k.indexOf(w) >= 0; }); }, seen = {}, books = [], hits = [], here = pdfOf(menuFor || "");
+    var inBook = {}; myPdfs().forEach(function (p) { if (p.contents && has(flat(p.title))) { books.push(p); p.tunes.forEach(function (s) { inBook[s] = 1; }); } });
+    myPdfs().forEach(function (p) {
+      p.tunes.forEach(function (s, i) {
+        var t = CAT.tunes[s]; if (!t || seen[s]) return;
+        var name = flat(t.title), at = has(name) ? (name.replace(/^\d+ \u00b7 /, "").indexOf(words[0]) === 0 || name.indexOf(words[0] + " ") === 0 ? 0 : 1) : has(name + " " + flat(t.subtitle) + " " + flat(p.title)) ? 2 : -1;
+        if (at < 0 || at === 2 && inBook[s]) return;      // the booklet itself is offered: not each of its lines as well
+        seen[s] = 1; hits.push({ s: s, k: at * 2 + (here && p.id === here.id ? 0 : 1), i: hits.length, sub: p.id === AAM_MINE.PDF ? "My music" : p.contents ? (pdfOf(s) || p).title : t.subtitle });
+      });
     });
-    if (head) head.hidden = !shown;
-    $("lib-none").hidden = !words.length || any > 0;
+    hits.sort(function (a, b) { return a.k - b.k || a.i - b.i; });
+    var row = function (slug, t, sub) { return '<button class="lib-tune" data-slug="' + esc(slug) + '"' + (slug === menuFor ? ' aria-current="true"' : "") + "><b>" + esc(t) + "</b><small>" + esc(sub) + "</small></button>"; };
+    var code = /^\s*[a-z]{2,4}[\s-]?\d{4}\s*$/i.test(q) ? q.trim().toUpperCase() : "", html = "";
+    if (code) html += '<button class="lib-tune" data-code="' + esc(code) + '"><b>Unlock with this code</b><small>' + esc(code) + "</small></button>";
+    if (books.length) html += '<div class="lib-pdf">Booklets</div>' + books.slice(0, 6).map(function (p) { return row((lib.at && lib.at[p.id]) || p.tunes[0], p.title, p.tunes.length + " exercises"); }).join("");
+    if (hits.length) html += '<div class="lib-pdf">Tunes and exercises</div>' + hits.slice(0, MAX).map(function (h) { return row(h.s, CAT.tunes[h.s].title, h.sub); }).join("") + (hits.length > MAX ? '<p class="lib-more">' + (hits.length - MAX) + " more. Type another word to narrow it down.</p>" : "");
+    if (!html) html = '<div class="lib-pdf" data-r="lib-none">Nothing in your music matches that.</div>';
+    if (!$("scan-btn").hidden) html += '<button class="lib-scan-row"><span>Not here? Scan the page and play it.</span><b>Scan</b></button>';
+    box.innerHTML = html;
+    [].forEach.call(box.querySelectorAll("[data-slug]"), function (b) { b.onclick = function () { pickTune(b.dataset.slug); }; });
+    var cb = box.querySelector("[data-code]"); if (cb) cb.onclick = function (e) { e.stopPropagation(); useCode(cb.dataset.code); };
+    var sr = box.querySelector(".lib-scan-row"); if (sr) sr.onclick = function (e) { e.stopPropagation(); $("lib-q").value = ""; libFilter(); open(true, "add"); if ($("scan-form").hidden) $("scan-btn").click(); };
   }
-  $("lib-q").addEventListener("input", libFilter);
-  function open(on) { $("lib-menu").hidden = !on; $("lib-btn").setAttribute("aria-expanded", on ? "true" : "false"); if (on) $("add-err").textContent = ""; }
-  $("lib-btn").onclick = function (e) { e.stopPropagation(); open($("lib-menu").hidden); };
+  function codeOpen(on) { $("add-form").hidden = !on; $("code-btn").setAttribute("aria-expanded", String(on)); if (!on) $("add-err").textContent = ""; }
+  function useCode(code) { $("lib-q").value = ""; libFilter(); open(true, "add"); codeOpen(true); $("add-code").value = code; $("add-form").querySelector(".go").click(); }
+  $("code-btn").onclick = function () { var on = $("add-form").hidden; codeOpen(on); if (on) { if (!$("scan-form").hidden) $("scan-btn").click(); $("add-code").focus(); } };
+  $("lib-q").addEventListener("input", function () { if ($("lib-menu").hidden || !$("lib-menu").classList.contains("m-find")) open(true, "find"); libFilter(); $("lib-menu").scrollTop = 0; });
+  $("lib-q").addEventListener("focus", function () { if (!$("tbar").hidden) open(true, "find"); });
+  $("lib-q").addEventListener("click", function () { if (!$("tbar").hidden) open(true, "find"); });
+  $("lib-q").addEventListener("keydown", function (e) {
+    var first = $("lib-menu").querySelector((($("lib-found").hidden ? ".lib-list" : ".lib-found")) + " .lib-tune");
+    if (e.key === "Enter") { e.preventDefault(); if (!$("lib-found").hidden && first) first.click(); } else if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+  });
+  $("lib-menu").addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" || !e.target.matches(".lib-tune, .lib-scan-row")) return;
+    var all = [].filter.call($("lib-menu").querySelectorAll(".lib-tune, .lib-scan-row"), function (x) { return x.offsetParent; }), i = all.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1);
+    e.preventDefault(); if (i < 0) $("lib-q").focus(); else if (all[i]) all[i].focus();
+  });
+  // on a computer the panel under the bar shows one thing: the search ("find") or the ways to add music ("add"). On a phone it is one screen with both.
+  function open(on, how) {
+    var m = $("lib-menu"); m.hidden = !on; m.classList.toggle("m-find", !!on && how === "find"); m.classList.toggle("m-add", !!on && how !== "find");
+    $("lib-btn").setAttribute("aria-expanded", on && how !== "find" ? "true" : "false"); if ($("acct-menu")) { $("acct-menu").hidden = true; $("acct-btn").setAttribute("aria-expanded", "false"); }
+    if (on) $("add-err").textContent = ""; else if ($("lib-q").value) { $("lib-q").value = ""; libFilter(); }
+  }
+  $("lib-btn").onclick = function (e) { e.stopPropagation(); open($("lib-menu").hidden || $("lib-menu").classList.contains("m-find"), "add"); };
   $("lib-close").onclick = function (e) { e.stopPropagation(); open(false); };      // Alex, 6 Dec 2026: with the scan form in it, the list needs a plain way back to the music
   (function () {                                          // My music: in the test copy only, until Alex has tried it with real files
     var box = $("mine"), file = $("mine-file"), err = $("mine-err"), rm = $("mine-rm");
     if (!box || DEMO || !canStore) return;                   // released to students in v1.8.1 (13 Dec 2026: Alex said ship; v1.8 still hid it)
-    box.hidden = false;
+    box.hidden = $("mine-btn").hidden = $("scan-btn").hidden = false;
     $("mine-btn").onclick = function () { err.textContent = ""; file.value = ""; file.click(); };
     file.onchange = function () {
       var f = file.files && file.files[0]; if (!f) return;
@@ -6008,7 +6104,7 @@ function aamLibrary() {
     $("scan-code-change").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
     sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
       if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
-      sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow();
+      sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow(); if (!sForm.hidden) codeOpen(false);
     };
     if (passNew || /[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { firstOpen(); }, 700);      // arrived by the mailed link (or &first=1, how Alex looks at it): the guided first scan
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
@@ -6284,8 +6380,8 @@ function aamLibrary() {
       if (to) go(to); else AAM_MINE.settle().then(function () { location.href = location.pathname + (TESTQ ? "?" + TESTQ.slice(1) : ""); });
     };
   })();
-  document.addEventListener("click", function (e) { if (!$("lib").contains(e.target)) open(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") open(false); });
+  document.addEventListener("click", function (e) { if (!$("lib").contains(e.target) && !$("lib-qbox").contains(e.target)) open(false); else if (!$("acct-menu").contains(e.target)) $("acct-menu").hidden = true; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { open(false); if (document.activeElement === $("lib-q")) $("lib-q").blur(); } });
   function codeForm(form, input, err, onOk) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -6428,6 +6524,7 @@ function aamLibrary() {
   }
   function start(slug) {
     var pd = pdfOf(slug); if (pd && pd.contents) { lib.at = lib.at || {}; lib.at[pd.id] = slug; }   // remember the place in a booklet
+    lib.recent = [slug].concat((lib.recent || []).filter(function (s) { return s !== slug; })).slice(0, 6);
     lib.last = slug; save(); menu(slug); if (!DEMO) contents(slug);
     var newcomer = pd && /starter/.test(pd.id) && !lib.all;      // a free Starter Pack and no teacher's code on this device
     if (wantPdf) { wantPdf = false; if (tocOpen) tocOpen(true); }
