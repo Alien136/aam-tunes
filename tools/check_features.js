@@ -731,6 +731,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(await page.evaluate(() => !!document.querySelector(".tour") && /1 of 6/.test(document.querySelector(".tour").textContent) && !document.querySelector('[data-r="sheet"]').classList.contains("open")), "settings: \"Show me around\" closes the settings and starts the tour");
     await page.context().close();
     const ls = await open({ ...devices["iPhone 13"] }, "f-blues-piano");
+    for (const w of [320, 360, 393, 430]) { await ls.setViewportSize({ width: w, height: 700 }); await ls.waitForTimeout(150);      // phones: the play bar is a mirror image around Play (22 Dec 2026)
+      const m = await ls.evaluate(() => { const b = ["p-bpm", "p-met", "p-play", "p-reps", "p-gear"].map(r => document.querySelector('[data-r="' + r + '"]').getBoundingClientRect()), c = b[2].left + b[2].width / 2, gap = i => b[i + 1].left - b[i].right;
+        return { mid: Math.abs(c - innerWidth / 2), out: Math.abs((c - b[0].left) - (b[4].right - c)), inn: Math.abs((c - b[1].left) - (b[3].right - c)), w: Math.abs(b[0].width - b[4].width) + Math.abs(b[1].width - b[3].width), h: Math.max(...[0, 1, 3, 4].map(i => Math.abs(b[i].height - b[0].height))), g: Math.abs(gap(0) - gap(1)) + Math.abs(gap(2) - gap(3)), min: Math.min(gap(0), gap(1), gap(2), gap(3)) }; });
+      expect(m.mid < 1 && m.out < 1 && m.inn < 1 && m.w < 1 && m.h < 1 && m.g < 2 && m.min >= 6, "play bar at " + w + ": the same on both sides of Play (" + JSON.stringify(m) + ")"); }
     expect(await ls.evaluate(() => !document.querySelector('[data-r="p-key"]').hidden && !document.querySelector('[data-r="cycle"]').hidden), "a lead sheet keeps its key button and \"Through the keys\"");
     await ls.context().close();
   }
@@ -758,7 +762,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const fit = await page.evaluate(() => { const a = document.querySelector('[data-r="apply"]').getBoundingClientRect(), pl = document.querySelector('[data-r="p-play"]').getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - pl.left - pl.width / 2) <= 2 && a.bottom <= pl.top && a.left >= 0 && a.right <= innerWidth; });
     expect(fit, "\"Apply changes\" sits just above the Play button");
     const keyBefore = await txt(page, "p-key-k");
-    await page.click('[data-r="p-key"]'); await page.click('[data-r="k-keys"] button:not([aria-pressed="true"])'); await page.click('[data-r="k-close"]'); await page.waitForTimeout(300);
+    if (await page.isVisible('[data-r="p-key"]')) await page.click('[data-r="p-key"]'); else { await page.click('[data-r="p-gear"]'); await page.waitForTimeout(400); await page.click('[data-r="key-btn"]'); expect(await page.evaluate(() => !document.querySelector('[data-r="sheet"]').classList.contains("open") && !document.querySelector('[data-r="kdlg"]').hidden), "phone: Key is in the settings; the sheet closes and the key window opens"); await page.waitForTimeout(400); } await page.click('[data-r="k-keys"] button:not([aria-pressed="true"])'); await page.click('[data-r="k-close"]'); await page.waitForTimeout(300);
     expect((await pill()) === "Apply 2 changes" && (await txt(page, "p-key-k")) === keyBefore, "playing: a key change waits too, and the page does not move");
     await page.waitForTimeout(9000);                          // far enough down the page for the page-turn copy to appear
     const over = await page.evaluate(() => { const o = document.querySelector(".score-over"); return o ? [o.querySelectorAll(".lr-line").length, o.querySelectorAll(".lr-now").length, o.querySelectorAll("#lr-soft").length, document.querySelectorAll(".score .lr-line").length].join() : "none"; });

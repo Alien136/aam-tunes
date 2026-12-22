@@ -598,6 +598,18 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   #aam-play .pbar { gap: 4px; padding-left: 8px; padding-right: 8px; } #aam-play .p-left, #aam-play .p-right { gap: 4px; } #aam-play .pbar .play { width: 52px; height: 52px; }
   #aam-play .p-bpm { min-width: 58px; padding: 0 6px; font-size: 18px; gap: 3px; } #aam-play .p-met { width: 36px; } #aam-play .p-key { min-width: 36px; padding: 0 6px; } #aam-play .p-reps { min-width: 38px; padding: 0 4px; } #aam-play .p-gear { width: 36px; height: 40px; border-radius: 12px; } }
 @media (max-width: 380px) { #aam-play .p-ic, #aam-play .p-met, #aam-play .p-gear { width: 32px; } #aam-play .p-key { min-width: 32px; padding: 0 4px; } #aam-play .p-reps { min-width: 36px; } #aam-play .pbar, #aam-play .p-left, #aam-play .p-right { gap: 3px; } #aam-play .p-bpm { min-width: 54px; padding: 0 4px; } }
+/* phones: the play bar is the same on both sides of Play (Alex, 22 Dec 2026): tempo and settings outside, metronome and repeats inside, one height,
+   one corner, equal spaces. The key button is in the settings there */
+@media (max-width: 620px) {
+  #aam-play .pbar { gap: 0; padding-left: 12px; padding-right: 12px; } #aam-play .pbar .play { width: 56px; height: 56px; }
+  #aam-play .pbar .p-left, #aam-play .pbar .p-right { gap: 0; justify-content: space-between; }
+  #aam-play .pbar .p-left::after, #aam-play .pbar .p-right::before { content: ""; width: 0; } #aam-play .pbar .p-right::before { order: -2; }      /* makes the gap beside Play the same as the outer one */
+  #aam-play .pbar .p-bpm, #aam-play .pbar .p-gear { box-sizing: border-box; width: 56px; min-width: 56px; height: 46px; padding: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+  #aam-play .pbar .p-bpm { flex-direction: column; gap: 1px; font-size: 18px; } #aam-play .pbar .p-bpm::after { font-size: 10.5px; padding: 0; }
+  #aam-play .pbar .p-met, #aam-play .pbar .p-reps { box-sizing: border-box; width: 46px; min-width: 46px; height: 46px; padding: 0; border-radius: 14px; font-size: 15px; margin: 0; }
+  #aam-play .pbar .p-gear svg, #aam-play .pbar .p-met svg { width: 24px; height: 24px; }
+  #aam-play .pbar .p-key { display: none; } #aam-play .sheet .key-btn:not([hidden]) { display: inline-block; }
+}
 @media (min-width: 621px) and (max-width: 1099px) { #aam-play .pbar .p-range { display: none; } }      /* a tablet: the two step buttons are enough once the tuner sits beside the metronome */
 #aam-play .music-row [data-r="learn-btn"] { margin-left: auto; } #aam-play .music-row [data-r="learn-btn"] + .chip.next-line, #aam-play .music-row [data-r="learn-btn"]:not([hidden]) ~ .chip.next-line { margin-left: 0; }
 #aam-play .p-met svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1560,7 +1572,7 @@ function aamBoot(TUNE) {
     }
     keyApply = function () { keyLabels(); cells.forEach(function (c, i) { [].forEach.call(c.querySelectorAll(".c > b"), function (b, j) { b.innerHTML = chordHTML(TUNE.bars[i][j]); }); }); fitChords(); perShown = 0; drawScore(); };
     function open(on) { dlg.hidden = !on; }
-    $("p-key").onclick = $("key-btn").onclick = function (e) { e.stopPropagation(); keyLabels(); open(true); };
+    $("p-key").onclick = $("key-btn").onclick = function (e) { e.stopPropagation(); $("sheet").classList.remove("open"); $("backdrop").classList.remove("open"); keyLabels(); open(true); };      // from the settings: the sheet closes first
     $("k-close").onclick = function () { open(false); };
     dlg.addEventListener("click", function (e) { if (e.target === dlg) open(false); });
     if (FIXED_KEY) $("p-key").hidden = $("key-btn").hidden = true;
