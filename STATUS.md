@@ -1327,3 +1327,31 @@ Everything needed to carry on from any conversation is in this repository and in
   `check_us_spelling.py`. Proved on the player as found (fails at the two words) and on the live copy (fails the same); clear
   after the fix. `player/demo.html`, `demo-loader.html` and `loader.html` read clear with the same scan.
 - The live player keeps the two words until the next release.
+
+## 2026-12-22 · Style pass (Tuesday): Book 2's glossary files "Étude" under E
+- Picked by rule 3, then rule 7: Tuesday is a Player night, and no Player row can be worked (3.6, the one In progress, still waits
+  for the pop kit's repository: this run's GitHub access is this repository only; 1.6 and 3.7 wait on other rows; 3.5 and 6 are
+  live; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new comments.
+- Every book was built from its generator, one at a time (12 builds: Welcome alto, tenor, flute; Beginner alto, tenor, flute;
+  Book 2 alto, tenor; Christmas Tunes; the audition booklet; Theory Prep; Graded Repertoire Level 1 with a dummy code). Theory Prep
+  (18 pages) and Book 2 alto (36) were looked at page by page. `check_us_spelling.py` on all twelve: clear.
+- The one fix: the order of the glossary in `glossary_page()` in `tools/build_beginner.py`. The entries were sorted by their
+  lower-case letters as the computer stores them, which puts an accented letter after z: in Saxophone Book 2 "Étude" (Unit 1)
+  was the last entry of the glossary, after "Two B♭ fingerings" on page 33. A new helper, `_az()`, reads an accented letter as
+  its plain letter for the order only, so "Étude" stands between "Enharmonic pairs" and "Fast fingers" on page 32. The printed
+  word keeps its accent. With one more entry on page 32 and one fewer on 33 the two pages are set at the size both allow.
+  The Beginner Booklets' glossaries have no accented entry and run the same code unchanged.
+- Checked: Book 2 alto and tenor built before and after (36 pages each) and compared page by page at 70 dpi: only 32 and 33
+  differ; both looked at in both editions at 110 dpi: the order is right, no heading is cut, nothing runs into the footer.
+  Beginner alto (37), tenor (37) and flute (36) built before and after: no page differs by a pixel. `check_us_spelling.py`: clear.
+- NOT republished: Book 2 is in the player under its own codes; pages 32 and 33 were already on the list waiting for Alex's
+  answer on republishing (Needs Alex).
+- Seen and left (one fix a night): Theory Prep's units end with a strip of empty paper above the CHECK box on pages 4, 6, 8,
+  10, 14 and 16, and above "I finished Prep" on page 18 (the filler stops when one more "More practice" row does not fit).
+  Each strip is under a row high, and the book's look is Alex's own, so it was not changed. Still open: page headings in
+  title case or sentence case, and the footers (both need Alex's word).
+- Main as found (it includes the session commits of 20 to 22 Dec: sight-reading levels and accounts, accounts in the test player,
+  and Blues Études Vol. 5 from the CPO, none covered by the last nightly run): 524 feature checks clear (28 minutes; the `etudes`
+  group is in them). The release check was run alone in 26 groups with `--only` (`be5-` first; counts add up to all 842 tunes):
+  clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed). Main moved during the night
+  (a session's release commit, files in `release/` only: not covered by these checks); rebased, guard again, pushed.

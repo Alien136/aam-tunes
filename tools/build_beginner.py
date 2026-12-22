@@ -1187,12 +1187,16 @@ def rhythm_page(book):
     pg.add(hh, tips, gap=18)
     pg.flush(filler=manuscript)                                              # room left at the end becomes staff paper, as after every unit
 
+def _az(t):                                                             # alphabetical order reads an accented letter as its plain letter: "Étude" files under E, not after Z
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(ch))
+
 def glossary_page(book):
     c = book.c; y = B.header(c, "Reference", "Glossary"); book.toc.append(("Reference", "Glossary", book.n))
     ents = [(t, re.sub(r"<[^>]+>", "", x), k + 1) for k, u in enumerate(UNITS) for kind, t, x in u["boxes"]]
     ents += [("Solo", "A piece for one player.", 0), ("Arpeggio", "The notes of a chord played one at a time: notes 1, 3, 5 and 8 of a scale.", 5), ("Duet", "A piece for two players.", 1),
              ("Transposing", "Playing the same tune starting on a different note.", 6), ("Embouchure", "The way your lips shape the air as it crosses the flute." if FLUTE else "The way your mouth holds the mouthpiece.", 0), ("Metronome", "A device that clicks a steady beat at the tempo you set.", 0)]
-    seen = set(); ents = [e for e in sorted(ents, key=lambda e: e[0].lower()) if not (e[0] in seen or seen.add(e[0]))]
+    seen = set(); ents = [e for e in sorted(ents, key=lambda e: _az(e[0])) if not (e[0] in seen or seen.add(e[0]))]
     _half = (len(ents) + 1) // 2; _parts = [ents[:_half], ents[_half:]] if BK2 else [ents]
     cols = 3; gw = (CW - 18 * (cols - 1)) / cols
     def _set(ents, f):
