@@ -49,6 +49,7 @@
 #aam-sight .acct .ok { color: #1e6b34; font-size: 14px; }
 #aam-sight .acct .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
 #aam-sight .acct .small { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+#aam-sight .acct .free { font-size: 13.5px; color: var(--muted); text-align: center; }
 
 #aam-sight.aam-account { background: transparent; }
 #aam-sight .hi { display: grid; gap: 4px; }
@@ -88,10 +89,45 @@
 #aam-sight .books li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 #aam-sight .books li b { font: 600 15px/1.35 var(--body); min-width: 0; }
 #aam-sight .books a { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font: 600 14px/1 var(--body); color: var(--accent-text); }
+/* signed out (22 Dec 2026): the form beside what a free account gives, in the dark card and gold button of the Students page */
+#aam-sight.aam-account.out { max-width: 1040px; }
+#aam-sight.aam-account.out .narrow { max-width: 560px; }
+#aam-sight .fam { background: #15181d; color: #fff; border-radius: 16px; padding: 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+#aam-sight .fam h2 { color: #fff; font-size: 21px; line-height: 1.2; }
+#aam-sight .fam ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#aam-sight .fam li { background: #22272e; border: 1px solid #2e343d; border-radius: 14px; padding: 12px; display: grid; gap: 5px; align-content: start; margin: 0; }
+#aam-sight .fam li b { font: 600 16px/1.25 var(--display); }
+#aam-sight .fam li > span { font-size: 14px; line-height: 1.4; color: #c9ced6; }
+#aam-sight .fam p { font-size: 14.5px; line-height: 1.5; color: #dde1e7; }
+#aam-sight .fam .pic { height: 74px; border-radius: 10px; background: #f7f4ec; overflow: hidden; position: relative; margin-bottom: 4px; }
+#aam-sight .fam .pic svg { width: 100%; height: 100%; display: block; }
+#aam-sight .gold { background: #e2b552; color: #15181d; }
+#aam-sight .gold:hover { background: #d9a93f; }
+@media (min-width: 860px) {
+  #aam-sight.aam-account.out.pair .narrow { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); column-gap: 24px !important; align-items: start; padding-top: 10px; }
+  #aam-sight.aam-account.out.pair .hi { grid-column: 1 / -1; }
+}
+#aam-sight .fam .scanbar{animation:ah-scan 2.6s ease-in-out infinite}
+@keyframes ah-scan{0%{transform:translateY(-6px)}60%,100%{transform:translateY(70px)}}
+#aam-sight .fam .scan-n{opacity:0;animation:ah-show 2.6s infinite}
+#aam-sight .fam .scan-n.n2{animation-delay:.25s}#aam-sight .fam .scan-n.n3{animation-delay:.5s}#aam-sight .fam .scan-n.n4{animation-delay:.75s}
+@keyframes ah-show{0%,20%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
+#aam-sight .fam .cursor{animation:ah-play 3.2s linear infinite}
+@keyframes ah-play{0%{transform:translateX(0)}100%{transform:translateX(150px)}}
+#aam-sight .fam .flip{position:absolute;inset:10px 0;margin:auto;width:64px;perspective:400px}
+#aam-sight .fam .flip i{position:absolute;inset:0;transform-style:preserve-3d;animation:ah-flip 3.4s ease-in-out infinite}
+#aam-sight .fam .flip em{position:absolute;inset:0;border-radius:8px;background:#fff;border:1px solid #D9DEE3;backface-visibility:hidden;display:grid;place-items:center;font:700 30px/1 Fraunces,Georgia,serif;color:#15181D;font-style:normal}
+#aam-sight .fam .flip em+em{transform:rotateY(180deg);background:#15181D;color:#E2B552;border-color:#15181D}
+#aam-sight .fam .flip svg{width:56px;height:56px}
+@keyframes ah-flip{0%,35%{transform:rotateY(0)}50%,85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+#aam-sight .fam .star{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:ah-star 3s ease-out infinite}
+#aam-sight .fam .star.s2{animation-delay:.35s}#aam-sight .fam .star.s3{animation-delay:.7s}
+@keyframes ah-star{0%,10%{transform:scale(0)}25%{transform:scale(1.25)}35%,85%{transform:scale(1)}100%{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){#aam-sight .fam .scanbar,#aam-sight .fam .scan-n,#aam-sight .fam .cursor,#aam-sight .fam .flip i,#aam-sight .fam .star{animation:none}#aam-sight .fam .scan-n,#aam-sight .fam .star{opacity:1;transform:none}#aam-sight .fam .cursor{transform:translateX(70px)}}
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
-    <div class="hi" data-r="prof-out"><h1>Your account</h1><p class="muted">Sign in to see your level, stars and streak on any device.</p></div>
+    <div class="hi" data-r="prof-out"><h1 data-r="out-h">Your account</h1><p class="muted" data-r="out-p"></p></div>
     <div data-r="prof" hidden style="display:grid;gap:12px">
       <div class="hi"><h1 data-r="hi">Hi!</h1><p class="muted" data-r="mail"></p></div>
       <div class="panel" data-r="plans-box">
@@ -146,11 +182,12 @@
         <p class="muted" data-r="acct-text" hidden></p>
         <label data-r="acct-name-l"><span>First name <span class="muted" style="font-weight:400">(optional)</span></span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40" enterkeyhint="next"></label>
         <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" enterkeyhint="next"></label>
-        <label data-r="acct-pass-l">Password<input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
+        <label data-r="acct-pass-l"><span>Password <span class="muted" data-r="acct-pass-h" style="font-weight:400">(8 characters or more)</span></span><input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
         <label class="tick" data-r="acct-age-l"><input type="checkbox" data-r="acct-age"><span>I'm 13 or older, or I'm a parent or teacher setting this up for a student.</span></label>
         <p class="err" data-r="acct-err" role="alert" hidden></p>
         <p class="ok" data-r="acct-ok" role="status" hidden></p>
         <button class="go" type="submit" data-r="acct-go"></button>
+        <p class="free" data-r="out-free" hidden>Free. No card needed.</p>
         <div class="links" data-r="acct-links"></div>
         <p class="small" data-r="acct-small" hidden>We use your email only to sign you in and save your progress. <a class="link" style="font-size:12.5px" href="https://alexattardmusic.com/privacy-policy/" target="_blank" rel="noopener">Privacy policy</a></p>
       </form>
@@ -160,7 +197,17 @@
       </div>
     </div>
 
-    <div class="panel newhere" data-r="newhere" hidden><b>New here?</b><button class="alt" type="button" data-r="newhere-go">Create a free account</button></div>
+    <aside class="fam" data-r="fam">
+      <h2>One free account, four practice apps</h2>
+      <ul>
+        <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid meet"><rect x="40" y="6" width="80" height="72" rx="4" fill="#fff" stroke="#D9DEE3"/><g stroke="#9AA3AF" stroke-width="1"><line x1="48" y1="28" x2="112" y2="28"/><line x1="48" y1="33" x2="112" y2="33"/><line x1="48" y1="38" x2="112" y2="38"/><line x1="48" y1="43" x2="112" y2="43"/><line x1="48" y1="48" x2="112" y2="48"/></g><g fill="#15181D"><ellipse class="scan-n" cx="60" cy="43" rx="4" ry="3"/><ellipse class="scan-n n2" cx="76" cy="38" rx="4" ry="3"/><ellipse class="scan-n n3" cx="92" cy="33" rx="4" ry="3"/><ellipse class="scan-n n4" cx="104" cy="40.5" rx="4" ry="3"/></g><rect class="scanbar" x="40" y="6" width="80" height="4" fill="#1677BD" opacity=".55"/></svg></div><b>Free scanner</b><span>Photo a page of your music and hear it. One page a day.</span></li>
+        <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g stroke="#9AA3AF" stroke-width="1"><line x1="4" y1="26" x2="156" y2="26"/><line x1="4" y1="33" x2="156" y2="33"/><line x1="4" y1="40" x2="156" y2="40"/><line x1="4" y1="47" x2="156" y2="47"/><line x1="4" y1="54" x2="156" y2="54"/></g><g fill="#15181D"><ellipse cx="22" cy="50.5" rx="4.5" ry="3.3"/><ellipse cx="46" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="70" cy="36.5" rx="4.5" ry="3.3"/><ellipse cx="94" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="118" cy="29.5" rx="4.5" ry="3.3"/><ellipse cx="142" cy="36.5" rx="4.5" ry="3.3"/></g><rect class="cursor" x="4" y="18" width="10" height="44" rx="3" fill="#E2B552" opacity=".6"/><g fill="#1677BD"><rect x="10" y="68" width="6" height="10" rx="1"/><rect x="20" y="64" width="6" height="14" rx="1"/><rect x="30" y="70" width="6" height="8" rx="1"/></g></svg></div><b>Play-along</b><span>Your books with a band, open on every device.</span></li>
+        <li><div class="pic" aria-hidden="true"><span class="flip"><i><em><svg viewBox="0 0 56 56"><g stroke="#9AA3AF" stroke-width="1"><line x1="6" y1="18" x2="50" y2="18"/><line x1="6" y1="24" x2="50" y2="24"/><line x1="6" y1="30" x2="50" y2="30"/><line x1="6" y1="36" x2="50" y2="36"/><line x1="6" y1="42" x2="50" y2="42"/></g><ellipse cx="28" cy="27" rx="5" ry="3.6" fill="#15181D"/></svg></em><em>C</em></i></span></div><b>Theory</b><span>Notes, keys and rhythms. Your best scores are saved.</span></li>
+        <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g fill="#E2B552" stroke="#C9972E" stroke-width="1"><g transform="translate(-12 0)"><path class="star" d="M44 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L44 57.2 31 64l2.5-14.5L23 39.3l14.5-2.1z"/></g><path class="star s2" d="M80 18l7.6 15.4 17 2.5-12.3 12 2.9 16.9L80 56.8 64.8 64.8l2.9-16.9-12.3-12 17-2.5z"/><g transform="translate(12 0)"><path class="star s3" d="M116 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L116 57.2 103 64l2.5-14.5L95 39.3l14.5-2.1z"/></g></g></svg></div><b>Sight-reading</b><span>80 levels. Your level, stars and streak are saved.</span></li>
+      </ul>
+      <p>Taking lessons with Alex? Your planners and homework show up here too.</p>
+      <button class="go gold" type="button" data-r="newhere-go" hidden>Create a free account</button>
+    </aside>
   </div>
 </div>
 <script>
@@ -186,7 +233,18 @@
     return n;
   }
   var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
-  function acctModeChanged(mode) { $("newhere").hidden = mode !== "in"; }
+  // signed out: the heading says what this page is for right now, in the site's own band at the top when there is one ("My account")
+  var band = [].filter.call(document.querySelectorAll("h1"), function (h) { return !root.contains(h) && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
+  var OUT = { up: ["Create your free account", ""], in: ["Sign in", "Pick up where you left off, on any device."] };
+  function acctModeChanged(mode) {
+    var x = OUT[mode] || ["Your account", ""], pair = mode === "up" || mode === "in";
+    $("fam").hidden = !pair; $("newhere-go").hidden = mode !== "in"; root.classList.toggle("pair", pair);
+    $("out-h").textContent = x[0]; $("out-p").textContent = x[1]; $("out-p").hidden = !x[1]; $("out-h").hidden = !!band; $("prof-out").hidden = acctSignedIn() || (!!band && !x[1]);
+    if (band) band.textContent = acctSignedIn() || !pair ? "My account" : x[0];
+    $("acct-title").hidden = pair;                         // the heading above already says it
+    $("acct-go").classList.toggle("gold", mode === "up"); if (mode === "up") $("acct-go").textContent = "Create my free account";
+    $("out-free").hidden = mode !== "up";
+  }
   function drawSetup() { drawProfile(); }                  // the shared code calls this after bringing the account's progress here
   function acctChanged() { drawProfile(); if (acctSignedIn()) { loadPlans(); loadPractice(); loadLib(); } else { plans = []; drawPlans(); } }
   // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
@@ -289,7 +347,7 @@
     var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "go"; open.textContent = "Open planner (PDF)"; open.style.flex = "1 1 200px";
     open.onclick = function () {
       var w = null; try { w = window.open("", "_blank"); } catch (e) {}          // opened at the tap, so a phone doesn't block it
-      import(FB_URL + "firebase-storage.js").then(function (S) { return S.getDownloadURL(S.ref(S.getStorage(acct.auth.app), p.path)); }).then(function (u) {
+      acct.files.storage().then(function (S) { return S.getDownloadURL(S.ref(S.getStorage(acct.auth.app), p.path)); }).then(function (u) {
         if (w) w.location.href = u; else location.href = u;
         if (!p.seen) { p.seen = true; acct.F.updateDoc(acct.F.doc(acct.db, "planners", p.id), { seen: true }).catch(function () {}); drawPlans(); }
         track("aam_planner_open", {});
@@ -314,7 +372,7 @@
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {
     var inn = acctSignedIn(); $("prof").hidden = !inn; $("prof-out").hidden = inn;
-    if (inn) $("newhere").hidden = true;
+    root.classList.toggle("out", !inn); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); if (band) band.textContent = "My account"; }
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;
@@ -345,7 +403,7 @@
       .then(function () { try { localStorage.setItem("aam-acct-name", v); } catch (e) {} if (window.__aamHeader) window.__aamHeader(); drawProfile(); msg("", "Saved."); }, function () { msg("That didn't save. Check your connection, then try again."); });
   };
   $("pw").onclick = function () {
-    msg(); fbLoad().then(function () { return acct.A.sendPasswordResetEmail(acct.auth, acct.user.email, acctBack()); })
+    msg(); fbLoad().then(function () { return acctMail("reset", acct.user.email); })
       .then(function () { msg("", "We emailed you a link to choose a new password."); }, function () { msg("That didn't work. Try again in a minute."); });
   };
 
@@ -354,16 +412,36 @@
   // each student's progress readable and writable by that student only, once their email is confirmed. Firebase loads only when needed.
   var FB_CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
     storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
-  var FB_URL = "https://www.gstatic.com/firebasejs/12.0.0/";
+  // Google's sign-in code, from Google; if this connection can't reach it (22 Dec 2026: a phone on 5G), the copy in the repository, which comes
+  // from the same place as this page. One load for the whole page: the same function is in sight/sight.html and account/header.js, keep them alike.
+  function fbFiles() {
+    if (window.__aamFb) return window.__aamFb;
+    var G = "https://www.gstatic.com/firebasejs/12.0.0/", C = ["https://raw.githubusercontent.com/Alien136/aam-tunes/main/account/firebase-12.0.0.js", "https://cdn.jsdelivr.net/gh/Alien136/aam-tunes@main/account/firebase-12.0.0.js"];
+    var soon = function (p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, ms); })]); };
+    var copy = function (i) {
+      return soon(fetch(C[i]).then(function (r) { if (!r.ok) throw new Error("copy " + r.status); return r.text(); }), 15000)
+        .then(function (t) { return import(URL.createObjectURL(new Blob([t], { type: "text/javascript" }))); })
+        .then(function (m) { return { App: m, A: m, F: m, from: "copy", storage: function () { return Promise.resolve(m); } }; })
+        .catch(function (e) { if (i + 1 < C.length) return copy(i + 1); throw e; });
+    };
+    var p = window.__aamFb = soon(Promise.all([import(G + "firebase-app.js"), import(G + "firebase-auth.js"), import(G + "firebase-firestore.js")]), 6000)
+      .then(function (m) { return { App: m[0], A: m[1], F: m[2], from: "google", storage: function () { return import(G + "firebase-storage.js"); } }; })
+      .catch(function (e) {
+        try { if (window.gtag) window.gtag("event", "aam_acct_backup", { why: String(e && e.message || e).slice(0, 80) }); } catch (x) {}
+        return copy(0);
+      });
+    p.catch(function () { if (window.__aamFb === p) window.__aamFb = null; });      // the next try starts again
+    return p;
+  }
   var acct = { load: null, user: null, mode: "", timer: 0, pulled: false };
   var acctFlag = function (on) { try { if (on) localStorage.setItem("aam-acct", "1"); else localStorage.removeItem("aam-acct"); } catch (e) {} };
   function acctSignedIn() { return !!(acct.user && acct.user.emailVerified); }
   function fbLoad() {
     if (acct.load) return acct.load;
     // the same app as the account core in the site's menu-bar script (account/header.js), which may have made it already
-    acct.load = Promise.all([import(FB_URL + "firebase-app.js"), import(FB_URL + "firebase-auth.js"), import(FB_URL + "firebase-firestore.js")]).then(function (m) {
-      var app = (m[0].getApps ? m[0].getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m[0].initializeApp(FB_CFG, "aam-sight"); acct.A = m[1]; acct.F = m[2]; acct.auth = m[1].getAuth(app); acct.db = m[2].getFirestore(app);
-      m[1].onAuthStateChanged(acct.auth, acctUser); return acct;
+    acct.load = fbFiles().then(function (m) {
+      var app = (m.App.getApps ? m.App.getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m.App.initializeApp(FB_CFG, "aam-sight"); acct.A = m.A; acct.F = m.F; acct.files = m; acct.auth = m.A.getAuth(app); acct.db = m.F.getFirestore(app);
+      m.A.onAuthStateChanged(acct.auth, acctUser); return acct;
     });
     acct.load.catch(function () { acct.load = null; });
     return acct.load;
@@ -441,6 +519,7 @@
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
     acct.mode = ""; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
   }
+  var ACCT_MAIL = "https://aam-tunes-793937527349.us-west1.run.app/account-mail", NOLOAD = "Accounts couldn't load. Check your connection, then tap the button again.";
   var ERR = { "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-email": "That doesn't look like an email address.",
     "auth/weak-password": "Use at least 8 characters for your password.", "auth/invalid-credential": "That email and password don't match. Check them, or reset your password.",
     "auth/wrong-password": "That email and password don't match. Check them, or reset your password.", "auth/user-not-found": "There's no account with that email. Create one instead.",
@@ -454,16 +533,16 @@
     list.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = x[0]; b.onclick = x[1]; box.appendChild(b); });
   }
   function acctOpen(mode, stay) {                         // up: create an account · in: sign in · reset: forgotten password · verify: waiting for the email link · stay: leave the page where it is (a page opening on the form)
-    acct.mode = mode; acctMsg(); if (typeof acctModeChanged === "function") acctModeChanged(mode);
+    acct.mode = mode; acctMsg();
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
     $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
     var showEmail = mode !== "verify" && mode !== "newpass", showPass = mode === "up" || mode === "in" || mode === "newpass";
-    $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up";
+    $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up"; $("acct-pass-h").hidden = mode === "in";
     $("acct-pass").setAttribute("autocomplete", mode === "up" || mode === "newpass" ? "new-password" : "current-password");
     $("acct-text").hidden = mode !== "verify" && mode !== "reset" && mode !== "newpass";
     if (mode === "newpass") $("acct-text").textContent = "For " + (acct.resetEmail || "your account") + ". Use at least 8 characters.";
-    if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || ($("acct-email").value || "").trim() || "your email") + ". Click it, then come back here. Check your spam folder if it isn't there in a minute.";
+    if (mode === "verify") $("acct-text").textContent = "We sent a link to " + (acct.user && acct.user.email || ($("acct-email").value || "").trim() || "your email") + ". Open it and tap the button, and this page moves on by itself. Not there in a minute? Look in your spam folder.";
     if (mode === "reset") $("acct-text").textContent = "We'll email you a link to choose a new password.";
     var cancel = typeof ACCT_PAGE !== "undefined" ? [] : [["Not now", function () { acct.mode = ""; acctDraw(); }]];   // the My account page has nothing to go back to
     acctLinks(mode === "up" ? [["I have an account: sign in", function () { acctOpen("in"); }]].concat(cancel)
@@ -471,10 +550,12 @@
       : mode === "reset" ? [["Back to sign in", function () { acctOpen("in"); }]].concat(cancel)
       : mode === "newpass" ? cancel
       : [["Send the email again", acctResend], ["Use a different email", function () { fbLoad().then(function () { return acct.A.signOut(acct.auth); }).then(function () { acctOpen("up"); }); }]]);
+    if (typeof acctModeChanged === "function") acctModeChanged(mode);
     if (!stay) acctTop($("acct-form"));                   // the form at the top of the screen, under the site's header, so the keyboard has room below it
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
     if (first && acctFinePointer()) try { first.focus({ preventScroll: true }); } catch (e) {}   // a computer: ready to type. A phone: no keyboard until a box is tapped
-    fbLoad().catch(function () { acctMsg("Accounts can't load right now. Check your connection, then try again."); });
+    if (mode === "verify") acctWait(); else acctWake();
+    fbLoad().then(function () { if ($("acct-err").textContent === NOLOAD) acctMsg(); }, function (e) { track("aam_acct_noload", { why: String(e && e.message || e).slice(0, 80) }); acctMsg(NOLOAD); acctBlocked(); });
   }
   function acctFinePointer() { try { return window.matchMedia("(pointer: fine)").matches; } catch (e) { return true; } }
   function acctHead() {                                   // the site's fixed header, if any: what covers the top of the screen
@@ -517,8 +598,45 @@
   }
   function acctResend() {
     if (!acct.user) return;
-    acct.A.sendEmailVerification(acct.user, acctBack()).then(function () { acctMsg("", "Sent. Check your email (and the spam folder)."); }, function (e) { acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
+    acctMail("verify", acct.user).then(function () { acctMsg("", "Sent. Check your email (and the spam folder)."); }, function (e) { acctMsg(ERR[e && e.code] || e && e.say || "That didn't work. Try again in a minute."); });
   }
+  // The confirmation and new-password emails (22 Dec 2026): ours, from accounts@alexattardmusic.com, with a link to the My account page
+  // (scan/app.py: /account-mail). If our mailer doesn't answer, Google's own email goes out instead.
+  function acctMail(kind, who) {
+    var A = acct.A, google = function () { return kind === "verify" ? A.sendEmailVerification(who, acctBack()) : A.sendPasswordResetEmail(acct.auth, who, acctBack()); };
+    var fd = new FormData(); fd.append("kind", kind); if (/[?&]beta(=|&|$)/.test(location.search)) fd.append("test", "1");
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+    return (kind === "verify" ? who.getIdToken(true).then(function (tok) { fd.append("token", tok); }) : Promise.resolve(fd.append("email", who)))
+      .then(function () { return fetch(ACCT_MAIL, { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined }); })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j || {} }; }); })
+      .then(function (r) { clearTimeout(t); if (r.j.ok) return; if (r.s === 429) throw { say: r.j.error, stop: true }; throw new Error("mail " + r.s); })
+      .catch(function (e) { clearTimeout(t); if (e && e.stop) throw e; track("aam_acct_mail_backup", { kind: kind }); return google(); });
+  }
+  // No answer from Google's sign-in: say whether the whole connection is down or something is blocking Google (an ad blocker, a VPN, a school network), and which address
+  function acctBlocked() {
+    var L = { "www.gstatic.com": "https://www.gstatic.com/generate_204", "identitytoolkit.googleapis.com": "https://identitytoolkit.googleapis.com/", "firestore.googleapis.com": "https://firestore.googleapis.com/", "our own server": ACCT_MAIL.replace(/account-mail$/, "") };
+    var names = Object.keys(L);
+    return Promise.all(names.map(function (n) { return Promise.race([fetch(L[n], { mode: "no-cors", cache: "no-store" }).then(function () { return ""; }, function () { return n; }), new Promise(function (go) { setTimeout(function () { go(n); }, 7000); })]); })).then(function (r) {
+      r = r.filter(Boolean); track("aam_acct_blocked", { what: r.join(",").slice(0, 90) || "nothing" });
+      if (!r.length || $("acct-err").hidden) return r;
+      acctMsg(r.length === names.length ? "This device can't reach the internet right now. Check your connection, then tap the button again."
+        : "Something on this device or network is blocking the sign-in service. Try Wi-Fi instead of mobile data (or the other way round), or turn off any ad blocker or VPN for this site, then reload the page. Blocked: " + r.join(", ") + ".");
+      return r;
+    });
+  }
+  var acctWoke = false;
+  function acctWake() { if (acctWoke) return; acctWoke = true; try { fetch(ACCT_MAIL.replace(/account-mail$/, "")).catch(function () {}); } catch (e) {} }   // the mailer sleeps between uses: wake it while the form is filled in
+  // waiting for the email link: this page notices by itself, so nobody has to come back and press a button
+  function acctWait() {
+    clearInterval(acct.wait); var n = 0;
+    var look = function () {
+      if (acct.mode !== "verify" || !acct.user) return clearInterval(acct.wait);
+      if (document.hidden || acct.looking) return; acct.looking = true;
+      acct.user.reload().then(function () { if (acct.mode === "verify" && acct.user && acct.user.emailVerified) { clearInterval(acct.wait); return acct.user.getIdToken(true).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); }); } }).catch(function () {}).then(function () { acct.looking = false; });
+    };
+    acct.wait = setInterval(function () { if (++n > 150) return clearInterval(acct.wait); look(); }, 4000); acct.look = look;
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && acct.mode === "verify" && acct.look) acct.look(); });
   $("acct-signup").onclick = function () { acctOpen("up"); };
   $("acct-signin").onclick = function () { acctOpen("in"); };
   $("acct-form").onsubmit = function (ev) {
@@ -534,10 +652,10 @@
       if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
         var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
         return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = "";
-          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { return A.sendEmailVerification(c.user, acctBack()); }); }).then(function () { acctOpen("verify"); });
+          return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { acctOpen("verify"); return acctMail("verify", c.user).catch(function (e) { acctMsg(e && e.say || "The email didn't go out. Tap Send the email again."); }); }); });
       }
       if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
-      if (mode === "reset") return A.sendPasswordResetEmail(acct.auth, email, acctBack()).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
+      if (mode === "reset") return acctMail("reset", email).then(function () { acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); }, function (e) { if (e && e.code === "auth/user-not-found") acctMsg("", "If there's an account for " + email + ", a reset link is on its way."); else throw e; });
       if (mode === "newpass") {
         if (pass.length < 8) return acctMsg("Use at least 8 characters for your password.");
         return A.confirmPasswordReset(acct.auth, acct.resetCode, pass).then(function () { $("acct-pass").value = ""; acct.mode = "in"; return A.signInWithEmailAndPassword(acct.auth, acct.resetEmail, pass); });
@@ -546,7 +664,7 @@
         if (!acct.user.emailVerified) return acctMsg("Not confirmed yet. Click the link in the email first, then try again.");
         return acct.user.getIdToken(true).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); });
       });
-    }).catch(function (e) { acctMsg(ERR[e && e.code] || "Something went wrong. Try again in a minute."); }).then(function () { go.disabled = false; });
+    }).catch(function (e) { if (!acct.A || e && e.code === "auth/network-request-failed") acctBlocked(); acctMsg(ERR[e && e.code] || e && e.say || (acct.A ? "Something went wrong. Try again in a minute." : NOLOAD)); }).then(function () { go.disabled = false; });
   };
   var OUT_OK = "You're signed out. Your progress is saved in your account.", OUT_KEPT = "You're signed out. We couldn't save everything, so your latest progress stays on this device until you sign in here again.";
   $("acct-out-btn").onclick = function () {
@@ -581,7 +699,7 @@
         acctOpen("in"); acctMsg("", "Email confirmed. Sign in to save your progress.");
       }, bad);
       return A.verifyPasswordResetCode(acct.auth, code).then(function (email) { acct.resetCode = code; acct.resetEmail = email; acctOpen("newpass"); }, bad);
-    }, function () { acctOpen("in"); acctMsg("Accounts can't load right now. Check your connection, then try again."); });
+    }, function () { acctOpen("in"); acctMsg(NOLOAD); });
     return true;
   }
   var acctWas = false; try { acctWas = localStorage.getItem("aam-acct") === "1"; } catch (e) {}

@@ -13,7 +13,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, datetime, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
+import base64, datetime, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.parse, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -976,15 +976,20 @@ def send_pass(email, link):
             "padding:14px 24px;border-radius:999px;text-decoration:none\">Start scanning</a></p><p>Open it on the phone or computer you will practice with. It reads one page of printed "
             "music a day for %d days: take a photo of the page, hear it, slow it down, and let it listen while you learn the notes.</p>"
             "<p>If you did not ask for this, ignore this email: nothing was signed up.</p><p>Alex Attard<br><a href=\"https://alexattardmusic.com\">alexattardmusic.com</a></p>" % (link, PASS_DAYS))
+    return mail(PASS_FROM, email, "Your free scanner link", text, html)
+
+
+def mail(sender, email, subject, text, html):
+    """One email through MailerSend. True when it was taken."""
     req = urllib.request.Request("https://api.mailersend.com/v1/email", method="POST", headers={"Authorization": "Bearer " + MS_KEY, "Content-Type": "application/json", "Accept": "application/json"},
-                                 data=json.dumps({"from": {"email": PASS_FROM, "name": "Alex Attard Music"}, "to": [{"email": email}], "subject": "Your free scanner link", "text": text, "html": html}).encode())
+                                 data=json.dumps({"from": {"email": sender, "name": "Alex Attard Music"}, "to": [{"email": email}], "subject": subject, "text": text, "html": html}).encode())
     try:
         with urllib.request.urlopen(req, timeout=20) as r: return 200 <= r.status < 300
     except Exception as e:
         body = ""
         try: body = e.read().decode("utf-8", "ignore")[:300]
         except Exception: pass
-        print("pass mail failed (%s): %s" % (getattr(e, "code", type(e).__name__), re.sub(r"[\w.+-]+@[\w.-]+", "<address>", body).replace("\n", " ")), flush=True)      # never the address
+        print("mail failed (%s): %s" % (getattr(e, "code", type(e).__name__), re.sub(r"[\w.+-]+@[\w.-]+", "<address>", body).replace("\n", " ")), flush=True)      # never the address
         return False
 
 
@@ -1012,7 +1017,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=23, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=24, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1101,6 +1106,74 @@ def account_pass_route():
     email = str(info.get("email") or "").strip().lower()
     if not info.get("email_verified") or not EMAIL_RE.match(email): return no("Confirm your email first: click the link we sent you.", 403)
     return cors(jsonify(ok=True, **{"pass": make_pass(email)}))
+
+
+# Account emails (22 Dec 2026): "confirm your email" and "choose a new password", from the studio's own address, with links that open the
+# studio's own account page. Google's own versions send the student to a bare Google page that failed on a phone, and Google does not let a
+# new project change that address (EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED). The page falls back to Google's email when this answers with an error.
+ACCT_FROM = os.environ.get("AAM_ACCT_FROM", "accounts@alexattardmusic.com")
+ACCT_LINK = os.environ.get("AAM_ACCT_LINK", "https://alexattardmusic.com/account/")
+
+
+def acct_mail(kind, email, name, link):
+    hello = "Hi %s," % name if name else "Hi,"
+    if kind == "verify":
+        subject, line, button = "Confirm your email for Alex Attard Music", "Thanks for making an account. Confirm your email and your practice is saved from then on.", "Confirm my email"
+        after = ("Your account works in all four free practice apps: the scanner, the play-along, theory and sight-reading.", "If you did not make this account, ignore this email.")
+    else:
+        subject, line, button = "Choose a new password for Alex Attard Music", "Here is the link to choose a new password for your account.", "Choose a new password"
+        after = ("The link works once, for one hour.", "If you did not ask for this, ignore this email: your password stays the same.")
+    text = "\n\n".join((hello, line, link) + after + ("Alex Attard\nhttps://alexattardmusic.com",))
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    html = ("<div style=\"font:16px/1.55 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#15181D;max-width:520px\"><p>%s</p><p>%s</p><p style=\"margin:26px 0\"><a href=\"%s\" style=\"display:inline-block;"
+            "background:#E2B552;color:#15181D;font-weight:700;padding:14px 26px;border-radius:999px;text-decoration:none\">%s</a></p><p>%s</p><p style=\"color:#5B6470;font-size:14px\">%s</p>"
+            "<p style=\"color:#5B6470;font-size:14px\">Button not working? Copy this link into your browser:<br><a href=\"%s\" style=\"color:#0C77BA;word-break:break-all\">%s</a></p>"
+            "<p>Alex Attard<br><a href=\"https://alexattardmusic.com\" style=\"color:#0C77BA\">alexattardmusic.com</a></p></div>"
+            % (esc(hello), esc(line), esc(link), button, esc(after[0]), esc(after[1]), esc(link), esc(link)))
+    return mail(ACCT_FROM, email, subject, text, html)
+
+
+@app.route("/account-mail", methods=["POST", "OPTIONS"])
+def account_mail_route():
+    """kind=verify + token (the student's own sign-in): mails the confirmation link. kind=reset + email: mails a new-password link; the
+    answer is the same whether or not that address has an account."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    if not MS_KEY: return no("Account emails are not switched on.", 503)
+    kind, name = request.form.get("kind"), ""
+    if kind == "verify":
+        tok = str(request.form.get("token") or "").strip()
+        if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+        try: info = fbx()["auth"].verify_id_token(tok)
+        except Exception: return no("Sign in again, then try once more.", 401)
+        email = str(info.get("email") or "").strip().lower(); name = re.sub(r"\s+", " ", str(info.get("name") or "")).strip()[:40]
+        if name == "there" or re.search(r"[<>/@:]|www\.", name): name = ""      # "there" = no name given; anything like a link is not put in a mail
+        if info.get("email_verified"): return cors(jsonify(ok=True, already=True))
+    elif kind == "reset": email = str(request.form.get("email") or "").strip().lower()
+    else: return no("Say which email: verify or reset.")
+    if len(email) > 254 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
+    hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
+    who = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")[:60]
+    ke, ki, kd = (hour, "ae:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "ai:" + who), ("d", day)
+    with _lock:
+        for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
+        if _asked.get(ke, 0) >= 4 or _asked.get(ki, 0) >= 20: return no("We just sent you a few. Check your inbox and spam folder; you can ask again in an hour.", 429)
+        if _asked.get(kd, 0) >= MAILS_PER_DAY: return no("No more emails today.", 503)                 # the page then uses Google's own email
+        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1
+    auth = fbx()["auth"]
+    try: raw = auth.generate_email_verification_link(email) if kind == "verify" else auth.generate_password_reset_link(email)
+    except Exception as e:
+        with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+        why = type(e).__name__
+        if kind == "reset" and why in ("UserNotFoundError", "EmailNotFoundError"): return cors(jsonify(ok=True))
+        print("account link failed (%s)" % why, flush=True)
+        return no("The email could not be sent just now.", 502)
+    code = (urllib.parse.parse_qs(urllib.parse.urlparse(raw).query).get("oobCode") or [""])[0]
+    link = ACCT_LINK + "?mode=" + ("verifyEmail" if kind == "verify" else "resetPassword") + "&oobCode=" + urllib.parse.quote(code, safe="") + ("&beta" if request.form.get("test") == "1" else "")
+    if not code or not acct_mail(kind, email, name, link):
+        with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+        return no("The email could not be sent just now.", 502)
+    print("account mail sent: %s (%d today)" % (kind, _asked.get(kd, 0)), flush=True)      # a count only: never the address
+    return cors(jsonify(ok=True))
 
 
 @app.route("/usage", methods=["POST"])

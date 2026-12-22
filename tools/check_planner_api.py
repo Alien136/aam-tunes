@@ -66,7 +66,13 @@ class Auth:
     def verify_id_token(self, tok):
         if tok == "good": return {"email": "Has@Example.com", "email_verified": True, "uid": "u-has"}
         if tok == "unconfirmed": return {"email": "new@example.com", "email_verified": False}
+        if tok == "maya": return {"email": "maya@example.com", "email_verified": False, "name": "Maya"}
+        if tok == "spam": return {"email": "spam@example.com", "email_verified": False, "name": "Win at www.bad.example"}
         raise ValueError("bad token")
+    def generate_email_verification_link(self, email): return "https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=CODE_v-1&apiKey=K&lang=en"
+    def generate_password_reset_link(self, email):
+        if email != "has@example.com": raise type("UserNotFoundError", (Exception,), {})("none")
+        return "https://x.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=CODE_r-1&apiKey=K&lang=en"
 
 
 class FS: SERVER_TIMESTAMP = "SERVER_TIME"
@@ -112,5 +118,18 @@ expect(u.get("ok") and u.get("account") and [x["day"] for x in u["days"]] == [to
        "the teacher reads the last days' practice and the books in the account (older days left out)")
 expect((c.post("/usage", data=dict(code=CODE, email="nobody@example.com")).get_json() or {}).get("account") is False, "no account: says so")
 expect(c.post("/usage", data=dict(code="WRONG-1234", email="has@example.com")).status_code == 403, "practice minutes need the teacher code")
+# account emails (22 Dec 2026): our own confirmation and new-password emails
+box = []; A.mail = lambda sender, email, subject, text, html: (box.append((sender, email, subject, text, html)), True)[1]
+am = lambda **k: c.post("/account-mail", data=k)
+r = am(kind="verify", token="maya")
+expect(r.status_code == 200 and box and box[-1][1] == "maya@example.com" and "Hi Maya," in box[-1][3] and "https://alexattardmusic.com/account/?mode=verifyEmail&oobCode=CODE_v-1\n" in box[-1][3] and "&amp;oobCode=CODE_v-1" in box[-1][4], "signing up mails our own confirmation link, to the signed-in address, by name")
+am(kind="verify", token="spam"); expect(box[-1][3].startswith("Hi,\n"), "a name that looks like a link is left out of the email")
+n = len(box); expect(am(kind="verify", token="good").get_json().get("already") and len(box) == n, "an address already confirmed gets no email")
+expect(am(kind="verify", token="forged").status_code == 401 and am(kind="verify").status_code == 401 and am(kind="other", email="has@example.com").status_code == 400, "a bad sign-in or an unknown kind sends nothing")
+a, b2 = am(kind="reset", email="Has@example.com", test="1"), am(kind="reset", email="nobody@example.com")
+expect(a.get_json() == b2.get_json() == {"ok": True} and box[-1][1] == "has@example.com" and "mode=resetPassword&oobCode=CODE_r-1&beta\n" in box[-1][3] and len(box) == n + 1, "a new-password link goes only to a real account, and the answer never says which")
+for _ in range(4): last = am(kind="verify", token="maya")
+expect(last.status_code == 429, "the same address can't be mailed again and again")
+A.MAILS_PER_DAY = 0; expect(am(kind="reset", email="other@example.com").status_code == 503, "over the day's mails: an error, so the page uses Google's own email")
 print(("%d PROBLEM(S), %d passed" % (len(problems), len(ok))) if problems else "%d planner API checks passed" % len(ok))
 sys.exit(1 if problems else 0)

@@ -7,18 +7,22 @@ const problems = [], ok = [];
 const expect = (c, m) => { (c ? ok : problems).push(m); if (!c) console.log("  FAIL: " + m); };
 const R = r => '#aam-sight [data-r="' + r + '"]';
 const txt = (p, r) => p.evaluate(s => (document.querySelector(s) || {}).textContent || "", R(r));
-async function wire(ctx) {
+async function wire(ctx, opt = {}) {                        // opt.noGoogle: www.gstatic.com out of reach · opt.mail(form): our own mailer answers · opt.band: the site page's own heading
   await ctx.route("**/*", route => {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") {
+      const band = u.pathname.startsWith("/account") && opt.band ? "<div style='background:#15181d;color:#fff;padding:26px 20px'><h1 style='font:700 34px Georgia,serif;margin:0 auto;max-width:1040px'>My account</h1></div>" : "";
       const loader = u.pathname.startsWith("/account") ? fs.readFileSync(path.join(ROOT, "account", "loader.html"), "utf8") : u.pathname.startsWith("/sight") ? fs.readFileSync(path.join(ROOT, "sight", "loader.html"), "utf8") : "<p style='padding:20px'>Another page</p>";
-      return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + band + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
     }
     if (u.hostname === "raw.githubusercontent.com") {
-      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html" };
+      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html", "/account/firebase-12.0.0.js": "account/firebase-12.0.0.js" };
       for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
       return route.fulfill({ status: 404, body: "", headers: H });
     }
+    if (u.pathname === "/generate_204") return route.fulfill({ status: 204, headers: H });
+    if (u.hostname === "www.gstatic.com" && opt.noGoogle) return route.abort();
+    if (u.pathname === "/account-mail" && opt.mail) { const a = opt.mail(route.request().postData() || ""); return route.fulfill({ status: a[0], body: JSON.stringify(a[1]), contentType: "application/json", headers: H }); }
     if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore|storage)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });
     if (u.hostname === "cdn.jsdelivr.net") { const f = path.join(process.env.AAM_NODE_MODULES || "", "abcjs/dist/abcjs-basic-min.js"); return fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : route.abort(); }
     return route.abort();
@@ -46,10 +50,10 @@ async function wire(ctx) {
     expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Sign in or create a free account|Play-along|Theory|Sight-reading|Free scanner|Lessons and billing", "Free apps lists sign in first, then the four apps, and lessons and billing");
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
     await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
-    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
+    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere-go")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-out.png") });
     // 2. create an account here, confirm it: the page greets by first name and shows this device's progress
-    await page.click(R("newhere-go")); expect(!(await page.isVisible(R("newhere"))), "New here? hides once the create form is open"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
+    await page.click(R("newhere-go")); expect(!(await page.isVisible(R("newhere-go"))) && await page.isVisible(R("fam")), "Create a free account opens the form, with what the account gives still beside it"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
     await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 });
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["maya@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
     await page.click(R("acct-go")); await page.waitForFunction(() => !document.querySelector('#aam-sight [data-r="prof"]').hidden, null, { timeout: 8000 });
@@ -71,7 +75,7 @@ async function wire(ctx) {
     expect(/^Hi Mia/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name)))), "on another page the menu bar says Hi Mia without loading Firebase");
     // 5b. the account core (21 Dec 2026): practice minutes, scans, library and theory progress go to the account
     await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForFunction(() => window.AAM_ACCT && window.AAM_ACCT.v >= 1, null, { timeout: 8000 });
-    expect(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name))), "a tool page, signed in: the account core loads Firebase");
+    expect(await page.evaluate(() => window.__aamFb ? window.__aamFb.then(m => m.from) : "") === "google", "a tool page, signed in: the account core loads Firebase");
     await page.mouse.click(300, 300); await page.waitForTimeout(11000);                   // two ticks of the practice meter while the student is using the page
     const qd = await page.evaluate(() => window.AAM_ACCT.pending());
     const today = Object.keys(qd)[0] || "";
@@ -174,6 +178,45 @@ async function wire(ctx) {
       await page.reload(); await into("j@example.com", "janpass12"); expect(await txt(page, "st-streak") === "10", "January: a 10-day streak shows 10 on My account (" + await txt(page, "st-streak") + ")");
       await ctx.close();
     }
+    // 7c. the sign-up page (22 Dec 2026): what the account gives beside the form, our own confirmation email, and it moves on by itself
+    for (const [w, h, mob] of [[1280, 860, false], [390, 664, true], [360, 640, true]]) {
+      const mails = [];
+      ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, deviceScaleFactor: mob ? 2 : 1 }); await wire(ctx, { band: true, mail: f => { mails.push(f); return [200, { ok: true }]; } });
+      page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 }); await page.waitForTimeout(400);
+      const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1")].filter(x => x.offsetParent !== null);
+        return { h1: hs.map(x => x.textContent).join("|"), tiles: [...document.querySelectorAll("#aam-sight .fam li b")].map(x => x.textContent).join("|"), links: document.querySelectorAll("#aam-sight .fam a").length, side: r("fam").left > r("acct-form").right, below: r("fam").top > r("acct-go").bottom,
+          go: r("acct-go").bottom, title: q("acct-title").offsetParent !== null, sw: document.documentElement.scrollWidth, gold: getComputedStyle(q("acct-go")).backgroundColor, btn: q("acct-go").textContent, h: innerHeight }; });
+      expect(u.h1 === "Create your free account" && !u.title && u.tiles === "Free scanner|Play-along|Theory|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
+        "sign-up at " + w + ": one heading, the four apps " + (mob ? "under" : "beside") + " the form, gold button (" + JSON.stringify(u) + ")");
+      if (!mob) expect(u.go <= u.h, "a computer: the whole form is on the first screen");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-" + w + ".png"), fullPage: true });
+      if (w === 360) { await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("newhere-go")); await page.waitForTimeout(300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signin-360.png"), fullPage: true });
+        await page.tap(R("newhere-go")); await page.waitForTimeout(400); const y = await page.evaluate(() => document.querySelector('#aam-sight [data-r="acct-form"]').getBoundingClientRect().top); expect(y > 0 && y < 200 && await txt(page, "acct-go") === "Create my free account", "phone: Create a free account brings the form to the top (" + Math.round(y) + ")"); await ctx.close(); continue; }
+      await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
+      await page.waitForFunction(() => /Check your email/.test(document.querySelector('#aam-sight [data-r="acct-title"]').textContent), null, { timeout: 8000 }); await page.waitForTimeout(500);
+      const fx = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
+      expect(mails.length === 1 && /verify/.test(mails[0]) && /name="token"/.test(mails[0]) && !fx.sent.length && !(await page.isVisible(R("fam"))) && await page.isVisible(R("acct-title")), "our own confirmation email goes out once, and Google's does not");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-check-" + w + ".png") });
+      await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.users["maya@example.com"].verified = true; localStorage.setItem("__fbmock", JSON.stringify(s)); });
+      await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 9000 }).catch(() => {});
+      expect(await txt(page, "hi") === "Hi Maya" && await page.evaluate(() => document.querySelector("h1").textContent === "My account") && !(await page.isVisible(R("fam"))), "once the link is opened, the page moves on by itself");
+      await ctx.close();
+    }
+    // 7d. our mailer is down: Google's email goes out; too many asked for: says so and sends nothing
+    for (const [st, say] of [[502, ""], [429, "We just sent you a few."]]) {
+      ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await wire(ctx, { mail: () => [st, { ok: false, error: say }] }); page = await ctx.newPage();
+      await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.fill(R("acct-email"), "leo@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
+      await page.waitForTimeout(1200); const s = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).sent.length);
+      expect(st === 429 ? s === 0 && await txt(page, "acct-err") === say : s === 1 && !(await txt(page, "acct-err")), "mailer answers " + st + ": " + (st === 429 ? "the page says why" : "Google's own email goes out instead"));
+      await ctx.close();
+    }
+    // 7e. a connection that can't reach www.gstatic.com: the copy in the repository loads instead (the real file, so with no internet here Google's sign-in service answers "no connection")
+    ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await wire(ctx, { noGoogle: true }); page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+    await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.waitForTimeout(2500);
+    expect(!(await txt(page, "acct-err")) && await page.evaluate(() => window.__aamFb.then(m => m.from + typeof m.A.signOut + typeof m.F.increment)) === "copyfunctionfunction", "Google's address out of reach: the backup copy loads and there is no error");
+    await page.fill(R("acct-email"), "leo@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go")); await page.waitForTimeout(1500);
+    expect(/^Something on this device or network is blocking the sign-in service.*Blocked: identitytoolkit\.googleapis\.com, firestore\.googleapis\.com, our own server\.$/.test(await txt(page, "acct-err")), "and the form works through it; what can't be reached is named (" + await txt(page, "acct-err") + ")"); await ctx.close();
     // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
     for (const signed of [false, true]) {
       ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
