@@ -190,7 +190,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1, h2")].filter(x => x.offsetParent !== null && !x.closest(".fam"));
         return { h1: hs.map(x => x.textContent).join("|"), tiles: [...document.querySelectorAll("#aam-sight .fam li b")].map(x => x.textContent).join("|"), links: document.querySelectorAll("#aam-sight .fam a").length, side: r("fam").left > r("acct-form").right, below: r("fam").top > r("acct-go").bottom,
           go: r("acct-go").bottom, title: q("acct-title").offsetParent !== null, sw: document.documentElement.scrollWidth, gold: getComputedStyle(q("acct-go")).backgroundColor, btn: q("acct-go").textContent, h: innerHeight }; });
-      expect(u.h1 === "Create your free account" && !u.title && u.tiles === "Free scanner|Play-along|Theory|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
+      expect(u.h1 === "Create your free account" && !u.title && u.tiles === "Free scanner|Play-along|Theory|Ear training|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
         "sign-up at " + w + ": one heading, the five apps " + (mob ? "under" : "beside") + " the form, gold button (" + JSON.stringify(u) + ")");
       if (!mob) expect(u.go <= u.h, "a computer: the whole form is on the first screen");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-" + w + ".png"), fullPage: true });
