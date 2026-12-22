@@ -99,7 +99,7 @@
         <p class="tools" data-r="pr-tools"></p>
         <p class="muted" data-r="pr-since" hidden></p>
         <p class="muted" data-r="pr-tunes" hidden></p>
-        <p class="muted" style="font-size:13px">Counted while you practice on the play-along, theory and sight-reading pages: only minutes, never recordings.</p>
+        <p class="muted" style="font-size:13px">Counted while you practice on the play-along, theory, ear training and sight-reading pages: only minutes, never recordings.</p>
       </div>
       <div class="panel">
         <h2>Sight-reading</h2>
@@ -179,7 +179,7 @@
   function acctChanged() { drawProfile(); if (acctSignedIn()) { loadPlans(); loadPractice(); loadLib(); } else { plans = []; drawPlans(); } }
   // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
   // waiting on this device ("aam-usage-q") are added so the page is never behind
-  var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", sight: "Sight-reading" };
+  var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", ear: "Ear training", sight: "Sight-reading" };
   var isoDay = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
   var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
@@ -194,16 +194,16 @@
       var q = {}; try { q = JSON.parse(localStorage.getItem("aam-usage-q") || "{}") || {}; } catch (e) {}
       practice = list.map(function (d, i) {
         var r = rows[i] || {}, w = q[d] || {}, o = { day: d, tunes: {} };
-        ["player", "theory", "sight", "scans"].forEach(function (k) { o[k] = (+r[k] || 0) + (+w[k] || 0); });
+        ["player", "theory", "ear", "sight", "scans"].forEach(function (k) { o[k] = (+r[k] || 0) + (+w[k] || 0); });
         [r.tunes || {}, w.tunes || {}].forEach(function (t) { Object.keys(t).forEach(function (s) { o.tunes[s] = (o.tunes[s] || 0) + (+t[s] || 0); }); });
-        o.total = o.player + o.theory + o.sight; return o;
+        o.total = o.player + o.theory + o.ear + o.sight; return o;
       });
       drawPractice();
     });
   }
   function drawPractice() {
     if (!practice) return;
-    var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, sight: 0 }, scans = 0, tunes = {};
+    var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, ear: 0, sight: 0 }, scans = 0, tunes = {};
     week.forEach(function (o) { tot += o.total; if (o.total >= 60) days++; Object.keys(by).forEach(function (k) { by[k] += o[k]; }); scans += o.scans; Object.keys(o.tunes).forEach(function (s) { tunes[s] = (tunes[s] || 0) + o.tunes[s]; }); });
     $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = (days === 1 ? "day" : "days") + " practiced this week";
     var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); ch.innerHTML = "";

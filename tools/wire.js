@@ -15,6 +15,8 @@ async function wire(ctx) {
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'><div style='padding:24px 12px'>" + fs.readFileSync(path.join(ROOT, "player/demo-loader.html"), "utf8") + "</div>" });
     if (u.hostname === "alexattardmusic.com" && u.pathname.startsWith("/theory"))                       // the theory page: its own loader
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "theory/loader.html"), "utf8") });
+    if (u.hostname === "alexattardmusic.com" && u.pathname.startsWith("/ear-training"))                 // the ear training page: its own loader
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "ear/loader.html"), "utf8") });
     if (u.hostname === "alexattardmusic.com" && u.pathname.startsWith("/play"))
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "player/loader.html"), "utf8") });
     if (u.hostname === "raw.githubusercontent.com") {

@@ -17,13 +17,13 @@ service cloud.firestore {
       allow read, delete: if confirmed() && request.auth.uid == uid;
       allow create, update: if confirmed() && request.auth.uid == uid
                             && day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
-                            && request.resource.data.keys().hasOnly(['player', 'theory', 'sight', 'scans', 'tunes', 't'])
+                            && request.resource.data.keys().hasOnly(['player', 'theory', 'ear', 'sight', 'scans', 'tunes', 't'])
                             && (!('tunes' in request.resource.data) || request.resource.data.tunes is map);
     }
-    // users/{uid}/data/library (booklets unlocked with a code) and users/{uid}/data/theory (theory best scores).
+    // users/{uid}/data/library (booklets unlocked with a code) and users/{uid}/data/theory and /ear (theory and ear training scores and levels).
     match /users/{uid}/data/{name} {
       allow read, delete: if confirmed() && request.auth.uid == uid;
-      allow create, update: if confirmed() && request.auth.uid == uid && name in ['library', 'theory'];
+      allow create, update: if confirmed() && request.auth.uid == uid && name in ['library', 'theory', 'ear'];
     }
     match /planners/{id} {
       allow read: if confirmed() && request.auth.token.email.lower() == resource.data.email;

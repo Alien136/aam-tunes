@@ -88,7 +88,7 @@
 #aam-cards .ck { width: 15px; height: 15px; flex: none; } #aam-cards .placed { text-align: center; } #aam-cards .rose { display: grid; gap: 10px; text-align: center; padding: 10px 0 4px; } #aam-cards .prog { display: grid; gap: 6px; text-align: center; }
 #aam-cards .bar i.low { background: var(--bad); }
 #aam-cards .work.list .chip { min-height: 44px; } #aam-cards .lives { display: inline-flex; gap: 6px; align-items: center; } #aam-cards .lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); } #aam-cards .lives i.on { background: var(--bad); }
-#aam-cards .topic { padding: 10px 14px; } #aam-cards .topic .dpic { height: 52px; }
+#aam-cards .topic { padding: 10px 14px; } #aam-cards .other { background: transparent; text-decoration: none; color: var(--ink); margin-top: 6px; } #aam-cards .other .dpic { background: #fff; } #aam-cards .other:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } #aam-cards .topic .dpic { height: 52px; }
 @media (prefers-reduced-motion: no-preference) { #aam-cards .badge.big { animation: aamPop .45s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes aamPop { from { transform: scale(.4); opacity: 0; } } }
 /* topics and the theory decks (23 Dec 2026) */
 #aam-cards .back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 6px; }
@@ -188,24 +188,24 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var ROUNDS = [["sprint", "60-second sprint"], ["calm", "20 cards, no timer"]];
 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
-  var EARS = CARDS_VERSION === "test copy" && /[?&]ear(=|&|$)/.test(location.search);       // the same page as an ear trainer (test copy only for now): its own decks, levels and scores, kept on this device
-  var KEY = EARS ? "aam-ear" : "aam-cards", mem = { set: { inst: "piano", mode: EARS ? "hilo" : "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
+  var TESTING = CARDS_VERSION === "test copy", EARS = window.AAM_APP === "ear" || TESTING && /[?&]ear(=|&|$)/.test(location.search);       // the same engine as an ear trainer: its own page (ear/loader.html sets AAM_APP), decks, levels and scores. ?ear opens it on the test copy
+  var KEY = EARS ? "aam-ear" : "aam-cards", BOOK = EARS ? "ear" : "theory", mem = { set: { inst: "piano", mode: EARS ? "hilo" : "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
   try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   if (EARS && !known) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"); if (c0 && c0.set) { mem.set.inst = c0.set.inst; mem.set.clef = c0.set.clef; known = true; } } catch (e) {}      // the instrument is already known from the theory cards
-  var acctT = 0, signedHere = function () { if (EARS) return false; try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
+  var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut(BOOK, mem); }, 3000); } };
   // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
   // The account core comes with the site's menu-bar script (window.AAM_ACCT); the practice minutes on this page are counted there.
   (function () {
     if (!signedHere()) return;
-    var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet("theory").then(function (r) {
-      if (!r) { if (known) A.dataPut("theory", mem); return; }
+    var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet(BOOK).then(function (r) {
+      if (!r) { if (known) A.dataPut(BOOK, mem); return; }
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
       Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
       ["clr", "th"].forEach(function (f) { Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
       if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
-      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem); if (!G) home();
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut(BOOK, mem); if (!G) home();
     }); };
     if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
   })();
@@ -720,7 +720,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   function setOpen(on) { $("set").hidden = !on; $("chip").setAttribute("aria-expanded", String(on)); }
   function title(h, sub) { $("title").textContent = h; $("title-sub").textContent = sub || ""; $("title-sub").hidden = !sub; }
   function foot() {
-    $("foot").innerHTML = EARS ? "Test version. Your scores stay on this device." : signedHere() ? "Your scores are saved to your account." : 'Your scores stay on this device. <a href="https://alexattardmusic.com/account/?new=1">Save them free</a>';
+    $("foot").innerHTML = signedHere() ? "Your scores are saved to your account." : 'Your scores stay on this device. <a href="https://alexattardmusic.com/account/?new=1">Save them free</a>';
   }
   // the phone's Back button: one step from a topic (or a round in it) to where it was opened, instead of leaving the page
   var topic = "", pushed = false;
@@ -740,6 +740,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(t[0] === "notes" ? "staff" : t[0]) + '</span><div><button type="button" class="deck-go">' + t[1] + '</button><div class="sub">' + sub + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
       d.querySelector(".deck-go").onclick = function () { openTopic(t[0]); }; box.appendChild(d);
     });
+    var o = document.createElement("a"), other = EARS ? ["Know the theory", "Notes, keys, chords and jazz", "/theory/" + (TESTING ? "?beta" : ""), "staff"] : ["Train your ear", "Name what you hear", TESTING ? "/theory/?beta&ear" : "/ear-training/", "hear"];      // the way to the other half: ears from eyes, eyes from ears
+    o.className = "deck topic other"; o.href = "https://alexattardmusic.com" + other[2]; o.dataset.c = "other";
+    o.innerHTML = '<span class="dpic" aria-hidden="true">' + (other[3] === "hear" ? ear : deckPic("staff")) + '</span><div><span class="deck-go">' + other[0] + '</span><div class="sub">' + other[1] + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; box.appendChild(o);
     show("decks"); save();
   }
   function home() {

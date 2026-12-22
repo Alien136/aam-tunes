@@ -1134,7 +1134,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}
@@ -1352,7 +1352,7 @@
     if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
     var F = acct.F, u = acct.user;
     var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
-    Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")),
+    Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")), gone(F.doc(db, "users", u.uid, "data", "ear")),
       F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})])
     .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); localStorage.removeItem("aam-owner"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });

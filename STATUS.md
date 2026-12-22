@@ -1391,3 +1391,12 @@ Everything needed to carry on from any conversation is in this repository and in
 - 22 Dec, found by Alex: the "Hear it" / "Hear it again" button was drawn but never connected, in the test copy AND in the released theory cards
   (5f436be). Fixed in the test copy; `check_features.js --only cards` now taps it on every deck that shows it and counts the sounds.
   The live page got the same two lines the same day (Alex: "lets ship it"), without the test clock or ear training.
+
+## 2026-12-22 · Ear training gets its own page (TEST COPY; Alex agreed: own page, menu entry, a link from Theory)
+- `ear/loader.html` (sets `AAM_APP = "ear"`, then loads the cards app) for a page at /ear-training/; layout `site/ear-training.json`. A draft's preview
+  and ?beta load the test copy; without a released ear trainer the page says "coming soon". `/theory/?beta&ear` still works.
+- Theory's topic list ends with "Train your ear", ear training's with "Know the theory". Menu: "Ear training" after Theory (five apps).
+- Accounts: scores in users/<uid>/data/ear, minutes as "ear"; cleared on sign-out, with the account deleted too. Signing out now also keeps
+  cleared decks and levels (`clr`, `th`) when joining the device's scores to the account's.
+- **Ship order (matters):** 1. publish `tools/firestore.rules` in the Firebase console. 2. release sight/account/header and cards. 3. publish the page.
+  If the header goes first, every practice day that holds "ear" minutes is refused whole.
