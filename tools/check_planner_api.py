@@ -48,6 +48,7 @@ class Blob:
     def __init__(self, b, path): self.b, self.path = b, path
     def upload_from_string(self, data, content_type=None): self.b.files[self.path] = (data, content_type)
     def delete(self): self.b.files.pop(self.path, None)
+    def exists(self): return self.path in self.b.files
 
 
 class Bucket:
@@ -109,6 +110,13 @@ ap = c.post("/account-pass", data=dict(token="good")).get_json() or {}
 expect(ap.get("ok") and A.read_pass(ap.get("pass")) == "has@example.com", "a signed-in, confirmed student gets a scanner pass for their own address")
 expect(c.post("/account-pass", data=dict(token="unconfirmed")).status_code == 403, "an unconfirmed email gets no pass")
 expect(c.post("/account-pass", data=dict(token="forged")).status_code == 401 and c.post("/account-pass", data=dict()).status_code == 401, "a bad or missing sign-in gets no pass")
+# deleting an account takes its planners along (22 Dec 2026)
+k1 = c.post("/planner", data=form(), content_type="multipart/form-data").get_json()["id"]; k2 = c.post("/planner", data=form(email="other@example.com"), content_type="multipart/form-data").get_json()["id"]
+pdf1, pdf2 = db.store["planners/" + k1]["path"], db.store["planners/" + k2]["path"]
+expect(c.post("/account-planners-delete", data=dict(token="forged")).status_code == 401 and c.post("/account-planners-delete", data=dict(token="unconfirmed")).status_code == 403 and "planners/" + k1 in db.store, "a forged or unconfirmed sign-in deletes nothing")
+dj = c.post("/account-planners-delete", data=dict(token="good")).get_json() or {}
+expect(dj.get("ok") and dj.get("deleted") >= 1 and "planners/" + k1 not in db.store and pdf1 not in bucket.files, "deleting an account removes its planners, records and PDFs (%s)" % dj)
+expect("planners/" + k2 in db.store and pdf2 in bucket.files, "another student's planners stay")
 today = A.datetime.date.today().isoformat()
 db.store["users/u-has/days/" + today] = {"player": 600, "theory": 120, "ear": 300, "sight": 0, "scans": 2, "tunes": {"blue-bossa-alto": 540}, "t": "SERVER_TIME"}
 db.store["users/u-has/days/2020-01-01"] = {"player": 999}

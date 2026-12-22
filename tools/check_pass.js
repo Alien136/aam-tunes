@@ -26,11 +26,9 @@ const { wire, CODE } = require("./wire.js");
     await showForm(page);
     expect(await vis(page, "scan-free-btn"), "no code: the free option is offered");
     expect(!(await vis(page, "scan-free-on")), "no code: free scanning is not shown as on");
-    await page.click('#aam-play [data-r="scan-free-btn"]'); await page.fill('#aam-play [data-r="scan-free-email"]', "nonsense"); await page.click('#aam-play [data-r="scan-free-go"]'); await page.waitForTimeout(200);
-    expect(calls.length === 0 && /email address/.test(await txt(page, "scan-free-said")), "a bad address is not sent");
-    await page.fill('#aam-play [data-r="scan-free-email"]', "parent@example.com"); await page.click('#aam-play [data-r="scan-free-go"]'); await page.waitForTimeout(500);
-    expect(calls.length === 1 && calls[0].path === "/pass" && /parent@example\.com/.test(calls[0].body) && /name="test"/.test(calls[0].body), "the address goes to /pass, marked for the test player");
-    expect(/^Sent\./.test(await txt(page, "scan-free-said")), "the form says the link was sent");
+    await page.click('#aam-play [data-r="scan-free-btn"]'); await page.waitForTimeout(150);
+    const hrefs = await page.evaluate(() => ["scan-free-new", "scan-free-in"].map(r => document.querySelector('#aam-play [data-r="' + r + '"]').href));
+    expect(hrefs[0] === "https://alexattardmusic.com/account/?go=scan&beta&new=1" && hrefs[1] === "https://alexattardmusic.com/account/?go=scan&beta" && await vis(page, "scan-free-new") && calls.length === 0, "free scanning leads to the free account, or to signing in (" + hrefs + ")");
     const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); expect(w <= 1, "no sideways scroll on a phone (" + w + ")");
     await ctx.close();
   }
@@ -64,12 +62,12 @@ const { wire, CODE } = require("./wire.js");
     await ctx.close();
   }
   { // a pass the reader refuses is forgotten and the email option comes back
-    const { ctx, page, calls } = await open("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test", { status: 403, json: { ok: false, error: "That free scanning link has run out or is not complete. Ask for a new one with your email address." } });
+    const { ctx, page, calls } = await open("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test", { status: 403, json: { ok: false, error: "Free scanning has run out on this device. Sign in to your free account to turn it back on." } });
     await page.click('#aam-play [data-r="first-skip"]'); await showForm(page);
     await page.setInputFiles('#aam-play [data-r="scan-file"]', { name: "page.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(400);
     await page.click('#aam-play [data-r="scan-read"]'); await page.waitForTimeout(2500);
     expect(!(await page.evaluate(() => localStorage.getItem("aam-scan-pass"))), "a refused pass is forgotten");
-    expect(await vis(page, "scan-free-btn") && /run out/.test(await txt(page, "mine-err")), "the email option is offered again, with the reason");
+    expect(await vis(page, "scan-free-btn") && /run out/.test(await txt(page, "mine-err")), "the free account is offered again, with the reason");
     await ctx.close();
   }
   { // a student with a code never sees the free option, and the code wins over a pass
@@ -82,17 +80,15 @@ const { wire, CODE } = require("./wire.js");
     const s = calls.find(c => c.path === "/scan"); expect(!!s && !s.body.includes("pass:"), "the reader is sent the code, not the pass");
     await ctx.close();
   }
-  { // the guided screen on a device with no link and no code asks for the email, not for a photo
+  { // the guided screen on a device with no pass and no code offers the free account, not a photo
     const { ctx, page, calls } = await open("https://alexattardmusic.com/play/?player=test&first=1", { status: 403, json: { ok: false, error: "x" } });
     await page.click('#aam-play .first [data-inst="flute"]'); await page.waitForTimeout(150);
-    expect(await vis(page, "first-send") && !(await vis(page, "first-pick")) && !(await vis(page, "first-cam")), "no link on the device: step 2 asks for the email and offers no photo button");
-    await page.fill('#aam-play [data-r="first-email"]', "nope"); await page.click('#aam-play [data-r="first-send"]'); await page.waitForTimeout(150);
-    expect(calls.length === 0 && /email address/.test(await txt(page, "first-said")), "a bad address is not sent from the guided screen");
-    await page.fill('#aam-play [data-r="first-email"]', "parent@example.com"); await page.click('#aam-play [data-r="first-send"]'); await page.waitForTimeout(500);
-    expect(calls.length === 1 && calls[0].path === "/pass" && /parent@example\.com/.test(calls[0].body) && /^Sent\./.test(await txt(page, "first-said")), "the guided screen sends the address to /pass and says so");
-    { const w = await page.evaluate(() => { const f = document.querySelector('#aam-play .first'); return f.scrollWidth - f.clientWidth; }); expect(w <= 1, "the email step has no sideways scroll (" + w + ")"); }
-    await page.goto("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test"); await page.waitForTimeout(2600);      // the mailed link is opened on the same device
-    expect(await vis(page, "first-2") && !(await vis(page, "first-1")) && /Set up for: Flute\./.test(await txt(page, "first-for")) && await page.evaluate(() => document.querySelector('#aam-play [data-r="scan-inst"]').value) === "flute", "after the email the instrument is not asked again: straight to the photo, set up for flute");
+    expect(await vis(page, "first-new") && await vis(page, "first-in") && !(await vis(page, "first-pick")) && !(await vis(page, "first-cam")), "no pass on the device: step 2 offers the free account and no photo button");
+    expect(await page.evaluate(() => document.querySelector('#aam-play [data-r="first-new"]').href) === "https://alexattardmusic.com/account/?go=scan&beta&new=1" && calls.length === 0, "it goes to the sign-up page and comes back to scanning; nothing is mailed");
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    { const w = await page.evaluate(() => { const f = document.querySelector('#aam-play .first'); return f.scrollWidth - f.clientWidth; }); expect(w <= 1, "the account step has no sideways scroll (" + w + ")"); }
+    await page.goto("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test"); await page.waitForTimeout(2600);      // a link mailed before 22 Dec 2026 still works
+    expect(await vis(page, "first-2") && !(await vis(page, "first-1")) && /Set up for: Flute\./.test(await txt(page, "first-for")) && await page.evaluate(() => document.querySelector('#aam-play [data-r="scan-inst"]').value) === "flute", "coming back, the instrument is not asked again: straight to the photo, set up for flute");
     await ctx.close();
   }
   { // on a phone the big button opens the camera; a page that is read opens the piece with its pointers

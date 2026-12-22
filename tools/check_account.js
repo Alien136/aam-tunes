@@ -74,6 +74,10 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     // 5. another page of the site: the menu bar remembers, with no Firebase loaded
     await page.goto("https://alexattardmusic.com/events/?beta"); await page.waitForSelector("nav.links .aam-acct");
     expect(/^Hi Mia/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !(await page.evaluate(() => [...performance.getEntriesByType("resource")].some(e => /gstatic/.test(e.name)))), "on another page the menu bar says Hi Mia without loading Firebase");
+    // 5a. from the scanner page: signing in goes on to the first scan, once
+    await page.evaluate(() => localStorage.setItem("aam-go", "scan " + Date.now())); await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForURL(/\/play\/\?first=1/, { timeout: 8000 }).catch(() => {});
+    expect(/\/play\/\?first=1\    // 5b. the account coreplayer=test\    // 5b. the account corebeta/.test(page.url()) && !(await page.evaluate(() => localStorage.getItem("aam-go"))), "someone who came from the scanner page goes on to the first scan, once (" + page.url() + ")");
+    await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 8000 }); expect(/account/.test(page.url()), "the next visit to My account stays there");
     // 5b. the account core (21 Dec 2026): practice minutes, scans, library and theory progress go to the account
     await page.goto("https://alexattardmusic.com/theory/?beta"); await page.waitForFunction(() => window.AAM_ACCT && window.AAM_ACCT.v >= 1, null, { timeout: 8000 });
     expect(await page.evaluate(() => window.__aamFb ? window.__aamFb.then(m => m.from) : "") === "google", "a tool page, signed in: the account core loads Firebase");

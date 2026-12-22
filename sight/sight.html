@@ -1178,6 +1178,14 @@
   }
   window.__aamAcctPush = function () { if (!acctSignedIn() || !acct.pulled) return; clearTimeout(acct.timer); acct.timer = setTimeout(acctPushNow, 2500); };
   function acctName(u) { var n = u && u.displayName || ""; return n === "there" ? "" : n; }   // "there" fills Firebase's "Hello %DISPLAY_NAME%," when no name was given
+  // Someone who came from the scanner page (/account/?new=1&go=scan) goes on to their first scan once they are signed in and confirmed, also when the
+  // confirmation link opens this page anew: the wish is kept on the device for a day, and used once.
+  (function () { try { if (/[?&]go=scan(&|$)/.test(location.search)) localStorage.setItem("aam-go", "scan " + Date.now()); } catch (e) {} })();
+  function acctGo() {
+    var g = null; try { g = localStorage.getItem("aam-go"); if (g) localStorage.removeItem("aam-go"); } catch (e) {}
+    var m = /^scan (\d+)$/.exec(g || ""); if (!m || Date.now() - m[1] > 86400000 || !/^\/account(\/|$)/.test(location.pathname)) return false;
+    track("aam_acct_to_scan", {}); location.href = "https://alexattardmusic.com/play/?first=1" + (/[?&]beta(=|&|$)/.test(location.search) ? "&player=test&beta" : ""); return true;
+  }
   function acctUser(u) {
     acct.user = u || null;
     if (!u) { acct.pulled = false; acct.pulling = null; acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} acctDraw(); if (window.__aamHeader) window.__aamHeader(); if (typeof acctChanged === "function") acctChanged(); return; }
@@ -1185,7 +1193,7 @@
     if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
     if (!acctClaim(u.uid)) return;
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
-    acct.mode = ""; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
+    acct.mode = ""; if (acctGo()) return; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
   }
   var ACCT_MAIL = "https://aam-tunes-793937527349.us-west1.run.app/account-mail", NOLOAD = "Accounts couldn't load. Check your connection, then tap the button again.";
   var ERR = { "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-email": "That doesn't look like an email address.",
@@ -1349,13 +1357,20 @@
       function () { b.disabled = false; acctSync("That didn't work. Check your connection, then try again."); });
   };
   $("acct-del").onclick = function () {
-    if (!window.confirm("Delete your account and the progress saved in it? Your progress stays on this device. This can't be undone.")) return;
-    var F = acct.F, u = acct.user;
+    if (!window.confirm("Delete your account, the progress saved in it and your planners? Your progress stays on this device. This can't be undone.")) return;
+    var F = acct.F, u = acct.user, said = Date.parse(u.metadata && u.metadata.lastSignInTime || "");
+    if (said && Date.now() - said > 270000) { acctSync("For your safety, sign out and sign in again, then tap Delete my account. Nothing was deleted yet."); return; }      // Google refuses to delete an older sign-in: ask before anything is gone, not after
     var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
-    Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")), gone(F.doc(db, "users", u.uid, "data", "ear")),
-      F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})])
+    var plans = function () {                               // the planners go first, through our server: if that fails, nothing else has been touched
+      return u.getIdToken().then(function (tok) { var fd = new FormData(); fd.append("token", tok); return fetch(ACCT_MAIL.replace(/account-mail$/, "account-planners-delete"), { method: "POST", body: fd }); })
+        .then(function (r) { return r.json().catch(function () { return null; }); }, function () { return null; })
+        .then(function (j) { if (!j || !j.ok) throw { say: "Your planners couldn't be deleted just now, so nothing was deleted. Check your connection, then try again." }; });
+    };
+    acctSync("Deleting your account…");
+    plans().then(function () { return Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")), gone(F.doc(db, "users", u.uid, "data", "ear")),
+      F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})]); })
     .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); localStorage.removeItem("aam-owner"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
-      function (e) { $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
+      function (e) { if (e && e.say) { acctSync(e.say); return; } $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });
   };
   function acctBack() {                                  // where the email's link sends the student back to: this page, always https, test copy kept
     return { url: "https://alexattardmusic.com" + location.pathname + (/[?&]beta(=|&|$)/.test(location.search) ? "?beta" : "") };

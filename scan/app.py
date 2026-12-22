@@ -1092,6 +1092,29 @@ def planner_delete_route():
     return jsonify(ok=True)
 
 
+@app.route("/account-planners-delete", methods=["POST", "OPTIONS"])
+def account_planners_delete_route():
+    """A student deleting their account (22 Dec 2026): every planner sent to their address goes too, the record and the PDF. Only for the signed-in
+    student's own, confirmed address: an unconfirmed sign-in could be anyone who typed that address."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    tok = str(request.form.get("token") or "").strip()
+    if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+    x = fbx()
+    try: info = x["auth"].verify_id_token(tok)
+    except Exception: return no("Sign in again, then try once more.", 401)
+    email = str(info.get("email") or "").strip().lower()
+    if not info.get("email_verified") or not EMAIL_RE.match(email): return no("Confirm your email first: click the link we sent you.", 403)
+    n = 0
+    for d in list(x["db"].collection("planners").where("email", "==", email).stream()):
+        path = str(d.get("path") or "")
+        if path.startswith("planners/%s/" % email):
+            blob = x["bucket"].blob(path)
+            if blob.exists(): blob.delete()                   # a PDF that can't be removed stops here with an error: the record stays, so a second try finds it
+        x["db"].collection("planners").document(d.id).delete(); n += 1
+    print("planners deleted with an account: %d" % n, flush=True)      # a count only: never the address
+    return cors(jsonify(ok=True, deleted=n))
+
+
 # ---- Accounts (21 Dec 2026). A signed-in student with a confirmed email gets the free scanner without the emailed link: the sign-in
 # token is checked here and the same pass as the email would carry comes back (same daily limit per address). The teacher reads a
 # student's practice minutes (users/<uid>/days, written by the account core in account/header.js) with tools/send_planner.py --usage.
@@ -2056,7 +2079,7 @@ def scan():
     code = str(request.form.get("code") or ""); free = code.startswith("pass:")
     if free:      # a free pass (17 Dec 2026): one page a day for the address it was mailed to
         em = read_pass(code[5:])
-        if not em: return no("That free scanning link has run out or is not complete. Ask for a new one with your email address.", 403)
+        if not em: return no("Free scanning has run out on this device. Sign in to your free account to turn it back on.", 403)
         h = "free:" + hashlib.sha256(em.encode()).hexdigest()
     else:
         h = valid(code)
