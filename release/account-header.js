@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 22:18 UTC (after 7792771)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 23:41 UTC (after 0bf7890)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -252,7 +252,7 @@
           if (!ok || !sets.length) return ok;
           return Promise.all(sets.map(function (x) { var th = F.doc(o.db, "users", u.uid, "data", x[0]); return F.getDoc(th).then(function (d) {
             var r = d.exists() ? (d.data() || {}).v || {} : {}, v = JSON.parse(JSON.stringify(x[1]));
-            ["best", "miss", "clr", "th"].forEach(function (f) { v[f] = v[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { v[f][k] = Math.max(v[f][k] || 0, r[f][k] || 0); }); });
+            ["best", "miss", "clr", "th", "now"].forEach(function (f) { v[f] = v[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { v[f][k] = Math.max(v[f][k] || 0, r[f][k] || 0); }); });
             return F.setDoc(th, { v: v, t: F.serverTimestamp() });
           }); })).then(function () { return true; });
         });
@@ -266,7 +266,7 @@
   var sending = false, sent = Promise.resolve();
   function flush() {
     if (sending) return sent;
-    if (!user || !fb) return Promise.resolve();
+    if (!user || !fb || navigator.onLine === false) return Promise.resolve();       // offline: the minutes stay on the device
     var q = getQ(), days = Object.keys(q); if (!days.length) return Promise.resolve();
     sending = true; putQ({});                              // taken off the pile now; put back if the account can't be reached
     return sent = fb.then(function (o) {
@@ -277,8 +277,8 @@
           if (k === "tunes") { out.tunes = {}; Object.keys(e.tunes).forEach(function (s) { out.tunes[s] = F.increment(Math.round(e.tunes[s])); }); }
           else if (TOOLS.indexOf(k) >= 0 || k === "scans") out[k] = F.increment(Math.round(e[k]));
         });
-        return F.setDoc(F.doc(o.db, "users", uid, "days", d), out, { merge: true });
-      }));
+        return F.setDoc(F.doc(o.db, "users", uid, "days", d), out, { merge: true }).then(function () { days = days.filter(function (x) { return x !== d; }); }, function () {});
+      })).then(function () { if (days.length) throw new Error("not saved"); });      // the days that are in stay in: only the others go back on the pile
     }).catch(function () { var now = getQ(); days.forEach(function (d) { var a = now[d] = now[d] || {}, b = q[d]; Object.keys(b).forEach(function (k) {
         if (k === "tunes") { a.tunes = a.tunes || {}; Object.keys(b.tunes).forEach(function (s) { a.tunes[s] = (a.tunes[s] || 0) + b.tunes[s]; }); } else a[k] = (a[k] || 0) + b[k]; }); });
       putQ(now); }).then(function () { sending = false; });
@@ -308,7 +308,8 @@
         if (!u || !lib) return;
         var ids = (lib.pdfs || []).filter(function (x) { return x && x !== "all"; }), keys = {}; Object.keys(lib.keys || {}).forEach(function (k) { if (k !== "all") keys[k] = lib.keys[k]; });
         return API.libGet().then(function (have) {
-          have = have || {}; var pdfs = have.pdfs || {}, changed = false;
+          if (!have) return;                                   // the account couldn't be read: writing now would replace what is in it
+          var pdfs = have.pdfs || {}, changed = false;
           ids.forEach(function (id) {                          // titles[id] = { title, first }: what My account shows, and the tune its Open button starts on
             var t = (titles || {})[id] || {}, was = pdfs[id];
             if (!was) { pdfs[id] = { title: t.title || id, first: t.first || "", at: Date.now() }; changed = true; }
@@ -320,7 +321,8 @@
         });
       }).catch(function () {});
     },
-    dataGet: function (name) { return me().then(function (u) { if (!u) return null; return fb.then(function (o) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid, "data", name)); }).then(function (d) { return d.exists() ? (d.data() || {}).v || null : null; }); }).catch(function () { return null; }); },
+    // -> what is saved; null = nothing saved yet; undefined = the account couldn't be read (then nothing may be written over it)
+    dataGet: function (name) { return me().then(function (u) { if (!u) return undefined; return fb.then(function (o) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid, "data", name)); }).then(function (d) { return d.exists() ? (d.data() || {}).v || null : null; }); }).catch(function () { return undefined; }); },
     dataPut: function (name, obj) { return me().then(function (u) { if (!u) return; return fb.then(function (o) { return o.F.setDoc(o.F.doc(o.db, "users", u.uid, "data", name), { v: JSON.parse(JSON.stringify(obj)), t: o.F.serverTimestamp() }); }); }).catch(function () {}); },
     scanPass: function () {                                  // the free scanner for a signed-in, confirmed student: the service checks the sign-in and answers with a pass
       return me().then(function (u) {
