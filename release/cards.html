@@ -1,4 +1,4 @@
-<!-- Alex Attard Music · THEORY · note flash cards. This is the TEST COPY (see STATUS.md, "Theory arm").
+<!-- Alex Attard Music · THEORY · flash cards: notes, rhythms, keys, classical theory, jazz theory. This is the TEST COPY (see STATUS.md, "Theory arm").
      One question engine: a card is made by a small generator (pick a note, draw it, the wrong answers are notes near it).
      Free: no code screen. Nothing is sent anywhere except an anonymous count to the site's Analytics when it has one.
      It is opened by the play page with ?app=cards (the player steps aside), and later by its own page.
@@ -9,16 +9,16 @@
 #aam-cards { --bg: #e8f5fe; --surface: #ffffff; --ink: #14171a; --muted: #5b7083; --line: #d6e6f2; --accent: #1da1f2; --accent-text: #0c77ba; --now: #0c77ba;
   --good: #12805c; --good-bg: #e2f5ec; --bad: #b3261e; --bad-bg: #fdeceb; --display: "Poppins", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
   background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); max-width: 560px; margin: 0 auto; padding: 14px 14px 32px; display: grid; gap: 12px; box-sizing: border-box; text-align: left; }
+@media (min-width: 600px) { #aam-cards { border-radius: 20px; padding: 20px 20px 24px; } }
 #aam-cards *, #aam-cards *::before, #aam-cards *::after { box-sizing: border-box; }
 #aam-cards button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #aam-cards [hidden] { display: none !important; }
-#aam-cards .eyebrow { font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
-#aam-cards h1 { font: 700 26px/1.1 var(--display); margin: 4px 0 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-cards h1 { font: 700 26px/1.1 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
 #aam-cards p { margin: 0; }
 #aam-cards .muted { color: var(--muted); font-size: 14px; }
 #aam-cards .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
 #aam-cards .grp { display: grid; gap: 5px; }
-#aam-cards .lbl { font: 600 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#aam-cards .lbl { font: 600 14px var(--body); color: var(--muted); }
 #aam-cards .seg { display: grid; grid-template-columns: repeat(var(--k, 3), minmax(0, 1fr)); gap: 6px; }      /* one row of equal buttons for each choice, so the whole setup fits a phone screen */
 #aam-cards .seg button { min-height: 44px; padding: 2px 4px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: 600 14px/1.15 var(--body); color: var(--ink); display: flex; align-items: center; justify-content: center; text-align: center; }
 #aam-cards .seg button[aria-pressed="true"] { background: var(--now); border-color: var(--now); color: #fff; }
@@ -56,45 +56,107 @@
 #aam-cards .work div { border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; font: 700 18px var(--display); }
 #aam-cards .foot { text-align: center; font-size: 13px; color: var(--muted); }
 #aam-cards .foot a { color: var(--accent-text); }
-@media (max-width: 540px) { #aam-cards [data-c="level-note"] { min-height: 3em; } }      /* the level note can wrap to two lines on a phone: keep room for two so the box does not change size */
+/* the home screen (22 Dec 2026): one deck a row. Tap the deck to start; its level is a button of its own */
+#aam-cards header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+#aam-cards header p { font-size: 14px; color: var(--muted); }
+#aam-cards .chip { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
+#aam-cards .chv { width: 12px; height: 12px; flex: none; transition: transform .15s; } #aam-cards [aria-expanded="true"] > .chv { transform: rotate(180deg); }
+#aam-cards .decks { display: grid; gap: 10px; }
+#aam-cards .deck { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; column-gap: 14px; align-items: center; }
+@media (hover: hover) { #aam-cards .deck:hover, #aam-cards .chip:hover { border-color: var(--accent); } }
+#aam-cards .deck .dpic { width: 64px; height: 64px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+#aam-cards .deck .dpic svg { display: block; } #aam-cards .deck .dpic .kb { width: 54px; } #aam-cards .deck .dpic .fg { height: 56px; }
+#aam-cards .deck .deck-go { font: 700 18px/1.25 var(--display); display: block; } #aam-cards .deck .deck-go::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+#aam-cards .deck .deck-go:focus-visible::after, #aam-cards .deck .lv:focus-visible, #aam-cards .chip:focus-visible, #aam-cards .lvs button:focus-visible, #aam-cards .foot a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-cards .deck .sub { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); min-width: 0; }
+#aam-cards .deck .lv { position: relative; z-index: 1; min-height: 44px; margin: -4px 0 -8px -2px; display: inline-flex; align-items: center; flex: none; }
+#aam-cards .deck .lv span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; background: var(--bg); color: var(--accent-text); font: 600 14px/1.35 var(--body); }
+#aam-cards .deck .lv[aria-expanded="true"] .chv { transform: rotate(180deg); }
+#aam-cards .deck .pl { width: 44px; height: 44px; border-radius: 50%; background: var(--now); display: grid; place-items: center; } #aam-cards .deck .pl svg { width: 16px; height: 16px; margin-left: 3px; }
+#aam-cards .lvs { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#aam-cards .lvs button { min-height: 52px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; display: grid; align-content: center; font: 600 15px/1.3 var(--body); }
+#aam-cards .lvs button span { display: inline-flex; align-items: center; gap: 6px; } #aam-cards .lvs button small { font: 400 13px/1.35 var(--body); color: var(--muted); }
+#aam-cards .lvs button[aria-pressed="true"] { border-color: var(--now); box-shadow: inset 0 0 0 1px var(--now); background: #f4faff; }
+#aam-cards .seg.wrap { display: flex; flex-wrap: wrap; } #aam-cards .seg.wrap button { padding: 2px 14px; }
+/* the theory level and the placement test (23 Dec 2026) */
+#aam-cards .lcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+#aam-cards .lhead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; } #aam-cards .lcard h2 { font: 700 19px/1.25 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+#aam-cards .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--now); color: #fff; font: 700 24px/1 var(--display); display: grid; place-items: center; } #aam-cards .badge.big { width: 104px; height: 104px; font-size: 48px; margin: 0 auto; box-shadow: 0 0 0 8px var(--bg); }
+#aam-cards .lbar { display: flex; gap: 5px; } #aam-cards .lbar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } #aam-cards .lbar i.on { background: var(--good); }
+#aam-cards .link { min-height: 44px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: center; text-align: center; } #aam-cards .link[aria-expanded="true"] .chv { transform: rotate(180deg); } #aam-cards .link:focus-visible, #aam-cards .skills button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-cards .skills { display: grid; gap: 6px; } #aam-cards .skills button { min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 15px/1.3 var(--body); } #aam-cards .skills button small { font: 500 14px var(--body); color: var(--muted); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#aam-cards .ck { width: 15px; height: 15px; flex: none; } #aam-cards .placed { text-align: center; } #aam-cards .rose { display: grid; gap: 10px; text-align: center; padding: 10px 0 4px; } #aam-cards .prog { display: grid; gap: 6px; text-align: center; }
+#aam-cards .lives { display: inline-flex; gap: 6px; align-items: center; } #aam-cards .lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); } #aam-cards .lives i.on { background: var(--bad); }
+#aam-cards .topic { padding: 10px 14px; } #aam-cards .topic .dpic { height: 52px; }
+@media (prefers-reduced-motion: no-preference) { #aam-cards .badge.big { animation: aamPop .45s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes aamPop { from { transform: scale(.4); opacity: 0; } } }
+/* topics and the theory decks (23 Dec 2026) */
+#aam-cards .back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 6px; }
+#aam-cards .topic .sub { line-height: 1.35; margin-top: 2px; } #aam-cards .topic .more { color: var(--accent-text); justify-self: center; display: grid; }
+#aam-cards .dt { font: 700 22px/1 var(--display); color: var(--accent-text); white-space: pre; } #aam-cards .dt.s { font-size: 17px; } #aam-cards .dt svg { display: block; }
+#aam-cards .show .rh { width: min(100%, 330px); } #aam-cards .rh .abcjs-annotation { fill: var(--accent-text); }
+#aam-cards .say { text-align: center; } #aam-cards .say b { display: block; font: 700 46px/1.15 var(--display); } #aam-cards .say span { color: var(--muted); font-size: 15px; } #aam-cards .say b:empty { display: none; }
+#aam-cards .slots { display: flex; gap: 8px; justify-content: center; width: 100%; } #aam-cards .slots i { font: 700 20px/1.1 var(--display); flex: 1 1 0; max-width: 130px; min-width: 0; min-height: 68px; display: grid; place-items: center; text-align: center; border-radius: 12px; background: var(--bg); padding: 4px; }
+#aam-cards .slots i.q, #aam-cards .blues i.q { background: var(--now); color: #fff; }
+#aam-cards .blues { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 330px); } #aam-cards .blues i { font: 500 14px var(--body); color: var(--muted); background: var(--bg); border-radius: 8px; min-height: 46px; display: grid; place-items: center; } #aam-cards .blues i.q { font: 700 22px var(--display); }
+#aam-cards .show.low { min-height: 128px; } #aam-cards .show.none { display: none; }
+#aam-cards .hearit { justify-self: center; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--line); color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 8px; } #aam-cards .hearit:focus-visible, #aam-cards .back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-cards .opts.words, #aam-cards .opts.chords { grid-template-columns: repeat(2, minmax(0, 1fr)); } #aam-cards .opts.words .opt { font: 600 17px/1.2 var(--body); min-height: 62px; text-align: center; padding: 6px 8px; } #aam-cards .opts.chords .opt { font-size: 21px; min-height: 62px; }
+#aam-cards .opts.rows { grid-template-columns: minmax(0, 1fr); } #aam-cards .opts.rows .opt { min-height: 0; padding: 2px 8px; } #aam-cards .opts.rows .rh { max-width: 280px; }
+#aam-cards .opts.pics .rh { max-width: 128px; }
+#aam-cards .said.tip { color: var(--muted); font-weight: 500; }
+#aam-cards .work.list { grid-template-columns: minmax(0, 1fr); gap: 6px; } #aam-cards .work.list div.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; font: 500 15px/1.3 var(--body); text-align: left; } #aam-cards .work.list b { text-align: right; } #aam-cards .work.list .staff { border: 0; padding: 0; max-width: 170px; }
+@media (prefers-reduced-motion: reduce) { #aam-cards .chv { transition: none; } }
 @media (max-width: 420px) { #aam-cards .opt { font-size: 24px; } #aam-cards .opt .fg { height: 112px; } }
 </style>
 <div id="aam-cards">
   <header>
-    <div class="eyebrow">Alex Attard Music · Theory</div>
-    <h1>Note flash cards</h1>
+    <div><button class="back" type="button" data-c="back" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All topics</button><h1 data-c="title">Theory cards</h1><p data-c="title-sub" hidden></p></div>
+    <button class="chip" type="button" data-c="chip" aria-expanded="false" aria-controls="aam-cards-set"></button>
   </header>
 
-  <section class="panel" data-c="setup">
-    <div class="grp"><div class="lbl">Instrument</div><div class="seg" data-c="inst"></div></div>
-    <div class="grp"><div class="lbl">Card</div><div class="seg" data-c="mode"></div></div>
-    <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
-    <div class="grp"><div class="lbl">Level</div><div class="seg" data-c="level"></div><p class="muted" data-c="level-note"></p></div>
-    <div class="grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
-    <button class="go" data-c="start">Start</button>
-    <p class="muted" data-c="best" style="text-align:center;min-height:1.5em;margin:0"></p>
+  <section class="panel" data-c="first" hidden>
+    <p class="ask" style="text-align:left">Which instrument do you play?</p>
+    <div class="seg" data-c="first-inst"></div>
   </section>
+
+  <section class="panel" data-c="set" id="aam-cards-set" hidden>
+    <div class="grp"><div class="lbl">Instrument</div><div class="seg wrap" data-c="inst"></div></div>
+    <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
+    <div class="grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
+    <button class="link" type="button" data-c="retest" hidden>Find my theory level again</button>
+    <p class="muted" style="font-size:12px">Piano sound: Salamander Grand Piano by Alexander Holm, CC BY 3.0.</p>
+  </section>
+
+  <section class="decks" data-c="decks" hidden></section>
 
   <section class="panel" data-c="game" hidden>
     <div class="top"><span data-c="count">0</span><span data-c="clock"></span><button class="quit" data-c="quit">Stop</button></div>
     <div class="bar"><i data-c="fill"></i></div>
     <p class="ask" data-c="ask"></p>
     <div class="show" data-c="show"></div>
+    <button class="hearit" type="button" data-c="hearit" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="currentColor"/></svg><span data-c="hearit-t">Hear it</span></button>
     <div class="opts" data-c="opts"></div>
+    <button class="go ghost" type="button" data-c="skip" hidden>I don't know yet</button>
     <p class="said" data-c="said" aria-live="polite"></p>
   </section>
 
+  <section class="panel placed" data-c="placed" hidden></section>
+
   <section class="panel" data-c="done" hidden>
+    <div class="rose" data-c="rose" hidden><span class="badge big" data-c="rose-n"></span><p class="ask">Level up!</p><p class="muted" data-c="rose-t"></p></div>
     <p class="lbl" data-c="done-h" style="text-align:center">Round over</p>
     <p class="big" data-c="score">0</p>
     <p class="muted" data-c="score-note" style="text-align:center"></p>
     <div class="stats"><div><b data-c="s-acc">0%</b><span>right</span></div><div><b data-c="s-rate">0</b><span>cards a minute</span></div><div><b data-c="s-best">0</b><span>your best</span></div></div>
+    <div class="prog" data-c="prog" hidden></div>
     <div class="grp" data-c="work-grp"><div class="lbl">Work on these</div><div class="work" data-c="work"></div></div>
-    <button class="go" data-c="again">Again</button>
-    <button class="go ghost" data-c="change">Change the settings</button>
+    <p class="ask" data-c="up-h" hidden></p>
+    <button class="go" data-c="up" hidden></button>
+    <button class="go" data-c="again">Play again</button>
+    <button class="go ghost" data-c="change">All decks</button>
   </section>
 
-  <p class="foot">Your scores stay on this device.</p>
+  <p class="foot" data-c="foot"></p>
 </div>
 <script>
 /* FINGERINGS:BEGIN (written by tools/export_fingerings.py from tools/build_book.py and tools/beginner_flute.py: do not edit by hand) */
@@ -106,13 +168,13 @@ var FLUTE_BOX = [-2.1, 2.5, -0.95, 13.35];
 var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: both low keys"],"61":[["Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: low C♯ key"],"62":[["L1","L2","L3","R1","R2","R3","T"],"RH pinky up"],"63":[["Eb","L1","L2","L3","R1","R2","R3","T"],""],"64":[["Eb","L1","L2","L3","R1","R2","T"],""],"65":[["Eb","L1","L2","L3","R1","T"],""],"66":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"67":[["Eb","L1","L2","L3","T"],""],"68":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"69":[["Eb","L1","L2","T"],""],"70":[["Eb","L1","R1","T"],"B plus RH index"],"71":[["Eb","L1","T"],""],"72":[["Eb","L1"],"Thumb off"],"73":[["Eb"],"Only the RH pinky"],"74":[["L2","L3","R1","R2","R3","T"],"LH index up, pinky up"],"75":[["Eb","L2","L3","R1","R2","R3","T"],"LH index up"],"76":[["Eb","L1","L2","L3","R1","R2","T"],""],"77":[["Eb","L1","L2","L3","R1","T"],""],"78":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"79":[["Eb","L1","L2","L3","T"],""],"80":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"81":[["Eb","L1","L2","T"],""],"82":[["Eb","L1","R1","T"],"B plus RH index"],"83":[["Eb","L1","T"],""],"84":[["Eb","L1"],"Thumb off"],"85":[["Eb"],"Only the RH pinky"],"86":[["Eb","L2","L3","T"],"LH 2 and 3, no right-hand fingers"],"87":[["Eb","Gs","L1","L2","L3","R1","R2","R3","T"],"Every finger, plus the G♯ key"],"88":[["Eb","L1","L2","R1","R2","T"],""],"89":[["Eb","L1","L3","R1","T"],"LH middle finger up"],"90":[["Eb","L1","L3","R3","T"],"LH middle finger up"],"91":[["Eb","L1","L2","L3"],"Thumb off"]};
 /* FINGERINGS:END */
 (function () {
-  var CARDS_VERSION = "v1.12 · 2026-12-22 14:22 UTC (after 45d39c0)";                          // stamped when a version is released
+  var CARDS_VERSION = "v1.12 · 2026-12-22 20:07 UTC (after da5407a)";                          // stamped when a version is released
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
 
   // ---------- what there is to choose
-  var INSTS = [["piano", "Piano"], ["alto", "Alto", "Alto saxophone"], ["tenor", "Tenor", "Tenor saxophone"], ["flute", "Flute"], ["clarinet", "Clarinet", "B♭ clarinet"]];      // Clarinet took the place of Other (Alex, 23 Nov 2026); its fingering cards come with the clarinet booklet
+  var INSTS = [["piano", "Piano"], ["alto", "Alto sax", "Alto saxophone"], ["tenor", "Tenor sax", "Tenor saxophone"], ["flute", "Flute"], ["clarinet", "Clarinet", "B♭ clarinet"]];      // Clarinet took the place of Other (Alex, 23 Nov 2026); its fingering cards come with the clarinet booklet
   var TREBLE_ONLY = { alto: 1, tenor: 1, flute: 1, clarinet: 1 };
   var FGS = { alto: { keys: SAX_KEYS, box: SAX_BOX, fing: SAX_FING, split: 6.6 }, tenor: { keys: SAX_KEYS, box: SAX_BOX, fing: SAX_FING, split: 6.6 }, flute: { keys: FLUTE_KEYS, box: FLUTE_BOX, fing: FLUTE_FING, split: 6.4 } };
   var MODES = { name: "Name the note", key: "Find the key", fing: "Find the fingering", staff: "Find it on the staff" };
@@ -123,11 +185,10 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     { name: "Hard", n: 4, note: "More ledger lines. Four answers.", treble: [57, 84], bass: [36, 64] },
     { name: "Expert", n: 4, note: "Sharps and flats too. Four answers.", treble: [57, 84], bass: [36, 64], acc: true }];
   var ROUNDS = [["sprint", "60-second sprint"], ["calm", "20 cards, no timer"]];
-  var MODE_SHORT = { name: "Name the note", key: "Find the key", fing: "Find the fingering", staff: "Find it on the staff" };
 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
-  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, best: {}, miss: {} };
-  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; } } catch (e) {}
+  var KEY = "aam-cards", mem = { set: { inst: "piano", mode: "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
+  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   var acctT = 0, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { window.AAM_ACCT.dataPut("theory", mem); }, 3000); } };
   // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
@@ -135,10 +196,13 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   (function () {
     if (!signedHere()) return;
     var go = function () { var A = window.AAM_ACCT; if (!A) return; A.dataGet("theory").then(function (r) {
-      if (!r) { A.dataPut("theory", mem); return; }
+      if (!r) { if (known) A.dataPut("theory", mem); return; }
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
-      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem);
+      Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
+      ["clr", "th"].forEach(function (f) { Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
+      if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut("theory", mem); if (!G) home();
     }); };
     if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
   })();
@@ -203,8 +267,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
              show: function (n) { return S.inst === "piano" ? html(keySvg(pcOf(n))) : html(fingerSvg(FGS[S.inst], n.m)); }, face: staffEl }
   };
   function html(s) { var t = document.createElement("div"); t.innerHTML = s; return t.firstChild; }
-  function makeCard(P, last) {
-    var K = KIND[S.mode], L = LEVELS[S.level];
+  function makeCard(P, last, many) {
+    var K = KIND[S.mode], L = { n: many || LEVELS[S.level].n };
     var w = P.map(function (n) { return idOf(n) === last ? 0 : 1 + 2 * (mem.miss[S.mode + "|" + idOf(n)] || 0); });   // notes that went wrong come back more often
     var tot = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * tot, i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var ans = P[i], seen = {}, near = []; seen[K.same(ans)] = 1;
@@ -212,94 +276,514 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       .forEach(function (n) { var k = K.same(n); if (!seen[k]) { seen[k] = 1; near.push(n); } });
     var wrong = shuffle(near.slice(0, Math.max(L.n + 1, 5))).slice(0, L.n - 1), opts = shuffle([ans].concat(wrong));
     if (K.sort) opts.sort(function (x, y) { return nameOf(x) < nameOf(y) ? -1 : 1; });
-    return { ans: ans, opts: opts };
+    var face = function (n) { return { k: idOf(n), f: function () { return K.face(n); }, aria: S.mode === "name" ? said(n) : "", letter: letter(n) }; };
+    return { id: idOf(ans), note: ans, ask: K.ask || (S.inst === "piano" ? "Which note is this key?" : "Which note is this fingering?"), show: function () { return K.show(ans); },
+      cls: S.mode === "staff" || (S.mode === "key" && opts.length > 3) ? "pics" : "", opts: opts.map(face), at: opts.indexOf(ans), said: "It is " + said(ans) };
+  }
+  // the theory decks: one of the deck's cards, the missed ones more often, with its answers in their natural order
+  function makeTheory(P, last, many) {
+    var D = DECK[S.mode], l = S.level, n = many || LEVELS[l].n;
+    var w = P.map(function (c) { return c.id === last ? 0 : (c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
+    var c = D.card(P[i], l), seen = {}, near = []; seen[c.right.k] = 1;
+    c.wrong.forEach(function (o) { if (o && !seen[o.k]) { seen[o.k] = 1; near.push(o); } });
+    var opts = shuffle([c.right].concat(shuffle(near.slice(0, Math.max(n - 1, c.near || n))).slice(0, n - 1)));
+    if (!c.mix && opts.every(function (o) { return o.o != null; })) opts.sort(function (a, b) { return a.o - b.o; });
+    c.id = P[i].id; c.opts = opts; c.at = opts.indexOf(c.right); c.cls = c.cls || (n > 3 && opts.some(function (o) { return (o.t || "").length > 2; }) ? "chords" : ""); return c;
   }
 
-  // ---------- the setup screen
+  var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  // ================================================================= THEORY DECKS (23 Dec 2026): Rhythms, Keys, Classical theory, Jazz theory
+  // Every deck is { topic, name, lv (a line for each level), tip, pool(level) -> [{ id, w, ... }], card(one of them, level) -> what is shown and asked }.
+  // A card is { ask, show, right, wrong (nearest first), said, play, recap }; an answer is { k: what makes it the same answer, t: text or f: picture, o: its place in the row }.
+  // Pitches live on the line of fifths (F -1, C 0, G 1, D 2 ...): adding an interval is one sum, and the spelling is always right.
+  var LOF = "FCGDAEB", ltr = function (i) { return LOF[(((i + 1) % 7) + 7) % 7]; }, accOf = function (i) { return Math.floor((i + 1) / 7); };
+  var SIGN = { "-2": "♭♭", "-1": "♭", 0: "", 1: "♯", 2: "×" }, nm = function (i) { return ltr(i) + SIGN[accOf(i)]; }, plain = function (i) { return Math.abs(accOf(i)) <= 1; };
+  var pcF = function (i) { return (((7 * i) % 12) + 12) % 12; }, range = function (a, b) { var o = []; for (; a <= b; a++) o.push(a); return o; };
+  var STEP = "CDEFGAB", SEMI = [0, 2, 4, 5, 7, 9, 11];     // a written note is { s: octave * 7 + letter, a: sharp or flat }; middle C is 28
+  var lofOf = function (n) { return LOF.indexOf(STEP[n.s % 7]) - 1 + 7 * n.a; }, midiOf = function (n) { return 12 * (Math.floor(n.s / 7) + 1) + SEMI[n.s % 7] + n.a; };
+  var up = function (n, num, off) { return { s: n.s + num - 1, a: accOf(lofOf(n) + off) }; };
+  var abcN = function (n) { var o = Math.floor(n.s / 7), L = STEP[n.s % 7]; return (n.a > 0 ? "^" : n.a < 0 ? "_" : "") + (o >= 5 ? L.toLowerCase() + Array(o - 4).join("'") : L + Array(5 - o).join(",")); };
+  var clefs = function () { return TREBLE_ONLY[S.inst] ? ["treble"] : S.clef === "both" ? ["treble", "bass"] : [S.clef]; };
+  var LOW = { treble: 28, bass: 16 }, any = function (a) { return a[rnd(a.length)]; }, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  // the keys a student meets first: C, F, B flat and E flat for the band, written the way this instrument reads them (alto: A, D, G, C)
+  var SHIFT = { alto: 3, tenor: 2, clarinet: 2, piano: 0, flute: 0 }, SOUNDS = { alto: -9, tenor: -14, clarinet: -2, piano: 0, flute: 0 };
+  var tidy = function (k) { return k > 6 ? k - 12 : k < -6 ? k + 12 : k; };
+  function jazzKeys(l) { return (l < 2 ? [0, -1, -2, -3] : l < 3 ? [0, -1, -2, -3, -4, 1, 2] : range(-6, 5)).map(function (k) { return tidy(k + SHIFT[S.inst]); }); }
+  function spell(root, offs) { return [root, root + 12, root - 12].filter(function (r) { return plain(r) && offs.every(function (o) { return plain(r + o); }); })[0]; }   // the root's spelling that needs no double sharps or flats
+
+  // ---------- pictures for these decks
+  function el(cls, t) { var d = document.createElement("div"); d.className = cls; d.innerHTML = t; return d; }
+  function drawn(abc, w, label, cls) {
+    var d = document.createElement("div"); d.className = "staff " + (cls || ""); d.setAttribute("role", "img"); d.setAttribute("aria-label", label);
+    ABCJS.renderAbc(d, abc, { responsive: "resize", staffwidth: w, paddingtop: 4, paddingbottom: 4, paddingleft: 6, paddingright: 6, add_classes: true }); return d;
+  }
+  var KEYSIG = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"], sigAbc = function (k) { return KEYSIG[k + 7]; };
+  var staffOf = function (body, clef, key, w, label) { return drawn("X:1\nM:none\nL:1/1\nK:" + (key || "C") + " clef=" + clef + "\n" + body, w || 130, label || "Notes on the " + clef + " staff"); };
+  var rhythmEl = function (body, M, w, label) { return drawn("X:1\n%%annotationfont Helvetica-Bold 24\nM:" + (M || "none") + "\nL:1/4\nK:C clef=none\n" + (M ? "" : "y") + body, w || 150, label || "A rhythm", "rh"); };
+  var bigText = function (t, sub) { return el("say", "<b>" + esc(t) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "")); };
+  var slots = function (list) { return el("slots", list.map(function (t) { return "<i" + (t === "?" ? ' class="q"' : "") + ">" + esc(t) + "</i>"; }).join("")); };
+  var word = function (t, o) { return { k: t, t: t, o: o }; }, words = function (list) { return list.map(function (t) { return word(t); }); };
+
+  // ---------- sound: the player's own piano, one recording every six half steps; a plain tone until it has loaded
+  var AC = null, bus = null, PIANO = {}, REPO = "https://raw.githubusercontent.com/Alien136/aam-tunes/main/sounds/v2/";
+  function audio() {                                        // made and woken inside a tap (Safari insists)
+    try {
+      if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); if (navigator.audioSession) try { navigator.audioSession.type = "playback"; } catch (e) {} }
+      var w = AC.resume(); if (w && w.catch) w.catch(function () {});
+    } catch (e) { AC = null; }
+    return AC;
+  }
+  function loadPiano() { if (!AC) return; [36, 42, 48, 54, 60, 66, 72, 78, 84].forEach(function (m) { if (PIANO[m]) return; PIANO[m] = { m: m };
+    fetch(REPO + "p-" + m + "-2.mp3").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (y, n) { AC.decodeAudioData(b, y, n); }); }).then(function (b) { PIANO[m].b = b; }).catch(function () { delete PIANO[m]; }); }); }
+  function hush() { if (bus) { try { bus.gain.setTargetAtTime(0, AC.currentTime, 0.02); } catch (e) {} bus = null; } }
+  function tone(t, midi, secs, vol) {
+    var near = Object.keys(PIANO).map(function (k) { return PIANO[k]; }).filter(function (p) { return p.b; }).sort(function (a, b) { return Math.abs(a.m - midi) - Math.abs(b.m - midi); })[0], g = AC.createGain(), end = t + secs;
+    g.connect(bus); g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, Math.max(t, end - 0.06)); g.gain.linearRampToValueAtTime(0.0001, end + 0.12);
+    if (near && Math.abs(near.m - midi) <= 6) { var s = AC.createBufferSource(); s.buffer = near.b; s.playbackRate.value = Math.pow(2, (midi - near.m) / 12); s.connect(g); s.start(t); s.stop(end + 0.2); return; }
+    var o = AC.createOscillator(), h = AC.createGain(); h.gain.value = 0.35; o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12); o.connect(h); h.connect(g); o.start(t); o.stop(end + 0.2);
+  }
+  function click(t, strong) {
+    var n = Math.floor(AC.sampleRate * 0.03), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    for (var i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    s.buffer = b; f.type = "bandpass"; f.frequency.value = strong ? 2600 : 1700; f.Q.value = 2.5; g.gain.value = strong ? 0.9 : 0.5; s.connect(f); f.connect(g); g.connect(bus); s.start(t);
+  }
+  function playIt(ev) {                                     // [{ t: seconds, m: [MIDI], d: seconds } or { t, c: click }]
+    if (!audio()) return; hush(); bus = AC.createGain(); bus.connect(AC.destination); var t0 = AC.currentTime + 0.08;
+    ev.forEach(function (e) { if (e.c) click(t0 + e.t, e.c > 1); else e.m.forEach(function (m) { tone(t0 + e.t, m, e.d, 0.8 / Math.sqrt(e.m.length)); }); });
+  }
+  var tr = function () { return SOUNDS[S.inst]; };          // the student hears what the instrument would sound
+  var voiced = function (root, offs) {                      // a root in the left hand, the rest close together above it: chords then move smoothly by themselves
+    var pc = function (i) { return (((pcF(i) + tr()) % 12) + 12) % 12; }, lo = pc(root); return [lo + (lo < 4 ? 48 : 36)].concat(offs.map(function (o) { var p = pc(root + o); return p + (p < 7 ? 60 : 48); }));
+  };
+  var chordsPlay = function (list, d) { return list.map(function (c, i) { return { t: i * d, m: voiced(c[0], c[1]), d: i === list.length - 1 ? d * 1.6 : d }; }); };
+  var staffPlay = function (ns, together) { var m = ns.map(function (n) { return midiOf(n) + tr(); }); return together ? [{ t: 0, m: m, d: 1.6 }] : m.map(function (x, i) { return { t: i * 0.6, m: [x], d: i ? 1.2 : 0.6 }; }).concat(m.length > 1 ? [{ t: m.length * 0.6 + 0.5, m: m, d: 1.6 }] : []); };
+
+  // ---------- RHYTHMS
+  var T = { w: ["A4", 4], h: ["A2", 2], q: ["A", 1], dh: ["A3", 3], dq: ["A3/2", 1.5], e: ["A/", 0.5], ee: ["A/A/", 1, [0, 0.5]], r: ["z", 1, []], rh: ["z2", 2, []], re: ["z/", 0.5, []], s4: ["A/4A/4A/4A/4", 1, [0, 0.25, 0.5, 0.75]], ess: ["A/A/4A/4", 1, [0, 0.5, 0.75]], sse: ["A/4A/4A/", 1, [0, 0.25, 0.5]], des: ["A3/4A/4", 1, [0, 0.75]], tr: ["(3A/A/A/", 1, [0, 1 / 3, 2 / 3]] };
+  var TN = { w: "a whole note", h: "a half note", q: "a quarter note", dh: "a dotted half note", dq: "a dotted quarter note", e: "an eighth note", ee: "two eighth notes", r: "a quarter rest", rh: "a half rest", re: "an eighth rest", s4: "four sixteenth notes", ess: "an eighth and two sixteenths", sse: "two sixteenths and an eighth", des: "a dotted eighth and a sixteenth", tr: "a triplet" };
+  var frac = function (x) { var w = Math.floor(x); return (w || !(x % 1) ? w : "") + (x % 1 === 0.5 ? "½" : ""); }, beatsIn = function (x) { return frac(x) + (x === 1 || x === 0.5 ? " beat" : " beats"); };
+  var BEATS = [["A4", 4, 1], ["A2", 2, 1], ["A", 1, 1], ["A3", 3, 1], ["z", 1, 1], ["z2", 2, 1], ["A/A/", 1, 2], ["A3/2", 1.5, 2], ["A/", 0.5, 2], ["A A/A/", 2, 2], ["A2 A", 3, 2], ["A/A/ A/A/", 2, 2], ["A3/2A/", 2, 2], ["z A", 2, 2], ["A2 z", 3, 2],
+    ["A3/2A/ A", 3, 3], ["A A3/2A/", 3, 3], ["A2-A", 3, 3], ["A/z/", 1, 3], ["A A/", 1.5, 3], ["A3 A/A/", 4, 3], ["A3/2A/ A3/2", 3.5, 3], ["A2 A/", 2.5, 3], ["A-A/A/", 2, 3],
+    ["A/4A/4A/4A/4", 1, 4], ["A3/4A/4", 1, 4], ["A/A/4A/4", 1, 4], ["(3A/A/A/", 1, 4], ["A3/2A/4A/4", 2, 4], ["A/AA/", 2, 4], ["(3A/A/A/ A3/2", 2.5, 4], ["A3/4A/4 A2", 3, 4], ["A/4A/4A/ A A/", 2.5, 4]];
+  var FILL = [null,
+    { opt: ["q", "h", "dh", "w"], m: ["4/4 q q h", "4/4 h q q", "4/4 q h q", "4/4 q q q q", "4/4 h h", "4/4 dh q", "4/4 q dh", "3/4 h q", "3/4 q q q", "3/4 q h"] },
+    { opt: ["q", "h", "dh", "e", "r", "rh", "ee"], m: ["4/4 q ee h", "4/4 ee ee h", "4/4 q r h", "4/4 dh r", "4/4 h rh", "4/4 ee dh", "4/4 h ee r", "3/4 ee h", "3/4 q ee r", "2/4 ee q", "2/4 q r"] },
+    { opt: ["dq", "e", "q", "h", "re", "dh", "ee", "r"], m: ["4/4 dq e h", "4/4 h dq e", "4/4 dq e dq e", "4/4 q dq e q", "3/4 dq e q", "3/4 q dq e", "2/4 dq e", "6/8 q e q e", "6/8 dq q e", "6/8 dq dq", "4/4 h q re e"] },
+    { opt: ["dq", "e", "q", "s4", "ess", "h", "des", "tr", "re", "dh"], m: ["4/4 e q e h", "4/4 e q q q e", "4/4 s4 q h", "4/4 des q h", "4/4 re e q h", "4/4 dq e tr q", "3/4 e q dq", "2/4 e q e", "2/4 ess q", "6/8 dq e re e", "4/4 re dq h"] }];
+  var HEAR = [null,
+    ["q q q q", "h h", "h q q", "q q h", "q h q", "dh q", "q dh", "w"],
+    ["ee q h", "q ee h", "ee ee h", "q q ee q", "ee q q q", "q ee q q", "q q q ee", "h ee q", "h q ee", "r q q q", "q r h", "q r q q"],
+    ["dq e h", "h dq e", "dq e q q", "q dq e q", "dq e dq e", "e q e h", "h e q e", "ee dq e q", "q q dq e", "ee ee q q"],
+    ["e q e q q", "e q q q e", "s4 q h", "ess q h", "sse q h", "des q h", "tr q h", "re e q h", "re e re e h", "q re e h", "q tr h", "q des h", "dq e e q e"]];
+  var toks = function (p) { return p.split(" "); }, abcT = function (p) { return p.map(function (t) { return T[t][0]; }).join(" "); };
+  function onsets(p) { var at = 0, o = []; p.forEach(function (t) { (T[t][2] || [0]).forEach(function (x) { o.push(Math.round((at + x) * 12) / 12); }); at += T[t][1]; }); return o; }
+  function rhythmPlay(p) {                                  // four clicks in, then the measure over the click
+    var B = 60 / 88, on = onsets(p), ev = range(0, 7).map(function (i) { return { t: i * B, c: i % 4 ? 1 : 2 }; }), at = 0, ends = [];
+    p.forEach(function (t) { var hits = T[t][2] || [0]; hits.forEach(function (x, i) { ends.push(at + (hits[i + 1] == null ? T[t][1] : hits[i + 1])); }); at += T[t][1]; });
+    return ev.concat(on.map(function (x, i) { return { t: (4 + x) * B, m: [67 + (tr() < -8 ? -7 : 0)], d: (ends[i] - x) * B * 0.92 }; }));
+  }
+
+  // ---------- INTERVALS, TRIADS, CHORDS
+  var ORD = [, , "2nd", "3rd", "4th", "5th", "6th", "7th", "Octave"];
+  var IVL = [["Minor", 2, -5, 3], ["Major", 2, 2, 3], ["Minor", 3, -3, 3], ["Major", 3, 4, 3], ["Perfect", 4, -1, 3], ["Augmented", 4, 6, 4], ["Diminished", 5, -6, 4], ["Perfect", 5, 1, 3], ["Minor", 6, -4, 3], ["Major", 6, 3, 3], ["Minor", 7, -2, 3], ["Major", 7, 5, 3], ["Perfect", 8, 0, 3], ["Augmented", 2, 9, 4], ["Diminished", 7, -9, 4]];
+  var ivName = function (v) { return v[0] + " " + ORD[v[1]].toLowerCase(); };
+  var TRI = [["Major", "", 4, 1], ["Minor", "m", -3, 1], ["Diminished", "°", -3, -6], ["Augmented", "+", 4, 8]];
+  var MAJ = [["I", 0, ""], ["ii", 2, "m"], ["iii", 4, "m"], ["IV", -1, ""], ["V", 1, ""], ["vi", 3, "m"], ["vii°", 5, "°"]], MIN = [["i", 0, "m"], ["ii°", 2, "°"], ["III", -3, ""], ["iv", -1, "m"], ["V", 1, ""], ["VI", -4, ""], ["VII", -2, ""]];
+  var toneOf = { "": [0, 4, 1], m: [0, -3, 1], "°": [0, -3, -6], "+": [0, 4, 8], maj7: [4, 1, 5], 7: [4, 1, -2], m7: [-3, 1, -2], "m7♭5": [-3, -6, -2], "7♭9": [4, -2, -5], m6: [-3, 1, 3] };
+  var CAD = { Authentic: "V to I. It sounds finished.", Half: "It stops on V. It sounds like a question.", Plagal: "IV to I, the \"Amen\" ending.", Deceptive: "V goes to vi instead of I. A surprise." };
+  var CADM = { Authentic: "V to i. It sounds finished.", Half: "It stops on V. It sounds like a question.", Plagal: "iv to i, the \"Amen\" ending.", Deceptive: "V goes to VI instead of i. A surprise." };
+  var CADS = [["Authentic", "V I"], ["Half", "I V"], ["Half", "IV V"], ["Half", "ii V"], ["Plagal", "IV I"], ["Deceptive", "V vi"]], CADX = [["Authentic", "ii V I"], ["Authentic", "IV V I"], ["Half", "I ii V"], ["Half", "I IV V"], ["Half", "I vi V"], ["Plagal", "I IV I"], ["Plagal", "vi IV I"], ["Deceptive", "ii V vi"], ["Deceptive", "IV V vi"]];
+  var CADI = [["Authentic", "iv V i"], ["Authentic", "ii° V i"], ["Half", "i iv V"], ["Half", "i VI V"], ["Plagal", "i iv i"], ["Plagal", "VI iv i"], ["Deceptive", "iv V VI"], ["Deceptive", "ii° V VI"]];
+  var degree = function (list, n) { return list.filter(function (d) { return d[0] === n; })[0]; };
+  // ---------- JAZZ
+  // a lead-sheet symbol: what is written after the root, what it means, its notes, the level where it comes in
+  var SYM = [["", "Major", [4, 1], 1], ["m", "Minor", [-3, 1], 1], ["7", "Dominant 7", [4, 1, -2], 1], ["maj7", "Major 7", [4, 1, 5], 1],
+    ["m7", "Minor 7", [-3, 1, -2], 2], ["–7", "Minor 7", [-3, 1, -2], 2], ["Δ7", "Major 7", [4, 1, 5], 2], ["6", "Major 6", [4, 1, 3], 2], ["dim", "Diminished", [-3, -6], 2], ["sus4", "4th in place of the 3rd", [-1, 1], 2],
+    ["m7♭5", "Half-diminished", [-3, -6, -2], 3], ["ø7", "Half-diminished", [-3, -6, -2], 3], ["°7", "Diminished 7", [-3, -6, -9], 3], ["m6", "Minor 6", [-3, 1, 3], 3], ["9", "Dominant 9", [4, 1, -2, 2], 3], ["+", "Augmented", [4, 8], 3], ["/3", "Major, 3rd in the bass", [4, 1], 3],
+    ["7♭9", "Dominant 7, flat 9", [4, 1, -2, -5], 4], ["7♯11", "Dominant 7, sharp 11", [4, 1, -2, 6], 4], ["maj7♯11", "Major 7, sharp 11", [4, 1, 5, 6], 4], ["m(maj7)", "Minor, major 7", [-3, 1, 5], 4], ["m9", "Minor 9", [-3, 1, -2, 2], 4], ["maj9", "Major 9", [4, 1, 5, 2], 4], ["13", "Dominant 13", [4, -2, 2, 3], 4], ["7alt", "Dominant, 5 and 9 altered", [4, -2, -5, -4], 4]];
+  var TONES = { maj7: { 3: 4, 5: 1, 7: 5, 9: 2, 13: 3 }, m7: { 3: -3, 5: 1, 7: -2, 9: 2, 11: -1 }, 7: { 3: 4, 5: 1, 7: -2, 9: 2, 13: 3 }, "m7♭5": { 3: -3, 5: -6, 7: -2, 11: -1 } }, NTH = { 3: "3rd", 5: "5th", 7: "7th", 9: "9th", 11: "11th", 13: "13th" };
+  var SCALE = { "Major": [[0, 2, 4, 5, 7, 9, 11], "1 2 3 4 5 6 7"], "Mixolydian": [[0, 2, 4, 5, 7, 9, 10], "1 2 3 4 5 6 ♭7"], "Dorian": [[0, 2, 3, 5, 7, 9, 10], "1 2 ♭3 4 5 6 ♭7"], "Locrian": [[0, 1, 3, 5, 6, 8, 10], "1 ♭2 ♭3 4 ♭5 ♭6 ♭7"], "Phrygian dominant": [[0, 1, 4, 5, 7, 8, 10], "1 ♭2 3 4 5 ♭6 ♭7"],
+    "Lydian": [[0, 2, 4, 6, 7, 9, 11], "1 2 3 ♯4 5 6 7"], "Melodic minor": [[0, 2, 3, 5, 7, 9, 11], "1 2 ♭3 4 5 6 7"], "Lydian dominant": [[0, 2, 4, 6, 7, 9, 10], "1 2 3 ♯4 5 6 ♭7"], "Diminished, whole-half": [[0, 2, 3, 5, 6, 8, 9, 11], "whole, half, whole, half …"],
+    "Altered": [[0, 1, 3, 4, 6, 8, 10], "1 ♭9 ♯9 3 ♯11 ♭13 ♭7"], "Whole tone": [[0, 2, 4, 6, 8, 10], "whole steps only"], "Diminished, half-whole": [[0, 1, 3, 4, 6, 7, 9, 10], "half, whole, half, whole …"] };
+  // chord -> its scale, the notes a scale must hold to fit it (a scale that also fits is never offered as a wrong answer), level, notes to play
+  var CHSC = [["maj7", "Major", [0, 4, 11], 1, [4, 1, 5]], ["7", "Mixolydian", [0, 4, 10], 1, [4, 1, -2]], ["m7", "Dorian", [0, 3, 10], 1, [-3, 1, -2]], ["m7♭5", "Locrian", [0, 3, 6, 10], 2, [-3, -6, -2]], ["7♭9", "Phrygian dominant", [0, 1, 4, 10], 2, [4, -2, -5]],
+    ["maj7♯11", "Lydian", [0, 4, 6, 11], 3, [4, 5, 6]], ["m6", "Melodic minor", [0, 3, 7, 9], 3, [-3, 1, 3]], ["m(maj7)", "Melodic minor", [0, 3, 7, 11], 3, [-3, 1, 5]], ["7♯11", "Lydian dominant", [0, 4, 6, 10], 3, [4, -2, 6]], ["°7", "Diminished, whole-half", [0, 3, 6, 9], 3, [-3, -6, -9]],
+    ["7alt", "Altered", [0, 1, 3, 4, 10], 4, [4, -2, -5, -4]], ["7♯5", "Whole tone", [0, 4, 8, 10], 4, [4, 8, -2]], ["13♭9", "Diminished, half-whole", [0, 1, 4, 9, 10], 4, [4, -2, -5, 3]]];
+  var SCALES_AT = [null, ["Major", "Mixolydian", "Dorian"], ["Major", "Mixolydian", "Dorian", "Locrian", "Phrygian dominant"], ["Major", "Mixolydian", "Dorian", "Locrian", "Lydian", "Melodic minor", "Lydian dominant", "Diminished, whole-half", "Phrygian dominant"], Object.keys(SCALE)];
+  var fits = function (tones, sc) { return tones.every(function (t) { return SCALE[sc][0].indexOf(t) >= 0; }); };
+  var BLUES = [0, 0, 0, 0, -1, -1, 0, 0, 1, -1, 0, 0].map(function (r) { return [[r, "7"]]; });                       // the real blues: the turnaround is V, IV, I, I (Alex, 22 Nov 2026)
+  var JBLUES = [[[0, "7"]], [[-1, "7"]], [[0, "7"]], [[1, "m7"], [0, "7"]], [[-1, "7"]], [[-1, "7"]], [[0, "7"]], [[4, "m7♭5"], [3, "7♭9"]], [[2, "m7"]], [[1, "7"]], [[0, "7"], [3, "7♭9"]], [[2, "m7"], [1, "7"]]];   // measure 8 is a minor 2-5 into the ii chord (Alex, 16 Nov 2026)
+  var barName = function (cell, k) { return cell.map(function (c) { return nm(k + c[0]) + c[1]; }).join("\u2002"); }, ROM = { 0: "I", "-1": "IV", 1: "V" };
+  function grid(n) { return el("blues", range(1, 12).map(function (i) { return "<i" + (i === n ? ' class="q"' : "") + ">" + (i === n ? "?" : i) + "</i>"; }).join("")); }
+  var TIP_PLAY = "Tap Hear it whenever you like.";
+
+  var DECK = {
+    // ----- Rhythms
+    beats: { topic: "rhythms", name: "Count the beats", goal: 15, lv: ["Whole, half and quarter notes, and rests.", "Adds eighth notes and dotted quarters.", "Longer groups, ties and rests.", "Sixteenths, triplets and syncopation."], tip: function () { return "A quarter note gets one beat."; },
+      pool: function (l) { return BEATS.filter(function (b) { return b[2] <= l; }).map(function (b) { return { id: b[0], b: b, w: b[2] === l ? 3 : 1 }; }); },
+      card: function (c, l) { var v = c.b[1], num = function (x) { return { k: String(x), t: frac(x), o: x, aria: beatsIn(x) }; };
+        return { ask: "How many beats?", show: function () { return rhythmEl(c.b[0], "", c.b[1] > 2 || c.b[2] > 2 ? 150 : 90); }, right: num(v), wrong: (l < 2 ? [1, 2, 3, 4] : [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]).filter(function (x) { return x !== v; }).sort(function (a, b) { return Math.abs(a - v) - Math.abs(b - v); }).map(num), said: beatsIn(v), recap: [null, beatsIn(v)] }; } },
+    fill: { topic: "rhythms", name: "Finish the measure", goal: 12, lv: ["Quarter, half and dotted half notes.", "Adds eighth notes and rests.", "Dotted quarters, and 6/8.", "Sixteenths, triplets and syncopation."], tip: function () { return "Add up the beats. What is missing?"; },
+      pool: function (l) { var o = []; FILL[l].m.forEach(function (p) { var t = toks(p); t.slice(1).forEach(function (x, i) { o.push({ id: p + "@" + i, M: t[0], p: t.slice(1), i: i }); }); }); return o; },
+      card: function (c, l) { var a = c.p[c.i], len = T[a][1], used = {}; used[len] = 1;
+        var opt = function (t) { return { k: String(T[t][1]), o: T[t][1], aria: TN[t], f: function () { return rhythmEl(T[t][0], "", 120, TN[t]); } }; };
+        var others = shuffle(FILL[l].opt).filter(function (t) { return used[T[t][1]] ? false : (used[T[t][1]] = 1); }).sort(function (x, y) { return Math.abs(T[x][1] - len) - Math.abs(T[y][1] - len); });
+        var body = c.p.map(function (t, i) { return i === c.i ? '"^?"x' + Math.round(T[t][1] * 4) + "/4" : T[t][0]; }).join(" ") + " |";
+        return { ask: "What fills the gap?", cls: "pics", show: function () { return rhythmEl(body, c.M, 210, "A measure in " + c.M + " with one gap"); }, right: opt(a), wrong: others.map(opt), said: cap(TN[a]) + ": " + beatsIn(len), recap: [null, beatsIn(len)] }; } },
+    hear: { topic: "rhythms", name: "Hear it, pick it", ear: true, lv: ["Quarter, half and whole notes.", "Adds eighth notes and rests.", "Dotted quarters and off-beats.", "Sixteenths, triplets and syncopation."], tip: function () { return "Four clicks, then the rhythm."; },
+      pool: function (l) { return HEAR[l].map(function (p) { return { id: p, p: toks(p) }; }); },
+      card: function (c, l) { var on = onsets(c.p), key = on.join(), opt = function (p) { return { k: onsets(p).join(), aria: "Rhythm: " + p.map(function (t) { return TN[t]; }).join(", "), f: function () { return rhythmEl(abcT(p) + " |", "4/4", 230, "A rhythm"); } }; };
+        var far = function (p) { var q = onsets(p); return q.filter(function (x) { return on.indexOf(x) < 0; }).length + on.filter(function (x) { return q.indexOf(x) < 0; }).length; };
+        return { ask: "Which rhythm do you hear?", cls: "rows", mix: true, show: function () { return el("say", ""); }, play: function () { return rhythmPlay(c.p); }, auto: true, right: opt(c.p), wrong: HEAR[l].map(toks).filter(function (p) { return onsets(p).join() !== key; }).sort(function (a, b) { return far(a) - far(b); }).map(opt), said: "It was this one", recap: [function () { return rhythmEl(abcT(c.p) + " |", "4/4", 230, "A rhythm"); }, ""] }; } },
+    // ----- Keys
+    ksig: { topic: "keys", name: "Name the key", clef: true, goal: 15, lv: ["C, G, D and F major.", "Up to three sharps or flats.", "Up to five sharps or flats.", "All of them, major and minor."], tip: function (l) { return l > 3 ? "Minor: go down a minor 3rd from the major key." : "Sharps: a half step up from the last sharp. Flats: the next-to-last flat."; },
+      pool: function (l) { var o = [], add = function (k, min) { clefs().forEach(function (cl) { o.push({ id: (min ? "m" : "") + k + (cl === "bass" ? "b" : ""), k: k, min: min, cl: cl }); }); }; (l < 2 ? [0, 1, 2, -1] : l < 3 ? range(-3, 3) : l < 4 ? range(-5, 5) : range(-7, 7)).forEach(function (k) { add(k, 0); if (l > 3) add(k, 1); }); return o; },
+      card: function (c, l) { var lim = l < 2 ? [-1, 2] : l < 3 ? [-3, 3] : l < 4 ? [-5, 5] : [-7, 7], n = function (k) { return nm(k + (c.min ? 3 : 0)) + (c.min ? "m" : ""); }, t = Math.abs(c.k);
+        return { ask: "Which " + (c.min ? "minor" : "major") + " key is this?", show: function () { return staffOf("x", c.cl, sigAbc(c.k), 130, "A key signature"); }, right: { k: n(c.k), t: n(c.k), o: c.k }, wrong: range(lim[0], lim[1]).filter(function (k) { return k !== c.k; }).sort(function (a, b) { return Math.abs(a - c.k) - (a === -c.k ? 9 : 0) - Math.abs(b - c.k) + (b === -c.k ? 9 : 0); }).map(function (k) { return { k: n(k), t: n(k), o: k }; }),
+          said: nm(c.k + (c.min ? 3 : 0)) + (c.min ? " minor" : " major") + ": " + (t ? t + (c.k > 0 ? " sharp" : " flat") + (t > 1 ? "s" : "") : "no sharps or flats"), recap: [null, nm(c.k + (c.min ? 3 : 0)) + (c.min ? " minor" : " major")] }; } },
+    kacc: { topic: "keys", name: "Sharp, flat or natural?", clef: true, goal: 15, lv: ["C, G, D and F major. Two answers.", "Up to three sharps or flats.", "Up to five. Answer on your instrument.", "Every key. Answer on your instrument."], tip: function () { return "Look at the key signature first."; },
+      pool: function (l) { var o = [], fg = FGS[S.inst]; clefs().forEach(function (cl) { (l < 2 ? [0, 1, 2, -1] : l < 3 ? range(-3, 3) : l < 4 ? range(-5, 5) : range(-7, 7)).forEach(function (k) {
+        var row = range(LOW[cl] + (cl === "bass" ? 1 : 1), LOW[cl] + 12).map(function (s) { var a = 0, i = LOF.indexOf(STEP[s % 7]); if (k > 0 && i < k) a = 1; if (k < 0 && 6 - i < -k) a = -1; return { id: k + ":" + s + (cl === "bass" ? "b" : ""), k: k, n: { s: s, a: a }, cl: cl }; });
+        if (l > 2 && fg) row = row.filter(function (c) { return [-1, 0, 1].every(function (d) { return fg.fing[midiOf(c.n) + d]; }); });
+        var hit = row.filter(function (c) { return c.n.a; }).length; row.forEach(function (c) { c.w = c.n.a ? 6 / hit : 4 / Math.max(1, row.length - hit); if (!hit) c.w = 0.3; }); o = o.concat(row); }); }); return o; },
+      card: function (c, l) { var fg = FGS[S.inst], pics = l > 2 && (fg || S.inst === "piano"), mk = function (n) { var m = midiOf(n), t = nm(lofOf(n)), a = { k: pics ? (fg ? fg.fing[m][0].join() : String(((m % 12) + 12) % 12)) : t, o: m, aria: pics ? "Answer" : t.replace("♯", " sharp").replace("♭", " flat") }; if (pics) a.f = function () { return html(fg ? fingerSvg(fg, m) : keySvg(((m % 12) + 12) % 12)); }; else a.t = t; return a; };
+        var side = c.k < 0 ? [-1, 0, 1] : [1, 0, -1], list = side.filter(function (a) { return a !== c.n.a; }).map(function (a) { return { s: c.n.s, a: a }; }), good = function (n) { return !pics || !fg || fg.fing[midiOf(n)]; };
+        [1, -1].forEach(function (d) { list.push({ s: c.n.s + d, a: 0 }); }); var nx = nm(lofOf(c.n));
+        return { ask: S.inst === "piano" && pics ? "Which key do you play?" : pics ? "Which fingering do you play?" : "Which note do you play?", cls: pics ? "pics" : "", near: l < 2 ? 1 : l < 3 ? 2 : 3, show: function () { return staffOf(abcN({ s: c.n.s, a: 0 }), c.cl, sigAbc(c.k), 130, "A note after a key signature"); }, right: mk(c.n), wrong: list.filter(good).map(mk), said: nx.replace("♯", " sharp").replace("♭", " flat") + ", in " + nm(c.k) + " major", play: function () { return staffPlay([c.n]); }, quiet: true, recap: [null, nx + ", in " + nm(c.k) + " major"] }; } },
+    ktrans: { topic: "keys", name: "What key do you play?", insts: ["alto", "tenor", "clarinet"], goal: 12, lv: ["The band is in F, B♭, E♭ or C.", "Adds A♭, G and D.", "Every key.", "Every key, both ways."], tip: function () { return S.inst === "alto" ? "Alto: down a minor 3rd from the band." : (S.inst === "tenor" ? "Tenor" : "Clarinet") + ": up a whole step from the band."; },
+      pool: function (l) { var ks = l < 2 ? [0, -1, -2, -3] : l < 3 ? [0, -1, -2, -3, -4, 1, 2] : range(-6, 5), o = []; ks.forEach(function (k) { o.push({ id: "" + k, k: k }); if (l > 3) o.push({ id: "r" + k, k: k, back: 1 }); }); return o; },
+      card: function (c) { var w = tidy(c.k + SHIFT[S.inst]), a = c.back ? c.k : w, q = c.back ? w : c.k, n = function (k) { return { k: nm(k), t: nm(k), o: (LOF.indexOf(ltr(k)) * 4 + 8) % 28 + accOf(k) * 0.1 }; };
+        return { ask: c.back ? "You play in " + nm(q) + ". What key is the band in?" : "The band is in " + nm(q) + ". What key do you play?", show: function () { return bigText(nm(q), c.back ? "your key" : "the band's key"); }, right: n(a), wrong: [q, tidy(c.k + (c.back ? 2 * SHIFT[S.inst] : -SHIFT[S.inst])), tidy(a + 1), tidy(a - 1), tidy(a + 2), tidy(a - 2)].map(n), said: "Band in " + nm(c.k) + ", you in " + nm(w), recap: [c.back ? "You in " + nm(w) + ", band?" : "Band in " + nm(c.k) + ", you?", nm(a)] }; } },
+    krel: { topic: "keys", name: "Relative minor", goal: 12, lv: ["C, G, D and F major.", "Up to three sharps or flats.", "Up to five, both ways.", "Every key, both ways."], tip: function () { return "The relative minor is a minor 3rd below the major."; },
+      pool: function (l) { var o = []; (l < 2 ? [0, 1, 2, -1] : l < 3 ? range(-3, 3) : l < 4 ? range(-5, 5) : range(-7, 7)).forEach(function (k) { o.push({ id: "" + k, k: k }); if (l > 2) o.push({ id: "r" + k, k: k, back: 1 }); }); return o; },
+      card: function (c) { var M = nm(c.k), m = nm(c.k + 3) + "m", n = function (k) { var t = c.back ? nm(k) : nm(k + 3) + "m"; return { k: t, t: t, o: (LOF.indexOf(ltr(c.back ? k : k + 3)) * 4 + 8) % 28 }; };
+        return { ask: c.back ? "Which major key shares its key signature?" : "Which minor key shares its key signature?", show: function () { return bigText(c.back ? nm(c.k + 3) + " minor" : M + " major"); }, right: n(c.k), wrong: [c.k + (c.back ? 3 : -3), c.k + 1, c.k - 1, c.k + 2, c.k - 2, c.k + 4, c.k - 4].filter(function (k) { return k >= -7 && k <= 7; }).map(n), said: M + " major and " + nm(c.k + 3) + " minor", recap: [c.back ? nm(c.k + 3) + " minor" : M + " major", c.back ? M : m] }; } },
+    // ----- Classical theory
+    ivl: { topic: "classical", name: "Name the interval", clef: true, goal: 12, lv: ["Count the lines and spaces: 2nd to 5th.", "2nd to octave.", "Major, minor and perfect.", "Adds augmented and diminished."], tip: function (l) { return l < 3 ? "Count both notes: C to E is a 3rd." : "Count the letters first, then the half steps."; },
+      pool: function (l) { var o = []; clefs().forEach(function (cl) { range(LOW[cl], LOW[cl] + 7).forEach(function (s) { IVL.forEach(function (v) {
+        if (v[3] > l && l > 2 || l < 3 && (v[3] > 3 || v[1] > (l < 2 ? 5 : 8))) return; (l > 2 ? [-1, 0, 1] : [0]).forEach(function (a) { var n = { s: s, a: a }, off = lofOf(n) + v[2]; if (!plain(off) || a && accOf(off) === -a) return; if (l < 3 && accOf(off)) return; if (l === 3 && [off, lofOf(n)].some(function (i) { return i < -6 || i > 10; })) return; if (s + v[1] - 1 > LOW[cl] + 12) return; o.push({ id: abcN(n) + v[2] + (cl === "bass" ? "b" : ""), n: n, v: v, cl: cl, w: (a ? 0.4 : 1) * (v[3] > 3 && l > 3 ? 2.5 : 1) }); }); }); }); }); return o; },
+      card: function (c, l) { var top = up(c.n, c.v[1], c.v[2]), nmV = function (v) { return l < 3 ? { k: ORD[v[1]], t: ORD[v[1]], o: v[1] } : { k: ivName(v), t: ivName(v), o: v[1] * 10 + IVL.indexOf(v) / 100 }; };
+        var L = IVL.filter(function (v) { return l < 3 ? v[1] <= (l < 2 ? 5 : 8) && v[3] < 4 : v[3] <= l; }).filter(function (v) { return v !== c.v; }).sort(function (a, b) { return Math.abs(a[1] - c.v[1]) - Math.abs(b[1] - c.v[1]); });
+        var together = l > 3; return { ask: "Which interval is this?", cls: l < 3 ? "" : "words", show: function () { return staffOf(together ? "[" + abcN(c.n) + abcN(top) + "]" : abcN(c.n) + " " + abcN(top), c.cl, "C", 140); }, right: nmV(c.v), wrong: L.map(nmV), said: l < 3 ? ORD[c.v[1]] : ivName(c.v), play: function () { return staffPlay([c.n, top]); }, recap: [null, l < 3 ? ORD[c.v[1]] : ivName(c.v)] }; } },
+    triad: { topic: "classical", name: "Name the chord", clef: true, goal: 12, lv: ["Major or minor?", "Adds diminished.", "Adds augmented.", "Which chord is it? Inversions too."], tip: function (l) { return l > 3 ? "Stack it in 3rds. The bottom note is the root." : "Major: 4 half steps, then 3. Minor: 3, then 4."; },
+      pool: function (l) { var o = []; clefs().forEach(function (cl) { range(LOW[cl], LOW[cl] + 7).forEach(function (s) { TRI.slice(0, l > 3 ? 2 : l + 1).forEach(function (t) { (l > 2 ? [0, -1, 1] : [0]).forEach(function (a) { var r = { s: s, a: a }, i = lofOf(r); if (!plain(i + t[2]) || !plain(i + t[3])) return;
+        (l > 3 ? [0, 1, 2] : [0]).forEach(function (v) { if (s + v + 4 > LOW[cl] + 12) return; o.push({ id: abcN(r) + t[1] + (v || "") + (cl === "bass" ? "b" : ""), r: r, t: t, v: v, cl: cl, w: a ? 0.4 : 1 }); }); }); }); }); }); return o; },
+      card: function (c, l) { var ns = [c.r, up(c.r, 3, c.t[2]), up(c.r, 5, c.t[3])], i = lofOf(c.r); for (var k = 0; k < c.v; k++) { var b = ns.shift(); ns.push({ s: b.s + 7, a: b.a }); }
+        var q = function (t) { return word(t[0], TRI.indexOf(t)); }, ch = function (r, min) { return plain(r) ? word(nm(r) + (min ? "m" : "")) : null; }, min = c.t[1] === "m", full = nm(i) + " " + c.t[0].toLowerCase(), notes = [0, c.t[2], c.t[3]].map(function (o) { return nm(i + o); }).join(" ");
+        return { ask: l < 2 ? "Major or minor?" : l < 4 ? "What kind of chord is this?" : "Which chord is this?", cls: "words", show: function () { return staffOf("[" + ns.map(abcN).join("") + "]", c.cl, "C", 110); }, right: l > 3 ? ch(i, min) : q(c.t), wrong: l > 3 ? [ch(i, !min), ch(lofOf(ns[0]), min), ch(lofOf(ns[0]), !min), min ? ch(i - 3, false) : ch(i + 3, true), ch(lofOf(ns[1]), min), ch(i + 1, min), ch(i - 1, min)].filter(Boolean) : TRI.slice(0, l + 1).filter(function (t) { return t !== c.t; }).map(q), near: 4, said: full + ": " + notes, play: function () { return staffPlay(ns, true); }, recap: [null, full] }; } },
+    roman: { topic: "classical", name: "Chords in a key", goal: 12, lv: ["I, IV and V in C, G, D and F.", "Adds ii and vi, to three sharps or flats.", "All seven chords, to five sharps or flats.", "Minor keys too."], tip: function () { return "Count up the scale from the key note. Big numerals are major, small ones minor."; },
+      pool: function (l) { var o = [], add = function (k, min) { (min ? MIN : MAJ).forEach(function (d) { if (l < 2 && "I IV V".split(" ").indexOf(d[0]) < 0 || l < 3 && /iii|vii/.test(d[0]) || !plain(k + d[1])) return; o.push({ id: (min ? "m" : "") + k + d[0], k: k, d: d, min: min }); }); }; (l < 2 ? [0, 1, 2, -1] : l < 3 ? range(-3, 3) : range(-5, 5)).forEach(function (k) { add(k, 0); if (l > 3) add(k + 3, 1); }); return o; },
+      card: function (c, l) { var set = c.min ? MIN : MAJ, r = c.k + c.d[1], a = nm(r) + c.d[2], other = c.d[2] === "m" ? "" : "m", key = nm(c.k) + (c.min ? " minor" : " major");
+        if (l < 3) set = set.filter(function (d) { return l < 2 ? /^(I|IV|V)$/.test(d[0]) : !/iii|vii/.test(d[0]); });
+        return { ask: "Which chord is " + c.d[0] + " in " + key + "?", cls: "chords", show: function () { return bigText(c.d[0], "in " + key); }, right: word(a), wrong: [nm(r) + other].concat(shuffle(set.filter(function (d) { return d !== c.d && plain(c.k + d[1]); })).map(function (d) { return nm(c.k + d[1]) + d[2]; })).map(function (t) { return word(t); }), said: c.d[0] + " in " + key + " is " + a, play: function () { return chordsPlay([[c.k, c.min ? toneOf.m : toneOf[""]], [r, toneOf[c.d[2]]]], 0.9); }, quiet: true, recap: [c.d[0] + " in " + key, a] }; } },
+    cad: { topic: "classical", name: "Cadence types", goal: 12, lv: ["Authentic or half, in Roman numerals.", "Adds plagal.", "All four, with chord names in a key.", "Longer endings, and minor keys."], tip: function (l) { return l < 2 ? "V to I: authentic. Stops on V: half." : l < 3 ? "IV to I is plagal, the \"Amen\" ending." : "Find the last two chords. V to vi is deceptive."; },
+      pool: function (l) { var o = [], list = l < 4 ? CADS.filter(function (c) { return l > 2 || c[0] !== "Deceptive" && (l > 1 || c[0] !== "Plagal"); }) : CADX, cnt = {}, add = function (c, k, min) { cnt[c[0]] = (cnt[c[0]] || 0) + 1; o.push({ id: c[1] + (k == null ? "" : (min ? "m" : "@") + k), c: c, k: k, min: min }); };
+        if (l < 3) list.forEach(function (c) { add(c); }); else (l < 4 ? range(-3, 3) : range(-4, 4)).forEach(function (k) { list.forEach(function (c) { add(c, k); }); if (l > 3) CADI.forEach(function (c) { add(c, k + 3, 1); }); }); o.forEach(function (x) { x.w = 1 / cnt[x.c[0]]; }); return o; },
+      card: function (c, l) { var set = c.min ? MIN : MAJ, k = c.k == null ? tidy(any(jazzKeys(1))) : c.k, ch = c.c[1].split(" ").map(function (n) { return degree(set, n); }), show = c.k == null ? c.c[1].split(" ") : ch.map(function (d) { return nm(k + d[1]) + d[2]; }), key = nm(k) + (c.min ? " minor" : " major"), all = Object.keys(CAD);
+        return { ask: c.k == null ? "Which cadence is this?" : "In " + key + ": which cadence?", cls: "words", show: function () { return slots(show); }, right: word(c.c[0], all.indexOf(c.c[0])), wrong: all.slice(0, l < 2 ? 2 : l < 3 ? 3 : 4).filter(function (n) { return n !== c.c[0]; }).map(function (n) { return word(n, all.indexOf(n)); }), said: c.c[0] + ". " + (c.min ? CADM : CAD)[c.c[0]], play: function () { return chordsPlay(ch.map(function (d) { return [k + d[1], toneOf[d[2]]]; }), 0.9); }, recap: [show.join(" – ") + (c.k == null ? "" : " in " + key), c.c[0]] }; } },
+    // ----- Jazz theory
+    sym: { topic: "jazz", name: "Chord symbols", goal: 12, lv: ["C, Cm, C7 and Cmaj7.", "Adds –7, Δ7, 6, dim and sus.", "Adds ø, °7, m6, 9, + and slash chords.", "Alterations: ♭9, ♯11, 13 and alt."], tip: function (l) { return l < 2 ? "A plain 7 is dominant. maj7 is major 7." : l < 3 ? "– means minor. Δ means major 7." : l < 4 ? "ø is half-diminished. ° is diminished." : "Read the letter, then the 7, then the extras."; },
+      pool: function (l) { return SYM.filter(function (s) { return s[3] <= l; }).map(function (s) { return { id: s[0] || "maj", s: s, w: s[3] === l ? 2 : 1 }; }); },
+      card: function (c, l) { var s = c.s, r = spell(any(jazzKeys(Math.min(3, l))), s[2]), slash = s[0] === "/3", t = nm(r) + (slash ? "/" + nm(r + 4) : s[0]); if (r == null) { r = 2; t = "D" + s[0]; }
+        var share = function (x) { return x[2].filter(function (o) { return s[2].indexOf(o) >= 0; }).length - Math.abs(x[2].length - s[2].length); }, near = SYM.filter(function (x) { return x[3] <= l && x[1] !== s[1]; }).sort(function (a, b) { return share(b) - share(a); });
+        return { ask: "What does this symbol mean?", cls: "words", show: function () { return bigText(t); }, right: word(s[1]), wrong: near.map(function (x) { return word(x[1]); }), said: s[1] + ": " + (slash ? [r + 4, r + 1, r] : [r].concat(s[2].map(function (o) { return r + o; }))).map(nm).join(" "), play: function () { return [{ t: 0, m: slash ? voiced(r + 4, [-3, -4, 0]) : voiced(r, s[2]), d: 1.8 }]; }, recap: [t, s[1]] }; } },
+    tones: { topic: "jazz", name: "Chord tones", goal: 12, lv: ["The 3rd of the chord.", "3rds and 7ths, the guide tones.", "3rds, 5ths and 7ths, any root.", "9ths, 11ths and 13ths."], tip: function (l) { return l < 2 ? "m7 has a minor 3rd. 7 and maj7 have a major 3rd." : l < 4 ? "7 and m7 have a ♭7. Only maj7 has a major 7." : "9 is the 2nd, 11 is the 4th, 13 is the 6th."; },
+      pool: function (l) { var o = []; jazzKeys(l).forEach(function (r0) { Object.keys(TONES).forEach(function (q) { if (q === "m7♭5" && l < 3) return; Object.keys(TONES[q]).forEach(function (d) { if ((l < 2 ? [3] : l < 3 ? [3, 7] : l < 4 ? [3, 5, 7] : [9, 11, 13]).indexOf(+d) < 0) return; var r = spell(r0, [TONES[q][d]].concat(TONES[q][3])); if (r != null) o.push({ id: r + q + d, r: r, q: q, d: +d }); }); }); }); return o; },
+      card: function (c, l) { var off = TONES[c.q][c.d], a = c.r + off, t = nm(c.r) + c.q, note = function (i) { return { k: nm(i), t: nm(i), o: (LOF.indexOf(ltr(i)) * 4 + 8) % 28 + accOf(i) * 0.1 }; }, W = [a - 7, a + 7].filter(plain);
+        if (l > 1) Object.keys(TONES[c.q]).forEach(function (d) { if (+d !== c.d && plain(c.r + TONES[c.q][d])) W.push(c.r + TONES[c.q][d]); });
+        return { ask: "What is the " + NTH[c.d] + " of " + t + "?", near: l < 2 ? 2 : 4, show: function () { return bigText(t); }, right: note(a), wrong: W.map(note), said: "The " + NTH[c.d] + " of " + t + " is " + nm(a), play: function () { return [{ t: 0, m: voiced(c.r, toneOf[c.q]), d: 1.8 }]; }, recap: [NTH[c.d] + " of " + t, nm(a)] }; } },
+    two5: { topic: "jazz", name: "2-5-1", goal: 12, lv: ["Four keys. Two answers.", "Seven keys. Three answers.", "All twelve keys.", "Minor 2-5-1s too."], tip: function (l) { return l > 3 ? "Minor: m7♭5, then 7♭9, then minor." : "Minor 7, then dominant 7, then major 7. The roots go up a 4th each time."; },
+      pool: function (l) { var o = []; jazzKeys(l).forEach(function (k) { [0, 1, 2].forEach(function (i) { o.push({ id: k + "." + i, k: k, i: i }); if (l > 3) o.push({ id: "m" + (k + 3 > 6 ? k - 9 : k + 3) + "." + i, k: k + 3 > 6 ? k - 9 : k + 3, i: i, min: 1 }); }); }); return o; },
+      card: function (c) { var k = c.k, R = [k + 2, k + 1, k], Q = c.min ? ["m7♭5", "7♭9", "m6"] : ["m7", "7", "maj7"], N = R.map(function (r, i) { return nm(r) + Q[i]; }), key = nm(k) + (c.min ? " minor" : " major"), n = function (r, q) { return plain(r) ? nm(r) + q : null; };
+        var W = c.min ? [[n(R[0], "m7"), n(k + 4, "m7♭5"), n(k - 1, "m7♭5"), n(R[0], "7")], [n(R[1], "maj7"), n(R[0], "7♭9"), n(k, "7♭9"), n(k - 1, "7")], [n(k, "maj7"), n(k - 1, "m6"), n(k + 1, "m6"), n(k, "7")]][c.i] : [[n(R[0], "7"), n(R[0], "maj7"), n(k + 3, "m7"), n(k + 4, "m7")], [n(R[1], "m7"), n(R[1], "maj7"), n(k - 1, "7"), n(k, "7")], [n(k, "7"), n(k, "m7"), n(k - 1, "maj7"), n(k + 1, "maj7")]][c.i];
+        return { ask: "2-5-1 in " + key + ". Which chord is missing?", cls: "chords", show: function () { return slots(N.map(function (t, i) { return i === c.i ? "?" : t; })); }, right: word(N[c.i]), wrong: words(W.filter(Boolean)), said: N.join("  "), play: function () { return chordsPlay(R.map(function (r, i) { return [r, toneOf[Q[i]]]; }), 0.9); }, quiet: true, recap: ["The " + [2, 5, 1][c.i] + " chord in " + key, N[c.i]] }; } },
+    scale: { topic: "jazz", name: "Which scale fits?", goal: 12, lv: ["maj7, 7 and m7.", "Adds the minor 2-5: m7♭5 and 7♭9.", "Adds ♯11, m6, m(maj7) and °7.", "Adds alt, ♯5 and 13♭9."], tip: function (l) { return l < 2 ? "In a 2-5-1: Dorian, Mixolydian, Major." : "Look for the scale that holds every chord tone."; },
+      pool: function (l) { return CHSC.filter(function (c) { return c[3] <= l; }).map(function (c) { return { id: c[0], c: c, w: c[3] === l ? 2 : 1 }; }); },
+      card: function (c, l) { var x = c.c, r = spell(any(jazzKeys(l)), x[4]); if (r == null) r = 2; var t = nm(r) + x[0], share = function (n) { return SCALE[n][0].filter(function (p) { return SCALE[x[1]][0].indexOf(p) >= 0; }).length; };
+        return { ask: "Which scale fits this chord?", cls: "words", show: function () { return bigText(t); }, right: word(x[1]), wrong: SCALES_AT[l].filter(function (n) { return n !== x[1] && !fits(x[2], n); }).sort(function (a, b) { return share(b) - share(a); }).map(function (n) { return word(n); }), said: nm(r) + " " + x[1].toLowerCase().replace(/^(mixo|dor|loc|phr|lyd)/, function (m) { return cap(m); }) + ": " + SCALE[x[1]][1], play: function () { return [{ t: 0, m: voiced(r, x[4]), d: 1.8 }]; }, recap: [t, x[1]] }; } },
+    blues: { topic: "jazz", name: "The 12-bar blues", goal: 12, lv: ["I, IV and V in Roman numerals.", "Chord names in four keys.", "Chord names in every key.", "The jazz blues, with its 2-5s."], tip: function (l) { return l > 3 ? "Measure 8 is a minor 2-5 into the ii chord." : "Four of I, two of IV, two of I, then V, IV, I, I."; },
+      pool: function (l) { var o = [], F = l > 3 ? JBLUES : BLUES, ks = l < 2 ? [null] : jazzKeys(l > 2 ? 3 : 1), many = {}; F.forEach(function (b) { var k = JSON.stringify(b); many[k] = (many[k] || 0) + 1; }); ks.forEach(function (k) { F.forEach(function (b, i) { if (k != null && !b.every(function (c) { return plain(k + c[0]); })) return; o.push({ id: (i + 1) + (k == null ? "" : "@" + k), n: i + 1, b: b, k: k, w: 1 / many[JSON.stringify(b)] }); }); }); return o; },
+      card: function (c, l) { var F = l > 3 ? JBLUES : BLUES, n = function (b) { return c.k == null ? ROM[b[0][0]] : barName(b, c.k); }, a = n(c.b), W = F.map(n); if (l === 3) W = W.concat([nm(c.k + 2) + "7", nm(c.k + 3) + "7"]);
+        W = shuffle(W.filter(function (t) { return t !== a; })); if (l > 3) W.sort(function (x, y) { return (x.split("\u2002").length === a.split("\u2002").length ? 0 : 1) - (y.split("\u2002").length === a.split("\u2002").length ? 0 : 1); });
+        return { ask: (l > 3 ? "Jazz blues" : "12-bar blues") + (c.k == null ? "" : " in " + nm(c.k)) + ": which chord" + (c.b.length > 1 ? "s are" : " is") + " in measure " + c.n + "?", cls: c.k == null ? "" : "chords", show: function () { return grid(c.n); }, right: word(a, c.k == null ? "I IV V".split(" ").indexOf(a) : null), wrong: W.map(function (t) { return word(t, c.k == null ? "I IV V".split(" ").indexOf(t) : null); }), near: 9, said: "Measure " + c.n + ": " + a, recap: ["Measure " + c.n + (c.k == null ? "" : " in " + nm(c.k)), a] }; } }
+  };
+  Object.keys(DECK).forEach(function (k) { MODES[k] = DECK[k].name; DECK[k].lv.unshift(null); });
+  var TOPICS = [["notes", "Notes", ""], ["rhythms", "Rhythms", "Count, finish and hear them"], ["keys", "Keys", "Sharps, flats and signatures"], ["classical", "Classical theory", "Intervals, chords and cadences"], ["jazz", "Jazz theory", "Symbols, 2-5-1s, scales, blues"]];
+  var topicOf = function (m) { return DECK[m] ? DECK[m].topic : "notes"; };
+  var decksIn = function (t) { return t === "notes" ? MODES_FOR[S.inst] : Object.keys(DECK).filter(function (k) { return DECK[k].topic === t && (!DECK[k].insts || DECK[k].insts.indexOf(S.inst) >= 0); }); };
+
+  // ---------- the theory level (23 Dec 2026): twenty steps, each a few decks at one of their four levels, from easy to hard.
+  // A deck counts as cleared after a strong round. Clear all but one of a step's decks (at least two) and the theory level goes up; practice never takes it down.
+  // "find" is the fingering deck, or the piano-key deck on piano; decks an instrument does not have are left out.
+  var LADDER = ["name1 beats1", "find1 fill1", "staff1 hear1 ksig1", "name2 ivl1 kacc1", "find2 beats2 triad1", "staff2 fill2 sym1 blues1", "ksig2 roman1 hear2", "name3 ivl2 kacc2 ktrans1", "cad1 sym2 tones1 krel1", "find3 beats3 triad2 blues2",
+    "fill3 roman2 cad2", "staff3 ksig3 two51", "hear3 ivl3 scale1 ktrans2", "name4 triad3 tones2 krel2", "find4 kacc3 roman3 two52", "staff4 cad3 sym3 blues3 krel3", "beats4 ksig4 tones3 scale2 ktrans3", "fill4 ivl4 two53 kacc4 krel4", "hear4 triad4 roman4 scale3 blues4", "cad4 sym4 tones4 two54 scale4 ktrans4"].map(function (t) {
+      return t.split(" ").map(function (x) { return [x.slice(0, -1), +x.slice(-1)]; }); }), TOP = LADDER.length;
+  function skills(l) {                                      // the decks of one step for this instrument: [[deck, its level]]
+    return LADDER[l - 1].map(function (x) { return [x[0] === "find" ? (S.inst === "piano" ? "key" : "fing") : x[0], x[1]]; }).filter(function (x) { return DECK[x[0]] ? !DECK[x[0]].insts || DECK[x[0]].insts.indexOf(S.inst) >= 0 : MODES_FOR[S.inst].indexOf(x[0]) >= 0; });
+  }
+  var cleared = function (m, d) { return (mem.clr[S.inst + "|" + m] || 0) >= d; }, need = function (l) { var n = skills(l).length; return Math.max(Math.min(2, n), n - 1); };
+  var doneIn = function (l) { return skills(l).filter(function (x) { return cleared(x[0], x[1]); }).length; }, inLevel = function (l, m, d) { return skills(l).some(function (x) { return x[0] === m && x[1] === d; }); };
+  function theoryLevel() { var l = mem.th[S.inst] || 1; while (l < TOP && doneIn(l) >= need(l)) l++; return l; }
+  function nextUp(not) {                                    // the next deck to play in the student's step; after the top step is full, null
+    var left = skills(theoryLevel()).filter(function (x) { return !cleared(x[0], x[1]); }), other = left.filter(function (x) { return x[0] !== not; }); return other[0] || left[0] || null;
+  }
+  var CHECK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#12805c"/><path d="M4.5 8.3l2.4 2.4 4.6-5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function levelBar() { var l = theoryLevel(), n = need(l), d = Math.min(n, doneIn(l)), o = ""; for (var i = 0; i < n; i++) o += '<i class="' + (i < d ? "on" : "") + '"></i>'; return '<div class="lbar" role="img" aria-label="' + d + " of " + n + ' decks cleared">' + o + "</div>"; }
+  function levelLine() { var l = theoryLevel(), n = need(l), d = Math.min(n, doneIn(l)); return d >= n ? "Every level cleared." : "Theory Level " + l + ": " + d + " of " + n + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared"); }
+  function listNames(l) { var a = skills(l).map(function (x) { return MODES[x[0]]; }); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function btn(cls, t, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = t; b.onclick = fn; return b; }
+  function playSkill(x) { audio(); setLevel(x[0], x[1]); start(x[0], true); }
+  function skillList(l) {
+    var d = el("skills", ""); skills(l).forEach(function (x) { var ok = cleared(x[0], x[1]), b = btn("", "", function () { playSkill(x); }); b.dataset.skill = x[0] + x[1]; b.innerHTML = "<span>" + esc(MODES[x[0]]) + "</span><small>" + LEVELS[x[1]].name + (ok ? CHECK : "") + "</small>"; if (ok) b.setAttribute("aria-label", MODES[x[0]] + ", " + LEVELS[x[1]].name + ", cleared"); d.appendChild(b); }); return d;
+  }
+  var openSkills = false;
+  function levelCard() {
+    var d = el("lcard", ""), l = theoryLevel(), nx = nextUp();
+    if (!mem.th[S.inst]) {
+      d.innerHTML = "<h2>Find your theory level</h2><p class=\"muted\">The questions start easy and get harder. Three misses in a row and it stops. About 3 minutes.</p>";
+      var a = btn("go", "Find my level", startTest); a.dataset.c = "test"; d.appendChild(a);
+      var z = btn("link", "I'm new to theory. Start at Level 1", function () { place(1); home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
+    }
+    d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>Theory Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
+    if (nx) { var p = btn("go", "Play: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name, function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }
+    var m = btn("link", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>What's in Level " + l + "</span>" + CHV; d.appendChild(m);
+    if (openSkills) d.appendChild(skillList(l)); return d;
+  }
+  // set the student's step, and open every deck at the level that comes next for them
+  function place(l) {
+    mem.th[S.inst] = l; var set = {};
+    for (var i = 1; i <= TOP; i++) skills(i).forEach(function (x) { if (i < l) set[x[0]] = Math.min(4, x[1] + 1); else if (!set[x[0]]) set[x[0]] = x[1]; });
+    Object.keys(set).forEach(function (m) { setLevel(m, set[m]); }); save();
+  }
+
+  // ---------- the placement test (Alex, 22 Dec 2026): it starts very easy, every right answer goes up a step, three misses in a row end it.
+  // The level comes from all the answers, not from where it stopped: with four answers to choose from, one guess in four is right, and in a
+  // simulation "where it stopped" put 30% of pure guessers three or more steps too high (all answers: 8%; with "I don't know yet" used half the time: 2%).
+  function startTest() {
+    audio(); topic = ""; pushOne(); G = { test: true, was: S.mode, step: 1, row: 0, ans: [], asked: 0, right: 0, last: "", deck: "", used: {}, lock: false, timer: null, wait: null, held: 0 };
+    show("game"); title("Find your level", "Three misses in a row and it stops"); $("skip").hidden = false; if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+    track("aam_cards_test", { inst: S.inst }); testNext();
+  }
+  function testNext() {                                     // no sound cards, and none with only two answers
+    var list = skills(G.step).filter(function (x) { return !/^(hear.|cad1|triad1|tones1)$/.test(x[0] + x[1]); }), fresh = list.filter(function (x) { return x[0] !== G.deck; }); if (fresh.length) list = fresh;
+    var least = Math.min.apply(null, list.map(function (x) { return G.used[x[0]] || 0; })), x = any(list.filter(function (y) { return (G.used[y[0]] || 0) === least; }));      // the deck asked least often so far
+    G.used[x[0]] = (G.used[x[0]] || 0) + 1; G.deck = x[0]; S.mode = x[0]; S.level = x[1]; G.D = DECK[x[0]];
+    $("count").textContent = "Question " + (G.asked + 1); $("clock").innerHTML = '<span class="lives" role="img" aria-label="' + G.row + ' of 3 misses in a row">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < G.row ? "on" : "") + '"></i>'; }).join("") + "</span>";
+    $("fill").style.transform = "scaleX(" + (G.step - 1) / TOP + ")"; deal(G.D ? makeTheory(G.D.pool(x[1]), "", 4) : makeCard(pool(), "", 4), G.asked ? "" : "No clock. Take your time.");
+  }
+  function testAnswer(i) {                                  // i < 0: "I don't know yet", which counts as a miss
+    G.lock = true; G.asked++; var ok = i === G.card.at, btns = root.querySelectorAll(".opt");
+    if (i >= 0) btns[i].classList.add(ok ? "right" : "wrong"); $("said").textContent = ok ? "Yes" : i < 0 ? "No problem" : "Not that one"; $("said").className = "said " + (ok ? "good" : i < 0 ? "tip" : "bad");
+    G.ans.push([G.step, ok]); G.row = ok ? 0 : G.row + 1; if (ok) G.right++;
+    var over = G.row >= 3 || ok && G.step >= TOP || G.asked >= 45; if (ok && G.step < TOP) G.step++;
+    G.wait = setTimeout(function () { if (!G) return; if (over) testDone(); else testNext(); }, ok ? 450 : 800);
+  }
+  function placeFrom(ans) {                                 // the step that explains all the answers best -> the first step the student does not know yet
+    var best = -1e9, at = 0;
+    for (var t = 0; t <= TOP; t++) { var L = 0; ans.forEach(function (a) { var p = a[0] < t ? 0.92 : a[0] === t ? 0.85 : a[0] === t + 1 ? 0.4 : 0.28; L += Math.log(a[1] ? p : 1 - p); }); if (L > best + 1e-9) { best = L; at = t; } }
+    return Math.min(TOP, at + 1);
+  }
+  function testDone() {
+    var had = mem.th[S.inst] ? theoryLevel() : 0, got = placeFrom(G.ans), l = Math.max(had, got), right = G.right, of = G.asked; dropRound(); topic = ""; place(l); l = theoryLevel();
+    track("aam_cards_placed", { inst: S.inst, level: got, right: right, asked: of });
+    showPlaced(l, had && got < had ? "You keep Level " + had + ". Practice only takes you up." : right + " of " + of + " right" + (l > 1 ? ". The easier decks stay open for a refresher." : ". This is the place to start."));
+  }
+  function showPlaced(l, line) {
+    var b = $("placed"), nx = nextUp(); b.innerHTML = '<span class="badge big" aria-hidden="true">' + l + '</span><p class="ask" data-c="placed-t">You are at Theory Level ' + l + '</p><p class="muted">' + line + '</p><p class="lbl" style="text-align:left">In Level ' + l + "</p>"; b.appendChild(skillList(l));
+    if (nx) b.appendChild(btn("go", "Start: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name, function () { playSkill(nx); }));
+    b.appendChild(btn("go ghost", "See everything", function () { topic = ""; home(); }));
+    if (l > 1 && doneIn(l - 1) < need(l - 1)) b.appendChild(btn("link", "Too hard? Start at Level " + (l - 1), function () { place(l - 1); showPlaced(theoryLevel(), "You can take the test again any time, in the settings."); }));
+    title("Your theory level"); show("placed"); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+  }
+
+  // ---------- the home screens: topics, then the decks of one topic, each with its own level; instrument, clef and round behind one button
   function seg(el, items, cur, pick) {
     el.innerHTML = ""; el.style.setProperty("--k", items.length);
     items.forEach(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it[1]; if (it[2]) b.setAttribute("aria-label", it[2]); b.dataset.id = it[0]; b.setAttribute("aria-pressed", String(it[0]) === String(cur)); b.onclick = function () { pick(it[0]); }; el.appendChild(b); });
   }
-  var bestKey = function () { return [S.inst, S.mode, TREBLE_ONLY[S.inst] ? "treble" : S.clef, S.level, S.round].join("|"); };
-  function setup() {
-    if (MODES_FOR[S.inst].indexOf(S.mode) < 0) S.mode = "name";
-    seg($("inst"), INSTS, S.inst, function (v) { S.inst = v; setup(); });
-    seg($("mode"), MODES_FOR[S.inst].map(function (m) { return [m, MODES[m]]; }), S.mode, function (v) { S.mode = v; setup(); });
-    // the Clef row stays on screen for every instrument, so the box keeps one size (Alex, 23 Nov 2026); saxophones and flute read treble clef only
-    if (TREBLE_ONLY[S.inst]) seg($("clef"), [["treble", "Treble", "Treble clef: the clef this instrument reads"]], "treble", function () {});
-    else seg($("clef"), [["treble", "Treble"], ["bass", "Bass"], ["both", "Both"]], S.clef, function (v) { S.clef = v; setup(); });
-    seg($("level"), [1, 2, 3, 4].map(function (l) { return [l, LEVELS[l].name]; }), S.level, function (v) { S.level = +v; setup(); });
-    $("level-note").textContent = LEVELS[S.level].note;
-    seg($("round"), ROUNDS, S.round, function (v) { S.round = v; setup(); });
-    var b = mem.best[bestKey()]; $("best").textContent = b ? "Your best with these settings: " + b + (S.round === "sprint" ? " in 60 seconds" : " out of 20") : "";
-    save();
+  var roundOf = function (m) { return DECK[m] && DECK[m].ear ? "ear" : S.round; };      // Hear it, pick it is always ten rhythms with no clock
+  var bestKey = function (mode, level) { var m = mode || S.mode; return [S.inst, m, DECK[m] && !DECK[m].clef ? "-" : TREBLE_ONLY[S.inst] ? "treble" : S.clef, level || S.level, roundOf(m)].join("|"); };
+  var levelOf = function (mode) { var l = +mem.lv[S.inst + "|" + mode]; return LEVELS[l] ? l : 1; }, setLevel = function (mode, l) { mem.lv[S.inst + "|" + mode] = l; };
+  var CHV = '<svg class="chv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SET = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g stroke="#0c77ba" stroke-width="1.8" stroke-linecap="round" fill="#fff"><path d="M2 5.5h14M2 12.5h14"/><circle cx="11.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="12.5" r="2.3"/></g></svg>';
+  var beam = '<svg width="40" height="40" viewBox="0 0 40 40"><path d="M13 30V8h20v20" fill="none" stroke="#14171a" stroke-width="2"/><path d="M13 8h20v5H13z" fill="#14171a"/><ellipse cx="8.6" cy="31" rx="5.4" ry="4" transform="rotate(-18 8.6 31)" fill="#14171a"/><ellipse cx="28.6" cy="29" rx="5.4" ry="4" transform="rotate(-18 28.6 29)" fill="#14171a"/></svg>';
+  var ear = '<svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#0c77ba" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14v8h6l8 6V8l-8 6z" fill="#fff"/><path d="M24 13c2.6 2.6 2.6 7.4 0 10M28.5 8.5c5 5 5 14 0 19"/></svg>';
+  var PICS = { rhythms: beam, keys: "♯♭", classical: "V – I", jazz: "Δ7", beats: beam, fill: "♩ ?", hear: ear, ksig: "♯♯", kacc: "♯♭♮", ktrans: "B♭→" , krel: "C  Am", ivl: "3rd", triad: "1 3 5", roman: "IV", cad: "V – I", sym: "C–7", tones: "3  7", two5: "2 5 1", scale: "C7 ?", blues: "12" };
+  function deckPic(mode) {                                  // what the deck shows, in small
+    if (mode === "key") return keySvg(5);
+    if (mode === "fing") return fingerSvg(FGS[S.inst], 67);
+    if (PICS[mode]) return '<span class="dt' + (PICS[mode].length > 4 ? " s" : "") + '">' + PICS[mode] + "</span>";
+    var o = '<svg width="54" height="44" viewBox="0 0 54 44" aria-hidden="true"><g stroke="#8fa3b3" stroke-width="1.2">' + [6, 14, 22, 30, 38].map(function (y) { return '<path d="M2 ' + y + 'h50"/>'; }).join("") + "</g>";
+    var nt = function (x, y, on) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="6" ry="4.4" transform="rotate(-18 ' + x + " " + y + ')" fill="' + (on ? "#14171a" : "#e8f5fe") + '" stroke="' + (on ? "#14171a" : "#0c77ba") + '" stroke-width="1.8"/>'; };
+    return o + (mode === "name" ? nt(27, 22, true) : nt(11, 34) + nt(27, 22) + nt(43, 10)) + "</svg>";
+  }
+  var openLv = "";                                          // the deck whose level list is open
+  function show(what) { ["first", "decks", "game", "done", "placed"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; $("back").hidden = what !== "decks" || !topic; if (what !== "decks") setOpen(false); }
+  function setOpen(on) { $("set").hidden = !on; $("chip").setAttribute("aria-expanded", String(on)); }
+  function title(h, sub) { $("title").textContent = h; $("title-sub").textContent = sub || ""; $("title-sub").hidden = !sub; }
+  function foot() {
+    $("foot").innerHTML = signedHere() ? "Your scores are saved to your account." : 'Your scores stay on this device. <a href="https://alexattardmusic.com/account/?new=1">Save them free</a>';
+  }
+  // the phone's Back button: one step from a topic (or a round in it) to where it was opened, instead of leaving the page
+  var topic = "", pushed = false;
+  function pushOne() { if (!pushed) { try { history.pushState({ aamTopic: 1 }, ""); pushed = true; } catch (e) {} } }
+  function openTopic(t) { topic = t; openLv = ""; pushOne(); home(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); }
+  function topicsAgain() { if (pushed) history.back(); else { topic = ""; home(); } }
+  window.addEventListener("popstate", function () {
+    if (!pushed) return; pushed = false; hush();
+    if (!topic) { dropRound(); home(); }
+    else if (G || !$("done").hidden) { dropRound(); openTopic(topic); } else { topic = ""; openLv = ""; home(); }
+  });
+  function topicList() {
+    var box = $("decks"); box.innerHTML = ""; box.appendChild(levelCard());
+    TOPICS.forEach(function (t) {
+      var d = document.createElement("div"); d.className = "deck topic"; d.dataset.topic = t[0];
+      var sub = t[2] || (S.inst === "clarinet" ? "Name them fast" : S.inst === "piano" ? "Name them, find the key" : "Name them, find the fingering");
+      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(t[0] === "notes" ? "staff" : t[0]) + '</span><div><button type="button" class="deck-go">' + t[1] + '</button><div class="sub">' + sub + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+      d.querySelector(".deck-go").onclick = function () { openTopic(t[0]); }; box.appendChild(d);
+    });
+    show("decks"); save();
+  }
+  function home() {
+    foot(); title(topic ? TOPICS.filter(function (t) { return t[0] === topic; })[0][1] : "Theory cards");
+    if (!known) {                                           // the first visit asks one thing, once
+      seg($("first-inst"), INSTS.map(function (i) { return [i[0], i[2] || i[1]]; }), "", function (v) { S.inst = v; known = true; save(); home(); window.scrollTo && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); });
+      $("first-inst").style.setProperty("--k", 1);
+      return show("first");
+    }
+    if (decksIn(topicOf(S.mode)).indexOf(S.mode) < 0) S.mode = "name";
+    $("chip").innerHTML = "<span>" + INSTS.filter(function (i) { return i[0] === S.inst; })[0][1] + "</span>" + SET; $("chip").setAttribute("aria-label", "Settings: " + INSTS.filter(function (i) { return i[0] === S.inst; })[0][1]);
+    seg($("inst"), INSTS, S.inst, function (v) { S.inst = v; openLv = ""; home(); });
+    $("clef-grp").hidden = !!TREBLE_ONLY[S.inst];           // saxophones, flute and clarinet read the treble clef only
+    seg($("clef"), [["treble", "Treble"], ["bass", "Bass"], ["both", "Both"]], S.clef, function (v) { S.clef = v; home(); });
+    $("retest").hidden = !mem.th[S.inst];
+    seg($("round"), ROUNDS, S.round, function (v) { S.round = v; home(); });
+    if (!topic) return topicList();
+    var box = $("decks"); box.innerHTML = "";
+    decksIn(topic).forEach(function (m) {
+      var l = levelOf(m), b = mem.best[bestKey(m, l)], d = document.createElement("div"), open = openLv === m; d.className = "deck"; d.dataset.deck = m;
+      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(m) + '</span><div><button type="button" class="deck-go">' + MODES[m] + '</button><div class="sub"><button type="button" class="lv" aria-expanded="' + open + '" aria-label="' + MODES[m] + ", level: " + LEVELS[l].name + (cleared(m, l) ? ", cleared" : "") + '. Change"><span>' + (cleared(m, l) ? CHECK : "") + LEVELS[l].name + CHV + "</span></button><span>" +
+        (b ? "Best " + b + (roundOf(m) === "sprint" ? " in 60 seconds" : " of " + (roundOf(m) === "ear" ? EAR : CALM)) : "Not played yet") + '</span></div></div><span class="pl" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg></span>';
+      if (open) {
+        var L = document.createElement("div"); L.className = "lvs"; L.setAttribute("role", "group"); L.setAttribute("aria-label", "Level");
+        [1, 2, 3, 4].forEach(function (n) {
+          var o = document.createElement("button"); o.type = "button"; o.dataset.level = n; o.setAttribute("aria-pressed", String(n === l)); o.innerHTML = "<span>" + (cleared(m, n) ? CHECK : "") + esc(LEVELS[n].name) + "</span><small>" + esc(DECK[m] ? DECK[m].lv[n] : LEVELS[n].note) + "</small>";
+          o.onclick = function () { setLevel(m, n); openLv = ""; home(); root.querySelector('[data-deck="' + m + '"] .lv').focus({ preventScroll: true }); }; L.appendChild(o);
+        });
+        d.appendChild(L);
+      }
+      d.querySelector(".deck-go").onclick = function () { start(m); };
+      d.querySelector(".lv").onclick = function () { openLv = open ? "" : m; home(); root.querySelector('[data-deck="' + m + '"] .lv').focus({ preventScroll: true }); };
+      box.appendChild(d);
+    });
+    show("decks"); save();
   }
 
   // ---------- a round
-  var G = null, SPRINT = 60, CALM = 20;
-  function start() {
-    G = { P: pool(), right: 0, asked: 0, t0: 0, last: "", wrongs: {}, lock: false, timer: null, card: null, shownAt: 0 };
-    $("setup").hidden = true; $("done").hidden = true; $("game").hidden = false;
-    $("fill").style.transform = "scaleX(" + (S.round === "sprint" ? 1 : 0) + ")"; $("clock").textContent = S.round === "sprint" ? "1:00" : "";
+  var G = null, SPRINT = 60, CALM = 20, EAR = 10, guided = false;
+  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; } G = null; }
+  function start(mode, path) {                              // path: opened from the theory level, so the next deck follows on and Back goes home
+    if (typeof mode === "string") { S.mode = mode; guided = !!path; }
+    S.level = levelOf(S.mode); topic = guided ? "" : topicOf(S.mode); openLv = ""; pushOne(); save();
+    var D = DECK[S.mode], timed = roundOf(S.mode) === "sprint"; if (D) { audio(); if (!D.ear || !PIANO[60]) loadPiano(); }     // inside the tap, so an iPhone lets the page make sound
+    G = { P: D ? D.pool(S.level) : pool(), D: D, timed: timed, of: D && D.ear ? EAR : CALM, right: 0, asked: 0, t0: 0, last: "", wrongs: {}, lock: false, timer: null, wait: null, held: 0, card: null, shownAt: 0 };
+    show("game"); $("skip").hidden = true; title(MODES[S.mode], LEVELS[S.level].name);
+    if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+    $("fill").style.transform = "scaleX(" + (timed ? 1 : 0) + ")"; $("clock").textContent = timed ? "1:00" : "";
     next();
-    track("aam_cards_start", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: S.round });
+    track("aam_cards_start", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: roundOf(S.mode) });
   }
   function tick() {
-    if (!G) return;
+    if (!G || G.held) return;                               // the clock waits while a correction is being read
     var left = SPRINT - (Date.now() - G.t0) / 1000;
     if (left <= 0) return finish();
     $("fill").style.transform = "scaleX(" + left / SPRINT + ")"; var s = Math.ceil(left); $("clock").textContent = s >= 60 ? "1:00" : "0:" + (s < 10 ? "0" : "") + s;
   }
   function next() {
-    if (S.round === "calm" && G.asked >= CALM) return finish();
-    var c = G.card = makeCard(G.P, G.last), K = KIND[S.mode]; G.last = idOf(c.ans); G.lock = false; G.shownAt = Date.now();
-    $("ask").textContent = K.ask || (S.inst === "piano" ? "Which note is this key?" : "Which note is this fingering?");
-    $("count").textContent = G.right + " right"; $("said").textContent = ""; $("said").className = "said";
-    var show = $("show"); show.innerHTML = ""; show.appendChild(K.show(c.ans));
-    var box = $("opts"); box.innerHTML = ""; box.style.setProperty("--n", c.opts.length); box.className = "opts" + (S.mode === "staff" || (S.mode === "key" && c.opts.length > 3) ? " pics" : "");
-    c.opts.forEach(function (n, i) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.dataset.i = i; b.appendChild(K.face(n));
-      if (S.mode !== "name") b.setAttribute("aria-label", "Answer " + (i + 1)); else b.setAttribute("aria-label", said(n));
-      b.onclick = function () { answer(i); }; box.appendChild(b);
+    if (G.test) return testNext();
+    if (!G.timed && G.asked >= G.of) return finish();
+    var c = G.D ? makeTheory(G.P, G.last) : makeCard(G.P, G.last); $("count").textContent = G.right + " right";
+    deal(c, G.D && !G.asked ? G.D.tip(S.level) : "");
+    if (!G.timed) $("fill").style.transform = "scaleX(" + G.asked / G.of + ")";
+    if (c.auto) { var me = G; setTimeout(function () { if (G === me && G.card === c) playIt(c.play()); }, G.asked ? 150 : 700); }
+  }
+  function deal(c, tip) {                                   // put one card on the table
+    G.card = c; G.last = c.id; G.lock = false; G.shownAt = Date.now(); $("ask").textContent = c.ask;
+     $("said").textContent = tip; $("said").className = "said" + (tip ? " tip" : "");      // the first card, before the clock starts: how it works, in one line
+    var box = $("show"); box.innerHTML = ""; box.className = "show" + (G.D ? (c.auto ? " none" : " low") : "") + (G.test ? " low" : ""); box.appendChild(c.show());
+    $("hearit").hidden = !c.play || !!c.quiet || !!G.test; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it";
+    box = $("opts"); box.innerHTML = ""; box.style.setProperty("--n", c.opts.length); box.className = "opts" + (c.cls ? " " + c.cls : "");
+    c.opts.forEach(function (o, i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.dataset.i = i; b.dataset.k = o.k; b.appendChild(o.f ? o.f() : document.createTextNode(o.t));
+      if (o.f) b.setAttribute("aria-label", o.aria && o.aria !== "Answer" ? o.aria : "Answer " + (i + 1)); else if (o.aria) b.setAttribute("aria-label", o.aria);
+      b.onclick = function (e) { if (G && G.held) return; e.stopPropagation(); answer(i); }; box.appendChild(b);
     });
-    if (S.round === "calm") $("fill").style.transform = "scaleX(" + G.asked / CALM + ")";
+  }
+  function go() {                                           // on to the next card; the time spent reading a correction does not count
+    if (!G) return; clearTimeout(G.wait); if (G.held && G.t0) G.t0 += Date.now() - G.held; G.held = 0; next();
   }
   function answer(i) {
     if (!G || G.lock || !G.card.opts[i]) return;
-    if (!G.t0) { G.t0 = Date.now(); if (S.round === "sprint") G.timer = setInterval(tick, 100); }     // the clock starts with the first answer
+    if (G.test) return testAnswer(i);
+    if (!G.t0) { G.t0 = Date.now(); if (G.timed) G.timer = setInterval(tick, 100); }     // the clock starts with the first answer
     G.lock = true; G.asked++;
-    var c = G.card, ok = c.opts[i] === c.ans, k = S.mode + "|" + idOf(c.ans), btns = root.querySelectorAll(".opt"), slow = Date.now() - G.shownAt > 4000;
-    btns[c.opts.indexOf(c.ans)].classList.add("right");
+    var c = G.card, ok = i === c.at, k = S.mode + "|" + c.id, btns = root.querySelectorAll(".opt"), slow = Date.now() - G.shownAt > (G.D ? 9000 : 4000);
+    btns[c.at].classList.add("right");
     if (ok) { G.right++; if (!slow && mem.miss[k]) { mem.miss[k]--; if (!mem.miss[k]) delete mem.miss[k]; } }
-    else { btns[i].classList.add("wrong"); mem.miss[k] = Math.min(5, (mem.miss[k] || 0) + 2); G.wrongs[idOf(c.ans)] = { n: c.ans, x: ((G.wrongs[idOf(c.ans)] || {}).x || 0) + 1 }; }
-    $("said").textContent = ok ? "Yes" : "It is " + said(c.ans); $("said").className = "said " + (ok ? "good" : "bad");
+    else { btns[i].classList.add("wrong"); mem.miss[k] = Math.min(5, (mem.miss[k] || 0) + 2); G.wrongs[c.id] = { c: c, x: ((G.wrongs[c.id] || {}).x || 0) + 1 }; }
+    $("said").textContent = ok ? "Yes" : c.said; $("said").className = "said " + (ok ? "good" : "bad");
     $("count").textContent = G.right + " right";
-    setTimeout(function () { if (G) next(); }, ok ? 220 : 1100);
+    if (c.auto) hush();
+    if (G.D && !ok) { G.held = Date.now(); if (c.play) { $("hearit").hidden = false; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it"; } $("said").appendChild(el("muted", "Tap to go on")); return; }     // theory: the correction stays until the student moves on
+    G.wait = setTimeout(function () { if (G) next(); }, ok ? (G.D ? 420 : 220) : 1100);
   }
   function finish() {
     if (!G) return;
-    clearInterval(G.timer);
-    var secs = G.t0 ? Math.min(S.round === "sprint" ? SPRINT : 1e9, (Date.now() - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;
-    if (G.right > was) mem.best[bk] = G.right; save();
-    $("game").hidden = true; $("done").hidden = false;
+    clearInterval(G.timer); clearTimeout(G.wait); hush();
+    var now = G.held || Date.now(), secs = G.t0 ? Math.min(G.timed ? SPRINT : 1e9, (now - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;
+    if (G.right > was) mem.best[bk] = G.right;
+    show("done");
     $("done-h").textContent = G.right > was && was ? "A new best" : "Round over";
-    $("score").textContent = G.right; $("score-note").textContent = S.round === "sprint" ? "right in 60 seconds" : "right out of " + G.asked;
+    $("score").textContent = G.right; $("score-note").textContent = G.timed ? "right in 60 seconds" : "right out of " + G.asked;
     $("s-acc").textContent = acc + "%"; $("s-rate").textContent = secs > 3 ? Math.round(G.asked / secs * 60) : "–"; $("s-best").textContent = mem.best[bk] || 0;
-    var w = Object.keys(G.wrongs).map(function (k) { return G.wrongs[k]; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3), box = $("work"); box.innerHTML = "";
+    var w = Object.keys(G.wrongs).map(function (k) { return G.wrongs[k]; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3), box = $("work"); box.innerHTML = ""; box.className = "work" + (G.D ? " list" : "");
     $("work-grp").hidden = !w.length;
-    w.forEach(function (o) { var d = document.createElement("div"); d.appendChild(staffEl(o.n)); d.appendChild(document.createTextNode(nameOf(o.n))); box.appendChild(d); });
-    track("aam_cards_round", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: S.round, score: G.right, asked: G.asked, accuracy: acc });
+    // a strong round clears the deck at this level, and that is what moves the theory level up (23 Dec 2026)
+    var goal = G.D ? G.D.goal : 20, strong = G.timed ? G.right >= goal && acc >= 90 : G.asked >= G.of && G.right >= 0.9 * G.of, before = theoryLevel(), newly = strong && !cleared(S.mode, S.level);
+    if (strong) mem.clr[S.inst + "|" + S.mode] = Math.max(mem.clr[S.inst + "|" + S.mode] || 0, S.level);
+    var now2 = theoryLevel(), rose = !!mem.th[S.inst] && now2 > before; save();
+    $("rose").hidden = !rose; if (rose) { $("rose-n").textContent = now2; $("rose-t").textContent = "Now open: " + listNames(now2) + "."; track("aam_cards_theory_level", { inst: S.inst, level: now2 }); }
+    $("prog").hidden = rose || !mem.th[S.inst]; $("prog").innerHTML = rose ? "" : levelBar() + '<p class="muted">' + (newly && inLevel(before, S.mode, S.level) ? "Cleared. " : "") + levelLine() + "</p>";
+    // the next deck level is an offer: the student decides (Alex, 22 Dec 2026). Coming from the theory level, the next deck in it is the offer
+    var nx = guided ? nextUp(strong ? S.mode : "") : null, on = guided ? strong && !!nx : strong && S.level < 4;
+    $("up").hidden = !on; $("up-h").hidden = !on || guided; $("again").classList.toggle("ghost", on); $("again").textContent = on && !guided ? "Stay on " + LEVELS[S.level].name : "Play again"; $("change").textContent = guided ? "Home" : "All decks";
+    if (on && !guided) { $("up-h").textContent = "Ready for " + LEVELS[S.level + 1].name + "?"; $("up").textContent = "Yes, play " + LEVELS[S.level + 1].name; }
+    if (on && guided) $("up").textContent = "Next: " + MODES[nx[0]] + ", " + LEVELS[nx[1]].name;
+    $("up").onclick = !on ? null : guided ? function () { audio(); setLevel(nx[0], nx[1]); start(nx[0], true); } : function () { audio(); setLevel(S.mode, S.level + 1); track("aam_cards_level", { inst: S.inst, mode: S.mode, level: S.level + 1 }); start(); };
+    w.forEach(function (o) {
+      var d = document.createElement("div"), r = o.c.recap; box.appendChild(d);
+      if (o.c.note) { d.appendChild(staffEl(o.c.note)); d.appendChild(document.createTextNode(nameOf(o.c.note))); return; }
+      d.className = "row"; d.appendChild(typeof r[0] === "string" ? document.createTextNode(r[0]) : (r[0] || o.c.show)()); if (r[1]) { var b = document.createElement("b"); b.textContent = r[1]; d.appendChild(b); }
+    });
+    track("aam_cards_round", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: roundOf(S.mode), score: G.right, asked: G.asked, accuracy: acc });
     G = null;
   }
-  $("start").onclick = start; $("again").onclick = start;
-  $("change").onclick = function () { $("done").hidden = true; $("setup").hidden = false; setup(); };
-  $("quit").onclick = function () { if (G && G.asked) finish(); else { if (G) clearInterval(G.timer); G = null; $("game").hidden = true; $("setup").hidden = false; setup(); } };
+  $("again").onclick = function () { start(); };
+  $("change").onclick = home; $("back").onclick = topicsAgain;
+  $("quit").onclick = function () { hush(); if (G && G.asked && !G.test) finish(); else { dropRound(); home(); } };
+  $("skip").onclick = function () { if (G && G.test && !G.lock) testAnswer(-1); };
+  $("retest").onclick = function () { setOpen(false); startTest(); };
+  $("game").addEventListener("click", function (e) { if (G && G.held && Date.now() - G.held > 300 && !e.target.closest("[data-c=quit], .hearit")) go(); });      // after a wrong answer: read it, then tap to go on
+  $("chip").onclick = function () { setOpen($("set").hidden); };
   document.addEventListener("keydown", function (e) {      // a keyboard: 1 to 4 pick an answer; on letter cards the letter itself does too
-    if (!G || G.lock || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!G || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (G.held && (e.key === " " || e.key === "Enter") && Date.now() - G.held > 300) { e.preventDefault(); return go(); }
+    if (G.lock) return;
     var i = "1234".indexOf(e.key);
-    if (i < 0 && S.mode === "name" && /^[a-g]$/i.test(e.key)) { var hits = G.card.opts.filter(function (n) { return letter(n) === e.key.toUpperCase(); }); if (hits.length === 1) i = G.card.opts.indexOf(hits[0]); }
+    if (i < 0 && S.mode === "name" && /^[a-g]$/i.test(e.key)) { var hits = G.card.opts.filter(function (n) { return n.letter === e.key.toUpperCase(); }); if (hits.length === 1) i = G.card.opts.indexOf(hits[0]); }
     if (i >= 0 && G.card.opts[i]) { e.preventDefault(); answer(i); }
   });
-  setup();
+  try { if (history.state && history.state.aamTopic) history.replaceState(null, ""); } catch (e) {}
+  home();
 })();
 </script>

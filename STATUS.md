@@ -1374,3 +1374,8 @@ Everything needed to carry on from any conversation is in this repository and in
   yet" counts as a miss. `placeFrom` places from all the answers, not from the stopping point (see `tools/sim_theory_test.py`).
 - Home: a level card with "Play: <next deck>" and "What's in Level N". A round opened there offers the next deck.
 - Checks: `check_features.js --only cards` (placement for four made-up students, level up, never down, Back button).
+
+## 2026-12-22 · Theory cards RELEASED (Alex: "looks good ship it")
+- `release/cards.html` = the five topics, the placement test and the Theory Level. Released alone with the new `tools/release_cards.py`, because the
+  player, sight-reading and account copies had no changes. `tools/release.py` still sends the cards out with every full release.
+- Undo: `git checkout da5407a -- release/cards.html`, guard `--release`, commit, push.

@@ -36,6 +36,16 @@ moves that block under the new version when Alex says "ship".
 ### Prevented
 - New check `spelling` in `check_features.js`: reads the words of the player (not its comments or code names) and fails on a British spelling. The live player fails it on the two words above.
 
+## Theory cards · 2026-12-22 (v1.12, cards only)
+
+### Added
+- Theory cards in five topics: Notes, Rhythms, Keys, Classical theory and Jazz theory, with 16 new decks at four levels each, fitted to the student's instrument.
+- A placement test: it starts very easy, gets harder, and three misses in a row end it. "I don't know yet" means nobody has to guess.
+- A Theory Level from 1 to 20 that goes up with strong flash-card rounds and never goes down with practice; saved to the account.
+
+### Prevented
+- `tools/verify_theory.py` (every card against music21) caught a 4/4 measure with five beats in Finish the measure before a student saw it.
+
 ## v1.12 · 2026-12-19
 
 ### Added
