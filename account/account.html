@@ -50,6 +50,8 @@
 #aam-sight .acct .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
 #aam-sight .acct .small { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 #aam-sight .acct .free { font-size: 13.5px; color: var(--muted); text-align: center; }
+#aam-sight .acct .block { display: grid; gap: 8px; background: #fdf1dc; border: 1px solid #e9c98a; border-radius: 12px; padding: 14px; font-size: 14.5px; line-height: 1.45; }
+#aam-sight .acct .block b { font: 600 16px/1.3 var(--display); }
 
 #aam-sight.aam-account { background: transparent; }
 #aam-sight .hi { display: grid; gap: 4px; }
@@ -180,6 +182,7 @@
       <form data-r="acct-form" hidden novalidate>
         <b data-r="acct-title"></b>
         <p class="muted" data-r="acct-text" hidden></p>
+        <div class="block" data-r="acct-block" role="alert" hidden><b data-r="acct-block-h"></b><span data-r="acct-block-t"></span><button class="alt" type="button" data-r="acct-block-copy">Copy the link</button></div>
         <label data-r="acct-name-l"><span>First name <span class="muted" style="font-weight:400">(optional)</span></span><input type="text" data-r="acct-name" autocomplete="given-name" maxlength="40" enterkeyhint="next"></label>
         <label data-r="acct-email-l">Email<input type="email" data-r="acct-email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" enterkeyhint="next"></label>
         <label data-r="acct-pass-l"><span>Password <span class="muted" data-r="acct-pass-h" style="font-weight:400">(8 characters or more)</span></span><input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
@@ -555,7 +558,7 @@
     var first = mode === "up" ? $("acct-name") : showEmail ? $("acct-email") : null;
     if (first && acctFinePointer()) try { first.focus({ preventScroll: true }); } catch (e) {}   // a computer: ready to type. A phone: no keyboard until a box is tapped
     if (mode === "verify") acctWait(); else acctWake();
-    fbLoad().then(function () { if ($("acct-err").textContent === NOLOAD) acctMsg(); }, function (e) { track("aam_acct_noload", { why: String(e && e.message || e).slice(0, 80) }); acctMsg(NOLOAD); acctBlocked(); });
+    fbLoad().then(function () { if ($("acct-err").textContent === NOLOAD) acctMsg(); if (acct.files && acct.files.from === "copy" && !acct.probed) { acct.probed = true; acctBlocked(); } }, function (e) { track("aam_acct_noload", { why: String(e && e.message || e).slice(0, 80) }); acctMsg(NOLOAD); acctBlocked(); });
   }
   function acctFinePointer() { try { return window.matchMedia("(pointer: fine)").matches; } catch (e) { return true; } }
   function acctHead() {                                   // the site's fixed header, if any: what covers the top of the screen
@@ -618,12 +621,20 @@
     var names = Object.keys(L);
     return Promise.all(names.map(function (n) { return Promise.race([fetch(L[n], { mode: "no-cors", cache: "no-store" }).then(function () { return ""; }, function () { return n; }), new Promise(function (go) { setTimeout(function () { go(n); }, 7000); })]); })).then(function (r) {
       r = r.filter(Boolean); track("aam_acct_blocked", { what: r.join(",").slice(0, 90) || "nothing" });
-      if (!r.length || $("acct-err").hidden) return r;
-      acctMsg(r.length === names.length ? "This device can't reach the internet right now. Check your connection, then tap the button again."
-        : "Something on this device or network is blocking the sign-in service. Try Wi-Fi instead of mobile data (or the other way round), or turn off any ad blocker or VPN for this site, then reload the page. Blocked: " + r.join(", ") + ".");
+      if (r.length === names.length) { if (!$("acct-err").hidden) acctMsg("This device can't reach the internet right now. Check your connection, then tap the button again."); return r; }
+      if (r.indexOf("identitytoolkit.googleapis.com") < 0 && r.indexOf("firestore.googleapis.com") < 0) return r;     // only the code's own address is blocked: the backup copy covers that
+      // Alex's iPhone, 22 Dec 2026: Safari's tracker protection (on in Private tabs) blocks every Google address; the same page works in a normal tab
+      acctMsg(); $("acct-block-h").textContent = "Open this page in a normal tab";
+      $("acct-block-t").textContent = "Your browser is blocking our sign-in, which runs on Google. That's usual in a Private tab. Copy the link, open a normal tab and paste it there. Still blocked? Turn off any ad blocker or VPN for this site.";
+      $("acct-block-copy").textContent = "Copy the link"; $("acct-block").hidden = false; if (!$("acct-form").hidden) acctTop($("acct-form"));
       return r;
     });
   }
+  $("acct-block-copy").onclick = function () {
+    var b = $("acct-block-copy"), link = "https://alexattardmusic.com/account/" + (acct.mode === "up" ? "?new=1" : "") + (/[?&]beta(=|&|$)/.test(location.search) ? (acct.mode === "up" ? "&beta" : "?beta") : "");
+    var done = function () { b.textContent = "Copied. Now paste it in a normal tab"; }, ask = function () { window.prompt("Copy this link:", link); };
+    try { navigator.clipboard.writeText(link).then(done, ask); } catch (e) { ask(); }
+  };
   var acctWoke = false;
   function acctWake() { if (acctWoke) return; acctWoke = true; try { fetch(ACCT_MAIL.replace(/account-mail$/, "")).catch(function () {}); } catch (e) {} }   // the mailer sleeps between uses: wake it while the form is filled in
   // waiting for the email link: this page notices by itself, so nobody has to come back and press a button

@@ -7,7 +7,7 @@ const problems = [], ok = [];
 const expect = (c, m) => { (c ? ok : problems).push(m); if (!c) console.log("  FAIL: " + m); };
 const R = r => '#aam-sight [data-r="' + r + '"]';
 const txt = (p, r) => p.evaluate(s => (document.querySelector(s) || {}).textContent || "", R(r));
-async function wire(ctx, opt = {}) {                        // opt.noGoogle: www.gstatic.com out of reach · opt.mail(form): our own mailer answers · opt.band: the site page's own heading
+async function wire(ctx, opt = {}) {                        // opt.noGoogle: www.gstatic.com out of reach (opt.server: our own server answers, as in a Private tab) · opt.mail(form): our own mailer answers · opt.band: the site page's own heading
   await ctx.route("**/*", route => {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") {
@@ -20,8 +20,9 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
       return route.fulfill({ status: 404, body: "", headers: H });
     }
-    if (u.pathname === "/generate_204") return route.fulfill({ status: 204, headers: H });
+    if (u.pathname === "/generate_204" && !opt.noGoogle) return route.fulfill({ status: 204, headers: H });
     if (u.hostname === "www.gstatic.com" && opt.noGoogle) return route.abort();
+    if (/run\.app$/.test(u.hostname) && opt.server && u.pathname === "/") return route.fulfill({ body: "{}", contentType: "application/json", headers: H });
     if (u.pathname === "/account-mail" && opt.mail) { const a = opt.mail(route.request().postData() || ""); return route.fulfill({ status: a[0], body: JSON.stringify(a[1]), contentType: "application/json", headers: H }); }
     if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore|storage)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });
     if (u.hostname === "cdn.jsdelivr.net") { const f = path.join(process.env.AAM_NODE_MODULES || "", "abcjs/dist/abcjs-basic-min.js"); return fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : route.abort(); }
@@ -211,12 +212,24 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       expect(st === 429 ? s === 0 && await txt(page, "acct-err") === say : s === 1 && !(await txt(page, "acct-err")), "mailer answers " + st + ": " + (st === 429 ? "the page says why" : "Google's own email goes out instead"));
       await ctx.close();
     }
-    // 7e. a connection that can't reach www.gstatic.com: the copy in the repository loads instead (the real file, so with no internet here Google's sign-in service answers "no connection")
-    ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await wire(ctx, { noGoogle: true }); page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
-    await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.waitForTimeout(2500);
-    expect(!(await txt(page, "acct-err")) && await page.evaluate(() => window.__aamFb.then(m => m.from + typeof m.A.signOut + typeof m.F.increment)) === "copyfunctionfunction", "Google's address out of reach: the backup copy loads and there is no error");
-    await page.fill(R("acct-email"), "leo@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go")); await page.waitForTimeout(1500);
-    expect(/^Something on this device or network is blocking the sign-in service.*Blocked: identitytoolkit\.googleapis\.com, firestore\.googleapis\.com, our own server\.$/.test(await txt(page, "acct-err")), "and the form works through it; what can't be reached is named (" + await txt(page, "acct-err") + ")"); await ctx.close();
+    // 7e. a Private tab on an iPhone (Alex's phone, 22 Dec 2026): every Google address blocked, our own server not. The backup copy loads, and the page says
+    // at the top, before anything is typed, to use a normal tab. With no internet at all it says that instead
+    for (const server of [true, false]) {
+      ctx = await b.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, permissions: ["clipboard-read", "clipboard-write"] }); await wire(ctx, { noGoogle: true, server, band: true }); page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      await page.goto("https://alexattardmusic.com/account/?new=1&beta"); await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.waitForTimeout(3000);
+      expect(!(await txt(page, "acct-err")) && await page.evaluate(() => window.__aamFb.then(m => m.from + typeof m.A.signOut + typeof m.F.increment)) === "copyfunctionfunction", "Google's address out of reach: the backup copy loads with no red error");
+      if (server) {
+        const bx = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]').getBoundingClientRect(); return [q("acct-block").top, q("acct-block-copy").bottom, q("acct-name").top, document.documentElement.scrollWidth]; });
+        expect(await txt(page, "acct-block-h") === "Open this page in a normal tab" && bx[0] > 60 && bx[1] < 664 && bx[1] < bx[2] && bx[3] <= 390, "a Private tab: the page says to use a normal tab, above the form and in view (" + bx.map(Math.round) + ")");
+        if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "private-tab.png") });
+        await page.tap(R("acct-block-copy")); await page.waitForTimeout(300); expect(await page.evaluate(() => navigator.clipboard.readText()) === "https://alexattardmusic.com/account/?new=1&beta" && /^Copied/.test(await txt(page, "acct-block-copy")), "Copy the link copies the sign-up page's address");
+      } else {
+        expect(!(await page.isVisible(R("acct-block"))), "no internet: no talk of Private tabs");
+        await page.fill(R("acct-email"), "leo@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go")); await page.waitForTimeout(1500);
+        expect(/can't reach the internet/.test(await txt(page, "acct-err")), "and the button says there is no internet (" + await txt(page, "acct-err") + ")");
+      }
+      await ctx.close();
+    }
     // 8. phone, My account signed out and signed in: the first screen holds the form, or the greeting, the level and Continue
     for (const signed of [false, true]) {
       ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
