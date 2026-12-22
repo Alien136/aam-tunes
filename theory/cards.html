@@ -9,6 +9,7 @@
 #aam-cards { --bg: #e8f5fe; --surface: #ffffff; --ink: #14171a; --muted: #5b7083; --line: #d6e6f2; --accent: #1da1f2; --accent-text: #0c77ba; --now: #0c77ba;
   --good: #12805c; --good-bg: #e2f5ec; --bad: #b3261e; --bad-bg: #fdeceb; --display: "Poppins", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
   background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); max-width: 560px; margin: 0 auto; padding: 14px 14px 32px; display: grid; gap: 12px; box-sizing: border-box; text-align: left; }
+@media (min-width: 600px) { #aam-cards { border-radius: 20px; padding: 20px 20px 24px; } }
 #aam-cards *, #aam-cards *::before, #aam-cards *::after { box-sizing: border-box; }
 #aam-cards button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #aam-cards [hidden] { display: none !important; }
