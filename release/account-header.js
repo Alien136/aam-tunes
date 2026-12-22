@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 09:15 UTC (after f1eaaa9)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.12 · 2026-12-22 11:18 UTC (after 8412c8b)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Sight-reading, Free scanner, Lessons and billing);
