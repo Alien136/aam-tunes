@@ -1107,8 +1107,15 @@ def clean_go(g):
     if not g: return None
     if not isinstance(g, dict): raise ValueError("go must be an object")
     to = g.get("to")
-    if to in ("scan", "none"): return {"to": to}
-    if to == "app" and g.get("app") in ("theory", "ear", "sight"): return {"to": "app", "app": g["app"]}
+    def rule(name, lo, hi, out):                              # how the line gets done: min (minutes), pass (% of the notes), times (rounds)
+        if g.get(name):
+            n = int(g[name])
+            if not lo <= n <= hi: raise ValueError(name)
+            out[name] = n
+        return out
+    if to == "app" and g.get("app") in ("theory", "ear", "sight"): return rule("times", 1, 20, {"to": "app", "app": g["app"]})
+    if to == "none": return {"to": to}
+    if to == "scan": return rule("min", 1, 60, rule("pass", 30, 100, {"to": to}))
     if to == "tune" and GO_RE.match(str(g.get("slug") or "")):
         out = {"to": "tune", "slug": g["slug"]}
         if g.get("key"):
@@ -1118,7 +1125,11 @@ def clean_go(g):
             n = int(g["bpm"])
             if not 30 <= n <= 300: raise ValueError("bpm")
             out["bpm"] = n
-        return out
+        if g.get("bars"):
+            b = re.match(r"^(\d{1,4})-(\d{1,4})$", str(g["bars"]))
+            if not b or int(b[1]) > int(b[2]): raise ValueError("bars")
+            out["bars"] = str(g["bars"])
+        return rule("min", 1, 60, rule("pass", 30, 100, out))
     raise ValueError("unknown go")
 
 
@@ -1352,7 +1363,7 @@ def usage_route():
     hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
     ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
     if ps:
-        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
+        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "bpm": i.get("bpm"), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
     return jsonify(ok=True, account=True, homework=hw, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
 
 

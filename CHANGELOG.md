@@ -20,6 +20,12 @@ moves that block under the new version when Alex says "ship".
 - **Added**: the homework list opens inside every app (tap the homework bar, or My homework at the top of the round button's menu), and Done becomes Next, which goes straight to the next line. Theory, ear training and sight-reading show the same bar.
 - **Added** (scan service v28, needs a Cloud Build): `/planner` takes links per line and can email "Your homework is ready"; `/planner-go` adds links to a planner already sent; `/usage` returns the minutes per line. `tools/send_planner.py`: `>> tune ...`, `--find`, `--link`, `--notify`.
 
+## 23 December 2026 (test copy): homework is done by playing it
+- **Added**: Record myself. No band and no count-in; the take is read on the device after Stop, split into notes and matched to the page in order, at any speed. Pauses and bars played again cost nothing. The sound never leaves the device.
+- **Added**: homework lines finish as Passed (80% of the notes right in one take), Practiced (the microphone heard them play the page for 5 minutes) or Marked by student (only after 5 minutes on the line). Theory, ear training and sight-reading mark themselves when a round reaches 60%. The teacher can set min=, pass=, bars= and times= per line.
+- **Fixed**: Play it through scored a student who fell behind the band as wrong. The recording is now read as well, the page is marked at the student's own speed, and the app keeps listening after the band has finished.
+- **Checks**: `tools/check_record.js` (36), `tools/listen_lab`.
+
 ## 23 December 2026 (test copy): sign in and sign up on one screen
 - **Fixed**: "Create a free account" sat below the fold on the sign-in page. It is now in the sign-in card, under Sign in; the five apps are a short list beside it (under it on phones), and the page's title band steps aside until the student is signed in. Both forms and their buttons fit the first screen at 1640, 1366 x 650, 1280, 390 and 360 wide (checked in `check_account.js`).
 

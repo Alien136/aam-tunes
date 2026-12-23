@@ -5,7 +5,8 @@
 - Core: `AAM_ACCT.hw` in account/header.js (device keys aam-hw, aam-hw-q, aam-hw-map; session aam-hw-now). Player: `hwBar`, `?hw=<planner>_<line>&key=F&bpm=80`. My account: `hwLinks`, `hwSecs` in account/page.html. A line's link is `go`: {to:"tune",slug,key?,bpm?} | {to:"scan"} | {to:"app",app} | {to:"none"}.
 - The list, Next and the round button's My homework are in the core too (`hwSheet`, `hwGo`, `hwBar`, `hwAppBar`).
 - The sign-in page is one card (test copy, same release): account/page.html `newhere`, `bandShow`.
-- Checks: tools/check_homework.js 55, check_account.js 112, check_planner_api.py 48.
+- Done is earned (`hwPut`, `hwTick`, `hwHear`, `hwTake`, `hwRound` in account/header.js; `takeRead`, `rcStart`, `hearCount` in the player). Not tried with a real saxophone yet: Alex tests before it ships. Not built: uploading a recording.
+- Checks: tools/check_homework.js 55, check_record.js 36, check_account.js 113, check_planner_api.py 48.
 - To ship, in this order: 1) publish tools/firestore.rules (adds `hw` to the practice days; until then homework minutes wait on the device and nothing else is lost), 2) Cloud Build (service v28), 3) release player (this also ships the scales page) + sight + account + header, 4) one line on the privacy page, 5) the lesson-planner skill writes the links.
 
 ## 22 Dec 2026: waiting for Alex (test copies)

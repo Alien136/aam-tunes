@@ -872,6 +872,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       if (o.c.right.p && o.c.right.t) { d.className = "row"; d.appendChild(document.createTextNode(o.c.right.t)); var h = btn("chip", "Hear it", function () { playIt(o.c.play()); }); d.appendChild(h); return; }
       d.className = "row"; d.appendChild(typeof r[0] === "string" ? document.createTextNode(r[0]) : (r[0] || o.c.show)()); if (r[1]) { var b = document.createElement("b"); b.textContent = r[1]; d.appendChild(b); }
     });
+    try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round(window.AAM_APP === "ear" || /^\/ear-training(\/|$)/.test(location.pathname) || /[?&]ear(=|&|$)/.test(location.search) ? "ear" : "theory", acc); } catch (e) {}      // homework: a finished round marks its line
     track("aam_cards_round", { inst: S.inst, mode: S.mode, level: S.level, clef: S.clef, round: roundOf(S.mode), score: G.right, asked: G.asked, accuracy: acc });
     G = null;
   }

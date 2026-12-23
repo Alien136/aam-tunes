@@ -10,7 +10,7 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
   AAM_CODE=... python3 tools/send_planner.py --delete <id>                   take one back (a mistake)
   AAM_CODE=... python3 tools/send_planner.py --find "jolly old" [--book flute]   a tune's name in the player, for a Practice button
   AAM_CODE=... python3 tools/send_planner.py --link <id> --item "1 >> scan"        Practice buttons for a planner already sent
-Practice buttons: end a homework line with ">> tune <name> [key=F] [bpm=80]", ">> scan", ">> theory", ">> ear", ">> sight" or ">> none"
+Practice buttons: end a homework line with ">> tune <name> [key=F] [bpm=80] [bars=1-8] [min=5] [pass=80]", ">> scan", ">> theory", ">> ear", ">> sight" or ">> none"
 (nothing to open). Without ">>" the student chooses: scan the page, or find it in the play-alongs. --notify emails the student.
   AAM_CODE=... python3 tools/send_planner.py --usage parent@example.com [--days 14]
                                                                              practice minutes per day and tool, from the student's account
@@ -73,8 +73,13 @@ def parse_item(line):
     if ">>" not in line: return line.strip()
     t, g = (x.strip() for x in line.rsplit(">>", 1)); w = g.split()
     if not w: return t
-    if w[0] in ("scan", "none"): return {"t": t, "go": {"to": w[0]}}
-    if w[0] in ("theory", "ear", "sight"): return {"t": t, "go": {"to": "app", "app": w[0]}}
+    if w[0] in ("scan", "none", "theory", "ear", "sight"):
+        go = {"to": w[0]} if w[0] in ("scan", "none") else {"to": "app", "app": w[0]}
+        for x in w[1:]:
+            k, _, v = x.partition("=")
+            if k not in {"scan": ("min", "pass"), "none": ()}.get(w[0], ("times",)) or not v.isdigit(): sys.exit("Not understood after %s: %s" % (w[0], x))
+            go[k] = int(v)
+        return {"t": t, "go": go}
     if w[0] != "tune" or len(w) < 2: sys.exit("Not a Practice link: >> %s" % g)
     ix = tunes(); sl = w[1]
     if sl not in ix["tunes"]: sys.exit("No tune called %s. Try --find \"part of its name\"." % sl)
@@ -86,8 +91,19 @@ def parse_item(line):
             if full.get("keys") not in ("chromatic", "fourths"): sys.exit("%s doesn't go through the keys, so it can't open in %s." % (sl, v))
             go["key"] = v
         elif k == "bpm" and v.isdigit() and 40 <= int(v) <= 240: go["bpm"] = int(v)
-        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80)" % x)
+        elif k == "bars" and re.match(r"^\d+-\d+$", v): go["bars"] = v
+        elif k in ("min", "pass") and v.isdigit(): go[k] = int(v)
+        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80, bars=1-8, min=5, pass=80)" % x)
     return {"t": t, "go": go}
+
+
+def how(i):
+    """How a homework line stands: Passed 92% at 75 bpm / Practiced 6 min heard, best take 58% / Marked by student / not done."""
+    best = "%s%%%s" % (i["best"], " at %s bpm" % i["bpm"] if i.get("bpm") else "") if i.get("best") else ""
+    if not i["done"]: return "not done" + (", best take " + best if best else "")
+    if i.get("how") == "passed": return ("Passed " + best).strip()
+    if i.get("how") == "practiced": return "Practiced, %d min heard" % (i.get("heard", 0) // 60) + (", best " + best if best else "")
+    return "Marked by student" + (", best " + best if best else "")
 
 
 def main():
@@ -143,7 +159,7 @@ def main():
         h = r.get("homework")
         if h:
             print("Homework from %s (%s):" % (h["date"], h["title"]))
-            for i in h["items"]: print("  %-7s %s %s" % (m(i["secs"]), "[x]" if i["done"] else "[ ]", i["t"]))
+            for i in h["items"]: print("  %-7s %-34s %s" % (m(i["secs"]), how(i), i["t"]))
         if r.get("books"): print("Books in their account:", "; ".join(r["books"]))
         return
     if a.link:

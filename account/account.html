@@ -79,7 +79,8 @@
 #aam-sight .hw { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 #aam-sight .hw label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 4px; border-radius: 8px; font-size: 15px; line-height: 1.35; cursor: pointer; }
 #aam-sight .hw input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--good); }
-#aam-sight .hw input:checked + span { color: var(--muted); text-decoration: line-through; }
+#aam-sight .hw .hm.no { color: #8a3a06; } #aam-sight .hw .hm[hidden] { display: none; }
+#aam-sight .hw input:checked + span > span:first-child { color: var(--muted); text-decoration: line-through; }
 #aam-sight .hw li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; border-bottom: 1px solid var(--line); } #aam-sight .hw li:last-child { border-bottom: 0; }
 #aam-sight .hw .hm { display: inline-block; width: 100%; font-size: 13px; color: var(--good); font-weight: 600; margin-top: 2px; }
 #aam-sight .hw .pr { min-height: 44px; margin: 6px 0; padding: 0 16px; border-radius: 999px; border: 0; background: #e2b552; color: #15181d; font: 700 14px/1 var(--body); display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
@@ -354,14 +355,14 @@
     { t: "When the Saints Go Marching In, slowly at 70", go: { to: "tune", slug: "sax-beginner-alto-when-the-saints-go-marching-in", bpm: 70 } }, { t: "Your band part, the first page", go: { to: "scan" } }, { t: "Your concert piece, bars 1 to 8" },
     { t: "Ear training, one round", go: { to: "app", app: "ear" } }, { t: "Bring new reeds to the next lesson", go: { to: "none" } }] } : null;
   if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { x.done = !!(was.items[i] || {}).done; }); } catch (e) {} }
-  function hwSecs(p, i) {
+  function hwSecs(p, i) {                                  // i: the line's number, or "3h" for the seconds the microphone heard them playing it
     if (p.sample) { var c = null; try { c = JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) {} return c && c.id === p.id ? +(c.secs || {})[i] || 0 : 0; }
     var k = p.id + "_" + i, q = {}; try { q = JSON.parse(localStorage.getItem("aam-hw-q") || "{}") || {}; } catch (e) {}
     return (practice || []).reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0) + Object.keys(q).reduce(function (n, d) { return n + (+q[d][k] || 0); }, 0);
   }
   function hwKeep() {                                      // the tools read the newest planner from the device
     if (!window.AAM_ACCT || !window.AAM_ACCT.hw || !acct.user) return; if (!practice || !plansIn) return;
-    var secs = {}; if (plans[0]) (plans[0].items || []).forEach(function (_, i) { var k = plans[0].id + "_" + i; secs[i] = plans[0].sample ? hwSecs(plans[0], i) : practice.reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0); });
+    var secs = {}; if (plans[0]) (plans[0].items || []).forEach(function (_, n) { [n, n + "h"].forEach(function (i) { var k = plans[0].id + "_" + i; secs[i] = plans[0].sample ? hwSecs(plans[0], i) : practice.reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0); }); });
     window.AAM_ACCT.hw.keep(plans, secs);
   }
   function hwLinks(p, i, it) { var C = window.AAM_ACCT && window.AAM_ACCT.hw; return C ? C.links(p, i, it) : []; }      // what a line opens: one copy, in account/header.js
@@ -380,11 +381,17 @@
       items.forEach(function (it, i) {
         var li = document.createElement("li"), lab = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
         cb.type = "checkbox"; cb.checked = !!it.done; sp.textContent = it.t;
+        var HW = window.AAM_ACCT && window.AAM_ACCT.hw;
         cb.onchange = function () {
+          if (cb.checked && HW && !HW.may(it, hwSecs(p, i)) && !((it.best || 0) >= HW.pass(it))) {      // 23 Dec 2026: a line is done by playing it, not by ticking it (the rules are in account/header.js)
+            cb.checked = false; $("prof-err").hidden = true; how1.textContent = "Tap Practice first. This one is done when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + HW.need(it) / 60 + (HW.need(it) === 60 ? " minute" : " minutes")) + "."; how1.hidden = false; return; }
+          how1.hidden = true; if (cb.checked) { if (it.go && it.go.to !== "none") it.how = (it.best || 0) >= HW.pass(it) ? "passed" : hwSecs(p, i + "h") >= HW.need(it) ? "practiced" : "self"; } else delete it.how;
           it.done = cb.checked; count(); if (p.sample) { hwKeep(); return; }
           acct.F.updateDoc(acct.F.doc(acct.db, "planners", p.id), { items: items }).then(function () { track("aam_planner_tick", { done: cb.checked }); }, function () { it.done = !cb.checked; cb.checked = it.done; count(); msg("That tick didn't save. Check your connection."); });
         };
-        var s = hwSecs(p, i); if (s >= 60) { var hm = document.createElement("span"); hm.className = "hm"; hm.textContent = mins(s) + " practiced"; var w2 = document.createElement("span"); w2.appendChild(sp); w2.appendChild(hm); lab.appendChild(cb); lab.appendChild(w2); } else { lab.appendChild(cb); lab.appendChild(sp); }
+        var s = hwSecs(p, i), said = HW ? HW.say(it, hwSecs(p, i + "h"), true) : "", hm = document.createElement("span"), how1 = document.createElement("span"), w2 = document.createElement("span");
+        hm.className = "hm"; hm.textContent = [said, s >= 60 && it.how !== "practiced" ? mins(s) + " practiced" : ""].filter(Boolean).join(" · "); hm.hidden = !hm.textContent; how1.className = "hm no"; how1.hidden = true;
+        w2.appendChild(sp); w2.appendChild(hm); w2.appendChild(how1); lab.appendChild(cb); lab.appendChild(w2);
         li.appendChild(lab);
         var ls = hwLinks(p, i, it);
         if (ls.length) {

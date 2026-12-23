@@ -991,6 +991,7 @@
     if (first) { dayAdd(); if (cnt) { var h = save.hist[k] = (save.hist[k] || []).concat([result.score]).slice(-12); advise(h); } }
     keep(); drawDay(); drawGoal();
     if (first) dayDone();
+    try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round("sight", result.score); } catch (e) {}      // homework: a line read marks it
     track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: line.nbars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf(), difficulty: +diffNow(), line: lineNo, tune: line.tune, stars: stars, counted: cnt ? 1 : 0, best: isBest ? 1 : 0, run: run });
   }
   function longestRun(res) { var best = 0, n = 0; res.items.forEach(function (x) { if (x.res === "good" || x.res === "time") { n++; best = Math.max(best, n); } else n = 0; }); return best; }
