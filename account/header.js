@@ -269,13 +269,105 @@
     if (same.length === 1) { hwSet(slug, same[0]); return { i: same[0] }; }
     return slug.charAt(0) === "~" && open.length ? { ask: open } : null;      // the student's own scan: ask once
   }
-  function hwTick(i, on) {
-    var h = hwGet(); if (!h) return Promise.reject(new Error("none"));
-    if (/^sample-/.test(h.id)) { h.items[i].done = !!on; jput("aam-hw", h); return Promise.resolve(); }
+  function hwTick(i, on) {                                 // shows at once everywhere; taken back if the account can't be reached
+    var h = hwGet(); if (!h || !h.items[i]) return Promise.reject(new Error("none"));
+    var put = function (v) { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { n.items[i].done = !!v; jput("aam-hw", n); } fire("aam-hw-change"); };
+    put(on); if (/^sample-/.test(h.id)) return Promise.resolve();
     return me().then(function (u) { if (!u) throw new Error("signed out"); return fb; }).then(function (o) {
       var ref = o.F.doc(o.db, "planners", h.id);
       return o.F.getDoc(ref).then(function (d) { var items = (d.data() || {}).items || []; if (!items[i]) throw new Error("gone"); items[i].done = !!on; return o.F.updateDoc(ref, { items: items }); });
-    }).then(function () { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { n.items[i].done = !!on; jput("aam-hw", n); } });
+    }).catch(function (e) { put(!on); throw e; });
+  }
+  // What a line's Practice button opens -> [[label, address], ...]. One: it goes there. Two: it asks first. None: nothing to open. Used by My account, the list below and Next.
+  function hwLinks(p, i, it) {
+    var beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com", id = encodeURIComponent(p.id + "_" + i), t = beta ? "&player=test&beta" : "", g = it.go || {};
+    if (g.to === "none") return [];
+    if (g.to === "tune") return [["Practice", A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + id + (g.key ? "&key=" + encodeURIComponent(g.key) : "") + (g.bpm ? "&bpm=" + (+g.bpm) : "") + t]];
+    if (g.to === "app") return [["Practice", A + (g.app === "ear" ? beta ? "/theory/?beta&ear" : "/ear-training/" : "/" + g.app + "/" + (beta ? "?beta" : ""))]];
+    var m = jget("aam-hw-map") || {}, was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
+    if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
+    var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
+    return g.to === "scan" ? [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
+  }
+  function hwNext(i) {                                     // the next line that is not done and has something to open, going round to the top; -1: none left
+    var h = hwGet(); if (!h) return -1;
+    for (var n = 1; n < h.items.length; n++) { var k = (i + n) % h.items.length; if (!h.items[k].done && hwLinks(h, k, h.items[k]).length) return k; }
+    return -1;
+  }
+  // The homework list, over whatever app the student is in (23 Dec 2026, Alex: "easy to toggle back to the planner ... to finish more homework")
+  var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; if (tag === "button") e.type = "button"; return e; };
+  var mins = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
+  function hwCss() {
+    if (document.getElementById("aam-hw-css")) return; var st = el("style"); st.id = "aam-hw-css"; document.head.appendChild(st);
+    var F = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif", B = "all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;";
+    st.textContent = ".aam-hwd{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:560px;max-height:86vh;max-height:86dvh;padding:0;border:0;border-radius:20px 20px 0 0;background:#fff;color:#15181d;font:500 15.5px/1.35 " + F + ";box-shadow:0 -10px 40px rgba(20,24,29,.3);overflow:hidden}.aam-hwd[open]{display:flex;flex-direction:column}.aam-hwd::backdrop{background:rgba(20,24,29,.45)}" +
+      "@media(min-width:700px){.aam-hwd{inset:0;margin:auto;height:fit-content;border-radius:20px}}" +
+      ".aam-hwd *{box-sizing:border-box}.aam-hwd .hd{display:flex;align-items:center;gap:10px;padding:14px 8px 10px 18px;border-bottom:1px solid #d6e6f2}.aam-hwd .hd b{font:700 19px/1.2 Poppins," + F + "}.aam-hwd .hd span{color:#12805c;font-weight:600;font-size:14px;flex:1}" +
+      ".aam-hwd .x{" + B + "min-height:44px;padding:0 12px;display:flex;align-items:center;color:#0c6aa3;font-weight:600}" +
+      ".aam-hwd ul{list-style:none;margin:0;padding:0 18px;overflow-y:auto;overscroll-behavior:contain}.aam-hwd li{margin:0;padding:6px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;border-bottom:1px solid #d6e6f2}.aam-hwd li:last-child{border:0}" +
+      ".aam-hwd label{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;margin:0;cursor:pointer;font:inherit;color:inherit}.aam-hwd input{flex:none;width:22px;height:22px;margin:0;accent-color:#12805c}.aam-hwd li.done label>span>span{text-decoration:line-through;color:#5b7083}.aam-hwd small{display:block;margin-top:2px;color:#12805c;font:600 13px/1.3 " + F + "}" +
+      ".aam-hwd .go{" + B + "min-height:44px;padding:0 16px;border-radius:999px;background:#e2b552;color:#15181d;font:700 14px/1 " + F + ";display:inline-flex;align-items:center}.aam-hwd .go.again{background:#fff;border:1px solid #d6e6f2;color:#0c6aa3}.aam-hwd .here{color:#5b7083;font:600 13.5px/1.2 " + F + ";padding:0 6px}" +
+      ".aam-hwd .how{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 8px}.aam-hwd .how[hidden]{display:none}.aam-hwd .how a{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;border:1px solid #d6e6f2;border-radius:12px;background:#f7fbfe;color:#15181d;font:600 14px/1.25 " + F + ";text-decoration:none}" +
+      ".aam-hwd .ft{" + B + "display:flex;align-items:center;justify-content:center;min-height:48px;border-top:1px solid #d6e6f2;color:#0c6aa3;font-weight:600;padding-bottom:env(safe-area-inset-bottom)}.aam-hwd .err{margin:0;padding:8px 18px;color:#b3261e;font-size:14px}.aam-hwd :focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
+      ".aam-hwb{box-sizing:border-box;display:flex;align-items:center;gap:8px;max-width:560px;margin:8px auto;padding:4px 6px 4px 4px;border-radius:12px;background:#fdf6e3;border:1px solid #ecd9a6;color:#15181d;font:500 14px/1.3 " + F + "}@media(max-width:600px){.aam-hwb{margin:8px 12px}}" +
+      /* the never-used id makes these win over an app's own "#app button" rules */
+      ":is(.aam-hwb,#aam-hw-x) .t{" + B + "flex:1 1 auto;min-width:0;min-height:44px;padding:2px 8px;border-radius:9px}:is(.aam-hwb,#aam-hw-x) .s{display:flex;align-items:center;gap:0 6px;color:#6b5310;font:600 12.5px/1.35 " + F + ";white-space:nowrap}:is(.aam-hwb,#aam-hw-x) .s svg{flex:none}:is(.aam-hwb,#aam-hw-x) .p{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ":is(.aam-hwb,#aam-hw-x) .d{" + B + "flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #d9bf7c;background:#fff;color:#15181d;font:600 14px/42px " + F + "}:is(.aam-hwb,#aam-hw-x) .d.nx{background:#12805c;border-color:#12805c;color:#fff}:is(.aam-hwb,#aam-hw-x) :focus-visible{outline:3px solid #1da1f2;outline-offset:1px}";
+  }
+  var ga = function (n, x) { try { if (window.gtag) window.gtag("event", n, x || {}); } catch (e) {} };
+  function hwSheet(here, ask) {                            // here: the line the student is on (-1: none). ask: a line whose two choices are open
+    var h = hwGet(); if (!h) return; hwCss(); if (here === undefined) here = -1;
+    var old = document.querySelector(".aam-hwd"); if (old) old.remove();
+    var d = el("dialog", "aam-hwd"), hd = el("div", "hd"), n = el("span"), x = el("button", "x", "Close"), ul = el("ul"), err = el("p", "err", "That tick didn't save. Check your connection."), beta = /[?&]beta(=|&|$)/.test(location.search);
+    d.setAttribute("aria-label", "Your homework"); hd.appendChild(el("b", "", "Your homework")); hd.appendChild(n); hd.appendChild(x); err.hidden = true;
+    var count = function () { var k = h.items.filter(function (it) { return it.done; }).length; n.textContent = k === h.items.length ? "All done" : k + " of " + h.items.length + " done"; };
+    h.items.forEach(function (it, i) {
+      var li = el("li", it.done ? "done" : ""), lab = el("label"), cb = el("input"), w = el("span"); cb.type = "checkbox"; cb.checked = it.done; w.appendChild(el("span", "", it.t)); var m = mins(hwTotal(i)); if (m) w.appendChild(el("small", "", m));
+      lab.appendChild(cb); lab.appendChild(w); li.appendChild(lab);
+      cb.onchange = function () { var on = cb.checked, set = function (v) { it.done = cb.checked = v; li.className = v ? "done" : ""; count(); }; set(on); err.hidden = true; hwTick(i, on).catch(function () { set(!on); err.hidden = false; }); };
+      var ls = hwLinks(h, i, it);
+      if (i === here) li.appendChild(el("span", "here", "You're here"));
+      else if (ls.length) {
+        var b = el(ls.length > 1 ? "button" : "a", "go" + (m || it.done ? " again" : ""), "Practice"); b.setAttribute("aria-label", "Practice: " + it.t); li.appendChild(b);
+        if (ls.length === 1) { b.href = ls[0][1]; b.onclick = function () { ga("aam_hw_practice", { how: "list" }); }; }
+        else { var how = el("div", "how"); how.hidden = i !== ask; ls.forEach(function (l) { var a = el("a", "", l[0]); a.href = l[1]; how.appendChild(a); }); b.setAttribute("aria-expanded", String(i === ask)); b.onclick = function () { how.hidden = !how.hidden; b.setAttribute("aria-expanded", String(!how.hidden)); }; li.appendChild(how); }
+      }
+      ul.appendChild(li);
+    });
+    var ft = el("a", "ft", "My account"); ft.href = "https://alexattardmusic.com/account/" + (beta ? "?beta" + (/^sample-/.test(h.id) ? "&sample=1" : "") : "");
+    [hd, err, ul, ft].forEach(function (e) { d.appendChild(e); }); count();
+    x.onclick = function () { d.close(); }; d.addEventListener("close", function () { d.remove(); });
+    d.addEventListener("click", function (e) { if (e.target !== d) return; var r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); });
+    document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    var at = ul.children[ask >= 0 ? ask : here]; if (at) ul.scrollTop = Math.max(0, at.offsetTop - ul.offsetTop - 60);
+    ga("aam_hw_list", {});
+  }
+  function hwGo(i) {                                       // Next: straight to the next line; a line with two choices opens the list on it; none left opens the list
+    var k = hwNext(i), h = hwGet(), ls = k < 0 ? [] : hwLinks(h, k, h.items[k]); ga("aam_hw_next", { left: k < 0 ? 0 : 1 });
+    if (ls.length === 1) location.href = ls[0][1]; else hwSheet(i, k);
+  }
+  // The homework bar: the line, its minutes, a tap for the whole list; Done, which then becomes Next. extra: a button the player adds ("Change")
+  function hwBar(box, i, extra) {
+    var h = hwGet(), it = h && h.items[i]; if (!it) { box.hidden = true; return; } hwCss();
+    box.hidden = false; box.className = "aam-hwb"; box.innerHTML = "";
+    var t = el("button", "t"), s = el("span", "s"), m = el("span"), b = el("button", "d" + (it.done ? " nx" : "")), nx = hwNext(i);
+    s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'; s.appendChild(el("span", "", "Homework " + (i + 1) + " of " + h.items.length)); s.appendChild(m);
+    var show = function () { var x = mins(hwTotal(i)).replace(" practiced", ""); m.textContent = x ? "· " + x : ""; }; show();
+    t.appendChild(s); t.appendChild(el("span", "p", (it.done ? "✓ " : "") + it.t)); t.setAttribute("aria-label", "Homework list. Now: " + it.t); t.setAttribute("aria-haspopup", "dialog"); t.onclick = function () { hwSheet(i); };
+    b.textContent = !it.done ? "Done" : nx >= 0 ? "Next ›" : "See all"; if (it.done && nx >= 0) b.setAttribute("aria-label", "Next homework: " + h.items[nx].t);
+    b.onclick = function () { if (it.done) return hwGo(i); ga("aam_hw_tick", { done: 1, minutes: Math.round(hwTotal(i) / 60) }); hwTick(i, true).catch(function () { m.textContent = "· Not saved. Try again."; }); };
+    box.appendChild(t); if (extra) box.appendChild(extra); box.appendChild(b); box.__show = show;
+  }
+  window.addEventListener("aam-hw-tick", function () { [].forEach.call(document.querySelectorAll(".aam-hwb"), function (b) { if (b.__show) b.__show(); }); });
+  // theory, ear training and sight-reading: the same bar above the app, when the newest planner has a line for it
+  function hwAppBar() {
+    if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere()) return;
+    var tries = 0, wait = setInterval(function () {
+      var root = document.getElementById(PAGE_TOOL === "sight" ? "aam-sight" : "aam-cards"); if (!root && ++tries < 60) return; clearInterval(wait); if (!root) return;
+      var box = document.getElementById("aam-hw-app") || el("div"), at = -1; box.id = "aam-hw-app"; box.hidden = true; root.parentNode.insertBefore(box, root);
+      var put = function () { var h = hwGet(), k = at >= 0 && h && h.items[at] && (h.items[at].go || {}).app === PAGE_TOOL ? at : hwLine(PAGE_TOOL); at = k; hwBar(box, k); };
+      put(); window.addEventListener("aam-hw-change", put); hwList().then(put);
+    }, 250);
   }
 
   // ---- Firebase, shared with the account code on the sight-reading and My account pages (same app name, so the same sign-in)
@@ -436,12 +528,13 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }
   };
   window.AAM_ACCT = API;
   if (PAGE_TOOL && signedHere()) load();                     // tool pages: sign-in state and the pile, as early as possible
+  hwAppBar();
   fire("aam-acct-ready");
 })();

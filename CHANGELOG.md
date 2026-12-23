@@ -17,6 +17,7 @@ moves that block under the new version when Alex says "ship".
 ## 23 December 2026 (test copy): homework with Practice buttons
 - **Added**: every line of a student's planner on My account has a Practice button that opens what it needs: the tune (in the key and at the speed the teacher set, without the booklet's code), the scanner, theory, ear training or sight-reading. A line with no link asks: scan the page, or find it in my play-alongs.
 - **Added**: the minutes practiced show on each line, and in the play-along a bar names the homework line, counts its minutes and has a Done button. A student's own scan can be a homework line.
+- **Added**: the homework list opens inside every app (tap the homework bar, or My homework at the top of the round button's menu), and Done becomes Next, which goes straight to the next line. Theory, ear training and sight-reading show the same bar.
 - **Added** (scan service v28, needs a Cloud Build): `/planner` takes links per line and can email "Your homework is ready"; `/planner-go` adds links to a planner already sent; `/usage` returns the minutes per line. `tools/send_planner.py`: `>> tune ...`, `--find`, `--link`, `--notify`.
 
 ## Unreleased

@@ -362,17 +362,8 @@
     var secs = {}; if (plans[0]) (plans[0].items || []).forEach(function (_, i) { var k = plans[0].id + "_" + i; secs[i] = plans[0].sample ? hwSecs(plans[0], i) : practice.reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0); });
     window.AAM_ACCT.hw.keep(plans, secs);
   }
-  function hwLinks(p, i, it) {                             // -> [[label, address], ...]: one = the Practice button goes there; two = it asks first; none = nothing to open
-    var beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com", id = encodeURIComponent(p.id + "_" + i), t = beta ? "&player=test&beta" : "", g = it.go || {};
-    if (g.to === "none") return [];
-    if (g.to === "tune") return [["Practice", A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + id + (g.key ? "&key=" + encodeURIComponent(g.key) : "") + (g.bpm ? "&bpm=" + (+g.bpm) : "") + t]];
-    if (g.to === "app") return [["Practice", A + (g.app === "ear" ? beta ? "/theory/?beta&ear" : "/ear-training/" : "/" + g.app + "/" + (beta ? "?beta" : ""))]];
-    var m = {}; try { m = JSON.parse(localStorage.getItem("aam-hw-map") || "{}") || {}; } catch (e) {}
-    var was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
-    if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
-    var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
-    return g.to === "scan" ? [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
-  }
+  function hwLinks(p, i, it) { var C = window.AAM_ACCT && window.AAM_ACCT.hw; return C ? C.links(p, i, it) : []; }      // what a line opens: one copy, in account/header.js
+  window.addEventListener("aam-acct-ready", function () { if (plans.length) drawPlans(); });
   function planCard(p, old) {
     var box = document.createElement("div"); box.className = "plan" + (old ? " old" : "");
     var head = document.createElement("div"); head.className = "ph";

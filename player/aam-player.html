@@ -332,13 +332,10 @@
 #aam-play .learn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 #aam-play .learn-bar[hidden] { display: none; }
 /* homework (23 Dec 2026): which line of the planner this tune is, and the minutes on it */
-#aam-play .hw-bar { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 12px; background: #fdf6e3; border: 1px solid #ecd9a6; color: #15181d; flex: none; }
-#aam-play .hw-bar[hidden] { display: none; } #aam-play .hw-bar p { margin: 0; max-width: none; min-width: 0; font: 500 14px/1.3 var(--body); }
-#aam-play .hw-bar .t { flex: 1 1 auto; min-width: 0; } #aam-play .hw-bar .t p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#aam-play .hw-bar .s { display: flex; align-items: center; gap: 0 8px; font: 600 12.5px/1.3 var(--body); color: #6b5310; font-variant-numeric: tabular-nums; }
+#aam-play .hw-bar { display: flex; align-items: center; gap: 10px; min-width: 0; border-radius: 12px; background: #fdf6e3; border: 1px solid #ecd9a6; color: #15181d; flex: none; }
+#aam-play [data-r="hw-bar"][hidden] { display: none; } #aam-play .aam-hwb { max-width: none; margin: 0; flex: none; min-width: 0; } #aam-play .hw-bar p { margin: 0; max-width: none; min-width: 0; font: 500 14px/1.3 var(--body); }
 #aam-play .hw-bar button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9bf7c; background: #fff; color: #15181d; font: 600 13.5px/1 var(--body); cursor: pointer; }
-#aam-play .hw-bar button.no { position: relative; min-height: 0; padding: 0; border: 0; background: none; color: #0c6aa3; font: inherit; text-decoration: underline; text-underline-offset: 2px; } #aam-play .hw-bar button.no::after { content: ""; position: absolute; inset: -14px -10px; }
-#aam-play .hw-bar button.on { background: #1a7f4b; border-color: #1a7f4b; color: #fff; }
+#aam-play .aam-hwb .no { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0c6aa3; font: 600 13px/1 var(--body); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 #aam-play .hw-bar.ask { flex-wrap: wrap; padding: 10px 12px; } #aam-play .hw-bar.ask p { flex: 1 1 100%; font-weight: 600; white-space: normal; }
 #aam-play .hw-bar.ask .l { flex: 1 1 100%; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; } #aam-play .hw-bar.ask .l button { min-height: 44px; border-radius: 10px; text-align: left; line-height: 1.3; padding: 6px 12px; width: 100%; }
 /* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
@@ -5876,8 +5873,13 @@ function aamLibrary() {
     if (!on) return;
     b.innerHTML = '<span class="hi">' + (name ? "Hi, " + esc(name) : "My account") + "</span><i>" + (name ? esc(name.charAt(0).toUpperCase()) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>') + "</i>";
     b.setAttribute("aria-label", "My account" + (name ? " (" + name + ")" : "") + ": your practice is saved"); b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
-    m.innerHTML = [["My account", b.href], ["Lessons and billing", "https://alexattardmusic.com/student-login/#billing"], [STUDENT_HOME_LABEL || "All apps", STUDENT_HOME], ["Sign out", A + "?signout=1" + (beta ? "&beta" : "")]].map(function (x) { return '<a href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>"; }).join("");
-    b.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); var show = m.hidden; open(false); m.hidden = !show; b.setAttribute("aria-expanded", String(show)); };
+    var fill = function () {                              // written when it opens: the homework changes while the page is up
+      var hwc = window.AAM_ACCT && window.AAM_ACCT.hw, hwm = hwc && hwc.get(), left = hwm ? hwm.items.filter(function (x) { return !x.done; }).length : 0;
+      m.innerHTML = (hwm ? '<a href="' + esc(b.href) + '" data-a="hw">My homework' + (left ? " (" + left + " left)" : "") + "</a>" : "") + [["My account", b.href], ["Lessons and billing", "https://alexattardmusic.com/student-login/#billing"], [STUDENT_HOME_LABEL || "All apps", STUDENT_HOME], ["Sign out", A + "?signout=1" + (beta ? "&beta" : "")]].map(function (x) { return '<a href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>"; }).join("");
+      var hl = m.querySelector('[data-a="hw"]'); if (hl) hl.onclick = function (e) { e.preventDefault(); e.stopPropagation(); m.hidden = true; b.setAttribute("aria-expanded", "false"); var r = hwPicking ? null : hwc.open(lib.last || "", ""); hwc.sheet(r && r.i >= 0 ? r.i : -1); };
+    };
+    fill();
+    b.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); var show = m.hidden; open(false); if (show) fill(); m.hidden = !show; b.setAttribute("aria-expanded", String(show)); };
   }
   window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") acctBtn(); });
   function acctLibPut() {
@@ -6623,25 +6625,19 @@ function aamLibrary() {
     var bar = $("hw-bar"); if (DEMO || !bar || !signedHere()) return;
     acctCore().then(function (A) {
       if (!A || !A.hw) return;
-      var t = CAT.tunes[slug] || {}, un = null;
+      var t = CAT.tunes[slug] || {};
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
-        if (un) { window.removeEventListener("aam-hw-tick", un); un = null; }
         var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; bar.innerHTML = ""; if (!r) return;
         if (r.ask) {
           bar.classList.add("ask"); bar.innerHTML = "<p>Is this homework? Pick the line and your minutes count for it.</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
           return;
         }
-        var it = h.items[r.i];
-        bar.innerHTML = '<div class="t"><div class="s"><span>Homework</span><span class="m"></span>' + (r.sure ? "" : '<button type="button" class="no" data-a="no" aria-label="Change: this is not that homework">Change</button>') + "</div><p>" + esc1(it.t) + '</p></div><button type="button" data-a="tick"></button>';
-        bar.querySelector("p").title = it.t;
-        var m = bar.querySelector(".m"), b = bar.querySelector('[data-a="tick"]'), show = function () { m.textContent = min(A.hw.total(r.i)); };
-        var mark = function (on) { b.textContent = on ? "✓ Done" : "Done"; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); };
-        show(); mark(it.done); un = show; window.addEventListener("aam-hw-tick", un);
-        b.onclick = function () { var on = !it.done; it.done = on; mark(on); A.hw.tick(r.i, on).then(function () { AAM_TRACK.event("aam_hw_tick", { done: on ? 1 : 0, minutes: Math.round(A.hw.total(r.i) / 60) }); }, function () { it.done = !on; mark(!on); m.textContent = "Not saved. Try again."; }); };
-        var no = bar.querySelector('[data-a="no"]'); if (no) no.onclick = function () { A.hw.set(slug, -2); draw(); };
+        var no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
+        A.hw.bar(bar, r.i, no);
       };
+      window.addEventListener("aam-hw-change", draw);
       draw();
       var was = JSON.stringify(A.hw.get()); A.hw.list().then(function () { if (JSON.stringify(A.hw.get()) !== was) draw(); });      // a planner sent since this device last looked
     });
