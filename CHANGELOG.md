@@ -7,6 +7,9 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 23 December 2026 (live, v1.12)
+- Chord names no longer touch on small phones. The scan window offers "Create my free account" or sign in, in place of an emailed link (links already sent still work). Deleting an account also removes its lesson planners (complete once scan service v25 is built).
+
 ## 23 December 2026 (test copy): the Welcome Booklet's scales
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.

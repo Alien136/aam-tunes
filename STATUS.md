@@ -1455,3 +1455,13 @@ Everything needed to carry on from any conversation is in this repository and in
   to all 842 tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed). Main moved during the night
   (five session commits: the free account opens the scanner, account deletion, wide chord names on small phones in the test
   player, and a release of the account, cards and sight files): not covered by these checks; rebased, guard again, pushed.
+
+## 2026-12-23 · Release v1.12 is live; the Welcome Booklet's scales are in the test copy
+- LIVE (commit "Release v1.12"): chord names fit small phones, the scan window offers the free account, deleting an account also deletes its
+  planners once scan service v25 is built (until then a 404 from the old service is skipped and the account is still deleted).
+- WAITS FOR ALEX'S COMPUTER (browser pane was offline): Cloud Build of v25 (`tools/scan_gate.py` first), page 3833 takes the layout of draft 3972
+  (take out `&beta` and `&player=test` from its links), links from the six blog posts, sign-in attempt limit and plugin updates.
+- TEST COPY (`?player=test`): exercises with `keys` show the key's name, 12 keys to tap, "Stay in this key" / "All 12 keys" and the other keys
+  underneath (`kstrip`, `kmore`, `keysFit`); practice time is filed as `<slug>--<key>` (`practiceName`); My account and `send_planner.py --usage`
+  print names with keys. Checks: `check_features.js --only scales`. Not released: waits for Alex's OK, then the full release (about an hour).
+- PROPOSED, not built: a Practice button on each homework line, so a scan's minutes count for that line whatever the student names it.
