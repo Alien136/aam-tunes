@@ -4547,6 +4547,12 @@ var AAM_MINE = (function () {
     // length. Triplets are found from the arithmetic; a bar that still cannot be written is drawn to the nearest thirty-second note and named.
     var HS = [{ prev: {}, alt: {}, clef: "treble" }, { prev: {}, alt: {}, clef: M.piano && M.bars[0] && M.bars[0].c ? M.bars[0].c[1] : "bass" }];       // each staff keeps its own accidentals, and its clef
     out.lhClef = HS[1].clef;
+    var pink = null, loudAt = function (b, o) { var v = loud; (b.dy || []).forEach(function (x) { if (x[0] <= o && LOUD[x[1]]) v = LOUD[x[1]]; }); return v; };      // both hands follow the dynamic between them
+    if (M.piano && onlyK === undefined) {
+      pink = pairInk(M.bars.map(function (b) { return { it: b.h[0] }; }));      // the hairpins; then the slurs, voice by voice in each hand
+      [0, 1].forEach(function (h) { var vs = {}; M.bars.forEach(function (b) { (b.h[h] || []).forEach(function (q) { Object.keys(q.vk || {}).forEach(function (v) { vs[v] = 1; }); }); });
+        Object.keys(vs).forEach(function (v) { pairInk(M.bars.map(function (b) { return { it: (b.h[h] || []).map(function (q) { return q.vk && q.vk[v]; }).filter(Boolean) }; })).forEach(function (x, it) { pink.set(it, x); }); }); });
+    }
     var pianoBar = function (b, k, newKey) {
       var BU = Math.round(b.bpb * 48), grp = /\/8$/.test(b.kind) ? 72 : 48, res = ["", ""], mk = "";
       if (b.rough) flag(k);
@@ -4560,7 +4566,7 @@ var AAM_MINE = (function () {
           if (q) Object.keys(grid).forEach(function (w) { grid[w] = grid[w][8] > grid[w][6] ? 8 : 6; });
           hand.forEach(function (sl) {
             var o = q ? Math.min(BU - 6, snap(sl.o)) : sl.o; if (q && Math.abs(o - sl.o) > far) far = Math.abs(o - sl.o);
-            if (!by[o]) { by[o] = { n: [], long: 0, tie: false }; order.push(o); }
+            if (!by[o]) { by[o] = { n: [], long: 0, tie: false, ink: [] }; order.push(o); } if (pink) by[o].ink.push(sl);
             sl.n.forEach(function (n) { if (!by[o].n.some(function (x) { return x.midi === n.midi; })) by[o].n.push(n); var d = q ? Math.max(6, Math.min(BU, snap(sl.o + n.d)) - o) : n.d; if (d > by[o].long) by[o].long = d; if (n.to) by[o].tie = true; });
           });
           order.sort(function (a, c) { return a - c; });
@@ -4569,7 +4575,7 @@ var AAM_MINE = (function () {
             var x = by[o], nxt = i + 1 < order.length ? order[i + 1] : BU, show = Math.min(nxt - o, x.long);
             if (x.long > nxt - o || x.n.some(function (n) { return n.d < show && !n.ti; })) out.oneLine = true;      // a note is drawn shorter or longer than it is written
             if (o > p) segs.push({ s: p, u: o - p });
-            segs.push({ s: o, u: show, n: x.n.slice().sort(function (a, c) { return a.midi - c.midi; }), tie: x.tie && o + show >= BU });
+            segs.push({ s: o, u: show, n: x.n.slice().sort(function (a, c) { return a.midi - c.midi; }), tie: x.tie && o + show >= BU, ink: x.ink });
             if (nxt - o > show) segs.push({ s: o + show, u: nxt - o - show });
             p = nxt;
           });
@@ -4583,7 +4589,11 @@ var AAM_MINE = (function () {
             var names = sg.n.map(function (n) { return spell(n.step, n.alt || 0, n.oct); }), bare = names.map(function (x) { return x.replace(/^[=^_]+/, ""); });
             var wrap = function (a) { return a.length > 1 ? "[" + a.join("") + "]" : a[0]; };
             m += new Array(lens.length + 1).join(".");
-            return lens.map(function (l, j) { return wrap(j ? bare : names) + l + (j < lens.length - 1 || tieOn ? "-" : ""); }).join("");
+            var pre = "", post = "", sg1 = []; (sg.ink || []).forEach(function (q) {                 // slurs, dynamics and signs, as on a one-line part
+              var pq = pink.get(q) || {}, dq = q.dy || ""; Object.keys(q.vk || {}).forEach(function (v) { var e = pink.get(q.vk[v]) || {}; pre += new Array((e.o || 0) + 1).join("("); post += new Array((e.c || 0) + 1).join(")"); });
+              pre += (pq.wx ? "!" + pq.wx + ")!" : "") + (dq in LOUD ? "!" + dq + "!" : "") + (pq.w ? "!" + pq.w + "(!" : ""); sg1 = sg1.concat(q.ar || []); });
+            pre += sg1.filter(function (x, j, a) { return a.indexOf(x) === j; }).sort(function (x, y) { return (x === ".") - (y === "."); }).join("");
+            return pre + lens.map(function (l, j) { return wrap(j ? bare : names) + l + (j < lens.length - 1 || tieOn ? "-" : ""); }).join("") + post;
           };
           while (i < segs.length) {
             var sg = segs[i];
@@ -4612,8 +4622,9 @@ var AAM_MINE = (function () {
         var want = b.c ? b.c[h] : h ? "bass" : "treble";
         if (!raw && want !== st.clef) { st.clef = want; W = { s: "[K:clef=" + want + "] " + (W.s || (L32[b.bpb * 8] !== undefined ? "z" + L32[b.bpb * 8] : rests(b.bpb))), m: W.m }; }
         res[h] = W.s; if (!h) mk = W.m;
-        if (!raw) hand.forEach(function (sl) { sl.n.forEach(function (n) { if (!n.ti) (h ? out.evl : out.ev).push([Math.round((pos + sl.o / 48) * 1e4) / 1e4, n.midi + chrom, Math.round((n.sd || n.d) / 48 * 1e4) / 1e4, 90]); }); });
+        if (!raw) hand.forEach(function (sl) { sl.n.forEach(function (n) { if (!n.ti) (h ? out.evl : out.ev).push([Math.round((pos + sl.o / 48) * 1e4) / 1e4, n.midi + chrom, Math.round((n.sd || n.d) / 48 * 1e4) / 1e4, pink ? Math.min(127, loudAt(b, sl.o) + ((sl.ar || []).some(function (x) { return x === "!>!" || x === "!^!"; }) ? 12 : 0)) : 90]); }); });
       });
+      if (pink) (b.dy || []).forEach(function (x) { if (LOUD[x[1]]) loud = LOUD[x[1]]; });
       return { rh: res[0], lh: res[1], mk: mk };
     };
     var pushBar = function (b, k, s, mk, keyPre, sl) {          // the bar goes on the pile, with a new time signature drawn where the meter changes
@@ -4773,6 +4784,7 @@ var AAM_MINE = (function () {
         }
         o += u;
       });
+      groups.forEach(function (g) { var q = (b.h[h] || []).filter(function (y) { return y.o === g.o; })[0]; if (q) ["vk", "ar", "dy", "wo", "wc"].forEach(function (f) { if (q[f]) g[f] = q[f]; }); });
       b.h[h] = groups;
     };
     var KEYS = function (f) { var ks = {}; "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; }); return ks; };
@@ -5136,6 +5148,7 @@ var AAM_MINE = (function () {
     if (!piano && parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", badSig = [], curF = null, curMn = false, chrom = +opt.chrom || 0, tempo = 0;
     var bars = [], grace = 0, stacked = 0, cues = 0, voices2 = 0, guessed = 0, undot = [], offClef = false, clefCue = 0;      // bars: the reading (see writeBars)
+    var pdNext = [], inkSlur = false;        // piano: a dynamic printed after the last note of a bar belongs to the next one
     var inkNow = {};        // a dynamic or a hairpin printed before a note, waiting for that note (see "ink")
     var pclef = ["treble", "bass"], ties = [{}, {}], pvoice = {};                      // piano: the notes still held by a tie, hand by hand; and each voice's last two note groups (a scanner draws a tie as a slur)
     if (piano) chrom = 0;
@@ -5348,7 +5361,7 @@ var AAM_MINE = (function () {
       if (roadNow) { pendRs = pendRs || !!roadNow.rs || !!roadNow.next; if (roadNow.ve) inEnd = 0; }      // a measure that made no bar: its marks go on
       roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
       var no = parts.length > 1 ? mi + 1 : m.getAttribute("number") || (mi + 1), t = 0, s = "", mk = "", items = [], trip = 0, last = null;
-      var pn = [], pcur = 0, plast = 0, pext = 0, bclef = [];            // piano: this bar's notes with where each starts, in 48ths of a quarter note
+      var pdy = pdNext, pn = [], pcur = 0, plast = 0, pext = 0, bclef = [];            // piano: this bar's notes with where each starts, in 48ths of a quarter note
       var newPage = pageTop[mi] > 0; if (pageTop[mi] >= 0) { div = 1; curPage = pageTop[mi]; }      // each page counts note lengths its own way
       if (plan && plan[mi]) { bpb = plan[mi].bpb; time = plan[mi].kind; sigNow = plan[mi].sig; }
       [].forEach.call(m.children, function (el) {
@@ -5372,6 +5385,10 @@ var AAM_MINE = (function () {
           if (cl && !piano && !loose && cl.textContent.trim() !== "G") throw plain("This part is not in treble clef. For now the player reads treble clef.");
           var tr = el.querySelector("transpose"); if (tr && !piano) chrom = (+one(tr, "chromatic") || 0) + 12 * (+one(tr, "octave-change") || 0);
         } else if (el.tagName === "direction" || el.tagName === "sound") {
+          if (piano && el.tagName === "direction") {          // the same between the two staves of a piano part, by where it stands in the bar
+            var pdn = [].map.call(el.querySelectorAll("dynamics > *"), function (x) { return x.tagName; }).filter(function (x) { return x in LOUD; })[0], pw = el.querySelector("wedge"), pwt = pw && pw.getAttribute("type");
+            if (pdn) pdy.push({ o: pcur, dy: pdn }); if (pwt === "crescendo" || pwt === "diminuendo") pdy.push({ o: pcur, wo: pwt === "crescendo" ? "<" : ">" }); else if (pwt === "stop") pdy.push({ o: pcur, wc: 1 });
+          }
           if (!piano) {                                       // p, mf, f and the hairpins go with the note they stand under (24 Dec 2026)
             var dyn = [].map.call(el.querySelectorAll("dynamics > *"), function (x) { return x.tagName; }).filter(function (x) { return x in LOUD; })[0]; if (dyn) inkNow.dy = dyn;
             var wdg = el.querySelector("wedge"), wt = wdg && wdg.getAttribute("type"); if (wt === "crescendo") inkNow.wo = "<"; else if (wt === "diminuendo") inkNow.wo = ">"; else if (wt === "stop" && last && !last.rest) last.wc = 1;
@@ -5396,11 +5413,16 @@ var AAM_MINE = (function () {
           var tys = [].map.call(el.querySelectorAll("tie, notations > tied"), function (x) { return x.getAttribute("type"); }), sls = [].map.call(el.querySelectorAll("notations > slur"), function (x) { return x.getAttribute("type"); });
           if (!bclef[ph]) bclef[ph] = pclef[ph];
           var pe = { h: ph, o: on, d: pd, step: pst, alt: pa, oct: po, midi: 12 * (po + 1) + STEP[pst] + pa, ts: tys.indexOf("start") >= 0, te: tys.indexOf("stop") >= 0, slur: sls.indexOf("start") >= 0 };
+          if (!isCh) {                                        // ink: the slurs of this voice, and the signs on this note or chord (24 Dec 2026)
+            pe.vk = one(el, "voice") || "1"; pe.so = sls.filter(function (x) { return x === "start"; }).length; pe.sc = sls.filter(function (x) { return x === "stop"; }).length;
+            pe.ar = [].map.call(el.querySelectorAll("articulations > *, ornaments > *, notations > fermata"), function (x) { return INK[x.tagName]; }).filter(Boolean);
+          }
           if (!isCh) {                                        // a scan: a slur from a note to the same note straight after it is a tie
             pv.prev = pv.cur; pv.cur = [pe]; pv.tied = false;
-            if (loose && sls.indexOf("stop") >= 0 && pv.prev[0] && pv.prev[0].slur && pv.prev[0].midi === pe.midi && !pv.prev[0].ts) { pv.prev[0].ts = true; pe.te = true; pv.tied = true; }
+            if (loose && sls.indexOf("stop") >= 0 && pv.prev[0] && pv.prev[0].slur && pv.prev[0].midi === pe.midi && !pv.prev[0].ts) { pv.prev[0].ts = true; pe.te = true; pv.tied = true; if (pv.prev[0].so) pv.prev[0].so--; if (pe.sc) pe.sc--; }
           } else {
-            pv.cur.push(pe);
+            pv.cur.push(pe); var hd = pv.cur[0], sN = function (t) { return sls.filter(function (x) { return x === t; }).length; };      // the slur of a chord is sometimes written on its second note
+            if (hd !== pe && hd.vk !== undefined && !pe.ts && !pe.te) { hd.so = Math.max(hd.so, sN("start")); hd.sc = Math.max(hd.sc, sN("stop")); }
             if (pv.tied) { var twin = pv.prev.filter(function (x) { return x.midi === pe.midi; })[0]; if (twin && !twin.ts) { twin.ts = true; pe.te = true; } }      // and the rest of a tied chord with it
           }
           pn.push(pe);
@@ -5475,6 +5497,15 @@ var AAM_MINE = (function () {
         });
         var bar = { it: [], h: [0, 1].map(function (h) { return Object.keys(H[h]).map(Number).sort(function (a, c) { return a - c; }).map(function (o) { return { o: o, n: H[h][o] }; }); }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive };
         if (over) bar.rough = true;
+        var slotAt = function (h, o) { var S = bar.h[h], x = null; S.forEach(function (q) { if (q.o <= o + 1) x = q; }); return x || S[0]; };
+        pn.forEach(function (n) {                             // every start of a voice is noted (vk), so a slur is matched within its own voice
+          if (n.vk === undefined) return; var q = slotAt(n.h, n.o + shift); if (!q) return; var e = (q.vk = q.vk || {}); e = e[n.vk] = e[n.vk] || {}; if (n.so) { e.so = (e.so || 0) + n.so; inkSlur = true; } if (n.sc) e.sc = (e.sc || 0) + n.sc; if (n.ar.length) q.ar = (q.ar || []).concat(n.ar);
+        });
+        pdNext = []; pdy.forEach(function (x) {
+          var o = x.o + shift, q = null; if (x.wc) { q = slotAt(0, o - 2); if (q) q.wc = 1; return; }
+          [0, 1].forEach(function (h) { if (!q) q = bar.h[h].filter(function (y) { return y.o >= o - 1; })[0]; }); if (!q) { pdNext.push({ o: 0, dy: x.dy, wo: x.wo }); return; }
+          if (x.dy) { q.dy = x.dy; (bar.dy = bar.dy || []).push([q.o, x.dy]); } if (x.wo) q.wo = x.wo;
+        });
         if ((bclef[0] || pclef[0]) !== "treble" || (bclef[1] || pclef[1]) !== "bass") bar.c = [bclef[0] || pclef[0], bclef[1] || pclef[1]];
         bars.push(stamp(bar)); return;
       }
@@ -5554,6 +5585,7 @@ var AAM_MINE = (function () {
       }
       bars.push(stamp({ it: items.map(function (x) { var o = {}; for (var kx in x) if (kx !== "v" && x[kx] !== undefined && x[kx] !== null && x[kx] !== false) o[kx] = x[kx]; return o; }), bpb: bpb, kind: time, sig: sigNow, f: curF, mn: curMn, no: no, last: mi === lastLive, rawOff: loose && Math.abs(total0 - bpb) > 0.02 ? 1 : loose && readTup ? "t" : undefined }));
     });
+    if (piano && !inkSlur) bars.forEach(function (b) { b.h.forEach(function (S) { S.forEach(function (q) { delete q.vk; }); }); });
     if (piano) while (bars.length > 1 && !bars[bars.length - 1].h[0].length && !bars[bars.length - 1].h[1].length) bars.pop();      // a scan sometimes ends with an empty bar
     var ai = null, altOf = [];
     if (loose && pageMarks.some(Boolean)) {                  // piano pages too (19 Dec 2026): a grand staff is one line for the AI; its chords and signs go on the bars, its note check does not
