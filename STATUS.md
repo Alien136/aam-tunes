@@ -1,5 +1,13 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 24 Dec 2026: test copy after v1.15 (waiting for Alex)
+- **Menu that slides away, New homework pill**: `site`, `hide`, `news`, `near` in the last block of account/header.js, behind `BT` (?beta). To ship: take `BT` out of `site`, `hide` and `news`; it then runs on every page of the website, so look at each front page on a phone first. Check: tools/check_menu.js 32.
+- **One start button**: `modeShow`, `modeNow`, `modeSet`, `$("p-play").onclick` in the player; `hwPick(-1)` and `hw.free` in account/header.js. Player and header go out together. Check: tools/check_start.js 90.
+- **Piano scans keep slurs, dynamics, signs**: `vk`, `pink`, `pdy` in the player. **Hairpins and words**: `ai_ink`, `parse_ink` in scan/app.py (v31: needs a Cloud Build, one more AI question a page, AAM_INK=0 switches it off) and `<aam-ink>` in the player. Checks: check_ink.js 16, check_ink_service.py 8. Not tried on a real page.
+
+## 24 Dec 2026: My account on one screen, folding bar, slurs and dynamics on scans, theory answers (SHIPPED as v1.15 on 23 Dec Pacific; no service build, no rules change)
+- Board: `drawNext`, `drawer`, `seg` in account/page.html. Bar: `#aam-dock` in account/header.js (apps only, signed in, phones). Slurs: `pairInk` in the player. Answers: `noteTraps`, `traps` in theory/cards.html, checked by tools/audit_choices.js --gate.
+
 ## 23 Dec 2026: week to week, question of the day, My students (SHIPPED as v1.14 on 23 Dec Pacific; scan service v30, privacy page updated)
 - Try: /account/?beta (Today's questions). Code: `carry_line`, `usage_route` weeks/daily in scan/app.py; `checkin`, `advice`, `carry_item` in tools/send_planner.py; `drawToday` in account/page.html; `dayOpen` and friends in theory/cards.html.
 - My students: `studio*`, `oneDraw`, `weekList` in account/page.html; `/studio`, `/studio-choice`, `hint` in scan/app.py. Choices live in Firestore `choices/<planner id>`, which only the service can reach (the rules refuse it to everyone).

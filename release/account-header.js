@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.14 · 2026-12-23 19:44 UTC (after 10b42fa)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.15 · 2026-12-23 22:44 UTC (after b56c98a)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -733,4 +733,46 @@
   if (PAGE_TOOL && signedHere()) load();                     // tool pages: sign-in state and the pile, as early as possible
   hwAppBar();
   fire("aam-acct-ready");
+})();
+
+// ---- the bottom bar on phones (24 Dec 2026, Alex sent a recording of X: "when I start scrolling the menus hide - produces a home button on the left and a
+// new tweet button on the right"). At rest: five places to go. Scrolling down it folds into Home on the left and the one gold thing to do on the right; scrolling up, or
+// the top or the end of the page, brings it back. Only for a signed-in student, only on a phone, and never while they play: a round, a line, a take or homework in progress
+// has the whole screen. The play-along keeps its own play bar.
+(function () {
+  "use strict";
+  if (window.__aamDock) return; window.__aamDock = true;
+  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : ""; if (!here) return;
+  var I = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
+  var ITEMS = [["home", "Home", W + "/account/" + Q, I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/" + (BT ? "?player=test&beta" : ""), I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
+    ["theory", "Theory", W + "/theory/" + Q, I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + (BT ? "/theory/?beta&ear" : "/ear-training/"), I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/" + Q, I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
+  var css = document.createElement("style"); css.textContent =
+    "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked{padding-bottom:96px}}" +
+    "#aam-dock *{box-sizing:border-box}#aam-dock nav{position:absolute;inset:0;pointer-events:auto;background:#15181d;border:1px solid #465160;border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 8px;overflow:hidden;box-shadow:0 10px 30px rgba(21,24,29,.28)}" +
+    "#aam-dock a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;color:#c9d3de;text-decoration:none;font-size:11.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:transparent}#aam-dock nav a[aria-current]{color:#f0cd7d}#aam-dock a:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px;border-radius:999px}" +
+    "#aam-dock .do{position:absolute;right:0;bottom:0;height:62px;min-width:132px;max-width:62%;padding:0 26px;border-radius:999px;background:#e2b552;color:#15181d;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(21,24,29,.28);opacity:0;visibility:hidden;transform:scale(.8)}" +
+    "#aam-dock.fold nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px;}#aam-dock.fold nav a:not(:first-child){display:none}#aam-dock.fold nav a:first-child{font-size:0;gap:0}#aam-dock.fold .do{opacity:1;visibility:visible;transform:none;pointer-events:auto}" +
+    "@media (prefers-reduced-motion:no-preference){#aam-dock nav{transition:right .22s cubic-bezier(.2,.8,.2,1)}#aam-dock .do{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}";
+  document.head.appendChild(css);
+  var box = document.createElement("div"); box.id = "aam-dock"; box.innerHTML = '<nav aria-label="Practice apps">' + ITEMS.map(function (x) { return '<a href="' + x[2] + '"' + (x[0] === here ? ' aria-current="page"' : "") + ">" + x[3] + "<span>" + x[1] + "</span></a>"; }).join("") + '</nav><a class="do" href="#"></a>'; document.body.appendChild(box);
+  var act = box.querySelector(".do"), home = box.querySelector("nav a");
+  home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
+  function doing() {                                       // the gold button: the next homework line; nothing left: today's question
+    var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
+    act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
+  }
+  var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };
+  function busy() {
+    var q = function (s) { return document.querySelector(s); }; if (document.querySelector("dialog[open]")) return true;
+    if (here === "home") return !seen(q('#aam-sight [data-r="prof"]')); if (here === "sight") return seen(q('#aam-sight [data-r="read"]')); return !!q("#aam-cards") && (seen(q('#aam-cards [data-c="game"]')) || !seen(q('#aam-cards [data-c="home"]')) && !!q('#aam-cards [data-c="home"]'));
+  }
+  var last = 0, on = null, timer = 0;
+  function show() { timer = 0; var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {} var v = me && !busy(); if (v) doing(); if (v !== on) { on = v; box.classList.toggle("on", v); document.body.classList.toggle("aam-docked", v); if (!v) fold(false); } }
+  function fold(f) { box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
+  window.addEventListener("scroll", function () {
+    var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight; if (Math.abs(y - last) < 8) return;
+    fold(y > last && y > 60 && y < end - 24); last = y;
+  }, { passive: true });
+  var later = function () { if (!timer) timer = setTimeout(show, 120); };
+  new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
 })();

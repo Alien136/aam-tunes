@@ -150,41 +150,78 @@
 #aam-sight .dayq{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;box-sizing:border-box}
 #aam-sight .dayq span{flex:1;display:grid;gap:1px}#aam-sight .dayq b{font:600 15.5px/1.3 var(--body)}#aam-sight .dayq small{font:500 13.5px/1.3 var(--body);color:var(--muted)}
 #aam-sight .dayq i{font:700 14px/1 var(--body);font-style:normal;min-height:40px;padding:0 16px;border-radius:999px;background:#E2B552;color:#15181D;display:grid;place-items:center}#aam-sight .dayq i[hidden]{display:none}#aam-sight .dayq.done i{background:none;color:#12805c;font-size:20px}#aam-sight .dayq.done small{color:#12805c}
+/* The Today board (24 Dec 2026, Alex: "i want to see everything easily at one glance ... two rows and dropdown menus"; layout A of three). Row 1: the one
+   thing to do next, and the week. Row 2: four tiles. Everything longer waits in a drawer under its row, one open at a time. */
+#aam-sight.in .narrow{max-width:1120px}#aam-sight.in{background:transparent}
+#aam-sight .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}#aam-sight .board,#aam-sight .r1{display:grid;gap:14px}#aam-sight .board[hidden]{display:none}
+#aam-sight .seg{display:flex;background:#dcebf6;border-radius:999px;padding:4px}#aam-sight .seg[hidden]{display:none}#aam-sight .seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--ink);font:600 15px/1 var(--body);cursor:pointer}#aam-sight .seg [aria-pressed="true"]{background:#15181d;color:#fff}
+#aam-sight .next{box-sizing:border-box;background:#15181d;color:#fff;border-radius:20px;padding:22px;display:grid;gap:14px;align-content:space-between;min-width:0}#aam-sight .next h2{color:#fff;font:600 26px/1.18 var(--display)}#aam-sight .next p{margin:4px 0 0;color:#c9d3de;font:400 15.5px/1.45 var(--body)}
+#aam-sight .next .sp{display:flex;flex-wrap:wrap;gap:7px}#aam-sight .next .sp span{border-radius:999px;padding:7px 12px;font:600 14px/1.1 var(--body);background:#2b313a;color:#c9d3de}#aam-sight .next .sp .got{background:#24452f;color:#b9e8c6}#aam-sight .next .sp .at{background:#fff;color:#15181d}#aam-sight .next .sp .goal{color:#f0cd7d}
+#aam-sight .next .act{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}#aam-sight .next .st0{min-height:54px;padding:0 34px;border:0;border-radius:999px;background:#e2b552;color:#15181d;font:700 18px/1 var(--body);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+#aam-sight .next .dd{border:1px solid #55606d;border-radius:999px;color:#fff;padding:0 20px;min-height:54px}
+#aam-sight .dd{background:none;border:0;color:var(--ink);cursor:pointer;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1.2 var(--body);padding:0;text-align:left}#aam-sight .dd.txt{justify-content:space-between;color:var(--accent-text)}#aam-sight .dd.set{justify-self:start;color:var(--muted);padding:0 4px}
+#aam-sight .cv{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);flex:none}#aam-sight [aria-expanded="true"]>.cv{transform:translateY(2px) rotate(225deg)}
+#aam-sight .wkc{border-radius:20px;align-content:space-between;gap:8px}#aam-sight .wn1{margin:0;color:var(--muted);font:400 15px/1.3 var(--body)}#aam-sight .wn1 b{font:600 28px/1.1 var(--display);color:var(--ink);margin-right:4px}
+#aam-sight .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#aam-sight .tile{box-sizing:border-box;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 4px;display:grid;gap:7px;min-width:0;align-content:start}#aam-sight .tile h2{font-size:15.5px}#aam-sight .tile.open{border-color:var(--now)}
+#aam-sight .tile .big{margin:0;font:600 21px/1.1 var(--display);color:var(--ink)}#aam-sight .tile .bar{height:7px;margin:0}#aam-sight .tile .bar.none{visibility:hidden}#aam-sight .tf{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:3px}#aam-sight .tf a{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;font:600 14.5px/1.2 var(--body);color:var(--accent-text);text-decoration:none}#aam-sight .tf a.hot{color:#8a5a00}#aam-sight .tf a.ok{color:var(--good)}#aam-sight .tf .dd{margin-right:-8px}
+#aam-sight .drawer{border-radius:16px;border-color:var(--now)}#aam-sight .drawer[hidden]{display:none}#aam-sight .dh{display:flex;align-items:center;justify-content:space-between;gap:12px}#aam-sight .dh .link{min-height:44px;padding:0 4px}
+#aam-sight .lk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#aam-sight .lk a{min-height:48px;box-sizing:border-box;display:flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:#f7fbfe;color:var(--ink);font:600 14.5px/1.25 var(--body);text-decoration:none}
+#aam-sight.in:not(.seton) .panel.acct{display:none}#aam-sight [data-r="studio"]{border:0;background:none;padding:0}#aam-sight [data-r="studio-l"]{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+@media (min-width:760px){#aam-sight .r1{grid-template-columns:minmax(0,2.1fr) minmax(250px,1fr)}#aam-sight .next{padding:26px 28px}#aam-sight .next h2{font-size:30px}#aam-sight .tiles{gap:14px}#aam-sight .tile{padding:16px 18px 4px}#aam-sight .drawer{padding:18px 20px}#aam-sight [data-r="dr-hw"] .plan{max-width:none}#aam-sight .books{grid-template-columns:repeat(2,minmax(0,1fr))}#aam-sight [data-r="dr-si"] .stats{grid-template-columns:repeat(4,minmax(0,1fr))}#aam-sight [data-r="dr-si"] .go,#aam-sight .drawer .row{max-width:420px}}
+@media (min-width:760px){#aam-sight [data-r="studio-l"]{gap:14px}#aam-sight [data-r="studio-l"] .wkh.st{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px 18px;align-items:flex-start;min-height:104px}#aam-sight [data-r="studio-l"] .wkh.st:hover{border-color:var(--now)}#aam-sight [data-r="studio-l"] details.older{grid-column:1/-1}}
+@media (max-width:759px){#aam-sight .wkc{--wk:38px;grid-template-columns:minmax(0,1fr) 132px;column-gap:14px;padding:14px 16px 2px;align-items:end}#aam-sight .wkc h2{grid-column:1}#aam-sight .wkc .wn1{grid-column:1}#aam-sight .wkc .wn1 b{display:block;font-size:24px}#aam-sight .wkc .week{grid-column:2;grid-row:1/3;height:58px;gap:5px;margin:0}#aam-sight .wkc .dd{grid-column:1/-1;border-top:1px solid var(--line)}}
+@media (min-width:1000px){#aam-sight .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){#aam-sight .next{padding:18px 16px 12px;border-radius:18px}#aam-sight .next .st0{width:100%}#aam-sight .next .dd{border:0;width:100%;justify-content:space-between;padding:0 2px;min-height:44px}#aam-sight .next .sp span{padding:7px 10px}}
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
     <div data-r="one" hidden style="display:grid;gap:12px"></div>
     <div data-r="prof" hidden style="display:grid;gap:12px">
-      <div class="hi"><h1 data-r="hi">Hi!</h1><p class="muted" data-r="mail"></p></div>
+      <div class="hi top"><h1 data-r="hi">Hi!</h1><div class="seg" data-r="seg" role="group" aria-label="Show" hidden><button type="button" data-v="st" aria-pressed="true">My students</button><button type="button" data-v="me" aria-pressed="false">My practice</button></div></div>
+      <p class="ok" data-r="prof-ok" role="status" hidden></p>
+      <p class="err" data-r="prof-err" role="alert" hidden></p>
       <div class="panel" data-r="studio" hidden>
-        <h2>My students</h2>
-        <p class="muted" data-r="studio-t" role="status">Loading your students…</p>
+                <p class="muted" data-r="studio-t" role="status">Loading your students…</p>
         <div class="weeks" data-r="studio-l"></div>
       </div>
-      <div class="panel" data-r="day-box" hidden>
-        <h2>Today's questions</h2>
-        <div data-r="day" style="display:grid;gap:8px"></div>
+      <div class="board" data-r="board">
+      <div class="r1">
+        <section class="next" data-r="next" aria-label="Next up"></section>
+        <section class="panel wkc" data-r="prac-box"><h2>This week</h2>
+          <p class="wn1"><b data-r="pr-week">0 min</b> <span>on <span data-r="pr-days">0</span> <span data-r="pr-days-t">days</span></span></p>
+          <div class="week" data-r="pr-chart" aria-hidden="true"></div>
+          <button type="button" class="dd txt" data-d="pr" aria-expanded="false" aria-controls="dr-pr">What I practiced <i class="cv" aria-hidden="true"></i></button></section>
       </div>
-      <div class="panel" data-r="plans-box">
-        <h2>Your homework</h2>
+      <div class="panel drawer" id="dr-hw" data-r="dr-hw" hidden><div class="dh"><h2>Your homework</h2><button type="button" class="link" data-x="hw">Close</button></div>
         <div class="tabs" data-r="plans-tabs" role="tablist" aria-label="Your homework" hidden><button type="button" role="tab" data-t="now">This week</button><button type="button" role="tab" data-t="hist">History</button></div>
         <div data-r="plans" style="display:grid;gap:10px"></div>
         <p class="muted" data-r="plans-none">No homework yet. When your teacher sends a planner after a lesson, it shows up here.</p>
       </div>
-      <div class="panel" data-r="prac-box">
-        <h2>Your practice</h2>
-        <div class="stats">
-          <div class="stat"><b data-r="pr-week">0 min</b><span>this week</span></div>
-          <div class="stat"><b data-r="pr-days">0</b><span data-r="pr-days-t">days practiced this week</span></div>
-        </div>
-        <div class="week" data-r="pr-chart" aria-hidden="true"></div>
+      <div class="panel drawer" id="dr-pr" data-r="dr-pr" hidden><div class="dh"><h2>Your practice</h2><button type="button" class="link" data-x="pr">Close</button></div>
         <p class="tools" data-r="pr-tools"></p>
         <p class="muted" data-r="pr-since" hidden></p>
         <p class="muted" data-r="pr-tunes" hidden></p>
         <p class="muted" style="font-size:13px">Counted while you practice on the play-along, theory, ear training and sight-reading pages: only minutes, never recordings.</p>
       </div>
-      <div class="panel">
-        <h2>Sight-reading</h2>
+      <div class="tiles" data-r="tiles">
+        <div class="tile" data-k="th"><h2>Theory</h2><p class="big" data-r="t-th">&nbsp;</p><div class="bar"><i data-r="t-th-bar"></i></div>
+          <div class="tf"><a data-r="t-th-go" href="https://alexattardmusic.com/theory/"></a><button type="button" class="dd" data-d="th" aria-expanded="false" aria-controls="dr-th" aria-label="More: Theory"><i class="cv" aria-hidden="true"></i></button></div></div>
+        <div class="tile" data-k="ear"><h2>Ear training</h2><p class="big" data-r="t-ear">&nbsp;</p><div class="bar"><i data-r="t-ear-bar"></i></div>
+          <div class="tf"><a data-r="t-ear-go" href="https://alexattardmusic.com/ear-training/"></a><button type="button" class="dd" data-d="ear" aria-expanded="false" aria-controls="dr-ear" aria-label="More: Ear training"><i class="cv" aria-hidden="true"></i></button></div></div>
+        <div class="tile" data-k="si"><h2>Sight-reading</h2><p class="big" data-r="t-si">&nbsp;</p><div class="bar"><i data-r="t-si-bar"></i></div>
+          <div class="tf"><a data-r="t-si-go" href="https://alexattardmusic.com/sight/"></a><button type="button" class="dd" data-d="si" aria-expanded="false" aria-controls="dr-si" aria-label="More: Sight-reading"><i class="cv" aria-hidden="true"></i></button></div></div>
+        <div class="tile" data-k="mu"><h2>My music</h2><p class="big" data-r="t-mu">&nbsp;</p><div class="bar"><i data-r="t-mu-bar"></i></div>
+          <div class="tf"><a data-r="t-mu-go" href="https://alexattardmusic.com/play/"></a><button type="button" class="dd" data-d="mu" aria-expanded="false" aria-controls="dr-mu" aria-label="More: My music"><i class="cv" aria-hidden="true"></i></button></div></div>
+      </div>
+      <div class="panel drawer" id="dr-th" data-r="dr-th" hidden><div class="dh"><h2>Theory</h2><button type="button" class="link" data-x="th">Close</button></div>
+        <div data-r="day" style="display:grid;gap:8px"></div>
+        <div class="lk" data-r="lk-th"></div>
+      </div>
+      <div class="panel drawer" id="dr-ear" data-r="dr-ear" hidden><div class="dh"><h2>Ear training</h2><button type="button" class="link" data-x="ear">Close</button></div>
+        <div data-r="day2" style="display:grid;gap:8px"></div>
+        <div class="lk" data-r="lk-ear"></div>
+      </div>
+      <div class="panel drawer" id="dr-si" data-r="dr-si" hidden><div class="dh"><h2>Sight-reading</h2><button type="button" class="link" data-x="si">Close</button></div>
         <div class="stats">
           <div class="stat wide"><b data-r="st-level"></b><span data-r="st-sec"></span><div class="bar" data-r="st-bar-box"><i data-r="st-bar"></i></div><span data-r="st-bar-t"></span></div>
           <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e2a400" d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4-4.8-4.5 6.5-.8z"/></svg><span data-r="st-stars">0</span></b><span>stars earned</span></div>
@@ -195,17 +232,17 @@
         <p class="muted" data-r="st-inst"></p>
         <a class="go" data-r="st-go" href="https://alexattardmusic.com/sight/" style="text-decoration:none">Continue sight-reading</a>
       </div>
-      <div class="panel" data-r="lib-box">
-        <h2>Your books and play-alongs</h2>
+      <div class="panel drawer" id="dr-mu" data-r="dr-mu" hidden><div class="dh"><h2>Your books and play-alongs</h2><button type="button" class="link" data-x="mu">Close</button></div>
         <ul class="books" data-r="lib"></ul>
         <p class="muted" data-r="lib-none">Nothing here yet. When you type a booklet's code in the play-along, the booklet is saved to your account and opens on any device where you sign in.</p>
+        <div class="lk" data-r="lk-mu"></div>
       </div>
-      <div class="panel acct">
-        <h2>Your details</h2>
+      </div>
+      <button type="button" class="dd txt set" data-d="set" aria-expanded="false" aria-controls="dr-set">Name, password, sign out <i class="cv" aria-hidden="true"></i></button>
+      <div class="panel drawer" id="dr-set" data-r="dr-set" hidden><div class="dh"><h2>Your details</h2><button type="button" class="link" data-x="set">Close</button></div>
+        <p class="muted" data-r="mail"></p>
         <div class="row"><label style="display:grid;gap:4px;font:600 13.5px/1.3 var(--body)">First name<input type="text" data-r="name" autocomplete="given-name" maxlength="40" style="min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:400 16px/1 var(--body);width:100%;box-sizing:border-box"></label><button class="alt" data-r="name-save" type="button">Save</button></div>
         <button class="link" type="button" data-r="pw" style="justify-self:start">Change my password</button>
-        <p class="ok" data-r="prof-ok" role="status" hidden></p>
-        <p class="err" data-r="prof-err" role="alert" hidden></p>
       </div>
     </div>
         <div class="panel acct" data-r="acct">
@@ -276,7 +313,7 @@
   var band = [].filter.call(document.querySelectorAll("h1, h2"), function (h) { return !root.contains(h) && !h.closest("header, footer") && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
   $("acct-form").appendChild($("newhere"));               // in the card, under Sign in: never below the fold
   // Signed out, the site's band only repeated the card's heading and pushed the form down the screen: it steps aside until they are in.
-  var bandBox = band && band.closest && band.closest(".elementor-top-section"), bandShow = function (on) { if (bandBox) bandBox.style.display = on ? "" : "none"; };
+  var bandBox = band && band.closest && band.closest(".elementor-top-section"), bandShow = function () { if (bandBox) bandBox.style.display = "none"; };      // and signed in it pushed the board down a whole row (24 Dec 2026): the page starts with "Hi <name>"
   $("acct-title").setAttribute("role", "heading"); $("acct-title").setAttribute("aria-level", "1");
   function acctModeChanged(mode) {
     var pair = mode === "up" || mode === "in";
@@ -323,11 +360,11 @@
     if (!practice) return;
     var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, ear: 0, sight: 0 }, scans = 0, tunes = {};
     week.forEach(function (o) { tot += o.total; if (o.total >= 60) days++; Object.keys(by).forEach(function (k) { by[k] += o[k]; }); scans += o.scans; Object.keys(o.tunes).forEach(function (s) { tunes[s] = (tunes[s] || 0) + o.tunes[s]; }); });
-    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = (days === 1 ? "day" : "days") + " practiced this week";
+    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = days === 1 ? "day" : "days";
     var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); ch.innerHTML = "";
     week.slice().reverse().forEach(function (o) {
       var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
-      bar.style.height = Math.max(3, Math.round(80 * o.total / max)) + "px"; if (o.total < 60) bar.className = "none";
+      bar.style.height = "max(3px, calc(var(--wk, 80px) * " + (o.total / max).toFixed(3) + "))"; if (o.total < 60) bar.className = "none";
       var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === isoDay(Date.now()) ? "·" : "");
       c.title = DAYN[dd.getDay()] + ": " + mins(o.total); c.appendChild(bar); c.appendChild(lab); ch.appendChild(c);
     });
@@ -348,22 +385,62 @@
     var local = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }, top = function (m) { var n = 0; ["th", "now"].forEach(function (f) { var o = (m || {})[f] || {}; Object.keys(o).forEach(function (i) { n = Math.max(n, +o[i] || 0); }); }); return n; };
     Promise.all(["theory", "ear"].map(function (n) { return A.dataGet(n).then(function (v) { return v || {}; }, function () { return {}; }); })).then(function (got) {
       var today = isoDay(Date.now()), mine = got.map(function (v, i) { var m = local(i ? "aam-ear" : "aam-cards"), q = Object.assign({}, v.qd || {}, m.qd || {}); return { q: q, lv: Math.max(top(v), top(m)) }; });
-      box.innerHTML = ""; $("day-box").hidden = false;
+      box.innerHTML = ""; $("day2").innerHTML = "";
       [["Theory", "/theory/" + (beta ? "?beta&today" : "?today")], ["Ear training", (beta ? "/theory/?beta&ear&today" : "/ear-training/?today")]].forEach(function (x, i) {
         var m = mine[i], done = today in m.q, a = document.createElement("a"), t = document.createElement("span"), b = document.createElement("b"), s = document.createElement("small"), g = document.createElement("i");
         a.className = "dayq" + (done ? " done" : ""); a.href = B + (m.lv ? x[1] : x[1].replace(/[?&]today$/, "")); b.textContent = x[0]; s.textContent = !m.lv ? "Find your level first, about 3 minutes" : done ? (m.q[today] ? "Right! A new one tomorrow" : "Answered. A new one tomorrow") : "Level " + m.lv;
-        g.textContent = !m.lv ? "Start" : done ? (m.q[today] ? "✓" : "Again tomorrow") : "Answer"; if (done && !m.q[today]) g.hidden = true; t.appendChild(b); t.appendChild(s); a.appendChild(t); a.appendChild(g); a.onclick = function () { track("aam_day_open", { app: i ? "ear" : "theory", state: !m.lv ? "level" : done ? "done" : "ask" }); }; box.appendChild(a);
+        g.textContent = !m.lv ? "Start" : done ? (m.q[today] ? "✓" : "Again tomorrow") : "Answer"; if (done && !m.q[today]) g.hidden = true; t.appendChild(b); t.appendChild(s); a.appendChild(t); a.appendChild(g); a.onclick = function () { track("aam_day_open", { app: i ? "ear" : "theory", state: !m.lv ? "level" : done ? "done" : "ask" }); }; (i ? $("day2") : box).appendChild(a);
+        var go = $(i ? "t-ear-go" : "t-th-go"), k = i ? "ear" : "th"; day[k] = m.lv && !done ? a.href : ""; $("t-" + k).textContent = m.lv ? "Level " + m.lv : "No level yet"; $("t-" + k + "-bar").style.width = Math.min(100, m.lv * 5) + "%"; $("t-" + k + "-bar").parentNode.classList.toggle("none", !m.lv);
+        go.href = done ? a.href.replace(/[?&]today$/, "") : a.href; go.className = !m.lv ? "" : done ? "ok" : "hot"; go.textContent = !m.lv ? "Find my level" : done ? "Done today ✓" : "Daily question"; go.onclick = a.onclick;
       });
+      drawNext();
     });
   }
   window.addEventListener("pageshow", function (e) { if (e.persisted) drawToday(); });
+  // ---- the board: what is next, the tiles, and one drawer open at a time
+  var day = { th: "", ear: "" }, BT = /[?&]beta(=|&|$)/.test(location.search), WEB = "https://alexattardmusic.com", APPQ = { th: "/theory/" + (BT ? "?beta" : ""), ear: BT ? "/theory/?beta&ear" : "/ear-training/", si: "/sight/" + (BT ? "?beta" : ""), mu: "/play/" + (BT ? "?player=test&beta" : "") };
+  function drawer(k) {                                     // k: which one to open ("" closes them all)
+    [].forEach.call(root.querySelectorAll(".drawer"), function (d) { var me = d.getAttribute("data-r") === "dr-" + k && d.hidden; d.hidden = !me; });
+    [].forEach.call(root.querySelectorAll(".dd"), function (b) { var d = $("dr-" + b.getAttribute("data-d")), on = !!d && !d.hidden; b.setAttribute("aria-expanded", String(on)); var t = b.closest(".tile"); if (t) t.classList.toggle("open", on); });
+    root.classList.toggle("seton", !$("dr-set").hidden);
+    var o = root.querySelector(".drawer:not([hidden])"); if (!o) return; track("aam_board_open", { part: k });
+    var r = o.getBoundingClientRect(); if (r.top > innerHeight - 220 || r.top < 70) o.scrollIntoView({ block: r.height > innerHeight - 120 ? "start" : "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  root.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".dd, [data-x]"); if (!b || !root.contains(b)) return;
+    if (b.hasAttribute("data-x")) { var k = b.getAttribute("data-x"), from = root.querySelector('.dd[data-d="' + k + '"]'); drawer(k); if (from) from.focus(); } else drawer(b.getAttribute("data-d"));
+  });
+  function links(box, list) { box.innerHTML = ""; list.forEach(function (x) { var a = document.createElement("a"); a.textContent = x[0]; a.href = WEB + x[1]; box.appendChild(a); }); }
+  links($("lk-th"), [["Open theory", APPQ.th]]); links($("lk-ear"), [["Open ear training", APPQ.ear]]); links($("lk-mu"), [["All play-alongs", APPQ.mu], ["Scan a page of my music", "/play/?first=1" + (BT ? "&player=test&beta" : "")]]);
+  $("t-si-go").href = WEB + APPQ.si; $("t-mu-go").href = WEB + APPQ.mu; $("t-mu-go").textContent = "Open"; $("t-mu-bar").parentNode.classList.add("none"); $("st-go").href = WEB + APPQ.si;
+  function drawNext() {                                    // one thing to do, ready to go: the first homework line that is left; no homework: today's question, then sight-reading
+    var box = $("next"), p = plans[0], items = p && p.items || [], HW = window.AAM_ACCT && window.AAM_ACCT.hw, left = items.map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return !x.it.done && !(x.it.go && x.it.go.to === "none"); }), x = left[0], done = items.filter(function (i) { return i.done; }).length;
+    var add = function (par, tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; par.appendChild(e); return e; }, act, st, open = !$("dr-hw").hidden; box.innerHTML = "";
+    var head = add(box, "div"), h = add(head, "h2"), sub = add(head, "p"), href = "", label = "Start";
+    if (x && HW) {
+      var ls = hwLinks(p, x.i, x.it), g = HW.goal(x.it), sp = g ? HW.steps(x.it) : [], at = g ? HW.up(x.it) || HW.speed(x.it) : 0, s = hwSecs(p, x.i); h.textContent = x.it.t;
+      sub.textContent = g ? "One clean take at " + at + " finishes it for this week." : s >= 60 ? mins(s) + " practiced so far." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
+      if (g) { var row = add(box, "div", "sp"); sp.forEach(function (v) { var got = (x.it.clean || 0) >= v * 0.97; add(row, "span", (got ? "got" : v === at ? "at" : "") + (v === g && !got ? " goal" : ""), v + (got ? " ✓" : v === at ? " now" : v === g ? " goal" : "")); }); }
+      href = ls.length === 1 ? ls[0][1] : ""; label = s >= 60 ? "Continue" : "Start";
+    } else if (items.length) { h.textContent = left.length ? "Your homework" : "All your homework is done!"; sub.textContent = "Keep going while you're warm."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
+    else if (day.th || day.ear) { h.textContent = "Today's question"; sub.textContent = "One quick question at your level."; href = day.th || day.ear; label = "Answer"; }
+    else { h.textContent = save.total ? "Sight-read one line" : "Find your reading level"; sub.textContent = save.total ? "You're on " + $("st-level").textContent.replace(/ of .*/, "").toLowerCase() + "." : "Play a short warm-up and see where you start."; href = WEB + APPQ.si; }
+    act = add(box, "div", "act"); st = add(act, href ? "a" : "button", "st0", label); if (href) { st.href = href; } else { st.type = "button"; st.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); var how = root.querySelectorAll(".plan:not(.old) .hw li")[x ? x.i : 0], b = how && how.querySelector("button.pr"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }; }
+    st.addEventListener("click", function () { track("aam_next_start", { to: x ? (x.it.go || {}).to || "choose" : "free" }); });
+    if (plans.length) { var dd = add(act, "button", "dd"); dd.type = "button"; dd.setAttribute("data-d", "hw"); dd.setAttribute("aria-controls", "dr-hw"); dd.setAttribute("aria-expanded", String(open)); add(dd, "span", "", "All homework, " + done + " of " + items.length + " done"); add(dd, "i", "cv").setAttribute("aria-hidden", "true"); }
+  }
+  // the teacher's own switch: students first, or the same board every student has
+  var seg = "st"; try { seg = sessionStorage.getItem("aam-seg") || "st"; } catch (e) {}
+  var first = window.AAM_OPEN || (/[?&]open=(hw|pr|th|ear|si|mu|set)(&|$)/.exec(location.search) || [])[1] || ""; if (first) seg = "me";      // /account/?open=hw opens on the homework (AAM_OPEN: the checks)
+  function drawSeg() { var t = !$("seg").hidden; $("studio").hidden = !(t && seg === "st"); $("board").hidden = t && seg === "st"; [].forEach.call($("seg").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === seg)); }); }
+  [].forEach.call($("seg").children, function (b) { b.onclick = function () { seg = b.getAttribute("data-v"); try { sessionStorage.setItem("aam-seg", seg); } catch (e) {} drawer(""); drawSeg(); }; });
   // ---- books and play-alongs unlocked with a code: the player saves them to the account (users/<uid>/data/library)
   function loadLib() {
     if (!acct.F || !acct.user) return;
     var F = acct.F;
     F.getDoc(F.doc(acct.db, "users", acct.user.uid, "data", "library")).then(function (d) {
       var pdfs = d.exists() ? (d.data() || {}).pdfs || {} : {}, ids = Object.keys(pdfs).sort(function (a, b) { return (pdfs[b].at || 0) - (pdfs[a].at || 0); });
-      var ul = $("lib"); ul.innerHTML = ""; $("lib-none").hidden = ids.length > 0; libIds = ids; drawPractice();
+      var ul = $("lib"); ul.innerHTML = ""; $("lib-none").hidden = ids.length > 0; libIds = ids; drawPractice(); $("t-mu").textContent = ids.length ? ids.length + (ids.length === 1 ? " book" : " books") : "No books yet";
       ids.forEach(function (id) {
         var li = document.createElement("li"), b = document.createElement("b"), a = document.createElement("a"), x = pdfs[id];
         b.textContent = x.title || id; a.textContent = "Open";
@@ -468,7 +545,7 @@
   }
   function drawPlans() {
     var box = $("plans"), openHow = box.querySelector('[aria-expanded="true"]'); if (openHow && plans.length) return;      // a choice is open: don't close it under her finger
-    box.innerHTML = ""; hwKeep();
+    box.innerHTML = ""; hwKeep(); drawNext();
     $("plans-none").hidden = plans.length > 0;
     if (!plans.length) { $("plans-none").textContent = "No homework yet. When your teacher sends a planner after a lesson, it shows up here."; return; }
     var tabs = $("plans-tabs"), hist = plans.length > 1 && planTab === "hist"; tabs.hidden = plans.length < 2; tabsSet(tabs, hist ? "hist" : "now");
@@ -507,11 +584,11 @@
       .then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error(r && r.error || "?"); return r; });
   }
   function studioOpen() {
-    if (SAMPLE) { studio.list = STUDIO_SAMPLE().students; $("studio").hidden = false; return studioDraw(); }
+    if (SAMPLE) { studio.list = STUDIO_SAMPLE().students; $("seg").hidden = false; drawSeg(); return studioDraw(); }
     var em = String(acct.user && acct.user.email || "").trim().toLowerCase(); if (!em || !window.crypto || !crypto.subtle) return;
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(em)).then(function (h) {
       h = [].map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); if ((window.AAM_TEACHERS || TEACHERS).indexOf(h) < 0) return;
-      $("studio").hidden = false; studioDraw(); if (Date.now() - studio.at < 60000 && studio.list) return; studio.at = Date.now();
+      $("seg").hidden = false; drawSeg(); studioDraw(); if (Date.now() - studio.at < 60000 && studio.list) return; studio.at = Date.now();
       studioAsk("studio").then(function (r) { studio.list = r.students; studioDraw(); }, function () { if (!studio.list) { $("studio-t").hidden = false; $("studio-t").textContent = "Your students couldn't be loaded. Check your connection, then reload the page."; studio.at = 0; } });
     });
   }
@@ -579,8 +656,8 @@
   }
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {
-    var inn = acctSignedIn(); if (!inn && studio.one) studioBack(); if (!inn) { studio.list = null; studio.at = 0; $("studio").hidden = true; $("studio-l").innerHTML = ""; } $("prof").hidden = !inn || !!studio.one;
-    root.classList.toggle("out", !inn); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); bandShow(true); }
+    var inn = acctSignedIn(); if (!inn && studio.one) studioBack(); if (!inn) { studio.list = null; studio.at = 0; $("seg").hidden = true; drawSeg(); $("studio-l").innerHTML = ""; } $("prof").hidden = !inn || !!studio.one;
+    root.classList.toggle("out", !inn); root.classList.toggle("in", inn && !studio.one); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); bandShow(true); }
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;
@@ -598,6 +675,7 @@
     $("st-lines").textContent = save.total || 0; $("st-month").textContent = month;
     $("st-inst").textContent = "Instrument: " + (INST_NAME[inst] || inst);
     $("st-go").textContent = save.total ? "Continue sight-reading" : "Start sight-reading";
+    $("t-si").textContent = has ? "Level " + (i + 1) : "No level yet"; $("t-si-bar").style.width = Math.round(100 * (i + 1) / names.length) + "%"; $("t-si-bar").parentNode.classList.toggle("none", !has); $("t-si-go").textContent = has ? "Continue" : "Find my level"; drawNext();
   }
   function acctLeft(ok) {                                  // signed out: the page forgets this student too, and is ready for the next one
     acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {}
@@ -951,7 +1029,7 @@
     acctOpen("in", true); acctMsg("", "Saving your progress, then signing you out…"); $("acct-go").disabled = true;
     acctLeave().then(acctLeft, function () { acct.mode = ""; acctDraw(); drawProfile(); msg("Signing out didn't work. Check your connection, then try again."); }).then(function () { $("acct-go").disabled = false; });
   } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
-  drawProfile();
+  drawProfile(); if (first) drawer(first);
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };
   track("aam_account_open", {});
 })();

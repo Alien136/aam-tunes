@@ -14,12 +14,20 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
-## 24 December 2026 (test copy): My account on one screen, and a bar that folds on phones
+## 24 December 2026 (test copy, after v1.15): the menu that slides away, one start button, more of the page from a scan
+- **Added** (Alex: "did you brainstorm ideas to have the X scrolling on the website as a whole and the app?"): on phones the site's menu bar slides away going down a page and comes back going up. In its place: Menu and one gold button, Book a free lesson (Start homework for a student with homework). Never beside the page's own booking button, over a form, on the booking page, or on the play-along. Computers keep the menu bar. The apps' folding bar moves the same way.
+- **Added**: "New homework is here" drops in from the top when a new planner has come. Seen once, or begun, it is gone. Not during a round.
+- **Added** (a student pressed Learn, heard nothing and pressed Play): one start button. Play, Learn and Check me above the music only choose; the big button below starts the chosen one, says which (Play, Learn, Record) and is Stop while anything runs. After Learn is finished Play is chosen by itself. Check me now works on any one-line tune, not only homework, and asks the same question: Record myself or With the band.
+- **Added**: piano scans keep slurs, dynamics, dots, accents and fermatas in both hands; p and f are heard.
+- **Added** (needs the scan service v31): hairpins and words (rit., a tempo, dolce) on one-line scans, from a question of its own to the AI model. Only known words of music are taken. Not tried on a real page yet.
+- Checks: `check_menu.js` (32), `check_start.js` (90), `check_ink.js` (16), `check_ink_service.py` (8).
+
+## 24 December 2026 (live, v1.15): My account on one screen, and a bar that folds on phones
 - **Changed** (Alex: "i want to see everything easily at one glance"; he picked layout A of three): My account is two rows. Row 1: the one thing to do next, ready to start, and the week. Row 2: Theory, Ear training, Sight-reading and My music, each with where the student stands, one tap to go on, and a drop-down. Homework, history, books, stars and settings wait in drawers, one open at a time. The teacher switches between My students and My practice. A link can open a drawer: `/account/?open=hw`.
-- **Added** (Alex's recording of X): on phones a bottom bar with Home, Play, Theory, Ear and Reading. Scrolling down folds it into Home and one gold button (Start homework, or Daily question); scrolling up brings it back. Signed-in students only; hidden during a round, a line or a pop-up; the play-along keeps its own play bar. Test copy only (`#aam-dock` in account/header.js runs with ?beta).
+- **Added** (Alex's recording of X): on phones a bottom bar with Home, Play, Theory, Ear and Reading. Scrolling down folds it into Home and one gold button (Start homework, or Daily question); scrolling up brings it back. Signed-in students only; hidden during a round, a line or a pop-up; the play-along keeps its own play bar.
 - Checks: `check_account.js` section 11.
 
-## 24 December 2026 (test copy): slurs and dynamics on scans, better wrong answers
+## 24 December 2026 (live, v1.15): slurs and dynamics on scans, better wrong answers
 - **Fixed** (live since 22 December): Ear training, Name the interval, asked the same interval every time, so the first answer was always right. A letter had got into the card's weight.
 - **Fixed** (Alex: "most of the multiple choice options are very close to each other"): wrong answers are now different slips (a step off, a line or space skipped, further off), not the nearest notes. On Expert, cards with every answer within a whole step went from 92% to 1%, and two names for one sound (C sharp and D flat) from 58% to 8%. The right answer no longer sits in the middle or in one place more than chance.
 - **Added**: slurs, dynamics, hairpins (files only), dots, accents, tenuto, fermatas and trills are kept from a scan or an uploaded file, drawn, and p and f are heard. The note reader had marked them all along; the player dropped them. Piano pages: not yet.
@@ -79,6 +87,9 @@ moves that block under the new version when Alex says "ship".
 ### Fixed
 
 ### Prevented
+
+## v1.15 · 2026-12-23
+- Ear training asks different intervals again; wrong answers with variety in theory and ear training; slurs, dynamics and signs from a scan on one-line parts; My account on one screen; the folding bar on phones. Details in the sections above.
 
 ## v1.14 · 2026-12-23
 - Speed steps to the goal tempo, planners from week to week, the question of the day (theory and ear), My students. Details in the sections above.
