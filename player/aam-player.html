@@ -1211,6 +1211,7 @@ function aamBoot(TUNE) {
   var MINOR = /m$/.test(HOME), HOMEROOT = HOME.replace(/m$/, "");
   var keyState = { key: Math.max(-5, Math.min(6, TUNE.start_key | 0)), inst: NATIVE };   // start_key: an exercise that begins away from its written key (the booklet starts on B♭ or C)
   try { var kv = JSON.parse(localStorage.getItem("aam-keys") || "{}")[TUNE.slug]; if (kv) { keyState.key = kv[0] | 0; keyState.inst = [0, 2, 9].indexOf(kv[1]) >= 0 ? kv[1] : NATIVE; } } catch (e) {}
+  if (TUNE.keys) MAJ[6] = "F#";                                // the exercises through the keys are drawn with six sharps there, as the booklet prints them: F sharp, not G flat
   function shownKey(inst) { return (MINOR ? MIN : MAJ)[(pcOf(HOMEROOT) + keyState.key + (inst == null ? keyState.inst : inst) + 120) % 12]; }
   function spell(sym) {                                    // a concert chord name -> the name to show
     var semis = ((keyState.key + keyState.inst) % 12 + 12) % 12, m = /^([A-G])([#b]*)(.*)$/.exec(sym);
@@ -3091,6 +3092,11 @@ function aamBoot(TUNE) {
     var strip = $("kstrip"), keys = $("ks-keys"), more = $("kmore"), order = [], drawn = "", views = $("views").children.length, tail = MINOR ? " minor" : " major";
     for (var i = 0; i < 12; i++) { var k = (((TUNE.start_key | 0) + i * CYC) % 12 + 12) % 12; order.push(k > 6 ? k - 12 : k); }      // the printed page's own order
     var pcAt = function (k) { return (pcOf(HOMEROOT) + k + keyState.inst + 120) % 12; }, nameAt = function (k) { return nice((MINOR ? MIN : MAJ)[pcAt(k)]).replace("#", "♯"); };
+    if (MINOR) (function () {                              // the 12th minor key is drawn as E flat or D sharp minor, depending on where the exercise starts: the name follows the drawing
+      var k = 0; while (pcAt(k) !== 3) k++; var v = ((k + keyState.inst - NATIVE) % 12 + 12) % 12, t = document.createElement("div"); t.style.cssText = "position:absolute;left:-9999px;visibility:hidden"; root.appendChild(t);
+      try { ABCJS.renderAbc(t, abcFor(TUNE.sections[0].id, 4), { visualTranspose: v > 6 ? v - 12 : v }); var a = t.querySelector('[data-name^="accidentals"]'); if (a && /sharp/.test(a.getAttribute("data-name"))) MIN[3] = "D#"; } catch (e) {}
+      root.removeChild(t);
+    })();
     var go = function (k) { $("k-keys").children[pcAt(k)].click(); };           // the key window's own button: the same waiting while the music plays, the same memory
     var chips = order.map(function (k) { var b = document.createElement("button"); b.type = "button"; b.onclick = function () { go(k); if (state.playing) b.classList.add("pend"); }; keys.appendChild(b); return b; });
     var cards = order.map(function (k) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = '<b></b><div class="km-m" aria-hidden="true"></div>'; b.onclick = function () { go(k); more.scrollTop = 0; }; more.appendChild(b); return b; });
@@ -3127,7 +3133,7 @@ function aamBoot(TUNE) {
     $("ks-one").onclick = function () { mode(false); }; $("ks-all").onclick = function () { mode(true); };
     try { if (localStorage.getItem("aam-key-mode") === "one") { state.cycle = 0; state.reps = 4; cycleLabel(); } } catch (e) {}
     var cyc = $("cycle").onclick; $("cycle").onclick = function () { cyc(); sync(); };
-    show(); sync();
+    show(); keyLabels();
   })();
   function label() {
     var s = TUNE.sections.filter(function (x) { return x.id === state.demo; })[0];
