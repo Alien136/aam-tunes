@@ -1059,7 +1059,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=27, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=28, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1099,6 +1099,44 @@ def fbx():
     return _fbx
 
 
+GO_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+
+
+def clean_go(g):
+    """What a homework line's Practice button opens (23 Dec 2026): {"to":"tune","slug","key"?,"bpm"?}, {"to":"scan"}, {"to":"app","app"}, {"to":"none"}, or None (the student chooses)."""
+    if not g: return None
+    if not isinstance(g, dict): raise ValueError("go must be an object")
+    to = g.get("to")
+    if to in ("scan", "none"): return {"to": to}
+    if to == "app" and g.get("app") in ("theory", "ear", "sight"): return {"to": "app", "app": g["app"]}
+    if to == "tune" and GO_RE.match(str(g.get("slug") or "")):
+        out = {"to": "tune", "slug": g["slug"]}
+        if g.get("key"):
+            if not re.match(r"^[A-G][b#]?m?$", str(g["key"])): raise ValueError("key")
+            out["key"] = str(g["key"])
+        if g.get("bpm"):
+            n = int(g["bpm"])
+            if not 30 <= n <= 300: raise ValueError("bpm")
+            out["bpm"] = n
+        return out
+    raise ValueError("unknown go")
+
+
+def planner_mail(who, title, n):
+    """'Your homework is ready', to a student whose account exists and is confirmed. True when it was taken."""
+    name = re.sub(r"\s+", " ", str(getattr(who, "display_name", "") or "")).strip()[:40]
+    if name == "there" or re.search(r"[<>/@:]|www\.", name): name = ""
+    link = ACCT_LINK.split("?")[0]
+    hello, line = "Hi %s," % name if name else "Hi,", "Your homework from the last lesson is ready%s. Tap Practice beside each line and it opens what you need." % (": %d things to practice" % n if n > 1 else "")
+    after = "You get this email because your teacher sent a planner to your account."
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    text = "\n\n".join((hello, line, link, after, "Alex Attard\nhttps://alexattardmusic.com"))
+    html = ("<div style=\"font:16px/1.55 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#15181D;max-width:520px\"><p>%s</p><p>%s</p><p style=\"margin:26px 0\"><a href=\"%s\" style=\"display:inline-block;"
+            "background:#E2B552;color:#15181D;font-weight:700;padding:14px 26px;border-radius:999px;text-decoration:none\">Open my homework</a></p><p style=\"color:#5B6470;font-size:14px\">%s</p>"
+            "<p>Alex Attard<br><a href=\"https://alexattardmusic.com\" style=\"color:#0C77BA\">alexattardmusic.com</a></p></div>" % (esc(hello), esc(line), esc(link), esc(after)))
+    return mail(ACCT_FROM, who.email, "Your homework is ready", text, html)
+
+
 @app.route("/planner", methods=["POST"])
 def planner_route():
     if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can send planners."), 403
@@ -1110,18 +1148,46 @@ def planner_route():
     title = re.sub(r"\s+", " ", request.form.get("title") or "").strip()[:120] or "Practice planner"
     try: items = json.loads(request.form.get("items") or "[]")
     except Exception: return jsonify(ok=False, error="items must be a JSON list of homework lines."), 400
-    if not isinstance(items, list) or len(items) > 40 or not all(isinstance(x, str) for x in items): return jsonify(ok=False, error="items must be a list of up to 40 lines."), 400
-    items = [re.sub(r"\s+", " ", x).strip()[:300] for x in items if x.strip()]
+    if not isinstance(items, list) or len(items) > 40 or not all(isinstance(x, (str, dict)) for x in items): return jsonify(ok=False, error="items must be a list of up to 40 lines."), 400
+    rows = []                                                 # a line is its words, or {"t": words, "go": what its Practice button opens}
+    for x in items:
+        t = re.sub(r"\s+", " ", str(x.get("t") or "") if isinstance(x, dict) else x).strip()[:300]
+        if not t: continue
+        try: g = clean_go(x.get("go")) if isinstance(x, dict) else None
+        except (ValueError, TypeError): return jsonify(ok=False, error="The Practice link of this line isn't one the page knows: " + t[:60]), 400
+        rows.append(dict({"t": t, "done": False}, **({"go": g} if g else {})))
     f = request.files.get("pdf"); data = f.read() if f else b""
     if not data.startswith(b"%PDF") or len(data) > 10 * 1024 * 1024: return jsonify(ok=False, error="Attach the planner as a PDF (up to 10 MB)."), 400
     x = fbx(); pid = date + "-" + base64.b32encode(os.urandom(5)).decode().lower().rstrip("=")
     path = "planners/%s/%s.pdf" % (email, pid)
     x["bucket"].blob(path).upload_from_string(data, content_type="application/pdf")
     x["db"].collection("planners").document(pid).set({"email": email, "student": student, "date": date, "title": title, "teacher": "Alex Attard",
-        "items": [{"t": t, "done": False} for t in items], "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP})
-    try: x["auth"].get_user_by_email(email); has = True
-    except Exception: has = False
-    return jsonify(ok=True, id=pid, account=has)
+        "items": rows, "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP})
+    try: who = x["auth"].get_user_by_email(email); has = True
+    except Exception: who, has = None, False
+    mailed = False
+    if request.form.get("notify") == "1" and MS_KEY and has and getattr(who, "email_verified", False):      # one email per planner, only to a confirmed account
+        try: mailed = bool(planner_mail(who, title, len(rows)))
+        except Exception as e: print("planner mail failed (%s)" % type(e).__name__, flush=True)
+    return jsonify(ok=True, id=pid, account=has, mailed=mailed)
+
+
+@app.route("/planner-go", methods=["POST"])
+def planner_go_route():
+    """Adds or changes the Practice buttons of a planner already sent: gos = {"<line number from 0>": go}. The words and the ticks stay."""
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
+    ref = fbx()["db"].collection("planners").document((request.form.get("id") or "").strip()); d = ref.get()
+    if not d.exists: return jsonify(ok=False, error="No planner with that id."), 404
+    items = [dict(i) for i in d.get("items") or []]
+    try:
+        for k, g in json.loads(request.form.get("gos") or "{}").items():
+            g = clean_go(g); it = items[int(k)] if 0 <= int(k) < len(items) else None
+            if it is None: raise ValueError("line")
+            if g: it["go"] = g
+            else: it.pop("go", None)
+    except (ValueError, TypeError, AttributeError): return jsonify(ok=False, error="A line number or a Practice link isn't right."), 400
+    ref.update({"items": items})
+    return jsonify(ok=True, items=len(items))
 
 
 @app.route("/planner-list", methods=["POST"])
@@ -1271,7 +1337,7 @@ def usage_route():
         if snap.exists:
             v = snap.to_dict() or {}
             out.append({"day": d, "player": int(v.get("player") or 0), "theory": int(v.get("theory") or 0), "ear": int(v.get("ear") or 0), "sight": int(v.get("sight") or 0),
-                        "scans": int(v.get("scans") or 0), "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
+                        "scans": int(v.get("scans") or 0), "hw": {str(k): int(t or 0) for k, t in (v.get("hw") or {}).items()}, "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
     lib = x["db"].collection("users").document(uid).collection("data").document("library").get()
     books = sorted(((b or {}).get("title") or k) for k, b in ((lib.to_dict() or {}).get("pdfs") or {}).items()) if lib.exists else []
     levels = {}                                               # where the student stands: theory and ear per instrument, sight-reading per level set
@@ -1283,7 +1349,11 @@ def usage_route():
     s = x["db"].collection("users").document(uid).get()
     sv = ((s.to_dict() or {}).get("sight") or {}) if s.exists else {}
     if sv.get("placed") and isinstance(sv.get("level"), dict): levels["sight"] = {str(k): int(v) + 1 for k, v in sv["level"].items() if isinstance(v, (int, float))}
-    return jsonify(ok=True, account=True, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
+    hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
+    ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
+    if ps:
+        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
+    return jsonify(ok=True, account=True, homework=hw, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

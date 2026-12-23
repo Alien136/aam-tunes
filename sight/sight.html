@@ -1136,7 +1136,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}

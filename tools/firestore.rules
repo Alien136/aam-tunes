@@ -20,10 +20,11 @@ service cloud.firestore {
       allow read, delete: if confirmed() && request.auth.uid == uid;
       allow create, update: if confirmed() && request.auth.uid == uid
                             && day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
-                            && request.resource.data.keys().hasOnly(['player', 'theory', 'ear', 'sight', 'scans', 'tunes', 't'])
+                            && request.resource.data.keys().hasOnly(['player', 'theory', 'ear', 'sight', 'scans', 'tunes', 'hw', 't'])
                             && secs(request.resource.data, 'player') && secs(request.resource.data, 'theory') && secs(request.resource.data, 'ear')
                             && secs(request.resource.data, 'sight') && secs(request.resource.data, 'scans')
-                            && (!('tunes' in request.resource.data) || few(request.resource.data.tunes, 300));
+                            && (!('tunes' in request.resource.data) || few(request.resource.data.tunes, 300))
+                            && (!('hw' in request.resource.data) || few(request.resource.data.hw, 80));
     }
     // users/{uid}/data/library (booklets unlocked with a code) and users/{uid}/data/theory and /ear (theory and ear training scores and levels).
     match /users/{uid}/data/{name} {

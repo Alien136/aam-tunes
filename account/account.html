@@ -77,6 +77,12 @@
 #aam-sight .hw label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 4px; border-radius: 8px; font-size: 15px; line-height: 1.35; cursor: pointer; }
 #aam-sight .hw input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--good); }
 #aam-sight .hw input:checked + span { color: var(--muted); text-decoration: line-through; }
+#aam-sight .hw li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; border-bottom: 1px solid var(--line); } #aam-sight .hw li:last-child { border-bottom: 0; }
+#aam-sight .hw .hm { display: inline-block; width: 100%; font-size: 13px; color: var(--good); font-weight: 600; margin-top: 2px; }
+#aam-sight .hw .pr { min-height: 44px; margin: 6px 0; padding: 0 16px; border-radius: 999px; border: 0; background: #e2b552; color: #15181d; font: 700 14px/1 var(--body); display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+#aam-sight .hw .pr.again { background: #fff; border: 1px solid var(--line); color: var(--accent-text); }
+#aam-sight .hw .how { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 2px 0 12px; }
+#aam-sight .hw .how a { min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #f7fbfe; color: var(--ink); font: 600 14px/1.25 var(--body); text-decoration: none; }
 #aam-sight .plan .done { font-size: 13.5px; color: var(--good); font-weight: 600; }
 #aam-sight details.older > summary { cursor: pointer; color: var(--accent-text); font: 600 14px/1.4 var(--body); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 #aam-sight .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
@@ -135,9 +141,9 @@
     <div data-r="prof" hidden style="display:grid;gap:12px">
       <div class="hi"><h1 data-r="hi">Hi!</h1><p class="muted" data-r="mail"></p></div>
       <div class="panel" data-r="plans-box">
-        <h2>Your planners</h2>
+        <h2>Your homework</h2>
         <div data-r="plans" style="display:grid;gap:10px"></div>
-        <p class="muted" data-r="plans-none">No planners yet. When your teacher sends a planner after a lesson, it shows up here.</p>
+        <p class="muted" data-r="plans-none">No homework yet. When your teacher sends a planner after a lesson, it shows up here.</p>
       </div>
       <div class="panel" data-r="prac-box">
         <h2>Your practice</h2>
@@ -269,6 +275,11 @@
   var practice = null;
   function loadPractice() {
     if (!acct.F || !acct.user) return;
+    var C = window.AAM_ACCT && window.AAM_ACCT.hw;           // what this device has not sent yet goes first, so the numbers are read once and are complete
+    (C ? Promise.race([C.sync(), new Promise(function (go) { setTimeout(go, 3000); })]).catch(function () {}) : Promise.resolve()).then(readPractice);
+  }
+  function readPractice() {
+    if (!acct.F || !acct.user) return;
     var F = acct.F, uid = acct.user.uid, list = [];
     for (var i = 0; i < 28; i++) list.push(isoDay(Date.now() - i * 86400000));
     Promise.all(list.map(function (d) { return F.getDoc(F.doc(acct.db, "users", uid, "days", d)).then(function (x) { return x.exists() ? x.data() : {}; }, function () { return {}; }); })).then(function (rows) {
@@ -277,9 +288,9 @@
         var r = rows[i] || {}, w = q[d] || {}, o = { day: d, tunes: {} };
         ["player", "theory", "ear", "sight", "scans"].forEach(function (k) { o[k] = (+r[k] || 0) + (+w[k] || 0); });
         [r.tunes || {}, w.tunes || {}].forEach(function (t) { Object.keys(t).forEach(function (s) { o.tunes[s] = (o.tunes[s] || 0) + (+t[s] || 0); }); });
-        o.total = o.player + o.theory + o.ear + o.sight; return o;
+        o.hw = r.hw || {}; o.total = o.player + o.theory + o.ear + o.sight; return o;
       });
-      drawPractice();
+      drawPractice(); drawPlans();
     });
   }
   function drawPractice() {
@@ -321,7 +332,7 @@
     }, function () {});
   }
   // ---- planners: the teacher's planner chat sends them (scan service /planner); the student opens the PDF and ticks the homework here
-  var plans = [], plansFor = "";
+  var plans = [], plansFor = "", plansIn = false;
   var fmtDate = function (d) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); if (!m) return d || ""; return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] + " " + (+m[3]) + ", " + m[1]; };
   function loadPlans() {
     var em = (acct.user && acct.user.email || "").toLowerCase(); if (!em || !acct.F) return;
@@ -330,8 +341,37 @@
     F.getDocs(F.query(F.collection(acct.db, "planners"), F.where("email", "==", em))).then(function (qs) {
       plans = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; plans.push(x); });
       plans.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
-      drawPlans(); drawPractice();
+      if (SAMPLE) plans.unshift(SAMPLE);
+      plansIn = true; drawPlans(); drawPractice();
     }, function () { plansFor = ""; $("plans-none").hidden = false; $("plans-none").textContent = "Couldn't load your planners. Check your connection, then reload the page."; });
+  }
+  // ---- homework (23 Dec 2026): each line opens what it needs, and shows the minutes practiced on it (counted by the account core, users/<uid>/days/<date>.hw)
+  // A sample planner for trying it (test copy only: /account/?beta&sample=1). It lives on this device; nothing of it goes to the account.
+  var SAMPLE = /[?&]beta(=|&|$)/.test(location.search) && /[?&]sample=1(&|$)/.test(location.search) ? { id: "sample-1", date: isoDay(Date.now()), title: "Saxophone lesson (sample)", teacher: "Alex Attard", seen: true, sample: true, items: [
+    { t: "Long tones going down, 5 minutes", go: { to: "tune", slug: "sax-welcome-alto-long-tones-down" } }, { t: "F major scale, 3 times at 80", go: { to: "tune", slug: "sax-welcome-alto-major-chr", key: "F", bpm: 80 } },
+    { t: "When the Saints Go Marching In, slowly at 70", go: { to: "tune", slug: "sax-beginner-alto-when-the-saints-go-marching-in", bpm: 70 } }, { t: "Your band part, the first page", go: { to: "scan" } }, { t: "Your concert piece, bars 1 to 8" },
+    { t: "Ear training, one round", go: { to: "app", app: "ear" } }, { t: "Bring new reeds to the next lesson", go: { to: "none" } }] } : null;
+  if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { x.done = !!(was.items[i] || {}).done; }); } catch (e) {} }
+  function hwSecs(p, i) {
+    if (p.sample) { var c = null; try { c = JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) {} return c && c.id === p.id ? +(c.secs || {})[i] || 0 : 0; }
+    var k = p.id + "_" + i, q = {}; try { q = JSON.parse(localStorage.getItem("aam-hw-q") || "{}") || {}; } catch (e) {}
+    return (practice || []).reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0) + Object.keys(q).reduce(function (n, d) { return n + (+q[d][k] || 0); }, 0);
+  }
+  function hwKeep() {                                      // the tools read the newest planner from the device
+    if (!window.AAM_ACCT || !window.AAM_ACCT.hw || !acct.user) return; if (!practice || !plansIn) return;
+    var secs = {}; if (plans[0]) (plans[0].items || []).forEach(function (_, i) { var k = plans[0].id + "_" + i; secs[i] = plans[0].sample ? hwSecs(plans[0], i) : practice.reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0); });
+    window.AAM_ACCT.hw.keep(plans, secs);
+  }
+  function hwLinks(p, i, it) {                             // -> [[label, address], ...]: one = the Practice button goes there; two = it asks first; none = nothing to open
+    var beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com", id = encodeURIComponent(p.id + "_" + i), t = beta ? "&player=test&beta" : "", g = it.go || {};
+    if (g.to === "none") return [];
+    if (g.to === "tune") return [["Practice", A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + id + (g.key ? "&key=" + encodeURIComponent(g.key) : "") + (g.bpm ? "&bpm=" + (+g.bpm) : "") + t]];
+    if (g.to === "app") return [["Practice", A + (g.app === "ear" ? beta ? "/theory/?beta&ear" : "/ear-training/" : "/" + g.app + "/" + (beta ? "?beta" : ""))]];
+    var m = {}; try { m = JSON.parse(localStorage.getItem("aam-hw-map") || "{}") || {}; } catch (e) {}
+    var was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
+    if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
+    var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
+    return g.to === "scan" ? [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
   }
   function planCard(p, old) {
     var box = document.createElement("div"); box.className = "plan" + (old ? " old" : "");
@@ -348,15 +388,30 @@
         var li = document.createElement("li"), lab = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
         cb.type = "checkbox"; cb.checked = !!it.done; sp.textContent = it.t;
         cb.onchange = function () {
-          it.done = cb.checked; count();
+          it.done = cb.checked; count(); if (p.sample) { hwKeep(); return; }
           acct.F.updateDoc(acct.F.doc(acct.db, "planners", p.id), { items: items }).then(function () { track("aam_planner_tick", { done: cb.checked }); }, function () { it.done = !cb.checked; cb.checked = it.done; count(); msg("That tick didn't save. Check your connection."); });
         };
-        lab.appendChild(cb); lab.appendChild(sp); li.appendChild(lab); ul.appendChild(li);
+        var s = hwSecs(p, i); if (s >= 60) { var hm = document.createElement("span"); hm.className = "hm"; hm.textContent = mins(s) + " practiced"; var w2 = document.createElement("span"); w2.appendChild(sp); w2.appendChild(hm); lab.appendChild(cb); lab.appendChild(w2); } else { lab.appendChild(cb); lab.appendChild(sp); }
+        li.appendChild(lab);
+        var ls = hwLinks(p, i, it);
+        if (ls.length) {
+          var b = document.createElement(ls.length > 1 ? "button" : "a"), go = function (n) { track("aam_hw_practice", { how: (it.go || {}).to || "choose", pick: n }); };
+          b.className = "pr" + (s >= 60 ? " again" : ""); b.textContent = "Practice"; b.setAttribute("aria-label", "Practice: " + it.t);
+          if (ls.length === 1) { b.href = ls[0][1]; b.onclick = function () { go(0); }; }
+          else {
+            var how = document.createElement("div"); how.className = "how"; how.hidden = true; how.style.display = "none"; b.type = "button"; b.setAttribute("aria-expanded", "false");
+            ls.forEach(function (x, n) { var a = document.createElement("a"); a.textContent = x[0]; a.href = x[1]; a.onclick = function () { go(n); }; how.appendChild(a); });
+            b.onclick = function () { how.hidden = !how.hidden; how.style.display = how.hidden ? "none" : ""; b.setAttribute("aria-expanded", String(!how.hidden)); };
+          }
+          li.appendChild(b); if (ls.length > 1) li.appendChild(how);
+        }
+        ul.appendChild(li);
       });
       box.appendChild(ul);
     }
     var row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px";
     var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "go"; open.textContent = "Open planner (PDF)"; open.style.flex = "1 1 200px";
+    if (p.sample) open.hidden = true;
     open.onclick = function () {
       var w = null; try { w = window.open("", "_blank"); } catch (e) {}          // opened at the tap, so a phone doesn't block it
       acct.files.storage().then(function (S) { return S.getDownloadURL(S.ref(S.getStorage(acct.auth.app), p.path)); }).then(function (u) {
@@ -369,9 +424,10 @@
     return box;
   }
   function drawPlans() {
-    var box = $("plans"); box.innerHTML = "";
+    var box = $("plans"), openHow = box.querySelector('[aria-expanded="true"]'); if (openHow && plans.length) return;      // a choice is open: don't close it under her finger
+    box.innerHTML = ""; hwKeep();
     $("plans-none").hidden = plans.length > 0;
-    if (!plans.length) { $("plans-none").textContent = "No planners yet. When your teacher sends a planner after a lesson, it shows up here."; return; }
+    if (!plans.length) { $("plans-none").textContent = "No homework yet. When your teacher sends a planner after a lesson, it shows up here."; return; }
     box.appendChild(planCard(plans[0], false));                                   // this week's planner, open
     if (plans.length > 1) {
       var det = document.createElement("details"); det.className = "older";
@@ -405,7 +461,7 @@
   }
   function acctLeft(ok) {                                  // signed out: the page forgets this student too, and is ready for the next one
     acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {}
-    if (ok) { Object.keys(save).forEach(function (k) { delete save[k]; }); ["days", "level", "stars", "best", "hist", "names"].forEach(function (f) { save[f] = {}; }); practice = null; plans = []; plansFor = ""; libIds = []; window.__aamSwap = false; }
+    if (ok) { Object.keys(save).forEach(function (k) { delete save[k]; }); ["days", "level", "stars", "best", "hist", "names"].forEach(function (f) { save[f] = {}; }); practice = null; plans = []; plansFor = ""; plansIn = false; libIds = []; window.__aamSwap = false; }
     if (window.__aamHeader) window.__aamHeader(); drawPlans(); drawProfile(); acctOpen("in"); acctMsg("", ok ? OUT_OK : OUT_KEPT);
   }
   $("newhere-go").onclick = function () { acctOpen("up"); };
@@ -478,7 +534,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}

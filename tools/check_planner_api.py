@@ -19,6 +19,7 @@ class Doc:
     def set(self, d): self.store[self.path] = dict(d)
     def get(self): return Snap(self.id, self.store.get(self.path))
     def delete(self): self.store.pop(self.path, None)
+    def update(self, d): self.store[self.path].update(d)
     def collection(self, name): return Coll(self.store, self.path + "/" + name)
 
 
@@ -57,7 +58,7 @@ class Bucket:
 
 
 class User:
-    uid = "u-has"
+    uid, email, email_verified, display_name = "u-has", "has@example.com", True, "Maya"
 
 
 class Auth:
@@ -142,6 +143,24 @@ expect(a.get_json() == b2.get_json() == {"ok": True} and box[-1][1] == "has@exam
 for _ in range(4): last = am(kind="verify", token="maya")
 expect(last.status_code == 429, "the same address can't be mailed again and again")
 A.MAILS_PER_DAY = 0; expect(am(kind="reset", email="other@example.com").status_code == 503, "over the day's mails: an error, so the page uses Google's own email")
+# homework (23 Dec 2026): Practice buttons, minutes per line, the "ready" email
+A.MAILS_PER_DAY = 90; n = len(box)
+hwl = [{"t": "F major scale, 3 times at 80", "go": {"to": "tune", "slug": "sax-welcome-alto-major-chr", "key": "F", "bpm": 80, "junk": 1}}, {"t": "Jazz band part", "go": {"to": "scan"}}, "Long tones", {"t": "Ear training", "go": {"to": "app", "app": "ear"}}]
+h = c.post("/planner", data=form(items=json.dumps(hwl), notify="1"), content_type="multipart/form-data").get_json()
+hd = db.store["planners/" + h["id"]]["items"]
+expect(hd[0]["go"] == {"to": "tune", "slug": "sax-welcome-alto-major-chr", "key": "F", "bpm": 80} and hd[1]["go"] == {"to": "scan"} and "go" not in hd[2] and hd[3]["go"]["app"] == "ear", "each homework line keeps what its Practice button opens, and nothing else")
+expect(h.get("mailed") and len(box) == n + 1 and box[-1][1] == "has@example.com" and box[-1][2] == "Your homework is ready" and "Hi Maya," in box[-1][3] and "4 things" in box[-1][3] and "https://alexattardmusic.com/account/" in box[-1][3], "the student is told by email, once (%s)" % (box[-1][2],))
+c.post("/planner", data=form(), content_type="multipart/form-data"); c.post("/planner", data=form(email="new@example.com", notify="1"), content_type="multipart/form-data")
+expect(len(box) == n + 1, "no email unless it is asked for, and none to an address without an account")
+for bad in ({"to": "tune", "slug": "../x"}, {"to": "tune", "slug": "ok", "key": "H"}, {"to": "app", "app": "bank"}, {"to": "https://bad.example"}, "x"):
+    r9 = c.post("/planner", data=form(items=json.dumps([{"t": "a", "go": bad}])), content_type="multipart/form-data"); expect(r9.status_code == 400, "a Practice link the page doesn't know is refused (%s)" % (bad,))
+g = c.post("/planner-go", data=dict(code=CODE, id=h["id"], gos=json.dumps({"2": {"to": "none"}, "1": None}))).get_json(); hd = db.store["planners/" + h["id"]]["items"]
+expect(g.get("ok") and hd[2]["go"] == {"to": "none"} and "go" not in hd[1] and hd[0]["t"].startswith("F major"), "a planner already sent can get its Practice buttons later")
+expect(c.post("/planner-go", data=dict(code="WRONG", id=h["id"], gos="{}")).status_code == 403 and c.post("/planner-go", data=dict(code=CODE, id=h["id"], gos=json.dumps({"9": None}))).status_code == 400, "only the teacher, and only lines that exist")
+for k in [k for k in db.store if k.startswith("planners/") and k != "planners/" + h["id"]]: del db.store[k]
+db.store["users/u-has/days/" + today]["hw"] = {h["id"] + "_0": 420, "old_0": 60}
+u = c.post("/usage", data=dict(code=CODE, email="has@example.com", days="7")).get_json()
+expect(u["homework"]["id"] == h["id"] and [i["secs"] for i in u["homework"]["items"]] == [420, 0, 0, 0], "the teacher sees the minutes on each homework line (%s)" % [i["secs"] for i in u["homework"]["items"]])
 # limits (23 Dec 2026)
 n = len(box); expect(c.post("/pass", data=dict(email="stranger@example.com")).status_code == 410 and len(box) == n, "the old emailed scanner link is closed: nothing is mailed to anyone")
 def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code

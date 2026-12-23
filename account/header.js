@@ -159,6 +159,8 @@
    - Theory progress: users/<uid>/data/theory. Ear training: users/<uid>/data/ear. Both, and "ear" in the practice days, need the rules in tools/firestore.rules
      to be published BEFORE this file is released: a day with a field the rules do not know is refused whole.
    - Scanner: a signed-in, confirmed student gets the free scanner without the emailed link (the service makes the same pass).
+   - Homework (23 Dec 2026): the newest planner is kept on the device ("aam-hw") so the tools know which line a tune, a scan or an app belongs to;
+     those seconds also go to users/<uid>/days/<date>.hw["<planner>_<line>"], in a write of their own, so rules that do not know "hw" yet cost nothing.
    Firebase loads only on tool pages, and only when this device is signed in ("aam-acct" = "1"). Rules: tools/firestore.rules.
    Tools call window.AAM_ACCT (or wait for the "aam-acct-ready" event): busy(tool, what, on, label), count(what), libGet(),
    libPut(lib, titles), dataGet(name), dataPut(name, obj), scanPass(), usage(days). */
@@ -181,6 +183,99 @@
     var s = slugOk(label); if (s && tool === "player") { e.tunes = e.tunes || {}; e.tunes[s] = (e.tunes[s] || 0) + secs; }
     var keys = Object.keys(q).sort(); while (keys.length > 60) delete q[keys.shift()];            // two months at most waits on one device
     putQ(q);
+    if (tool !== "scans") hwAdd(tool, secs, label);
+  }
+
+  // ---- homework: which line of the newest planner this practice belongs to
+  var jget = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, jput = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  var hwNow = function (v) { try { if (v === undefined) return sessionStorage.getItem("aam-hw-now") || ""; if (v) sessionStorage.setItem("aam-hw-now", v); else sessionStorage.removeItem("aam-hw-now"); } catch (e) {} return ""; };      // the line whose Practice button was just pressed
+  var keyN = function (k) { var m = /^([a-g])([b♭]|[s#♯])?/.exec(String(k || "").toLowerCase()); return m ? "k" + (({ c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 })[m[1]] + (!m[2] ? 0 : /[b♭]/.test(m[2]) ? 11 : 1)) % 12 : ""; };      // C♯ and D♭ are the same key here
+  var hwGet = function () { var h = signedHere() ? jget("aam-hw") : null; return h && h.id && h.items && h.items.length ? h : null; };
+  var hwKey = function (h, i) { return h.id + "_" + i; };
+  var free = function (it) { return !it.go || it.go.to === "scan"; };                     // a line that names no tune: any tune or scan can be it
+  function hwLine(tool, label) {                           // -> the line's number, or -1. label: the tune's slug, with "--<key>" on an exercise that goes through the keys
+    var h = hwGet(); if (!h) return -1;
+    var hit = -1, better = function (i) { if (hit < 0 || (h.items[hit].done && !h.items[i].done)) hit = i; };
+    if (tool !== "player") { h.items.forEach(function (it, i) { if (it.go && it.go.to === "app" && it.go.app === tool) better(i); }); return hit; }
+    if (!label) return -1;
+    var at = label.indexOf("--"), base = at > 0 ? label.slice(0, at) : label, key = at > 0 ? keyN(label.slice(at + 2)) : "";
+    h.items.forEach(function (it, i) { if (it.go && it.go.to === "tune" && it.go.slug === base && (!it.go.key || !key || keyN(it.go.key) === key)) better(i); });
+    if (hit >= 0) return hit;
+    var m = (jget("aam-hw-map") || {})[base] || ""; h.items.forEach(function (it, i) { if (m === hwKey(h, i)) hit = i; });
+    return hit;
+  }
+  function hwAdd(tool, secs, label) {
+    var i = hwLine(tool, String(label || "")); if (i < 0) return;
+    var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(hwGet(), i); d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
+  }
+  function hwTotal(i) {                                    // seconds on this line: what the account had, and what this device has not sent yet
+    var h = hwGet(), q = jget("aam-hw-q") || {}, k = h && hwKey(h, i); if (!h) return 0;
+    return (+(h.secs || {})[i] || 0) + Object.keys(q).reduce(function (n, d) { return n + (+q[d][k] || 0); }, 0);
+  }
+  var hwBusy = null;
+  function hwFlush() {
+    if (hwBusy) return hwBusy;
+    var sq = jget("aam-hw-q") || {}, sh = jget("aam-hw"), any = 0; Object.keys(sq).forEach(function (d) { Object.keys(sq[d]).forEach(function (k) { if (k.indexOf("sample-") !== 0) return;      // minutes on the sample planner never leave the device
+      any = 1; if (sh && k.indexOf(sh.id + "_") === 0) { var i = k.slice(sh.id.length + 1); sh.secs = sh.secs || {}; sh.secs[i] = (+sh.secs[i] || 0) + sq[d][k]; } delete sq[d][k]; }); if (!Object.keys(sq[d]).length) delete sq[d]; });
+    if (any) { jput("aam-hw-q", sq); if (sh) jput("aam-hw", sh); }
+    if (!user || !fb || navigator.onLine === false) return Promise.resolve();
+    var q = jget("aam-hw-q") || {}, days = Object.keys(q); if (!days.length) return Promise.resolve();
+    return hwBusy = fb.then(function (o) { return days.reduce(function (p, d) { return p.then(function () {
+      var sent = q[d], out = {}; Object.keys(sent).forEach(function (k) { out[k] = o.F.increment(Math.round(sent[k])); });
+      return o.F.setDoc(o.F.doc(o.db, "users", user.uid, "days", d), { hw: out, t: o.F.serverTimestamp() }, { merge: true }).then(function () {
+        var now = jget("aam-hw-q") || {}, h = jget("aam-hw"); Object.keys(sent).forEach(function (k) {      // only what went in comes off: seconds counted meanwhile stay
+          if (now[d]) { now[d][k] = (now[d][k] || 0) - sent[k]; if (now[d][k] <= 0) delete now[d][k]; }
+          if (h && k.indexOf(h.id + "_") === 0) { var i = k.slice(h.id.length + 1); h.secs = h.secs || {}; h.secs[i] = (+h.secs[i] || 0) + sent[k]; } });
+        if (now[d] && !Object.keys(now[d]).length) delete now[d]; jput("aam-hw-q", now); if (h) jput("aam-hw", h);
+      });
+    }); }, Promise.resolve()); }).catch(function () {}).then(function () { hwBusy = null; });
+  }
+  function hwList() {                                      // the newest planner from the account, kept on the device -> it, or what the device had
+    return me().then(function (u) {
+      var had = hwGet(); if (!u || (had && /^sample-/.test(had.id) && Date.now() - had.at < 864e5)) return had;      // the sample planner of the test copy stays for a day
+      return fb.then(function (o) {
+        var F = o.F, em = String(u.email || "").toLowerCase();
+        return F.getDocs(F.query(F.collection(o.db, "planners"), F.where("email", "==", em))).then(function (qs) {
+          var all = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
+          all.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
+          var p = all[0]; if (!p) { localStorage.removeItem("aam-hw"); return null; }
+          var n = Math.max(1, Math.min(28, Math.round((Date.now() - new Date(p.date + "T00:00:00").getTime()) / 86400000) + 2)), list = []; for (var i = 0; i < n; i++) list.push(day(Date.now() - i * 86400000));
+          return Promise.all(list.map(function (d) { return F.getDoc(F.doc(o.db, "users", u.uid, "days", d)).then(function (x) { return x.exists() ? x.data().hw || {} : {}; }, function () { return {}; }); })).then(function (rows) {
+            var secs = {}; (p.items || []).forEach(function (_, i) { secs[i] = rows.reduce(function (a, r) { return a + (+r[p.id + "_" + i] || 0); }, 0); });
+            hwKeep(all, secs); return hwGet();
+          });
+        });
+      });
+    }).catch(function () { return hwGet(); });
+  }
+  function hwKeep(all, secs) {                             // all: the planners, newest first
+    var p = all[0], slugs = []; if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
+    all.slice(0, 12).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.go && it.go.to === "tune" && slugs.indexOf(it.go.slug) < 0) slugs.push(it.go.slug); }); });
+    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { return { t: it.t, done: !!it.done, go: it.go || null }; }), secs: secs || {}, slugs: slugs, at: Date.now() });
+  }
+  function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
+    var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
+    var ks = Object.keys(m); while (ks.length > 80) delete m[ks.shift()]; jput("aam-hw-map", m); hwNow("");
+  }
+  var plain = function (t) { return " " + String(t || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim() + " "; };
+  function hwOpen(slug, title) {                           // a tune was opened in the player -> { i } the line it is, { ask: [lines] } when it may be one, or null
+    var h = hwGet(); if (!h) return null;
+    var i = hwLine("player", slug); if (i >= 0) return { i: i, sure: !free(h.items[i]) };
+    var m = (jget("aam-hw-map") || {})[slug], now = hwNow(), open = h.items.map(function (_, k) { return k; }).filter(function (k) { return free(h.items[k]) && !h.items[k].done; });
+    if (now) { var k = +now.slice(h.id.length + 1); if (now.indexOf(h.id + "_") === 0 && h.items[k] && free(h.items[k])) { hwSet(slug, k); return { i: k }; } }
+    if (m === "?") return open.length ? { ask: open } : null;
+    if (m === h.id) return null;                            // "None of these", said once for this planner
+    var t = plain(String(title || "").replace(/^\d+ · /, "")), same = t.length > 7 ? open.filter(function (k) { return plain(h.items[k].t).indexOf(t) >= 0; }) : [];
+    if (same.length === 1) { hwSet(slug, same[0]); return { i: same[0] }; }
+    return slug.charAt(0) === "~" && open.length ? { ask: open } : null;      // the student's own scan: ask once
+  }
+  function hwTick(i, on) {
+    var h = hwGet(); if (!h) return Promise.reject(new Error("none"));
+    if (/^sample-/.test(h.id)) { h.items[i].done = !!on; jput("aam-hw", h); return Promise.resolve(); }
+    return me().then(function (u) { if (!u) throw new Error("signed out"); return fb; }).then(function (o) {
+      var ref = o.F.doc(o.db, "planners", h.id);
+      return o.F.getDoc(ref).then(function (d) { var items = (d.data() || {}).items || []; if (!items[i]) throw new Error("gone"); items[i].done = !!on; return o.F.updateDoc(ref, { items: items }); });
+    }).then(function () { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { n.items[i].done = !!on; jput("aam-hw", n); } });
   }
 
   // ---- Firebase, shared with the account code on the sight-reading and My account pages (same app name, so the same sign-in)
@@ -212,7 +307,7 @@
     fb = fbFiles().then(function (m) {
       var app = (m.App.getApps ? m.App.getApps() : []).filter(function (a) { return a.name === "aam-sight"; })[0] || m.App.initializeApp(CFG, "aam-sight");
       var o = { A: m.A, F: m.F, auth: m.A.getAuth(app), db: m.F.getFirestore(app) };
-      m.A.onAuthStateChanged(o.auth, function (u) { if (u && u.emailVerified && !claim(u.uid)) return; user = u && u.emailVerified ? u : null; readyGo(user); if (user) flush(); fire("aam-acct-user"); });
+      m.A.onAuthStateChanged(o.auth, function (u) { if (u && u.emailVerified && !claim(u.uid)) return; user = u && u.emailVerified ? u : null; readyGo(user); if (user) { flush(); hwFlush(); } fire("aam-acct-user"); });
       return o;
     });
     fb.catch(function () { fb = null; readyGo(null); });
@@ -226,7 +321,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);
@@ -243,7 +338,7 @@
       var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
       return fb.then(function (o) {
         var lib = get("aam-library"), F = o.F, sets = [["theory", get("aam-cards")], ["ear", get("aam-ear")]].filter(function (x) { return !!x[1]; });
-        return flush().then(function () { if (Object.keys(getQ()).length) return flush(); }).then(function () {
+        return hwFlush().then(flush).then(function () { if (Object.keys(getQ()).length) return flush(); }).then(function () {
           if (Object.keys(getQ()).length) return false;
           return API.libPut(lib || {}, {}).then(function () { return API.libGet(); }).then(function (have) {
             return !!have && ((lib && lib.pdfs) || []).every(function (id) { return !id || id === "all" || (have.pdfs || {})[id]; });
@@ -294,8 +389,8 @@
     if (!b && Date.now() - lastInput > 60000) return;        // a page left open is not practice
     add(tool, STEP, b && b.label);
   }, STEP * 1000);
-  setInterval(function () { if (user) flush(); }, 60000);
-  document.addEventListener("visibilitychange", function () { if (document.hidden && user) flush(); });
+  setInterval(function () { if (user) { flush(); hwFlush(); } }, 60000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden && user) { flush(); hwFlush(); } });
 
   var API = {
     v: 1,
@@ -341,6 +436,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
+    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }

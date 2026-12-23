@@ -260,7 +260,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     for (const signed of [false, true]) {
       ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
       if (signed) await ctx.addInitScript(() => { if (sessionStorage.getItem("fbseeded")) return; sessionStorage.setItem("fbseeded", "1");
-        const pl = (date, title, email, items) => ({ email, student: "Maya L.", date, title, teacher: "Alex Attard", items: items.map(t => ({ t, done: false })), path: "planners/" + email + "/" + date + ".pdf", seen: false });
+        const pl = (date, title, email, items) => ({ email, student: "Maya L.", date, title, teacher: "Alex Attard", items: items.map(t => Object.assign({ done: false }, typeof t === "string" ? { t } : t)), path: "planners/" + email + "/" + date + ".pdf", seen: false });
         localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", sent: [],
           docs: { "planners/2026-12-20-a": pl("2026-12-20", "Lesson 12: Blue Bossa", "maya@example.com", ["G major scale, 3 times at 80", "Blue Bossa bars 1-16 with the play-along", "Long tones, 5 minutes"]),
                   "planners/2026-12-13-b": pl("2026-12-13", "Lesson 11", "maya@example.com", ["F major scale"]),
@@ -280,11 +280,52 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
         let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
         expect(fb.docs["planners/2026-12-20-a"].items[1].done === true && /1 of 3 done/.test(await page.textContent("#aam-sight .plan:not(.old) .done")), "ticking homework saves it and counts 1 of 3 done");
         await page.evaluate(() => { window.__opened = []; window.open = () => ({ location: { set href(u) { window.__opened.push(u); } }, close() {} }); });
-        await page.click("#aam-sight .plan:not(.old) button"); await page.waitForTimeout(500);
+        await page.evaluate(() => [...document.querySelectorAll("#aam-sight .plan:not(.old) button")].filter(b => /Open/.test(b.textContent))[0].click()); await page.waitForTimeout(500);
         fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
         expect((await page.evaluate(() => window.__opened))[0] === "https://storage.test/planners/maya@example.com/2026-12-20.pdf" && fb.docs["planners/2026-12-20-a"].seen === true && !(await page.$("#aam-sight .plan:not(.old) .new")), "Open planner opens the PDF and the New mark goes");
         if (SHOTS) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: path.join(SHOTS, "account-phone-planner.png") }); }
       }
+      await ctx.close();
+    }
+    // 8b. the sample planner of the test copy: works on the device, touches nothing in the account
+    { ctx = await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
+      await ctx.addInitScript(() => { if (sessionStorage.getItem("fbseeded")) return; sessionStorage.setItem("fbseeded", "1"); localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", sent: [], docs: {} })); localStorage.setItem("aam-acct", "1"); });
+      page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      await page.goto("https://alexattardmusic.com/account/?beta&sample=1"); await page.waitForSelector("#aam-sight .hw .pr", { timeout: 9000 }); await page.waitForTimeout(1200);
+      await page.tap("#aam-sight .hw li:nth-child(1) label"); await page.evaluate(() => { const d = new Date().toISOString().slice(0, 10); localStorage.setItem("aam-hw-q", JSON.stringify({ [d]: { "sample-1_1": 125 } })); return window.AAM_ACCT.hw.sync().then(() => window.AAM_ACCT.hw.list()); });
+      const sm = await page.evaluate(() => [window.AAM_ACCT.hw.get(), window.AAM_ACCT.hw.total(1), localStorage.getItem("aam-hw-q"), JSON.stringify(JSON.parse(localStorage.getItem("__fbmock")).docs)]);
+      expect(sm[0].id === "sample-1" && sm[0].items[0].done && sm[1] === 125 && sm[2] === "{}" && !/sample/.test(sm[3]), "the sample planner ticks and counts on this device only (" + sm.slice(1).join(" ") + ")");
+      await page.reload(); await page.waitForSelector("#aam-sight .hw .pr", { timeout: 9000 }); await page.waitForTimeout(1500);
+      expect(/2 min practiced/.test(await page.textContent("#aam-sight .hw li:nth-child(2)")) && await page.isChecked("#aam-sight .hw li:nth-child(1) input"), "and shows them when the page opens again");
+      if (SHOTS) await (await page.$("#aam-sight .plan")).screenshot({ path: path.join(SHOTS, "homework-sample.png") });
+      await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForTimeout(3500); expect(await page.evaluate(() => !localStorage.getItem("aam-hw")), "leaving the sample clears it"); await ctx.close(); }
+    // 9. homework (23 Dec 2026): a Practice button on each line that opens what it needs, and the minutes practiced on it; on two phone sizes
+    for (const w of [390, 360]) {
+      ctx = await b.newContext({ viewport: { width: w, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await wire(ctx); await ctx.addInitScript(seed);
+      await ctx.addInitScript(() => { if (sessionStorage.getItem("fbseeded")) return; sessionStorage.setItem("fbseeded", "1");
+        const D = new Date(), d8 = n => { const x = new Date(D); x.setDate(x.getDate() - n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }, id = "hw1";
+        const items = [{ t: "F major scale, 3 times at 80", done: false, go: { to: "tune", slug: "sax-welcome-alto-major-chr", key: "F", bpm: 80 } }, { t: "Jazz band part, bars 9 to 24, slowly and then with the band", done: false, go: { to: "scan" } }, { t: "Long tones, 5 minutes", done: false },
+          { t: "Ear training: 10 questions", done: false, go: { to: "app", app: "ear" } }, { t: "Bring your new reeds to the next lesson", done: false, go: { to: "none" } }];
+        localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "m1", verified: true, displayName: "Maya" } }, current: "maya@example.com", sent: [], docs: {
+          ["planners/" + id]: { email: "maya@example.com", student: "Maya L.", date: d8(2), title: "Saxophone lesson: F major", teacher: "Alex Attard", items, path: "planners/maya@example.com/x.pdf", seen: false },
+          ["users/m1/days/" + d8(1)]: { player: 900, t: 1, hw: { hw1_0: 600, hw1_1: 40 } }, ["users/m1/days/" + d8(0)]: { player: 300, t: 1, hw: { hw1_0: 120 } } } }));
+        localStorage.setItem("aam-hw-q", JSON.stringify({ [d8(0)]: { hw1_3: 180 } })); localStorage.setItem("aam-hw-map", JSON.stringify({}));
+        localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); });
+      page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+      await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector("#aam-sight .hw .pr", { timeout: 9000 }); await page.waitForTimeout(1500);
+      const rows = await page.evaluate(() => [...document.querySelectorAll("#aam-sight .plan:not(.old) .hw li")].map(li => { const p = li.querySelector(".pr"), r = p && p.getBoundingClientRect(); return { m: (li.querySelector(".hm") || {}).textContent || "", tag: p && p.tagName, href: p && p.getAttribute("href"), h: r && Math.round(r.height), right: r && Math.round(r.right), how: [...li.querySelectorAll(".how a")].map(a => a.textContent + "=" + a.getAttribute("href")) }; }));
+      expect(rows[0].href === "https://alexattardmusic.com/play/?t=sax-welcome-alto-major-chr&hw=hw1_0&key=F&bpm=80&player=test&beta" && /12 min practiced/.test(rows[0].m), w + " px: the scale line opens the scale, in F at 80, and shows 12 minutes (" + JSON.stringify(rows[0]) + ")");
+      expect(rows[1].href === "https://alexattardmusic.com/play/?first=1&hw=hw1_1&player=test&beta" && !rows[1].m, "the band-part line opens the scanner");
+      expect(rows[2].tag === "BUTTON" && rows[2].how.length === 2 && /^Scan the page=/.test(rows[2].how[0]) && /play-alongs=.*\/play\/\?hw=hw1_2/.test(rows[2].how[1]), "a line without a link asks: scan the page, or find it in my play-alongs");
+      expect(/\/theory\/\?beta&ear$/.test(rows[3].href) && /3 min practiced/.test(rows[3].m) && !rows[4].tag, "ear training opens the app and shows minutes not sent yet; a reminder has no button (" + rows[3].m + ")");
+      expect(rows.every(r => !r.tag || (r.h >= 44 && r.right <= w)) && await page.evaluate(() => document.documentElement.scrollWidth) <= w, w + " px: every button is a full tap size and inside the screen");
+      await page.tap("#aam-sight .hw li:nth-child(3) .pr"); await page.waitForTimeout(200);
+      expect(await page.evaluate(() => { const h = document.querySelector("#aam-sight .hw li:nth-child(3) .how"); return h.offsetHeight >= 44 && document.documentElement.scrollWidth <= innerWidth; }), "tapping it shows the two choices");
+      if (SHOTS) { const el = await page.$("#aam-sight .plan"); await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(SHOTS, "homework-" + w + ".png") }); }
+      const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-hw")));
+      expect(kept && kept.id === "hw1" && kept.items.length === 5 && kept.slugs[0] === "sax-welcome-alto-major-chr", "the tools on this device know the homework");
+      const fbq = await page.evaluate(() => [localStorage.getItem("aam-hw-q"), JSON.parse(localStorage.getItem("__fbmock")).docs]); const today = Object.keys(fbq[1]).filter(k => /days/.test(k)).sort().pop();
+      expect(fbq[0] === "{}" && fbq[1][today].hw.hw1_3 === 180, "minutes waiting on the device reach the account (" + fbq[0] + " " + JSON.stringify(fbq[1][today]) + ")");
       await ctx.close();
     }
   } finally { await b.close(); }

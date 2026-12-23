@@ -331,6 +331,16 @@
 #aam-play .chip[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .learn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
 #aam-play .learn-bar[hidden] { display: none; }
+/* homework (23 Dec 2026): which line of the planner this tune is, and the minutes on it */
+#aam-play .hw-bar { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 12px; background: #fdf6e3; border: 1px solid #ecd9a6; color: #15181d; flex: none; }
+#aam-play .hw-bar[hidden] { display: none; } #aam-play .hw-bar p { margin: 0; max-width: none; min-width: 0; font: 500 14px/1.3 var(--body); }
+#aam-play .hw-bar .t { flex: 1 1 auto; min-width: 0; } #aam-play .hw-bar .t p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#aam-play .hw-bar .s { display: flex; align-items: center; gap: 0 8px; font: 600 12.5px/1.3 var(--body); color: #6b5310; font-variant-numeric: tabular-nums; }
+#aam-play .hw-bar button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9bf7c; background: #fff; color: #15181d; font: 600 13.5px/1 var(--body); cursor: pointer; }
+#aam-play .hw-bar button.no { position: relative; min-height: 0; padding: 0; border: 0; background: none; color: #0c6aa3; font: inherit; text-decoration: underline; text-underline-offset: 2px; } #aam-play .hw-bar button.no::after { content: ""; position: absolute; inset: -14px -10px; }
+#aam-play .hw-bar button.on { background: #1a7f4b; border-color: #1a7f4b; color: #fff; }
+#aam-play .hw-bar.ask { flex-wrap: wrap; padding: 10px 12px; } #aam-play .hw-bar.ask p { flex: 1 1 100%; font-weight: 600; white-space: normal; }
+#aam-play .hw-bar.ask .l { flex: 1 1 100%; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; } #aam-play .hw-bar.ask .l button { min-height: 44px; border-radius: 10px; text-align: left; line-height: 1.3; padding: 6px 12px; width: 100%; }
 /* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
 #aam-play.is-learning [data-r="play"], #aam-play.is-learning [data-r="p-play"] { visibility: hidden; pointer-events: none; }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
@@ -873,6 +883,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         </div>
       </div>
 
+      <div class="hw-bar" data-r="hw-bar" hidden></div>
       <div class="row music-row" data-r="row-music">
         <b class="ks-now" data-r="ks-now" aria-live="polite" hidden></b>
         <span class="lbl">Music</span>
@@ -3087,6 +3098,7 @@ function aamBoot(TUNE) {
   if (state.cycle && state.reps === DEF_REPS) state.reps = 12;
   cycleLabel();
   // ---------- the page for an exercise that goes through the keys (scales, thirds, arpeggios, patterns)
+  var oneKey = function () {};
   (function () {
     var CYC = state.cycle; if (!CYC || FIXED_KEY || !NOTA || window.AAM_DEMO) return;
     var strip = $("kstrip"), keys = $("ks-keys"), more = $("kmore"), order = [], drawn = "", views = $("views").children.length, tail = MINOR ? " minor" : " major";
@@ -3134,6 +3146,10 @@ function aamBoot(TUNE) {
     try { if (localStorage.getItem("aam-key-mode") === "one") { state.cycle = 0; state.reps = 4; cycleLabel(); } } catch (e) {}
     var cyc = $("cycle").onclick; $("cycle").onclick = function () { cyc(); sync(); };
     show(); keyLabels();
+    oneKey = function (want) {                               // homework in one key: that key, and it stays there (called once the page is fully set up)
+      var plainKey = function (x) { var m = /^([a-g])([b♭]|[s#♯])?/.exec(String(x).toLowerCase()); return m ? (({ c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 })[m[1]] + (!m[2] ? 0 : /[b♭]/.test(m[2]) ? 11 : 1)) % 12 : -1; };
+      order.forEach(function (k) { if (plainKey(nameAt(k)) === plainKey(want)) { go(k); state.cycle = 0; state.reps = 4; cycleLabel(); applyRange(null); sync(); } });
+    };
   })();
   function label() {
     var s = TUNE.sections.filter(function (x) { return x.id === state.demo; })[0];
@@ -4101,12 +4117,13 @@ function aamBoot(TUNE) {
   // Bars are the numbers printed on the page and apply to Play along only. The link never carries a code: the student's device
   // already has the booklet. Only a device opened with the teacher's code sees "Make an assignment link" (in Practice settings).
   (function () {
-    var ON = !window.AAM_DEMO && (ASSIGN_LIVE || PLAYER_VERSION === "test copy"), HOW = { play: "Play along", learn: "Learn the notes", through: "Play it through" };
+    var ON = !window.AAM_DEMO && (ASSIGN_LIVE || PLAYER_VERSION === "test copy" || (window.AAM_ASSIGN && window.AAM_ASSIGN.hw)), HOW = { play: "Play along", learn: "Learn the notes", through: "Play it through" };
     var canDo = function (h) { return h === "learn" ? !!learnAny() : h === "through" ? ptCan() : true; };
     var barsText = function (a, b) { return a === b ? "bar " + a : "bars " + a + " to " + b; };
     var A = ON && window.AAM_ASSIGN && window.AAM_ASSIGN.slug === TUNE.slug ? window.AAM_ASSIGN : null; window.AAM_ASSIGN = null;
     $("asg-bar").hidden = true;
-    if (A) {
+    if (A && A.hw) { if (A.key) oneKey(A.key); if (A.bpm) setTempo(A.bpm); }          // a Practice button in the planner: the homework bar says what it is
+    else if (A) {
       var fb = TUNE.first_bar, how = canDo(A.how) ? A.how : "play", a = A.bars ? A.bars[0] - fb : -1, b = A.bars ? A.bars[1] - fb : -1, loop = how === "play" && a >= 0 && b >= a && b < NB;
       if (A.bpm) setTempo(A.bpm);
       if (loop) { state.mode = "loop"; state.a = a; state.b = b; state.pending = false; state.from = 0; syncModes(); applyRange(null); }
@@ -4119,7 +4136,7 @@ function aamBoot(TUNE) {
       };
     }
     var btn = $("assign-btn"), dlg = $("adlg"), pick = "play";
-    btn.hidden = !(ON && AAM_TRACK.who === "teacher" && TUNE.slug.charAt(0) !== "~");      // a tune of the student's own lives on one device: a link to it would open nothing
+    btn.hidden = !((ASSIGN_LIVE || PLAYER_VERSION === "test copy") && AAM_TRACK.who === "teacher" && TUNE.slug.charAt(0) !== "~");      // a tune of the student's own lives on one device: a link to it would open nothing
     function link() {
       var fb = TUNE.first_bar, loop = pick === "play" && hasLoop();
       $("a-link").value = location.origin + location.pathname + "?t=" + encodeURIComponent(TUNE.slug) + "&how=" + pick + "&bpm=" + state.tempo + (loop ? "&bars=" + (state.a + fb) + "-" + (state.b + fb) : "") + (PLAYER_VERSION === "test copy" ? "&player=test" : "");
@@ -5953,7 +5970,9 @@ function aamLibrary() {
     var has = CAT.pdfs.filter(function (p) { return p.tunes.indexOf(slug) >= 0; });
     return has.filter(function (p) { return lib.pdfs.indexOf(p.id) >= 0; })[0] || has[0];
   };
-  var mine = function (slug) { return !!CAT.tunes[slug] && myPdfs().some(function (p) { return p.tunes.indexOf(slug) >= 0; }); };
+  var owned = function (slug) { return myPdfs().some(function (p) { return p.tunes.indexOf(slug) >= 0; }); };
+  var hwCache = function () { if (DEMO || !signedHere()) return null; try { return JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) { return null; } };
+  var mine = function (slug) { if (!CAT.tunes[slug]) return false; if (owned(slug)) return true; var h = hwCache(); return !!(h && (h.slugs || []).indexOf(slug) >= 0); };      // homework from the teacher opens without the booklet's code
   // The reader service asks for a code so that strangers cannot run up its bill. A device that has used one is not asked again (Alex, 7 Dec 2026: he
   // could not remember his). The code is kept on the device; the teacher code is never kept, only held while the page is open (sessionCode).
   var scanKept = function () { try { return localStorage.getItem("aam-scan-code") || ""; } catch (e) { return ""; } };
@@ -6520,7 +6539,7 @@ function aamLibrary() {
   function contents(slug) {                              // a PDF with several exercises: the title opens its contents
     var nb = root.querySelector('[data-r="next-line"]'); if (nb) nb.hidden = true;      // "Next": straight on to the next line of the booklet (set below when there is one)
     var p = pdfOf(slug), h1 = $("title"); tocOpen = null;
-    if (!p || p.tunes.length < 2) return;
+    if (!p || p.tunes.length < 2 || !owned(slug)) return;      // one tune opened by a planner: the rest of its booklet stays closed
     var groups = p.contents || [{ title: "", items: p.tunes }], order = [];
     var plain = function (x) { x = String(x || "").toLowerCase(); return (x.normalize ? x.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : x); };
     var html = "", chips = "";
@@ -6598,7 +6617,38 @@ function aamLibrary() {
     $("toc-close").onclick = leave;
     $("toc").onclick = function (e) { if (e.target === $("toc")) leave(); };
   }
+  // ---- homework (23 Dec 2026): the account core knows the newest planner; the bar says which line this tune is, counts the minutes on it and ticks it
+  var HWQ = !DEMO && new URLSearchParams(location.search).get("hw") || "";
+  function hwBar(slug) {
+    var bar = $("hw-bar"); if (DEMO || !bar || !signedHere()) return;
+    acctCore().then(function (A) {
+      if (!A || !A.hw) return;
+      var t = CAT.tunes[slug] || {}, un = null;
+      var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
+      var draw = function () {
+        if (un) { window.removeEventListener("aam-hw-tick", un); un = null; }
+        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; bar.innerHTML = ""; if (!r) return;
+        if (r.ask) {
+          bar.classList.add("ask"); bar.innerHTML = "<p>Is this homework? Pick the line and your minutes count for it.</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
+          [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
+          return;
+        }
+        var it = h.items[r.i];
+        bar.innerHTML = '<div class="t"><div class="s"><span>Homework</span><span class="m"></span>' + (r.sure ? "" : '<button type="button" class="no" data-a="no" aria-label="Change: this is not that homework">Change</button>') + "</div><p>" + esc1(it.t) + '</p></div><button type="button" data-a="tick"></button>';
+        bar.querySelector("p").title = it.t;
+        var m = bar.querySelector(".m"), b = bar.querySelector('[data-a="tick"]'), show = function () { m.textContent = min(A.hw.total(r.i)); };
+        var mark = function (on) { b.textContent = on ? "✓ Done" : "Done"; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); };
+        show(); mark(it.done); un = show; window.addEventListener("aam-hw-tick", un);
+        b.onclick = function () { var on = !it.done; it.done = on; mark(on); A.hw.tick(r.i, on).then(function () { AAM_TRACK.event("aam_hw_tick", { done: on ? 1 : 0, minutes: Math.round(A.hw.total(r.i) / 60) }); }, function () { it.done = !on; mark(!on); m.textContent = "Not saved. Try again."; }); };
+        var no = bar.querySelector('[data-a="no"]'); if (no) no.onclick = function () { A.hw.set(slug, -2); draw(); };
+      };
+      draw();
+      var was = JSON.stringify(A.hw.get()); A.hw.list().then(function () { if (JSON.stringify(A.hw.get()) !== was) draw(); });      // a planner sent since this device last looked
+    });
+  }
+  var hwPicking = false;                                   // Practice was pressed on a line with no tune: the tune now on the page is not it yet
   function start(slug) {
+    setTimeout(function () { hwBar(slug); }, 0);
     var pd = pdfOf(slug); if (pd && pd.contents) { lib.at = lib.at || {}; lib.at[pd.id] = slug; }   // remember the place in a booklet
     lib.recent = [slug].concat((lib.recent || []).filter(function (s) { return s !== slug; })).slice(0, 6);
     lib.last = slug; save(); menu(slug); if (!DEMO) contents(slug);
@@ -6702,7 +6752,15 @@ function aamLibrary() {
     var qh = q.get("how"), qb = parseInt(q.get("bpm"), 10), qr = /^(\d{1,4})-(\d{1,4})$/.exec(q.get("bars") || "");
     window.AAM_ASSIGN = { slug: want, how: ["play", "learn", "through"].indexOf(qh) >= 0 ? qh : "play", bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   }
-  ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () { addMine(); return code ? check(code) : null; }).then(function (r) {
+  if (HWQ && want) window.AAM_ASSIGN = { slug: want, hw: true, key: (/^[A-G](b|#)?m?$/.exec(q.get("key") || "") || [""])[0], bpm: qb >= 40 && qb <= 240 ? qb : 0 };
+  if (HWQ && /^[a-z0-9-]{4,60}_\d{1,2}$/i.test(HWQ)) { try { sessionStorage.setItem("aam-hw-now", HWQ); } catch (e) {} }
+  hwPicking = !!HWQ && !want;
+  ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () {
+    if (!want || !signedHere() || (CAT.tunes[want] && mine(want))) return;      // a tune this device can't open yet: the newest planner may open it
+    return Promise.race([acctCore().then(function (A) { return A && A.hw ? A.hw.list() : null; }), new Promise(function (go) { setTimeout(go, 6000); })]).catch(function () {});
+  }).then(function () { addMine();
+    if (HWQ && want && want.charAt(0) === "~" && !mine(want)) { want = null; hwPicking = true; }      // a scan made on another device
+ return code ? check(code) : null; }).then(function (r) {
     if (r) { grant(r); keep(code, r); } else acctLibPut();
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
@@ -6710,6 +6768,7 @@ function aamLibrary() {
     if (code && canStore) { try { history.replaceState(null, "", location.pathname + (want ? "?tune=" + encodeURIComponent(want) + TESTQ : TESTQ ? "?" + TESTQ.slice(1) : "")); } catch (e) {} }   // the code doesn't stay in the address bar
     if (DEMO && !(want && mine(want))) want = (myPdfs()[0] || { tunes: [] }).tunes[0];
     if (want && mine(want)) start(want); else gate(want);
+    if (hwPicking && !/[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { open(true); }, 400);
   }).catch(function (e) { $("err").textContent = "Something went wrong opening the player (" + ((e && e.message) || e) + "). Reload the page and try again."; });
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aamLibrary); else aamLibrary();

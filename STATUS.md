@@ -1,5 +1,11 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 23 Dec 2026: homework with Practice buttons (test copy, waiting for "ship")
+- Try it: /account/?beta (real planners) or /account/?beta&sample=1 (a sample planner that lives on the device only; nothing goes to the account).
+- Core: `AAM_ACCT.hw` in account/header.js (device keys aam-hw, aam-hw-q, aam-hw-map; session aam-hw-now). Player: `hwBar`, `?hw=<planner>_<line>&key=F&bpm=80`. My account: `hwLinks`, `hwSecs` in account/page.html. A line's link is `go`: {to:"tune",slug,key?,bpm?} | {to:"scan"} | {to:"app",app} | {to:"none"}.
+- Checks: tools/check_homework.js 25, check_account.js 95, check_planner_api.py 48.
+- To ship, in this order: 1) publish tools/firestore.rules (adds `hw` to the practice days; until then homework minutes wait on the device and nothing else is lost), 2) Cloud Build (service v28), 3) release player (this also ships the scales page) + sight + account + header, 4) one line on the privacy page, 5) the lesson-planner skill writes the links.
+
 ## 22 Dec 2026: waiting for Alex (test copies)
 - **The free account opens the scanner.** WordPress draft 3972 (live page 3833 unchanged); player test copy: scan window and guided first scan lead to /account/?go=scan, and the account page goes on to /play/?first=1 once signed in and confirmed. Links already mailed keep working. To ship: put the draft's layout on 3833 without the `&beta` / `&player=test` in its three links; release the player, sight and account; add 3972 to the trash.
 - **Deleting an account deletes its planners.** scan/app.py `/account-planners-delete` (v25). ORDER: Cloud Build first, then release sight + account (before the build the button would say the planners can't be deleted).
