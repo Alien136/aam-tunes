@@ -2076,7 +2076,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const T = await addOwn(page, [fs.readFileSync(path.join(FXD2, "scan-ties.musicxml"), "utf8")], "early");   // eight bars at 60; three notes tied over a bar line in bars 4 to 8
       await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(1200);   // the count-in and about a bar and a half
+      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-stop"]');      // during a take only the music and Stop are on the screen (23 Dec 2026)
+      await page.waitForTimeout(1200);   // the count-in and about a bar and a half
       const r = await page.evaluate(() => { const notes = [...document.querySelectorAll('#aam-play [data-r="score"] svg .abcjs-note.abcjs-v0')], col = notes.map(e => /pt-(good|time|bad|miss)/.test(e.getAttribute("class") || ""));
         const firstPlain = col.indexOf(false), strays = firstPlain < 0 ? 0 : col.slice(firstPlain).filter(Boolean).length; return { notes: notes.length, coloured: col.filter(Boolean).length, firstPlain, strays, msg: document.querySelector('[data-r="pt-msg"]').textContent.slice(0, 80) }; });
       if (process.env.PT_SHOW) console.log("  pt-early " + JSON.stringify(r));

@@ -10,7 +10,7 @@ moves that block under the new version when Alex says "ship".
 ## 23 December 2026 (live, v1.12)
 - Chord names no longer touch on small phones. The scan window offers "Create my free account" or sign in, in place of an emailed link (links already sent still work). Deleting an account also removes its lesson planners (complete once scan service v25 is built).
 
-## 23 December 2026 (test copy): the Welcome Booklet's scales
+## 23 December 2026 (live, v1.13): the Welcome Booklet's scales
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
@@ -20,34 +20,43 @@ moves that block under the new version when Alex says "ship".
 - **Added**: the planner line and the teacher's report say "started at 60, now 80, goal 100".
 - Check: `tools/check_steps.js` (27).
 
-## 24 December 2026 (test copy): the screen stays on; Check me is a pop-up
+## 24 December 2026 (live, v1.13): the screen stays on; Check me is a pop-up
 - **Added**: the phone's screen stays on in every app and on My account from the first touch, while the band plays, the microphone listens or the student touches the page. Ten quiet minutes later it may sleep again. Phones may refuse (low battery).
 - **Changed**: Check me opens a pop-up over the music that needs an answer: Record myself, Play with the band or Not now. A tap beside it doesn't close it.
 - **Fixed**: the well-done pop-up was stretched tall on iPhone, with a ring around its button.
 
-## 23 December 2026 (test copy): homework with Practice buttons
+## 23 December 2026 (live, v1.13): homework with Practice buttons
 - **Added**: every line of a student's planner on My account has a Practice button that opens what it needs: the tune (in the key and at the speed the teacher set, without the booklet's code), the scanner, theory, ear training or sight-reading. A line with no link asks: scan the page, or find it in my play-alongs.
 - **Added**: the minutes practiced show on each line, and in the play-along a bar names the homework line, counts its minutes and has a Done button. A student's own scan can be a homework line.
 - **Added**: the homework list opens inside every app (tap the homework bar, or My homework at the top of the round button's menu), and Done becomes Next, which goes straight to the next line. Theory, ear training and sight-reading show the same bar.
 - **Added** (scan service v28, needs a Cloud Build): `/planner` takes links per line and can email "Your homework is ready"; `/planner-go` adds links to a planner already sent; `/usage` returns the minutes per line. `tools/send_planner.py`: `>> tune ...`, `--find`, `--link`, `--notify`.
 
-## 23 December 2026 (test copy): the music stays readable, and well done
+## 23 December 2026 (live, v1.13): the music stays readable, and well done
 - **Fixed** (Alex, playing his F major scale): when only one line of music fitted on the screen, the page turner moved to line 2 but the white cover stayed under line 1 and hid everything. The cover now follows the line being played.
 - **Fixed**: on a phone on its side the music box was 10 pixels tall, in the live player too. The heading and the extras step aside until at least a line fits.
 - **Added**: during a take only the music and Stop are on the screen; while the band plays, extras step aside when fewer than two lines fit.
 - **Added**: a well-done moment when homework is passed, practiced or finished: a star, the score, how much homework is done and a button that names what comes next. "3 times" in the teacher's words counts good times through (several in one recording count). On a homework line the booklet's own Next is hidden.
 - **Prevented**: `tools/check_reading.js` goes through every bar of a tune on up to eight screens and fails when a bar is hidden. 842 of 842 tunes clear at 395 x 659 in a take; one tune of every kind clear on five screens.
 
-## 23 December 2026 (test copy): homework is done by playing it
+## 23 December 2026 (live, v1.13): homework is done by playing it
 - **Added**: Record myself. No band and no count-in; the take is read on the device after Stop, split into notes and matched to the page in order, at any speed. Pauses and bars played again cost nothing. The sound never leaves the device.
 - **Added**: homework lines finish as Passed (80% of the notes right in one take), Practiced (the microphone heard them play the page for 5 minutes) or Marked by student (only after 5 minutes on the line). Theory, ear training and sight-reading mark themselves when a round reaches 60%. The teacher can set min=, pass=, bars= and times= per line.
 - **Fixed**: Play it through scored a student who fell behind the band as wrong. The recording is now read as well, the page is marked at the student's own speed, and the app keeps listening after the band has finished.
 - **Checks**: `tools/check_record.js` (36), `tools/listen_lab`.
 
-## 23 December 2026 (test copy): sign in and sign up on one screen
+## 23 December 2026 (live, v1.13): sign in and sign up on one screen
 - **Fixed**: "Create a free account" sat below the fold on the sign-in page. It is now in the sign-in card, under Sign in; the five apps are a short list beside it (under it on phones), and the page's title band steps aside until the student is signed in. Both forms and their buttons fit the first screen at 1640, 1366 x 650, 1280, 390 and 360 wide (checked in `check_account.js`).
 
 ## Unreleased
+
+### Added
+
+### Fixed
+
+### Prevented
+- The release was held twice by one feature check that pressed the Play it through button during a take, where only the music and Stop are on the screen since 23 December. The check now presses Stop.
+
+## v1.13 · 2026-12-23
 - **Fixed** (22 Dec 2026, released): on a bad connection a device could write over the level or the booklets saved in a student's account; practice minutes played offline could be lost.
 - **Fixed** (22 Dec 2026, released): two chord names in one measure no longer touch on small phones (nine tunes; `fitChords`).
 - Planners in student accounts: the scan service has `/planner` (teacher code; PDF + homework lines, matched by the student's sign-up email; waits if they haven't signed up), `/planner-list` and `/planner-delete`; files in the private bucket under planners/<email>/, records in Firestore planners/. `tools/send_planner.py` sends from a planner chat. My account shows Your planners (this week's open, earlier folded), Open planner (PDF), tick homework. Rules: `tools/firestore.rules`, `tools/storage.rules`. Checks: `tools/check_planner_api.py` (12), check_account.js (18).

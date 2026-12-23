@@ -211,7 +211,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.12 · 2026-12-23 08:29 UTC (after 2a57be7)";
+  var SIGHT_VERSION = "v1.13 · 2026-12-23 17:33 UTC (after 14a29a6)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -991,6 +991,7 @@
     if (first) { dayAdd(); if (cnt) { var h = save.hist[k] = (save.hist[k] || []).concat([result.score]).slice(-12); advise(h); } }
     keep(); drawDay(); drawGoal();
     if (first) dayDone();
+    try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round("sight", result.score); } catch (e) {}      // homework: a line read marks it
     track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: line.nbars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf(), difficulty: +diffNow(), line: lineNo, tune: line.tune, stars: stars, counted: cnt ? 1 : 0, best: isBest ? 1 : 0, run: run });
   }
   function longestRun(res) { var best = 0, n = 0; res.items.forEach(function (x) { if (x.res === "good" || x.res === "time") { n++; best = Math.max(best, n); } else n = 0; }); return best; }
@@ -1136,7 +1137,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}
