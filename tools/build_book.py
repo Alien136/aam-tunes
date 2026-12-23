@@ -1148,11 +1148,19 @@ def chromatic_tips():
         "Low pinky keys: slide, don't jump. Practice low B♭ to low C♯ and back on its own until it's smooth.",
         "Use the TEA system: ♩ = 60 to 120 at one note per beat, then two, then four.",
     ]
-    s = '\\markup \\column { \\vspace #1.5 \\with-color "' + AMBER + '" \\sans \\bold \\fontsize #-1 "H O W   T O   P R A C T I C E   I T" \\vspace #0.5\n'
+    # Every tip is set the same distance from the one before it, however many lines it runs to: a strut above the bullet and one
+    # below the tip's last word give each tip a fixed top and bottom, and the list stacks them with no extra space of its own.
+    # (A plain \\column gave a one-line tip more room below it than a two-line tip.) Tips wrap at the full width of the page's text.
+    up = "\\with-dimensions #'(0 . 0) #'(0 . 2.4) \\null"
+    down = "\\with-dimensions #'(0 . 0) #'(-1.3 . 0) \\null"
+    s = ('\\markup \\column { \\vspace #1.5 \\with-color "' + AMBER + '" \\sans \\bold \\fontsize #-1 "H O W   T O   P R A C T I C E   I T" \\vspace #0.5\n'
+         " \\override #'(baseline-skip . 0) \\column {\n")
     for t in tips:
-        s += ('  \\line { \\with-color "' + AMBER + '" "•" \\hspace #1 \\with-color "' + SLATE
-              + '" \\override #\'(line-width . 82) \\wordwrap-string #"' + t + '" } \\vspace #0.3\n')
-    return s + "}\n"
+        w = t.split(" ")
+        words = " ".join('"%s"' % x for x in w[:-1]) + ' \\concat { "%s" %s }' % (w[-1], down)
+        s += ('  \\line { \\with-color "' + AMBER + '" \\concat { "•" ' + up + ' } \\hspace #1 \\with-color "' + SLATE
+              + '" \\override #\'(line-width . 89) \\override #\'(baseline-skip . 3) \\wordwrap { ' + words + ' } }\n')
+    return s + " }\n}\n"
 
 
 PARTS_TXT = {

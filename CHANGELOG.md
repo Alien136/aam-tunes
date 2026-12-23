@@ -32,6 +32,7 @@ moves that block under the new version when Alex says "ship".
 - Sight-reading: every line has a difficulty number (notes, rhythms, accidentals, ledger lines, big leaps and the low and palm-key areas, times how many notes a second), shown on the reading screen and sent with each take. Each level has a band, and the click is set per line so it lands in it: the click now rises with the level (about 64 at level 1 to about 90 at the top) instead of being slowest at the top. `tools/calibrate_sight.js` works the bands out again after any change to the engine.
 
 ### Fixed
+- Welcome Booklets, page 6 (23 Dec 2026, generator only, not republished): the “How to practice it” list under the Chromatic Scale had uneven gaps (a one-line tip had more room under it than a two-line tip) and wrapped short of the right margin. Every tip now sits the same distance from the one before it and the lines run the full width of the text; alto, tenor and flute. Same words.
 - Sight-reading: a wrong note just before the same note again was marked late instead of red (the next note's start counted for it).
 - US spelling in the player (20 Dec 2026, test copy only): the key under Play it through says "Tap a colored note to see what happened." (was "coloured"), and the key under a chord & scale study's improvising line says "Passing tones in gray" (was "grey"), as in the printed books since 18 Dec.
 

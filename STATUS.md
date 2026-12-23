@@ -1366,6 +1366,7 @@ Everything needed to carry on from any conversation is in this repository and in
   clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed). Main moved during the night
   (a session's release commit, files in `release/` only: not covered by these checks); rebased, guard again, pushed.
 
+
 ## 2026-12-23 · Theory cards: five topics (TEST COPY, not released)
 - `theory/cards.html`: instrument -> topic (Notes, Rhythms, Keys, Classical theory, Jazz theory) -> decks -> cards. Alex's names and order.
 - New decks live in `DECK` (each has a topic, a line per level, a one-line tip, `pool(level)` and `card(one, level)`). Pitches are on the line
@@ -1416,3 +1417,41 @@ Everything needed to carry on from any conversation is in this repository and in
 - Order used: Firestore rules published (1:51 pm Pacific; only 'ear' added in two places), page 3963 published, then cards, sight, account and header pushed.
 - `player/` was not released: it has no changes. Undo: check out release/{cards,sight,account}.html and account-header.js from 27d911b, guard `--release`,
   push, and set page 3963 back to Draft. The rules can stay (they only allow more names in a student's own records).
+
+## 2026-12-23 · Style pass (Wednesday): the Welcome Booklet's "How to practice it" list is evenly spaced
+- Picked by rule 5, then rule 7: Wednesday is a booklet night, but two booklets wait at Ready for Alex (Flute Beginner Booklet, Flute
+  Welcome Booklet), and no Player row can be worked (3.6, the one In progress, still waits for the pop kit's repository; 1.6 and 3.7
+  wait on other rows; 3.5 and 6 are live; the rest are Ready for Alex or on Hold). No FIX lines, Ideas inbox empty, no ticks, no new
+  comments.
+- Every book was built from its generator, one at a time (12 builds: Welcome alto, tenor, flute; Beginner alto, tenor, flute;
+  Book 2 alto, tenor; Christmas Tunes; the audition booklet; Theory Prep; Graded Repertoire Level 1 with a dummy code). Every build
+  was read by a throwaway script (pdfplumber: the font, size and color of every word, and the words in the bottom 45 pt of each
+  page). The Saxophone Welcome Booklet, alto (27 pages), was looked at page by page.
+- The one fix: `chromatic_tips()` in `tools/build_book.py` (page 6, the list under the Chromatic Scale; LilyPond markup, the only
+  bullet list in the series that LilyPond sets). It was a `\column` of `\line`s with a `\vspace` between: LilyPond gives a short
+  line at least a full line's height, so a one-line tip had more room under it than a two-line tip, and the gaps were uneven
+  (tight after tips 1, 3 and 4, wide after tip 2). The tips also wrapped at 82 staff spaces, short of the right margin the
+  paragraph above runs to. Now each tip carries two invisible struts (2.4 above the bullet's baseline, 1.3 below the last word,
+  glued to it with `\concat` so it cannot wrap alone) and the list stacks the tips with `baseline-skip` 0; lines inside a tip keep
+  3. The wrap is 89. Same words, same amber bullets, same heading. The list is one line shorter (the last tip fits on one line).
+- Checked: alto (27 pages), tenor (27) and flute (29) built before and after and compared page by page at 70 dpi: only page 6
+  differs in each. Page 6 looked at at 100 dpi in alto and flute (tenor's page 6 is alto's to the pixel): the gaps are equal,
+  nothing reaches the footer. Flute built once more with a throwaway `tools/out/qr_flute.json` for page 6: the QR code and the
+  list are clear of each other. `check_us_spelling.py` on the three: clear. `check_welcome_blues.py`: clear.
+- NOT republished: the Saxophone Welcome Booklets are in the player under their own codes; page 6 joins the list waiting for
+  Alex's answer on republishing (Needs Alex). The Flute Welcome Booklet is a draft: republish it with the next change to it, or
+  when Alex says.
+- Seen and left (one fix a night):
+  1. The dots of every ReportLab bullet list are drawn in Helvetica (ReportLab's default bullet font), not DejaVu Sans: Welcome
+     pages 3, 4 and 25 (flute 27), Beginner and Book 2 pages 3, 4 and the chart's "How to read" box, Christmas Tunes page 2. A dot
+     looks the same in both, so nothing a student sees is wrong; `bulletFontName="DJ"` on the `bullet` styles would make the
+     files brand-only. A Saturday job.
+  2. The Chromatic Scale list has amber dots; the ReportLab lists have slate dots.
+  3. Graded Repertoire's tempo marks and bar numbers are in LilyPond's own serif (C059), the Welcome Blues pages too (known).
+  Still open: page headings in title case or sentence case, and the footers (both need Alex's word).
+- Main as found (it includes the session commits of 22 and 23 Dec: the player's new header, play bar and Practice settings, the
+  theory cards in five topics, the placement test, ear training, and the account fixes, none covered by the last nightly run):
+  635 feature checks clear (32 minutes). The release check was run alone in 26 groups with `--only` (`be5-` first; counts add up
+  to all 842 tunes): clear. The demo-card walk, full-run only, was not run (no demo file changed since it last passed). Main moved during the night
+  (five session commits: the free account opens the scanner, account deletion, wide chord names on small phones in the test
+  player, and a release of the account, cards and sight files): not covered by these checks; rebased, guard again, pushed.
