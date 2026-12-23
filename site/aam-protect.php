@@ -28,6 +28,15 @@ add_action( 'template_redirect', function () {
 add_filter( 'redirect_canonical', function ( $to ) { return isset( $_GET['author'] ) && ! is_user_logged_in() ? false : $to; } );      // before WordPress sends ?author=1 on to /author/<name>/
 add_filter( 'wp_sitemaps_add_provider', function ( $p, $name ) { return 'users' === $name ? false : $p; }, 10, 2 );
 add_filter( 'oembed_response_data', function ( $d ) { unset( $d['author_url'] ); $d['author_name'] = get_bloginfo( 'name' ); return $d; } );
+add_filter( 'author_link', function ( $url ) { return is_user_logged_in() ? $url : home_url( '/' ); } );
+add_filter( 'wpseo_schema_graph', function ( $graph ) {                // Yoast's data for Google: the writer's page is the home page
+	if ( ! is_array( $graph ) ) { return $graph; }
+	foreach ( $graph as $i => $piece ) {
+		if ( is_array( $piece ) && isset( $piece['url'] ) && is_string( $piece['url'] ) && false !== strpos( $piece['url'], '/author/' ) ) { $graph[ $i ]['url'] = home_url( '/' ); }
+	}
+	return $graph;
+} );
+add_filter( 'wpseo_sitemap_exclude_author', '__return_empty_array' );
 
 // 3. a failed sign-in
 add_filter( 'login_errors', function ( $msg ) {
