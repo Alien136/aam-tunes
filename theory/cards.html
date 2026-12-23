@@ -190,7 +190,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
   var TESTING = CARDS_VERSION === "test copy", EARS = window.AAM_APP === "ear" || TESTING && /[?&]ear(=|&|$)/.test(location.search);       // the same engine as an ear trainer: its own page (ear/loader.html sets AAM_APP), decks, levels and scores. ?ear opens it on the test copy
   var KEY = EARS ? "aam-ear" : "aam-cards", BOOK = EARS ? "ear" : "theory", mem = { set: { inst: "piano", mode: EARS ? "hilo" : "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
-  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; mem.now = m0.now || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
+  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; mem.now = m0.now || {}; mem.qd = m0.qd || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   if (EARS && !known) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"); if (c0 && c0.set) { mem.set.inst = c0.set.inst; mem.set.clef = c0.set.clef; known = true; } } catch (e) {}      // the instrument is already known from the theory cards
   var acctT = 0, pulled = false, pull = function () {}, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { if (pulled) window.AAM_ACCT.dataPut(BOOK, mem); else pull(); }, 3000); } };
@@ -205,9 +205,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
       Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
-      ["clr", "th", "now"].forEach(function (f) { mem[f] = mem[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
+      ["clr", "th", "now", "qd"].forEach(function (f) { mem[f] = mem[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
       if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
-      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut(BOOK, mem); if (!G && first) home();
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut(BOOK, mem); if (!G && first && !dayOn) home(); else if (dayOn && !G) dayOpen();
     }); };
     if (window.AAM_ACCT) go(); else window.addEventListener("aam-acct-ready", go, { once: true });
   })();
@@ -660,8 +660,42 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     show("game"); title("Find your level", "Three misses in a row and it stops"); $("skip").hidden = false; $("skip").textContent = "I don't know yet"; if (EARS) loadPiano(); G.timer = setInterval(testTick, 100); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
     track("aam_cards_test", { inst: S.inst }); testNext();
   }
+  // ---------- the question of the day (Alex, 23 Dec 2026): one question at the student's own level, from My account (?today). No clock. What it was kept: right or not, by day.
+  var dayOn = false, dayKey = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  function dayPick() {                                      // the same deck all day; two days in three from the student's level, else from the one below, so older things come back
+    var h = 0; (dayKey() + S.inst + BOOK).split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); var l = theoryLevel(); if (l > 1 && h % 3 === 0) l--;
+    var list = skills(l).filter(askable); if (!list.length) list = skills(l); return list[Math.floor(h / 7) % list.length];
+  }
+  function dayOpen() {
+    dayOn = true; if (!known || !mem.th[S.inst]) { dayOn = false; return home(); }      // no level yet: the page's own "Find my level" comes first
+    var q = mem.qd || {}; if (dayKey() in q) return dayDone(null);
+    if (!EARS) return dayAsk();
+    var b = $("placed"); b.innerHTML = '<p class="ask">Today\'s ear training question</p><p class="muted">Level ' + theoryLevel() + ". One question, as many listens as you like.</p>"; var s = btn("go", "Hear it", function () { audio(); loadPiano(); dayAsk(); }); s.dataset.c = "day-go"; b.appendChild(s); title("Question of the day"); show("placed");      // an iPhone only plays sound after a tap
+  }
+  function dayAsk() {
+    var x = dayPick(); pushOne(); G = { day: true, was: S.mode, lv: S.level, right: 0, asked: 0, last: "", used: {}, lock: false, timer: null, wait: null, held: 0, wrongs: {}, D: DECK[x[0]] }; S.mode = x[0]; S.level = x[1];
+    show("game"); title("Question of the day", WHAT + " Level " + theoryLevel()); $("skip").hidden = true; $("count").textContent = MODES[x[0]]; $("clock").textContent = ""; $("fill").style.transform = "scaleX(0)"; track("aam_day_start", { app: BOOK, inst: S.inst, level: theoryLevel() });
+    deal(G.D ? makeTheory(G.D.pool(x[1]), "", 4) : makeCard(pool(), "", 4), "");
+  }
+  function dayAnswer(i) {
+    G.lock = true; var c = G.card, ok = i === c.at, k = S.mode + "|" + c.id, btns = root.querySelectorAll(".opt"); btns[c.at].classList.add("right"); if (!ok) { btns[i].classList.add("wrong"); mem.miss[k] = Math.min(5, (mem.miss[k] || 0) + 2); }      // a miss comes back more often in the rounds
+    mem.qd = mem.qd || {}; mem.qd[dayKey()] = ok ? 1 : 0; Object.keys(mem.qd).sort().slice(0, -70).forEach(function (d) { delete mem.qd[d]; });
+    $("fill").style.transform = "scaleX(1)"; $("said").textContent = ok ? "Yes" : c.said; $("said").className = "said " + (ok ? "good" : "bad"); if (c.play) { $("hearit").hidden = false; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it"; }
+    S.mode = G.was; S.level = G.lv; save(); try { if (window.AAM_ACCT && signedHere() && pulled) window.AAM_ACCT.dataPut(BOOK, mem); } catch (e) {}      // now, not in three seconds: the next tap leaves the page
+    track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0 }); $("skip").hidden = false; $("skip").textContent = "Done"; G.over = ok;
+  }
+  function dayDone(ok) {                                    // ok: right or not; null: it was answered earlier today
+    var was = (mem.qd || {})[dayKey()], b = $("placed"), other = TESTING ? (EARS ? "/theory/?beta&today" : "/theory/?beta&ear&today") : EARS ? "/theory/?today" : "/ear-training/?today", o = {}; dropRound();
+    try { o = (JSON.parse(localStorage.getItem(EARS ? "aam-cards" : "aam-ear") || "null") || {}).qd || {}; } catch (e) {}
+    b.innerHTML = '<p class="ask">' + (ok === null ? "You've answered today's question" : was ? "Right! That's today's question" : "That's today's question") + '</p><p class="muted">' + (was || ok === null ? "A new one tomorrow." : "You'll meet this one again in your rounds. A new question tomorrow.") + "</p>";
+    var link = function (cls, t, href, c) { var a = document.createElement("a"); a.className = cls; a.textContent = t; a.href = "https://alexattardmusic.com" + href; a.dataset.c = c; a.style.textDecoration = "none"; b.appendChild(a); };
+    if (!(dayKey() in o)) link("go", EARS ? "Today's theory question" : "Today's ear training question", other, "day-other");
+    var nx = nextUp(); if (nx) { var p = btn("go ghost", "Practice: " + called(nx), function () { dayOn = false; playSkill(nx); }); p.dataset.c = "day-more"; b.appendChild(p); }
+    link("link", "Back to my account", "/account/" + (TESTING ? "?beta" : ""), "day-back"); title("Question of the day"); show("placed");
+  }
+  var askable = function (x) { return !(EARS ? /^(swing.|enext1|escale1|esev1|ecad1|jprog1)$/ : /^(hear.|cad1|triad1|tones1)$/).test(x[0] + x[1]); };      // no sound cards in theory, and none with only two answers
   function testNext() {                                     // no sound cards, and none with only two answers
-    var list = skills(G.step).filter(function (x) { return !(EARS ? /^(swing.|enext1|escale1|esev1|ecad1|jprog1)$/ : /^(hear.|cad1|triad1|tones1)$/).test(x[0] + x[1]); }), fresh = list.filter(function (x) { return x[0] !== G.deck; }); if (fresh.length) list = fresh;
+    var list = skills(G.step).filter(askable), fresh = list.filter(function (x) { return x[0] !== G.deck; }); if (fresh.length) list = fresh;
     if (!G.asked) list = list.slice(0, 1);                    // the very first question is always the easiest deck
     var least = Math.min.apply(null, list.map(function (x) { return G.used[x[0]] || 0; })), x = any(list.filter(function (y) { return (G.used[y[0]] || 0) === least; }));      // the deck asked least often so far
     G.used[x[0]] = (G.used[x[0]] || 0) + 1; G.deck = x[0]; S.mode = x[0]; S.level = x[1]; G.D = DECK[x[0]];
@@ -784,7 +818,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
 
   // ---------- a round
   var G = null, SPRINT = 60, CALM = 20, EAR = 10, guided = false;
-  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; } G = null; }
+  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; if (G.day && !G.lock) { S.mode = G.was; S.level = G.lv; } } G = null; }
   function start(mode, path) {                              // path: opened from the theory level, so the next deck follows on and Back goes home
     if (typeof mode === "string") { S.mode = mode; guided = !!path; }
     S.level = levelOf(S.mode); topic = guided ? "" : topicOf(S.mode); openLv = ""; pushOne(); save();
@@ -830,7 +864,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
   function answer(i) {
     if (!G || G.lock || !G.card.opts[i]) return;
-    if (G.test) return testAnswer(i);
+    if (G.test) return testAnswer(i); if (G.day) return dayAnswer(i);
     if (!G.t0) { G.t0 = Date.now(); if (G.timed) G.timer = setInterval(tick, 100); }     // the clock starts with the first answer
     G.lock = true; G.asked++;
     var c = G.card, ok = i === c.at, k = S.mode + "|" + c.id, btns = root.querySelectorAll(".opt"), slow = Date.now() - G.shownAt > (G.D ? 9000 : 4000);
@@ -879,8 +913,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   $("again").onclick = function () { start(); };
   $("hearit").onclick = function () { var c = G && G.card; if (!c || !c.play) return; c.heard = true; playIt(c.play()); };      // the same sound again (22 Dec 2026: the button was drawn but never connected)
   $("change").onclick = home; $("back").onclick = topicsAgain;
-  $("quit").onclick = function () { hush(); if (G && G.asked && !G.test) finish(); else { dropRound(); home(); } };
-  $("skip").onclick = function (e) { if (G && G.test && !G.lock) testAnswer(-1); else if (G && G.held) { e.stopPropagation(); hush(); go(); } };
+  $("quit").onclick = function () { hush(); if (G && G.day) { if (G.lock) return dayDone(!!G.over); dropRound(); dayOn = false; return home(); } if (G && G.asked && !G.test) finish(); else { dropRound(); home(); } };
+  $("skip").onclick = function (e) { if (G && G.day) { e.stopPropagation(); hush(); return dayDone(!!G.over); } if (G && G.test && !G.lock) testAnswer(-1); else if (G && G.held) { e.stopPropagation(); hush(); go(); } };
   $("retest").onclick = function () { setOpen(false); startTest(); };
   $("game").addEventListener("click", function (e) { if (G && G.held && !G.card.opts[0].p && Date.now() - G.held > 300 && !e.target.closest("[data-c=quit], .hearit")) go(); });      // after a wrong answer: read it, then tap to go on
   $("chip").onclick = function () { setOpen($("set").hidden); };
@@ -893,6 +927,6 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (i >= 0 && G.card.opts[i]) { e.preventDefault(); answer(i); }
   });
   try { if (history.state && history.state.aamTopic) history.replaceState(null, ""); } catch (e) {}
-  home();
+  if (/[?&]today(=|&|$)/.test(location.search)) { dayOn = true; if (signedHere() && !pulled && !mem.th[S.inst]) { home(); setTimeout(function () { if (dayOn && !G && !pulled) dayOpen(); }, 6000); } else dayOpen(); } else home();
 })();
 </script>

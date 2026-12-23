@@ -138,11 +138,18 @@
 #aam-sight .fam .star.s2{animation-delay:.35s}#aam-sight .fam .star.s3{animation-delay:.7s}
 @keyframes ah-star{0%,10%{transform:scale(0)}25%{transform:scale(1.25)}35%,85%{transform:scale(1)}100%{transform:scale(0)}}
 @media (prefers-reduced-motion:reduce){#aam-sight .fam .scanbar,#aam-sight .fam .scan-n,#aam-sight .fam .cursor,#aam-sight .fam .flip i,#aam-sight .fam .star{animation:none}#aam-sight .fam .scan-n,#aam-sight .fam .star{opacity:1;transform:none}#aam-sight .fam .cursor{transform:translateX(70px)}}
+#aam-sight .dayq{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;box-sizing:border-box}
+#aam-sight .dayq span{flex:1;display:grid;gap:1px}#aam-sight .dayq b{font:600 15.5px/1.3 var(--body)}#aam-sight .dayq small{font:500 13.5px/1.3 var(--body);color:var(--muted)}
+#aam-sight .dayq i{font:700 14px/1 var(--body);font-style:normal;min-height:40px;padding:0 16px;border-radius:999px;background:#E2B552;color:#15181D;display:grid;place-items:center}#aam-sight .dayq i[hidden]{display:none}#aam-sight .dayq.done i{background:none;color:#12805c;font-size:20px}#aam-sight .dayq.done small{color:#12805c}
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
     <div data-r="prof" hidden style="display:grid;gap:12px">
       <div class="hi"><h1 data-r="hi">Hi!</h1><p class="muted" data-r="mail"></p></div>
+      <div class="panel" data-r="day-box" hidden>
+        <h2>Today's questions</h2>
+        <div data-r="day" style="display:grid;gap:8px"></div>
+      </div>
       <div class="panel" data-r="plans-box">
         <h2>Your homework</h2>
         <div data-r="plans" style="display:grid;gap:10px"></div>
@@ -262,7 +269,7 @@
     $("out-free").hidden = mode !== "up";
   }
   function drawSetup() { drawProfile(); }                  // the shared code calls this after bringing the account's progress here
-  function acctChanged() { drawProfile(); if (acctSignedIn()) { loadPlans(); loadPractice(); loadLib(); } else { plans = []; drawPlans(); } }
+  function acctChanged() { drawProfile(); if (acctSignedIn()) { loadPlans(); loadPractice(); loadLib(); drawToday(); } else { plans = []; drawPlans(); } }
   // ---- practice minutes (21 Dec 2026): the account core counts them on the tool pages (users/<uid>/days/<date>); minutes still
   // waiting on this device ("aam-usage-q") are added so the page is never behind
   var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TOOLN = { player: "Play-along", theory: "Theory", ear: "Ear training", sight: "Sight-reading" };
@@ -318,6 +325,22 @@
     if (last) practice.forEach(function (o) { if (o.day >= last) since += o.total; });
     $("pr-since").hidden = !last; if (last) $("pr-since").textContent = "Since your last planner (" + fmtDate(last) + "): " + mins(since) + ".";
   }
+  // ---- one theory and one ear training question a day, at the student's own level (23 Dec 2026, Alex). The apps ask it (?today) and keep the
+  // answer with their scores ("qd": { day: 1 right, 0 not }), so it follows the account; this device's copy is read too, so it shows at once.
+  function drawToday() {
+    var A = window.AAM_ACCT, box = $("day"), beta = /[?&]beta(=|&|$)/.test(location.search), B = "https://alexattardmusic.com"; if (!A || !A.dataGet || !acctSignedIn()) return;
+    var local = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }, top = function (m) { var n = 0; ["th", "now"].forEach(function (f) { var o = (m || {})[f] || {}; Object.keys(o).forEach(function (i) { n = Math.max(n, +o[i] || 0); }); }); return n; };
+    Promise.all(["theory", "ear"].map(function (n) { return A.dataGet(n).then(function (v) { return v || {}; }, function () { return {}; }); })).then(function (got) {
+      var today = isoDay(Date.now()), mine = got.map(function (v, i) { var m = local(i ? "aam-ear" : "aam-cards"), q = Object.assign({}, v.qd || {}, m.qd || {}); return { q: q, lv: Math.max(top(v), top(m)) }; });
+      box.innerHTML = ""; $("day-box").hidden = false;
+      [["Theory", "/theory/" + (beta ? "?beta&today" : "?today")], ["Ear training", (beta ? "/theory/?beta&ear&today" : "/ear-training/?today")]].forEach(function (x, i) {
+        var m = mine[i], done = today in m.q, a = document.createElement("a"), t = document.createElement("span"), b = document.createElement("b"), s = document.createElement("small"), g = document.createElement("i");
+        a.className = "dayq" + (done ? " done" : ""); a.href = B + (m.lv ? x[1] : x[1].replace(/[?&]today$/, "")); b.textContent = x[0]; s.textContent = !m.lv ? "Find your level first, about 3 minutes" : done ? (m.q[today] ? "Right! A new one tomorrow" : "Answered. A new one tomorrow") : "Level " + m.lv;
+        g.textContent = !m.lv ? "Start" : done ? (m.q[today] ? "✓" : "Again tomorrow") : "Answer"; if (done && !m.q[today]) g.hidden = true; t.appendChild(b); t.appendChild(s); a.appendChild(t); a.appendChild(g); a.onclick = function () { track("aam_day_open", { app: i ? "ear" : "theory", state: !m.lv ? "level" : done ? "done" : "ask" }); }; box.appendChild(a);
+      });
+    });
+  }
+  window.addEventListener("pageshow", function (e) { if (e.persisted) drawToday(); });
   // ---- books and play-alongs unlocked with a code: the player saves them to the account (users/<uid>/data/library)
   function loadLib() {
     if (!acct.F || !acct.user) return;
@@ -366,7 +389,7 @@
     window.AAM_ACCT.hw.keep(plans, secs);
   }
   function hwLinks(p, i, it) { var C = window.AAM_ACCT && window.AAM_ACCT.hw; return C ? C.links(p, i, it) : []; }      // what a line opens: one copy, in account/header.js
-  window.addEventListener("aam-acct-ready", function () { if (plans.length) drawPlans(); });
+  window.addEventListener("aam-acct-ready", function () { if (plans.length) drawPlans(); drawToday(); });
   function planCard(p, old) {
     var box = document.createElement("div"); box.className = "plan" + (old ? " old" : "");
     var head = document.createElement("div"); head.className = "ph";
@@ -390,10 +413,10 @@
           acct.F.updateDoc(acct.F.doc(acct.db, "planners", p.id), { items: items }).then(function () { track("aam_planner_tick", { done: cb.checked }); }, function () { it.done = !cb.checked; cb.checked = it.done; count(); msg("That tick didn't save. Check your connection."); });
         };
         var s = hwSecs(p, i), said = HW ? HW.say(it, hwSecs(p, i + "h"), true) : "", hm = document.createElement("span"), how1 = document.createElement("span"), w2 = document.createElement("span");
-        hm.className = "hm"; hm.textContent = [said, s >= 60 && it.how !== "practiced" ? mins(s) + " practiced" : ""].filter(Boolean).join(" · "); hm.hidden = !hm.textContent; how1.className = "hm no"; how1.hidden = true;
+        hm.className = "hm"; hm.textContent = [it.carried && !it.done && !old ? "From last week" : "", old && it.moved ? "Moved to your new homework" : said, s >= 60 && it.how !== "practiced" ? mins(s) + " practiced" : ""].filter(Boolean).join(" · "); hm.hidden = !hm.textContent; how1.className = "hm no"; how1.hidden = true;
         w2.appendChild(sp); w2.appendChild(hm); w2.appendChild(how1); lab.appendChild(cb); lab.appendChild(w2);
         li.appendChild(lab);
-        var ls = hwLinks(p, i, it);
+        var ls = old && it.moved ? [] : hwLinks(p, i, it);      // a line that moved is practiced from the new planner, where it counts
         if (ls.length) {
           var b = document.createElement(ls.length > 1 ? "button" : "a"), go = function (n) { track("aam_hw_practice", { how: (it.go || {}).to || "choose", pick: n }); };
           b.className = "pr" + (s >= 60 ? " again" : ""); b.textContent = "Practice"; b.setAttribute("aria-label", "Practice: " + it.t);
@@ -431,7 +454,7 @@
     box.appendChild(planCard(plans[0], false));                                   // this week's planner, open
     if (plans.length > 1) {
       var det = document.createElement("details"); det.className = "older";
-      var sm = document.createElement("summary"); sm.textContent = "Earlier planners (" + (plans.length - 1) + ")"; det.appendChild(sm);
+      var sm = document.createElement("summary"); var li0 = plans[1].items || [], dn = li0.filter(function (x) { return x.done; }).length; sm.textContent = "Earlier planners (" + (plans.length - 1) + ")" + (li0.length ? " · the last one: " + dn + " of " + li0.length + " done" : ""); det.appendChild(sm);
       var inner = document.createElement("div"); inner.style.cssText = "display:grid;gap:10px";
       plans.slice(1, 12).forEach(function (p) { inner.appendChild(planCard(p, true)); });
       det.appendChild(inner); box.appendChild(det);

@@ -251,7 +251,7 @@
   function hwKeep(all, secs) {                             // all: the planners, newest first
     var p = all[0], slugs = []; if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
     all.slice(0, 12).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.go && it.go.to === "tune" && slugs.indexOf(it.go.slug) < 0) slugs.push(it.go.slug); }); });
-    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, slugs: slugs, at: Date.now() });
+    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, slugs: slugs, at: Date.now() });
   }
   function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
     var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
@@ -491,7 +491,7 @@
     d.setAttribute("aria-label", "Your homework"); hd.appendChild(el("b", "", "Your homework")); hd.appendChild(n); hd.appendChild(x); err.hidden = true;
     var count = function () { var k = h.items.filter(function (it) { return it.done; }).length; n.textContent = k === h.items.length ? "All done" : k + " of " + h.items.length + " done"; };
     h.items.forEach(function (it, i) {
-      var li = el("li", it.done ? "done" : ""), lab = el("label"), cb = el("input"), w = el("span"); cb.type = "checkbox"; cb.checked = it.done; w.appendChild(el("span", "", it.t)); var m = mins(hwTotal(i)), sm = el("small"), say = function () { sm.textContent = [hwSay(it, hwHeard(i), true) || (m ? "" : ""), m && it.how !== "practiced" ? m : ""].filter(Boolean).join(" · "); sm.hidden = !sm.textContent; }; say(); w.appendChild(sm);
+      var li = el("li", it.done ? "done" : ""), lab = el("label"), cb = el("input"), w = el("span"); cb.type = "checkbox"; cb.checked = it.done; w.appendChild(el("span", "", it.t)); var m = mins(hwTotal(i)), sm = el("small"), say = function () { sm.textContent = [it.carried && !it.done ? "From last week" : "", hwSay(it, hwHeard(i), true) || (m ? "" : ""), m && it.how !== "practiced" ? m : ""].filter(Boolean).join(" · "); sm.hidden = !sm.textContent; }; say(); w.appendChild(sm);
       lab.appendChild(cb); lab.appendChild(w); li.appendChild(lab);
       cb.onchange = function () { var on = cb.checked, set = function (v) { it.done = cb.checked = v; li.className = v ? "done" : ""; count(); }; set(on); err.hidden = true; if (on && !hwMay(it, hwTotal(i)) && !((it.best || 0) >= hwPass(it))) { set(false); err.textContent = "Tap Practice first. This one is done when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + hwNeed(it) / 60 + (hwNeed(it) === 60 ? " minute" : " minutes")) + "."; err.hidden = false; return; }
         hwTick(i, on).then(function () { it.how = on ? (hwGet().items[i] || {}).how : ""; say(); }, function () { set(!on); err.textContent = "That tick didn't save. Check your connection."; err.hidden = false; }); };

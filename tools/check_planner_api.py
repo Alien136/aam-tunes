@@ -161,6 +161,30 @@ for k in [k for k in db.store if k.startswith("planners/") and k != "planners/" 
 db.store["users/u-has/days/" + today]["hw"] = {h["id"] + "_0": 420, "old_0": 60}
 u = c.post("/usage", data=dict(code=CODE, email="has@example.com", days="7")).get_json()
 expect(u["homework"]["id"] == h["id"] and [i["secs"] for i in u["homework"]["items"]] == [420, 0, 0, 0], "the teacher sees the minutes on each homework line (%s)" % [i["secs"] for i in u["homework"]["items"]])
+# from week to week (23 Dec 2026): unfinished lines are carried on purpose, with what was earned on them
+sys.path.insert(0, os.path.join(ROOT, "tools")); import send_planner as SP
+import datetime
+day = lambda n: (datetime.date.today() - datetime.timedelta(days=n)).isoformat()
+for k in [k for k in db.store if k.startswith("planners/") or "/days/" in k]: del db.store[k]
+T = lambda slug, bpm: {"to": "tune", "slug": slug, "bpm": bpm}
+send = lambda d, items, **kw: c.post("/planner", data=form(date=d, items=json.dumps(items), **kw), content_type="multipart/form-data")
+p1 = send(day(9), [{"t": "F major", "go": T("f-major", 100)}, {"t": "Minuet", "go": T("minuet", 90)}, {"t": "Band part", "go": {"to": "scan"}}, "Long tones", {"t": "Saints", "go": T("saints", 80)}]).get_json()["id"]
+o = db.store["planners/" + p1]["items"]; o[0].update(done=True, how="passed", best=95, bpm=80, clean=80, **{"from": 60}); o[1].update(best=62, bpm=60, n=1); o[4].update(done=True, how="passed", best=91, bpm=80, clean=80)
+db.store["users/u-has/days/" + day(8)] = {"player": 900, "hw": {p1 + "_0": 600, p1 + "_1": 240, p1 + "_0h": 300}}; db.store["users/u-has/days/" + day(6)] = {"theory": 30}
+use = lambda: c.post("/usage", data=dict(code=CODE, email="has@example.com", days="60")).get_json()
+w1 = use(); adv = [SP.advice(i) for i in w1["weeks"][0]["items"]]
+expect(adv == ["carry if the goal still stands: starts at 80", "carry: started", "carry once: not touched", "carry once: not touched", "off the list: goal reached"], "what to do with each line of last week (%s)" % adv)
+r2 = send(day(2), [{"t": "New lick"}, {"carry": {"id": p1, "line": 0, "go": T("f-major", 110)}}, {"carry": {"id": p1, "line": 1, "t": "Minuet, bars 1 to 8"}}, {"carry": {"id": p1, "line": 2, "idle": 1}}]); p2 = r2.get_json()["id"]; n2 = db.store["planners/" + p2]["items"]; o = db.store["planners/" + p1]["items"]
+expect(n2[1] == {"t": "F major", "done": False, "carried": 1, "go": T("f-major", 110), "best": 95, "bpm": 80, "clean": 80, "from": 60} and n2[2]["t"] == "Minuet, bars 1 to 8" and n2[2]["best"] == 62 and n2[2]["n"] == 1 and n2[0] == {"t": "New lick", "done": False}, "carried lines keep their speed and score, take a new goal or new words, and start the week not done (%s)" % n2)
+expect([bool(i.get("moved")) for i in o] == [True, True, True, False, False] and o[0]["done"], "the old planner says which lines moved, and keeps its ticks")
+r3 = send(day(1), [{"carry": {"id": p1, "line": 4, "go": T("saints", 80)}}]); expect("clean" not in db.store["planners/" + r3.get_json()["id"]]["items"][0], "a goal they already play has to be played again for the star"); del db.store["planners/" + r3.get_json()["id"]]; o[4].pop("moved", None)
+for bad in ({"id": p1, "line": 9}, {"id": "nope", "line": 0}, {"id": p1}, "x"): expect(send(day(1), [{"carry": bad}]).status_code == 400, "a line that isn't there can't be carried (%s)" % (bad,))
+expect(send(day(1), [{"carry": {"id": p1, "line": 0}}], email="new@example.com").status_code == 400, "nor another student's")
+db.store["users/u-has/days/" + day(1)] = {"player": 120, "ear": 30, "hw": {p2 + "_1": 90}}; db.store["users/u-has/data/theory"] = {"v": {"th": {"alto": 4}, "qd": {day(1): 1, day(0): 0, "x": 1}}}
+w2 = use(); it = w2["weeks"][0]["items"]; txt = "\n".join(SP.checkin(w2, "Maya")); print(txt)
+expect([SP.touched(i) for i in it] == [False, True, False, False], "last week's score doesn't count as this week's practice"); expect("ASK ALEX: not touched 2 weeks running" in SP.advice(it[3]) and SP.advice(it[2]) == "carry once: not touched" and "carried 1 time" in txt, "not touched two weeks running: Alex decides; practiced last week but not this one: it comes back")
+expect(SP.week_of(w2, 0) == (1, 150) and SP.week_of(w2, 1) == (1, 930) and "2 of 5 done" in txt and "Question of the day, theory: 2 answered since the planner, 1 right" in txt, "each week has its own days and minutes (%s, %s)" % (SP.week_of(w2, 0), SP.week_of(w2, 1)))
+expect(SP.carry_item("3", w2["weeks"][0])[0] == {"carry": {"id": p2, "line": 2, "idle": 1}} and SP.carry_item("4", w2["weeks"][0])[0]["carry"]["idle"] == 2 and SP.carry_item("2", w2["weeks"][0])[0]["carry"]["idle"] == 0 and SP.carry_item("2 bpm=90", w2["weeks"][0])[1] == {"bpm": "90"} and SP.carry_item("1 = Two licks", w2["weeks"][0])[0]["carry"]["t"] == "Two licks", "--carry 3, '2 bpm=90', '1 = new words'")
 # limits (23 Dec 2026)
 n = len(box); expect(c.post("/pass", data=dict(email="stranger@example.com")).status_code == 410 and len(box) == n, "the old emailed scanner link is closed: nothing is mailed to anyone")
 def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code

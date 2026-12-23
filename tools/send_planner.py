@@ -12,6 +12,8 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
   AAM_CODE=... python3 tools/send_planner.py --link <id> --item "1 >> scan"        Practice buttons for a planner already sent
 Practice buttons: end a homework line with ">> tune <name> [key=F] [bpm=80] [bars=1-8] [min=5] [pass=80]", ">> scan", ">> theory", ">> ear", ">> sight" or ">> none"
 (nothing to open). Without ">>" the student chooses: scan the page, or find it in the play-alongs. --notify emails the student.
+Unfinished lines of the last planner: --carry 3 brings line 3 back with what was earned on it (repeat). '3 bpm=90' sets a new goal, '3 = new words' changes its words.
+  AAM_CODE=... python3 tools/send_planner.py --checkin student@example.com     how the last planner went, line by line, what to carry over, and week by week
   AAM_CODE=... python3 tools/send_planner.py --usage parent@example.com [--days 14]
                                                                              practice minutes per day and tool, from the student's account
 
@@ -109,6 +111,57 @@ def how(i):
     return "Marked by student" + (", " + ("best " if i.get("best") else "") + best if best else "")
 
 
+def goal_met(i): return bool(i.get("goal") and i.get("clean") and i["clean"] >= i["goal"] * 0.97)
+def touched(i): return bool(i["done"] or i["secs"] >= 60 or not i.get("carried") and (i.get("best") or i.get("times") or i.get("clean")))      # a carried line brings last week's score along: only new minutes count
+
+
+def advice(i):
+    """What to do with last week's line: Alex's rules, 23 Dec 2026. The lesson has the last word."""
+    if i.get("moved"): return "already carried"
+    if goal_met(i): return "off the list: goal reached"
+    if i["done"] and i.get("goal"): return "carry if the goal still stands: starts at %s" % (i.get("clean") or i.get("from") or "the first step")
+    if i["done"]: return "off the list: done"
+    if i.get("to") == "none": return "ask in the lesson"
+    if touched(i): return "carry: started"
+    if i.get("idle"): return "ASK ALEX: not touched %d weeks running. Shorten it, swap it or drop it" % (i["idle"] + 1)
+    return "carry once: not touched"
+
+
+def week_of(r, k):
+    """The days between one planner and the next -> (days practiced, seconds)."""
+    w = r["weeks"][k]; end = r["weeks"][k - 1]["date"] if k else "9999"
+    ds = [sum(d.get(t, 0) for t in ("player", "theory", "ear", "sight")) for d in r["days"] if (w["date"] or "") <= d["day"] < end]
+    return sum(1 for s in ds if s >= 60), sum(ds)
+
+
+def checkin(r, who):
+    """The lines printed before a lesson: this planner, what to do with each line, then the weeks before."""
+    if not r.get("account"): return ["No account with %s yet." % who]
+    if not r.get("weeks"): return ["No planner in their account yet."] if "weeks" in r else ["The service in use can't report week by week yet: it needs a new build."]
+    w = r["weeks"][0]; n = sum(1 for i in w["items"] if i["done"]); d, s = week_of(r, 0); m = lambda x: "%d min" % round(x / 60)
+    out = ["%s, planner of %s: %d of %d done. Practiced %d day%s, %s.%s" % (who, w["date"], n, len(w["items"]), d, "" if d == 1 else "s", m(s), "" if w.get("seen") else " Planner not opened yet.")]
+    for k, i in enumerate(w["items"]):
+        out.append("  %d. [%s] %s  (%s, %s%s)" % (k + 1, "x" if i["done"] else "~" if touched(i) else " ", i["t"], how(i), m(i["secs"]), ", carried %d time%s" % (i["carried"], "" if i["carried"] == 1 else "s") if i.get("carried") else ""))
+        out.append("       -> " + advice(i))
+    if len(r["weeks"]) > 1:
+        out.append("Week by week (planner, lines done, days and minutes practiced):")
+        for k, x in enumerate(r["weeks"]):
+            d, s = week_of(r, k); out.append("  %s  %d of %d done   %d day%s  %s%s" % (x["date"], sum(1 for i in x["items"] if i["done"]), len(x["items"]), d, " " if d == 1 else "s", m(s), "   (so far)" if not k else ""))
+    lv = r.get("levels") or {}
+    if lv: out.append("Levels: " + "; ".join("%s %s" % ({"theory": "theory", "ear": "ear training", "sight": "sight-reading"}[k], ", ".join("%d (%s)" % (v, i) for i, v in lv[k].items())) for k in ("theory", "ear", "sight") if lv.get(k)))
+    for k, name in (("theory", "theory"), ("ear", "ear training")):
+        q = {a: b for a, b in ((r.get("daily") or {}).get(k) or {}).items() if a >= (w["date"] or "")}
+        if q: out.append("Question of the day, %s: %d answered since the planner, %d right" % (name, len(q), sum(q.values())))
+    return out
+
+
+def carry_item(spec, week):
+    """'3', '3 bpm=90', '3 = new words' -> the line of the last planner to bring back."""
+    m = re.match(r"^\s*(\d+)\s*(?:=\s*(.+)|((?:\w+=\S+\s*)+))?$", spec)
+    if not m or not 1 <= int(m[1]) <= len(week["items"]): sys.exit("--carry takes a line number of the last planner (1 to %d): 3, '3 bpm=90' or '3 = new words'." % len(week["items"]))
+    return {"carry": dict({"id": week["id"], "line": int(m[1]) - 1, "idle": 0 if touched(week["items"][int(m[1]) - 1]) else week["items"][int(m[1]) - 1].get("idle", 0) + 1}, **({"t": m[2].strip()} if m[2] else {}))}, dict(x.split("=", 1) for x in (m[3] or "").split())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--email"); ap.add_argument("--student", default=""); ap.add_argument("--date"); ap.add_argument("--title", default="")
@@ -117,6 +170,7 @@ def main():
     ap.add_argument("--find", metavar="WORDS", help="look up a tune's name for >> tune"); ap.add_argument("--book", default="", help="with --find: only this booklet")
     ap.add_argument("--link", metavar="ID", help="add Practice buttons to a planner already sent: --link ID --item '1 >> tune ...' (line numbers from 1)")
     ap.add_argument("--notify", action="store_true", help="email the student that the homework is ready")
+    ap.add_argument("--carry", action="append", default=[], metavar="LINE", help="bring an unfinished line of the last planner into this one (repeat)"); ap.add_argument("--checkin", metavar="EMAIL", help="how the last planners went, before a lesson")
     ap.add_argument("--usage", metavar="EMAIL"); ap.add_argument("--days", type=int, default=14); ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if a.find:
@@ -131,6 +185,11 @@ def main():
         for p in r["planners"]: print("%s  %-40s %s/%s done%s" % (p["date"], p["title"][:40], p["done"], p["items"], "" if p["seen"] else "  (not opened yet)"))
         if not r["planners"]: print("No planners for", a.list)
         return
+    if a.checkin:
+        r = post("/usage", {"code": code, "email": a.checkin, "days": "60"})
+        if not r.get("ok"): sys.exit("Not read: " + r.get("error", "?"))
+        if a.json: print(json.dumps(r, indent=1)); return
+        print("\n".join(checkin(r, a.student or a.checkin))); return
     if a.usage:
         r = post("/usage", {"code": code, "email": a.usage, "days": str(a.days)})
         if not r.get("ok"): sys.exit("Not read: " + r.get("error", "?"))
@@ -175,8 +234,20 @@ def main():
     if a.delete:
         r = post("/planner-delete", {"code": code, "id": a.delete}); print("Deleted." if r.get("ok") else "Not deleted: " + r.get("error", "?")); return
     if not (a.email and a.date and a.pdf): sys.exit("--email, --date and --pdf are needed (see --help).")
-    data = open(a.pdf, "rb").read()
-    r = post("/planner", {"code": code, "email": a.email, "student": a.student, "date": a.date, "title": a.title, "items": json.dumps([parse_item(x) for x in a.item]), "notify": "1" if a.notify else ""}, {"pdf": (os.path.basename(a.pdf), data, "application/pdf")})
+    data = open(a.pdf, "rb").read(); rows = [parse_item(x) for x in a.item]
+    if a.carry:
+        w = post("/usage", {"code": code, "email": a.email, "days": "60"}).get("weeks") or sys.exit("No earlier planner to carry from.")
+        for spec in a.carry:
+            row, ch = carry_item(spec, w[0])
+            if ch:                                            # a new goal: the same link with the change
+                go = w[0]["items"][row["carry"]["line"]].get("go") or sys.exit("Line %s opens nothing, so it can't take %s." % (spec.split()[0], " ".join("%s=%s" % x for x in ch.items())))
+                for k, v in ch.items():
+                    if k == "bpm" and v.isdigit() and 40 <= int(v) <= 240 or k in ("min", "pass", "times") and v.isdigit(): go[k] = int(v)
+                    elif k == "bars" and re.match(r"^\d+-\d+$", v): go[k] = v
+                    else: sys.exit("Not understood in --carry: %s=%s" % (k, v))
+                row["carry"]["go"] = go
+            rows.append(row)
+    r = post("/planner", {"code": code, "email": a.email, "student": a.student, "date": a.date, "title": a.title, "items": json.dumps(rows), "notify": "1" if a.notify else ""}, {"pdf": (os.path.basename(a.pdf), data, "application/pdf")})
     if not r.get("ok"): sys.exit("Not sent: " + r.get("error", "?"))
     print("Sent to %s (id %s). %s" % (a.email, r["id"], "It's in their account now." if r.get("account") else "They have no account with that email yet: it will be there when they sign up with it.") + (" They were told by email." if r.get("mailed") else ""))
 

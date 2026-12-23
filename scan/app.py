@@ -1059,7 +1059,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=28, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=29, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1148,6 +1148,32 @@ def planner_mail(who, title, n):
     return mail(ACCT_FROM, who.email, "Your homework is ready", text, html)
 
 
+CARRY_KEEP = ("best", "bpm", "n", "clean", "from")            # what a student has already earned on a line goes with it
+
+
+def carry_line(x, c, email):
+    """An unfinished line of an earlier planner, for the new one (23 Dec 2026): c = {"id": planner, "line": number from 0, "t"?: new words, "go"?: new link or goal}.
+    -> (the new line, the old planner's reference, its number). What was earned stays; the minutes start again; "carried" counts the weeks."""
+    if not isinstance(c, dict): raise ValueError("carry")
+    ref = x["db"].collection("planners").document(str(c.get("id") or "x")); d = ref.get(); k = int(c.get("line"))
+    items = (d.get("items") or []) if d.exists and d.get("email") == email else []
+    if not 0 <= k < len(items): raise ValueError("carry")
+    old = items[k]; go = clean_go(c["go"]) if c.get("go") else old.get("go")
+    t = re.sub(r"\s+", " ", str(c.get("t") or old.get("t") or "")).strip()[:300]
+    new = {"t": t, "done": False, "carried": int(old.get("carried") or 0) + 1}
+    idle = max(0, min(20, int(c.get("idle") or 0)))           # weeks in a row without practice on it, as the teacher's tool counted them
+    if idle: new["idle"] = idle
+    if go: new["go"] = go
+    same = isinstance(go, dict) and isinstance(old.get("go"), dict) and all(go.get(f) == old["go"].get(f) for f in ("to", "slug", "key", "bars"))
+    if same or (not go and not old.get("go")):
+        for f in CARRY_KEEP:
+            if old.get(f): new[f] = old[f]
+        if old.get("done"): new.pop("n", None)                # a finished "3 times" starts again
+        g = (go or {}).get("bpm")
+        if g and new.get("clean") and new["clean"] >= g: new.pop("clean")      # a goal they already play is earned again, not given
+    return new, ref, k
+
+
 @app.route("/planner", methods=["POST"])
 def planner_route():
     if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can send planners."), 403
@@ -1160,8 +1186,12 @@ def planner_route():
     try: items = json.loads(request.form.get("items") or "[]")
     except Exception: return jsonify(ok=False, error="items must be a JSON list of homework lines."), 400
     if not isinstance(items, list) or len(items) > 40 or not all(isinstance(x, (str, dict)) for x in items): return jsonify(ok=False, error="items must be a list of up to 40 lines."), 400
-    rows = []                                                 # a line is its words, or {"t": words, "go": what its Practice button opens}
+    rows, moved = [], {}                                      # a line is its words, {"t": words, "go": what its Practice button opens}, or {"carry": {...}}: an unfinished line of an earlier planner
     for x in items:
+        if isinstance(x, dict) and x.get("carry"):
+            try: r, ref, k = carry_line(fbx(), x["carry"], email)
+            except (ValueError, TypeError, KeyError): return jsonify(ok=False, error="A carried line isn't in an earlier planner of this student."), 400
+            rows.append(r); moved.setdefault(ref.id, (ref, []))[1].append(k); continue
         t = re.sub(r"\s+", " ", str(x.get("t") or "") if isinstance(x, dict) else x).strip()[:300]
         if not t: continue
         try: g = clean_go(x.get("go")) if isinstance(x, dict) else None
@@ -1174,6 +1204,10 @@ def planner_route():
     x["bucket"].blob(path).upload_from_string(data, content_type="application/pdf")
     x["db"].collection("planners").document(pid).set({"email": email, "student": student, "date": date, "title": title, "teacher": "Alex Attard",
         "items": rows, "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP})
+    for ref, ks in moved.values():                            # the old planner says where the line went
+        old = [dict(i) for i in ref.get().get("items") or []]
+        for k in ks: old[k]["moved"] = True
+        ref.update({"items": old})
     try: who = x["auth"].get_user_by_email(email); has = True
     except Exception: who, has = None, False
     mailed = False
@@ -1351,20 +1385,27 @@ def usage_route():
                         "scans": int(v.get("scans") or 0), "hw": {str(k): int(t or 0) for k, t in (v.get("hw") or {}).items()}, "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
     lib = x["db"].collection("users").document(uid).collection("data").document("library").get()
     books = sorted(((b or {}).get("title") or k) for k, b in ((lib.to_dict() or {}).get("pdfs") or {}).items()) if lib.exists else []
+    daily = {}
     levels = {}                                               # where the student stands: theory and ear per instrument, sight-reading per level set
     for name in ("theory", "ear"):
         s = x["db"].collection("users").document(uid).collection("data").document(name).get()
         v = ((s.to_dict() or {}).get("v") or {}) if s.exists else {}
         lv = dict(v.get("th") or {}); lv.update({k: max(n, lv.get(k, 0)) for k, n in (v.get("now") or {}).items()})     # placed at, or raised since by practice
         if lv: levels[name] = {str(k): int(n) for k, n in lv.items()}
+        qd = {str(k): int(bool(r)) for k, r in (v.get("qd") or {}).items() if re.match(r"^20\d\d-\d\d-\d\d$", str(k))}      # the question of the day: right or not, by day
+        if qd: daily[name] = qd
     s = x["db"].collection("users").document(uid).get()
     sv = ((s.to_dict() or {}).get("sight") or {}) if s.exists else {}
     if sv.get("placed") and isinstance(sv.get("level"), dict): levels["sight"] = {str(k): int(v) + 1 for k, v in sv["level"].items() if isinstance(v, (int, float))}
     hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
     ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
-    if ps:
-        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "goal": (i.get("go") or {}).get("bpm") if isinstance(i.get("go"), dict) else None, "clean": i.get("clean"), "from": i.get("from"), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
-    return jsonify(ok=True, account=True, homework=hw, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
+    def lines(p):
+        return [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"),
+                 "goal": (i.get("go") or {}).get("bpm") if isinstance(i.get("go"), dict) else None, "to": (i.get("go") or {}).get("to") if isinstance(i.get("go"), dict) else None, "clean": i.get("clean"), "from": i.get("from"),
+                 "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]
+    weeks = [{"id": p.id, "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "items": lines(p)} for p in ps[:8]]      # the last planners, newest first: how each week went
+    if weeks: hw = weeks[0]
+    return jsonify(ok=True, account=True, homework=hw, weeks=weeks, daily=daily, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

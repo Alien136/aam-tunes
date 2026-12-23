@@ -1,5 +1,9 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 23 Dec 2026: week to week and question of the day (test copy, waiting for "ship")
+- Try: /account/?beta (Today's questions). Code: `carry_line`, `usage_route` weeks/daily in scan/app.py; `checkin`, `advice`, `carry_item` in tools/send_planner.py; `drawToday` in account/page.html; `dayOpen` and friends in theory/cards.html.
+- To ship: Cloud Build (v29) FIRST, then release player + cards + sight + account + header (release.py), then the lesson-planner skill (carry lines, app check-in). No rules change.
+
 ## 24 Dec 2026: speed steps to the goal tempo (test copy, waiting for "ship")
 - Try it: /account/?beta&sample=1, then Practice on "When the Saints" (goal 100). Core: `hwGoal`, `hwSteps`, `hwSpeed`, `hwBegin`, `hwLadder`, `hwTake` in account/header.js; planner item fields `clean` and `from`; `prev` on the device comes from older planners with the same tune. Checks: tools/check_steps.js 27, check_homework.js 55, check_record.js 65.
 - To ship: release player + sight + account + header (release.py). The scan service (v28) already reports goal, clean and from.
