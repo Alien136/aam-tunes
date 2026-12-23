@@ -14,6 +14,11 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 24 December 2026 (test copy): the screen stays on; Check me is a pop-up
+- **Added**: the phone's screen stays on in every app and on My account from the first touch, while the band plays, the microphone listens or the student touches the page. Ten quiet minutes later it may sleep again. Phones may refuse (low battery).
+- **Changed**: Check me opens a pop-up over the music that needs an answer: Record myself, Play with the band or Not now. A tap beside it doesn't close it.
+- **Fixed**: the well-done pop-up was stretched tall on iPhone, with a ring around its button.
+
 ## 23 December 2026 (test copy): homework with Practice buttons
 - **Added**: every line of a student's planner on My account has a Practice button that opens what it needs: the tune (in the key and at the speed the teacher set, without the booklet's code), the scanner, theory, ear training or sight-reading. A line with no link asks: scan the page, or find it in my play-alongs.
 - **Added**: the minutes practiced show on each line, and in the play-along a bar names the homework line, counts its minutes and has a Done button. A student's own scan can be a homework line.

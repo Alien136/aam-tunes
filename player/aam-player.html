@@ -337,8 +337,6 @@
 #aam-play .hw-bar button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9bf7c; background: #fff; color: #15181d; font: 600 13.5px/1 var(--body); cursor: pointer; }
 #aam-play .aam-hwb .no { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0c6aa3; font: 600 13px/1 var(--body); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 #aam-play .hw-bar.ask { flex-wrap: wrap; padding: 10px 12px; } #aam-play .hw-bar.ask p { flex: 1 1 100%; font-weight: 600; white-space: normal; }
-#aam-play .hw-bar.chk .two { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #aam-play .hw-bar.chk .two button { min-height: 56px; border-radius: 12px; background: #0c77ba; border-color: #0c77ba; color: #fff; font: 700 15px/1.25 var(--body); padding: 6px 8px; text-align: center; } #aam-play .hw-bar.chk .two button + button { background: #fff; color: #0c6aa3; border-color: #0c77ba; }
-#aam-play .hw-bar.chk small { display: block; font: 500 12.5px/1.3 var(--body); } #aam-play .hw-bar.ask.chk p.how { font: 500 13px/1.4 var(--body); color: #4c4a3f; } #aam-play .hw-bar.chk .no { min-height: 44px; border: 0; background: none; color: #0c6aa3; text-decoration: underline; padding: 0 4px; } #aam-play .hw-bar.chk .no:last-child { margin-left: auto; }
 #aam-play .hw-bar.ask .l { flex: 1 1 100%; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; } #aam-play .hw-bar.ask .l button { min-height: 44px; border-radius: 10px; text-align: left; line-height: 1.3; padding: 6px 12px; width: 100%; }
 /* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
 #aam-play.is-learning [data-r="play"], #aam-play.is-learning [data-r="p-play"] { visibility: hidden; pointer-events: none; }
@@ -6808,16 +6806,7 @@ function aamLibrary() {
         var no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
         A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null });
       };
-      var ask = function (i) {                             // Check me: two ways to play it for the app
-        var h = A.hw.get(), it = h && h.items[i]; if (!it) return; var need = A.hw.need(it) / 60;
-        bar.className = "hw-bar ask chk"; bar.innerHTML = "<p>How do you want to play it?</p><div class=\"two\"><button type=\"button\" data-c=\"rec\">Record myself<small>Your own speed</small></button><button type=\"button\" data-c=\"band\">With the band<small>Two bars of count-in</small></button></div>" +
-          '<p class="how">Pass with ' + A.hw.pass(it) + "% of the notes right" + (A.hw.reps(it) > 1 ? ", " + A.hw.reps(it) + " times" + (it.n ? " (" + it.n + " done)" : "") + ". You can play them all in one recording." : ". Try as often as you like.") + " Or keep practicing with the microphone on: " + need + (need === 1 ? " minute" : " minutes") + ' also finish' + (need === 1 ? "es" : "") + ' it.</p><button type="button" class="no" data-c="mic">Microphone not working?</button><button type="button" class="no" data-c="x">Cancel</button>';
-        [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var c = b.getAttribute("data-c");
-          if (c === "rec" || c === "band") { draw(); window.AAM_CHECK[c](); AAM_TRACK.event("aam_hw_check", { how: c }); return; }
-          if (c === "x") return draw();
-          if (A.hw.may(it, A.hw.total(i))) { A.hw.tick(i, true).catch(function () { draw(); }); AAM_TRACK.event("aam_hw_check", { how: "self" }); }
-          else bar.querySelector(".how").textContent = "Practice it with Play for " + need + (need === 1 ? " minute (" : " minutes (") + Math.floor(A.hw.total(i) / 60) + " so far). Then you can mark it done here, and your teacher sees that you marked it yourself."; }; });
-      };
+      var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }); };      // Check me: the pop-up is in account/header.js
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
       window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); });
       window.addEventListener("aam-take", function (e) {

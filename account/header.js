@@ -326,6 +326,30 @@
     if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
     if (fair) hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need });
   }
+  // Check me (24 Dec 2026, Alex: "this info window is too big ... a popup that needs an answer in order to disappear because people shouldn't be able to
+  // accidentally press away and get stuck"): over the page, closed only by one of its buttons. run: what "rec" and "band" do
+  function hwPick(i, run) {
+    var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
+    var d = el("dialog", "aam-hwc pick"), need = hwNeed(it) / 60, min = need + (need === 1 ? " minute" : " minutes"), reps = hwReps(it);
+    var btn = function (cls, k, label, small, fn) { var b = el("button", cls); b.setAttribute("data-c", k); b.appendChild(el("span", "", label)); if (small) b.appendChild(el("small", "", small)); b.onclick = fn; return b; };
+    var fact = function (ul, bold, text) { var li = el("li"); li.appendChild(el("b", "", bold)); li.appendChild(document.createTextNode(text)); ul.appendChild(li); };
+    var title = function (t) { d.innerHTML = ""; var e = el("h2", "", t); e.id = "aam-hwc-t"; d.setAttribute("aria-labelledby", "aam-hwc-t"); d.appendChild(e); };
+    var start = function (k) { return function () { d.close(); ga("aam_hw_check", { how: k }); run[k](); }; };
+    var main = function () {
+      title("How do you want to play it?"); var two = el("div", "two"), ul = el("ul"), row = el("div", "row");
+      two.appendChild(btn("go", "rec", "Record myself", "Your own speed", start("rec"))); two.appendChild(btn("go alt", "band", "With the band", "Two bars of count-in", start("band"))); d.appendChild(two);
+      fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all." : ".")); fact(ul, "Or: ", min + " of practice with the microphone on."); d.appendChild(ul);
+      row.appendChild(btn("stay", "mic", "Microphone not working?", "", mic)); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row);
+    };
+    var mic = function () {
+      var may = hwMay(it, hwTotal(i)), row = el("div", "row"); title("Microphone not working?");
+      d.appendChild(el("p", "how", may ? "You have practiced this long enough to mark it done yourself. Your teacher sees that you marked it." : "Practice it with the Play button for " + min + " (" + Math.floor(hwTotal(i) / 60) + " so far). Then you can mark it done here. Your teacher sees that you marked it."));
+      if (may) row.appendChild(btn("go", "self", "Mark it done", "", function () { d.close(); ga("aam_hw_check", { how: "self" }); hwTick(i, true).catch(function () {}); }));
+      row.appendChild(btn(may ? "stay" : "go", "back", may ? "Go back" : "OK, go back", "", main)); d.appendChild(row);
+    };
+    main(); d.addEventListener("cancel", function (e) { e.preventDefault(); }); d.addEventListener("close", function () { d.remove(); });
+    document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true });
+  }
   // Well done (23 Dec 2026, Alex: "we should show the student that they passed ... reward them with something or give them an animation ... than allow them to
   // click the next one"). It waits until they have stopped playing. A star for every line of the homework; Next says what comes next.
   function hwCheer(i, o) {
@@ -347,7 +371,7 @@
     stay.onclick = function () { d.close(); }; d.appendChild(go); d.appendChild(stay);
     var calm = false; try { calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     if (!calm && !part) { var cf = el("div", "conf"), C = ["#e2b552", "#0c77ba", "#12805c", "#1da1f2", "#f0d48a"]; for (var q = 0; q < (all ? 70 : 38); q++) { var b = el("b"); b.style.cssText = "left:" + Math.random() * 100 + "%;background:" + C[q % 5] + ";--x:" + (Math.random() * 120 - 60) + "px;--r:" + Math.round(Math.random() * 900 - 450) + "deg;animation-delay:" + (Math.random() * 0.45).toFixed(2) + "s;animation-duration:" + (1.5 + Math.random() * 1.1).toFixed(2) + "s"; cf.appendChild(b); } d.appendChild(cf); setTimeout(function () { cf.remove(); }, 3400); }
-    d.addEventListener("close", function () { d.remove(); }); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); go.focus({ preventScroll: true }); ga("aam_hw_cheer", { kind: o.kind, all: all ? 1 : 0, part: part ? 1 : 0 });
+    d.addEventListener("close", function () { d.remove(); }); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true }); ga("aam_hw_cheer", { kind: o.kind, all: all ? 1 : 0, part: part ? 1 : 0 });
   }
   // What a line's Practice button opens -> [[label, address], ...]. One: it goes there. Two: it asks first. None: nothing to open. Used by My account, the list below and Next.
   function hwLinks(p, i, it) {
@@ -381,12 +405,14 @@
       ".aam-hwd .how{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 8px}.aam-hwd .how[hidden]{display:none}.aam-hwd .how a{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;border:1px solid #d6e6f2;border-radius:12px;background:#f7fbfe;color:#15181d;font:600 14px/1.25 " + F + ";text-decoration:none}" +
       ".aam-hwd .ft{" + B + "display:flex;align-items:center;justify-content:center;min-height:48px;border-top:1px solid #d6e6f2;color:#0c6aa3;font-weight:600;padding-bottom:env(safe-area-inset-bottom)}.aam-hwd .err{margin:0;padding:8px 18px;color:#b3261e;font-size:14px}.aam-hwd :focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
       /* well done */
-      ".aam-hwc{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(400px,calc(100vw - 32px));height:fit-content;max-height:94vh;max-height:94dvh;overflow:auto;padding:22px 20px 16px;border:0;border-radius:24px;background:#fff;color:#15181d;text-align:center;font:500 15.5px/1.4 " + F + ";box-shadow:0 20px 60px rgba(20,24,29,.4)}.aam-hwc[open]{display:grid;gap:8px;justify-items:center;animation:aam-pop .32s cubic-bezier(.2,1.3,.4,1)}.aam-hwc::backdrop{background:rgba(20,24,29,.55)}" +
+      ".aam-hwc{box-sizing:border-box;position:fixed;inset:auto;top:50%;left:50%;translate:-50% -50%;margin:0;align-content:start;grid-auto-rows:max-content;width:min(400px,calc(100vw - 32px));height:auto;max-height:94vh;max-height:94dvh;overflow:auto;padding:22px 20px 16px;border:0;border-radius:24px;background:#fff;color:#15181d;text-align:center;font:500 15.5px/1.4 " + F + ";box-shadow:0 20px 60px rgba(20,24,29,.4)}.aam-hwc[open]{display:grid;gap:8px;justify-items:center;animation:aam-pop .32s cubic-bezier(.2,1.3,.4,1)}.aam-hwc::backdrop{background:rgba(20,24,29,.55)}" +
       ".aam-hwc *{box-sizing:border-box}.aam-hwc h2{margin:0;font:700 25px/1.2 Poppins," + F + ";color:#15181d;letter-spacing:0;text-transform:none}.aam-hwc p{margin:0;color:#15181d}.aam-hwc .what{font-weight:600}.aam-hwc .res{color:#12805c;font-weight:600}.aam-hwc .count{color:#5b7083;font-size:14px}" +
       ".aam-hwc svg{display:block;width:100%;height:100%;fill:currentColor;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}.aam-hwc .big{display:flex;gap:10px;color:#e2b552}.aam-hwc .big>svg{width:92px;height:92px;animation:aam-star .7s cubic-bezier(.2,1.5,.4,1) both}.aam-hwc.all .big>svg{width:116px;height:116px}" +
       ".aam-hwc .big i{width:52px;height:52px;border-radius:50%;border:2px dashed #cfdbe5;color:#8a9aa8;display:grid;place-items:center;font:700 19px/1 " + F + "}.aam-hwc .big i.on{border:0;color:#e2b552}.aam-hwc i.new svg{animation:aam-star .6s .15s cubic-bezier(.2,1.5,.4,1) both}" +
       ".aam-hwc .stars{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}.aam-hwc .stars i{width:26px;height:26px;color:#e3e9ee}.aam-hwc .stars i.on{color:#e2b552}" +
-      ".aam-hwc .go{" + B + "width:100%;min-height:56px;margin-top:8px;padding:8px 16px;border-radius:14px;background:#e2b552;color:#15181d;font:700 17px/1.25 " + F + ";display:grid;place-content:center;text-align:center;position:relative;z-index:2}.aam-hwc .go small{font:600 12.5px/1.3 " + F + "}.aam-hwc .go span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.aam-hwc .stay{" + B + "min-height:44px;padding:0 16px;color:#0c6aa3;font-weight:600;position:relative;z-index:2}.aam-hwc .stay[hidden]{display:none}.aam-hwc :focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
+      ".aam-hwc .go{" + B + "width:100%;min-height:56px;margin-top:8px;padding:8px 16px;border-radius:14px;background:#e2b552;color:#15181d;font:700 17px/1.25 " + F + ";display:grid;place-content:center;text-align:center;position:relative;z-index:2}.aam-hwc .go small{font:600 12.5px/1.3 " + F + "}.aam-hwc .go span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.aam-hwc .stay{" + B + "min-height:44px;padding:0 16px;color:#0c6aa3;font-weight:600;position:relative;z-index:2}.aam-hwc .stay[hidden]{display:none}.aam-hwc:focus{outline:0}.aam-hwc :focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
+      ".aam-hwc.pick{padding:20px 18px 10px}.aam-hwc.pick h2{font-size:21px}.aam-hwc.pick .two{display:grid;gap:10px;width:100%}.aam-hwc.pick .go{margin-top:0;background:#0c77ba;color:#fff}.aam-hwc.pick .go.alt{background:#fff;color:#0c6aa3;border:2px solid #0c77ba}.aam-hwc.pick .go small{font-weight:500}.aam-hwc.pick ul{list-style:none;margin:4px 0 0;padding:0;width:100%;display:grid;gap:4px;text-align:left;font-size:14.5px}.aam-hwc.pick li{margin:0}.aam-hwc.pick .how{text-align:left}" +
+      ".aam-hwc.pick .row{display:flex;flex-wrap:wrap;justify-content:space-between;width:100%}.aam-hwc.pick .row .stay{padding:0 2px;display:flex;align-items:center}.aam-hwc.pick .row .go{margin-top:6px}.aam-hwc.pick .row .go+.stay{margin:0 auto}@media(max-height:430px){.aam-hwc.pick .two{grid-template-columns:1fr 1fr}}" +
       ".aam-hwc .conf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}.aam-hwc .conf b{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:aam-fall 2s ease-in both}@keyframes aam-fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}@keyframes aam-star{from{transform:scale(0) rotate(-50deg)}to{transform:none}}@keyframes aam-pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}" +
       "@media(max-height:430px){.aam-hwc{width:min(620px,calc(100vw - 32px));padding:12px 18px;gap:4px}.aam-hwc .big>svg,.aam-hwc.all .big>svg{width:48px;height:48px}.aam-hwc h2{font-size:20px}}@media(prefers-reduced-motion:reduce){.aam-hwc,.aam-hwc *{animation:none!important}}" +
       ".aam-hwb{box-sizing:border-box;display:flex;align-items:center;gap:8px;max-width:560px;margin:8px auto;padding:4px 6px 4px 4px;border-radius:12px;background:#fdf6e3;border:1px solid #ecd9a6;color:#15181d;font:500 14px/1.3 " + F + "}@media(max-width:600px){.aam-hwb{margin:8px 12px}}" +
@@ -563,6 +589,17 @@
   // ---- the practice meter: every 5 seconds, on a tool page, while the student is practicing
   var busy = {}, lastInput = 0, STEP = 5;
   ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = Date.now(); }, { passive: true, capture: true }); });
+  // Keep the screen on (24 Dec 2026, Alex, practicing his homework: "my screen almost went to sleep"). In every app and on My account, from the first touch, for as
+  // long as the band plays, the microphone listens or they touch the page; ten quiet minutes later the phone may sleep again. A phone can still say no (low battery).
+  var wake = { lock: null, asking: false, at: 0 }, WAKE_PAGE = !!PAGE_TOOL || /^\/account(\/|$)/.test(location.pathname);
+  function wakeOn() {
+    if (!WAKE_PAGE || document.hidden || wake.lock || wake.asking || !navigator.wakeLock) return; wake.asking = true;
+    navigator.wakeLock.request("screen").then(function (l) { wake.asking = false; wake.lock = l; l.addEventListener("release", function () { if (wake.lock === l) wake.lock = null; }); }, function () { wake.asking = false; });
+  }
+  function wakeTouch() { wake.at = Date.now(); wakeOn(); }
+  ["pointerdown", "touchend", "click", "keydown"].forEach(function (e) { window.addEventListener(e, wakeTouch, { passive: true, capture: true }); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - wake.at < 600000) wakeOn(); });
+  setInterval(function () { if (busyTool()) wake.at = Date.now(); if (Date.now() - wake.at < 600000) wakeOn(); else if (wake.lock) { var l = wake.lock; wake.lock = null; l.release().catch(function () {}); } }, 15000);
   function busyTool() { var k = Object.keys(busy); return k.length ? busy[k[0]] : null; }
   setInterval(function () {
     if (document.hidden) return;
@@ -617,7 +654,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }
