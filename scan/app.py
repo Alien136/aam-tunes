@@ -1363,7 +1363,7 @@ def usage_route():
     hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
     ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
     if ps:
-        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
+        p = ps[0]; hw = {"id": p.id, "date": p.get("date"), "title": p.get("title"), "items": [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "goal": (i.get("go") or {}).get("bpm") if isinstance(i.get("go"), dict) else None, "clean": i.get("clean"), "from": i.get("from"), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]}
     return jsonify(ok=True, account=True, homework=hw, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
 
 

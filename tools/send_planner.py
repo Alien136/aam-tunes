@@ -100,10 +100,13 @@ def parse_item(line):
 def how(i):
     """How a homework line stands: Passed 92% at 75 bpm / Practiced 6 min heard, best take 58% / Marked by student / not done."""
     best = "%s%%%s" % (i["best"], " at %s bpm" % i["bpm"] if i.get("bpm") else "") if i.get("best") else ""
-    if not i["done"]: return "not done" + (", %s good time%s so far" % (i["times"], "" if i["times"] == 1 else "s") if i.get("times") else "") + (", best take " + best if best else "")
+    if i.get("goal"):                                          # speed steps (24 Dec 2026): how far up to the goal tempo
+        g, c, f = i["goal"], i.get("clean"), i.get("from"); step = "goal %s reached" % g if c and c >= g * 0.97 else "clean at %s of %s%s" % (c, g, ", started at %s" % f if f and f < c else "") if c else "goal %s, nothing clean yet" % g
+        best = (best + "; " if best else "") + step
+    if not i["done"]: return "not done" + (", %s good time%s so far" % (i["times"], "" if i["times"] == 1 else "s") if i.get("times") else "") + (", " + ("best take " if i.get("best") else "") + best if best else "")
     if i.get("how") == "passed": return ("Passed " + best).strip()
-    if i.get("how") == "practiced": return "Practiced, %d min heard" % (i.get("heard", 0) // 60) + (", best " + best if best else "")
-    return "Marked by student" + (", best " + best if best else "")
+    if i.get("how") == "practiced": return "Practiced, %d min heard" % (i.get("heard", 0) // 60) + (", " + ("best " if i.get("best") else "") + best if best else "")
+    return "Marked by student" + (", " + ("best " if i.get("best") else "") + best if best else "")
 
 
 def main():
