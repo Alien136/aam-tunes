@@ -272,6 +272,34 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
              show: function (n) { return S.inst === "piano" ? html(keySvg(pcOf(n))) : html(fingerSvg(FGS[S.inst], n.m)); }, face: staffEl }
   };
   function html(s) { var t = document.createElement("div"); t.innerHTML = s; return t.firstChild; }
+  // The wrong answers of a note card (24 Dec 2026, Alex: "most of the multiple choice options are very close to each other"). They were the nearest notes, so
+  // on Expert all four sat within a whole step and the right one was usually in the middle. Now each is a different slip a reader really makes:
+  // a close one (the next line or space, or the same letter with another sign), a line or space skipped (also what the other clef would say), and one further off.
+  // The other name of the same sound (D flat for C sharp) comes up now and then, not on every second card.
+  function noteTraps(near, ans, n) {
+    var di = function (x) { return Math.floor((x.m - x.a) / 12) * 7 + "CDEFGAB".indexOf(letter(x)); }, far = function (x) { return Math.abs(di(x) - di(ans)); }, out = [], signs = near.some(function (x) { return x.a; });
+    var twin = near.filter(function (x) { return x.m === ans.m; })[0], hasPc = function (x) { return [ans].concat(out).some(function (y) { return pcOf(y) === pcOf(x) && (S.mode === "name" || y.m === x.m); }); };
+    var is = { close: function (x) { return far(x) < 2; }, skip: function (x) { return far(x) === 2 || far(x) === 7; }, off: function (x) { return far(x) > 2 && far(x) < 7; } };
+    var want = shuffle(["close", "skip", "off"]).slice(0, n), alike = rnd(n), below = rnd(n + 1);               // how many wrong answers lie below the right one is drawn first, so it isn't the middle one more often than chance; one wrong answer carries the same sign as the right one, so the sign alone never gives it away
+    if (n > 2 && twin && Math.random() < 0.12) { out.push(twin); want = shuffle(["skip", "off"]); alike = 0; }
+    want.forEach(function (w, i) {
+      var low = i + (n - want.length) < below, side = function (x) { return low ? x.m < ans.m : x.m > ans.m; }, c = near.filter(function (x) { return out.indexOf(x) < 0 && !hasPc(x); }), pick = function (t) { return c.filter(function (x) { return t.every(function (f) { return f(x); }); }); }, same = function (x) { return !signs || (i === alike ? x.a === ans.a : true); };
+      var L = [pick([is[w], same, side]), pick([is[w], side]), pick([same, side]), pick([is[w], same]), pick([same]), pick([is[w]]), c, near.filter(function (x) { return out.indexOf(x) < 0; })].filter(function (l) { return l.length; })[0]; if (L) out.push(L[rnd(L.length)]);
+    });
+    return out;
+  }
+  // The wrong answers of the other decks: always one of the two closest, the rest from a wider list. Where the answers stand in order (2nd, 3rd, 4th ...),
+  // the place of the right one is drawn first and filled from both sides, so it is not the middle one more often than chance.
+  function traps(near, right, n, wide, sorted) {
+    var need = n - 1, L = near.slice(0, Math.max(need, wide)), out = shuffle(L).slice(0, need), kind = function (o) { var t = String(o.t || "").replace(/^[A-G][♯♭]?/, "~"); return t[0] === "~" ? t : null; };
+    if (sorted) { var w = Math.max(2, wide - need), lo = near.filter(function (o) { return o.o < right.o; }).slice(0, need - 1 + w), hi = near.filter(function (o) { return o.o >= right.o; }).slice(0, need - 1 + w), at = Math.min(lo.length, Math.max(need - hi.length, rnd(n)));
+      out = shuffle(lo).slice(0, at).concat(shuffle(hi).slice(0, need - at)); }
+    var top = near.slice(0, 2), side = function (o) { return !sorted || o.o < right.o; };
+    if (need && top.length && !out.some(function (o) { return top.indexOf(o) >= 0; })) { var t = top[rnd(top.length)], j = -1; out.forEach(function (o, i) { if (side(o) === side(t)) j = i; }); if (j >= 0) out[j] = t; }
+    var k = kind(right), other = out.filter(function (o) { return top.indexOf(o) < 0; });                       // the only minor chord in the row would give itself away
+    if (n > 2 && k && !sorted && out.length && out.every(function (o) { return kind(o) && kind(o) !== k; })) { var alike = near.filter(function (o) { return kind(o) === k; }); if (alike.length) out[out.indexOf((other.length ? other : out)[0])] = alike[rnd(Math.min(3, alike.length))]; }
+    return out;
+  }
   function makeCard(P, last, many) {
     var K = KIND[S.mode], L = { n: many || LEVELS[S.level].n };
     var w = P.map(function (n) { return idOf(n) === last ? 0 : 1 + 2 * (mem.miss[S.mode + "|" + idOf(n)] || 0); });   // notes that went wrong come back more often
@@ -279,7 +307,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     var ans = P[i], seen = {}, near = []; seen[K.same(ans)] = 1;
     P.filter(function (n) { return n.clef === ans.clef; }).sort(function (x, y) { return Math.abs(x.m - ans.m) - Math.abs(y.m - ans.m) || Math.random() - 0.5; })
       .forEach(function (n) { var k = K.same(n); if (!seen[k]) { seen[k] = 1; near.push(n); } });
-    var wrong = shuffle(near.slice(0, Math.max(L.n + 1, 5))).slice(0, L.n - 1), opts = shuffle([ans].concat(wrong));
+    var opts = shuffle([ans].concat(noteTraps(near, ans, L.n - 1)));
     if (K.sort) opts.sort(function (x, y) { return nameOf(x) < nameOf(y) ? -1 : 1; });
     var face = function (n) { return { k: idOf(n), f: function () { return K.face(n); }, aria: S.mode === "name" ? said(n) : "", letter: letter(n) }; };
     return { id: idOf(ans), note: ans, ask: K.ask || (S.inst === "piano" ? "Which note is this key?" : "Which note is this fingering?"), show: function () { return K.show(ans); },
@@ -288,11 +316,11 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // the theory decks: one of the deck's cards, the missed ones more often, with its answers in their natural order
   function makeTheory(P, last, many) {
     var D = DECK[S.mode], l = S.level, n = many || LEVELS[l].n;
-    var w = P.map(function (c) { return c.id === last ? 0 : (c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
+    var w = P.map(function (c) { return c.id === last ? 0 : (+c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var c = D.card(P[i], l), seen = {}, near = []; seen[c.right.k] = 1;
     c.wrong.forEach(function (o) { if (o && !seen[o.k]) { seen[o.k] = 1; near.push(o); } });
-    var opts = shuffle([c.right].concat(shuffle(near.slice(0, Math.max(n - 1, c.near || n))).slice(0, n - 1)));
-    if (!c.mix && opts.every(function (o) { return o.o != null; })) opts.sort(function (a, b) { return a.o - b.o; });
+    var row = !c.mix && [c.right].concat(near).every(function (o) { return o.o != null; }), opts = shuffle([c.right].concat(traps(near, c.right, n, c.near || n + 2, row)));
+    if (row) opts.sort(function (a, b) { return a.o - b.o; });
     c.id = P[i].id; c.opts = opts; c.at = opts.indexOf(c.right); c.cls = c.cls || (n > 3 && opts.some(function (o) { return (o.t || "").length > 2; }) ? "chords" : ""); return c;
   }
 
@@ -422,14 +450,16 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   function grid(n) { return el("blues", range(1, 12).map(function (i) { return "<i" + (i === n ? ' class="q"' : "") + ">" + (i === n ? "?" : i) + "</i>"; }).join("")); }
   var TIP_PLAY = "Tap Hear it whenever you like.";
 
+  function evenly(cards, ans) { var sum = {}; cards.forEach(function (c) { var a = ans(c); sum[a] = (sum[a] || 0) + c.w; }); cards.forEach(function (c) { c.w = 10 * c.w / Math.sqrt(sum[ans(c)]) / Math.sqrt(sum[ans(c)]); }); return cards; }      // each answer comes up about as often as the others: a gap was a quarter note so often that the first answer was right 8 times in 10
+  var odd = function (i) { return i < -1 && /[CF]/.test(ltr(i)) && accOf(i) < 0 || /[EB]/.test(ltr(i)) && accOf(i) > 0; };      // C flat, F flat, E sharp, B sharp: only offered beside a real answer that is one
   var DECK = {
     // ----- Rhythms
     beats: { topic: "rhythms", name: "Count the beats", goal: 15, lv: ["Whole, half and quarter notes, and rests.", "Adds eighth notes and dotted quarters.", "Longer groups, ties and rests.", "Sixteenths, triplets and syncopation."], tip: function () { return "A quarter note gets one beat."; },
-      pool: function (l) { return BEATS.filter(function (b) { return b[2] <= l; }).map(function (b) { return { id: b[0], b: b, w: b[2] === l ? 3 : 1 }; }); },
+      pool: function (l) { return evenly(BEATS.filter(function (b) { return b[2] <= l; }).map(function (b) { return { id: b[0], b: b, w: b[2] === l ? 3 : 1 }; }), function (c) { return c.b[1]; }); },
       card: function (c, l) { var v = c.b[1], num = function (x) { return { k: String(x), t: frac(x), o: x, aria: beatsIn(x) }; };
         return { ask: "How many beats?", show: function () { return rhythmEl(c.b[0], "", c.b[1] > 2 || c.b[2] > 2 ? 150 : 90); }, right: num(v), wrong: (l < 2 ? [1, 2, 3, 4] : [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]).filter(function (x) { return x !== v; }).sort(function (a, b) { return Math.abs(a - v) - Math.abs(b - v); }).map(num), said: beatsIn(v), recap: [null, beatsIn(v)] }; } },
     fill: { topic: "rhythms", name: "Finish the measure", goal: 12, lv: ["Quarter, half and dotted half notes.", "Adds eighth notes and rests.", "Dotted quarters, and 6/8.", "Sixteenths, triplets and syncopation."], tip: function () { return "Add up the beats. What is missing?"; },
-      pool: function (l) { var o = []; FILL[l].m.forEach(function (p) { var t = toks(p); t.slice(1).forEach(function (x, i) { o.push({ id: p + "@" + i, M: t[0], p: t.slice(1), i: i }); }); }); return o; },
+      pool: function (l) { var o = []; FILL[l].m.forEach(function (p) { var t = toks(p); t.slice(1).forEach(function (x, i) { o.push({ id: p + "@" + i, M: t[0], p: t.slice(1), i: i, w: 1 }); }); }); return evenly(o, function (c) { return T[c.p[c.i]][1]; }); },
       card: function (c, l) { var a = c.p[c.i], len = T[a][1], used = {}; used[len] = 1;
         var opt = function (t) { return { k: String(T[t][1]), o: T[t][1], aria: TN[t], f: function () { return rhythmEl(T[t][0], "", 120, TN[t]); } }; };
         var others = shuffle(FILL[l].opt).filter(function (t) { return used[T[t][1]] ? false : (used[T[t][1]] = 1); }).sort(function (x, y) { return Math.abs(T[x][1] - len) - Math.abs(T[y][1] - len); });
@@ -453,8 +483,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
         var hit = row.filter(function (c) { return c.n.a; }).length; row.forEach(function (c) { c.w = c.n.a ? 6 / hit : 4 / Math.max(1, row.length - hit); if (!hit) c.w = 0.3; }); o = o.concat(row); }); }); return o; },
       card: function (c, l) { var fg = FGS[S.inst], pics = l > 2 && (fg || S.inst === "piano"), mk = function (n) { var m = midiOf(n), t = nm(lofOf(n)), a = { k: pics ? (fg ? fg.fing[m][0].join() : String(((m % 12) + 12) % 12)) : t, o: m, aria: pics ? "Answer" : t.replace("♯", " sharp").replace("♭", " flat") }; if (pics) a.f = function () { return html(fg ? fingerSvg(fg, m) : keySvg(((m % 12) + 12) % 12)); }; else a.t = t; return a; };
         var side = c.k < 0 ? [-1, 0, 1] : [1, 0, -1], list = side.filter(function (a) { return a !== c.n.a; }).map(function (a) { return { s: c.n.s, a: a }; }), good = function (n) { return !pics || !fg || fg.fing[midiOf(n)]; };
-        [1, -1].forEach(function (d) { list.push({ s: c.n.s + d, a: 0 }); }); var nx = nm(lofOf(c.n));
-        return { ask: S.inst === "piano" && pics ? "Which key do you play?" : pics ? "Which fingering do you play?" : "Which note do you play?", cls: pics ? "pics" : "", near: l < 2 ? 1 : l < 3 ? 2 : 3, show: function () { return staffOf(abcN({ s: c.n.s, a: 0 }), c.cl, sigAbc(c.k), 130, "A note after a key signature"); }, right: mk(c.n), wrong: list.filter(good).map(mk), said: nx.replace("♯", " sharp").replace("♭", " flat") + ", in " + nm(c.k) + " major", play: function () { return staffPlay([c.n]); }, quiet: true, recap: [null, nx + ", in " + nm(c.k) + " major"] }; } },
+        var keyed = function (s) { var i = LOF.indexOf(STEP[s % 7]); return c.k > 0 && i < c.k ? 1 : c.k < 0 && 6 - i < -c.k ? -1 : 0; }; (l > 1 ? shuffle([1, -1]).concat(shuffle([2, -2])) : [1, -1]).forEach(function (d) { var s = c.n.s + d; list.push({ s: s, a: l > 1 && rnd(2) ? keyed(s) : 0 }); }); var nx = nm(lofOf(c.n));
+        return { ask: S.inst === "piano" && pics ? "Which key do you play?" : pics ? "Which fingering do you play?" : "Which note do you play?", cls: pics ? "pics" : "", near: l < 2 ? 1 : 6, show: function () { return staffOf(abcN({ s: c.n.s, a: 0 }), c.cl, sigAbc(c.k), 130, "A note after a key signature"); }, right: mk(c.n), wrong: list.filter(good).map(mk), said: nx.replace("♯", " sharp").replace("♭", " flat") + ", in " + nm(c.k) + " major", play: function () { return staffPlay([c.n]); }, quiet: true, recap: [null, nx + ", in " + nm(c.k) + " major"] }; } },
     ktrans: { topic: "keys", name: "What key do you play?", insts: ["alto", "tenor", "clarinet"], goal: 12, lv: ["The band is in F, B♭, E♭ or C.", "Adds A♭, G and D.", "Every key.", "Every key, both ways."], tip: function () { return S.inst === "alto" ? "Alto: down a minor 3rd from the band." : (S.inst === "tenor" ? "Tenor" : "Clarinet") + ": up a whole step from the band."; },
       pool: function (l) { var ks = l < 2 ? [0, -1, -2, -3] : l < 3 ? [0, -1, -2, -3, -4, 1, 2] : range(-6, 5), o = []; ks.forEach(function (k) { o.push({ id: "" + k, k: k }); if (l > 3) o.push({ id: "r" + k, k: k, back: 1 }); }); return o; },
       card: function (c) { var w = tidy(c.k + SHIFT[S.inst]), a = c.back ? c.k : w, q = c.back ? w : c.k, n = function (k) { return { k: nm(k), t: nm(k), o: (LOF.indexOf(ltr(k)) * 4 + 8) % 28 + accOf(k) * 0.1 }; };
@@ -480,7 +510,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       pool: function (l) { var o = [], add = function (k, min) { (min ? MIN : MAJ).forEach(function (d) { if (l < 2 && "I IV V".split(" ").indexOf(d[0]) < 0 || l < 3 && /iii|vii/.test(d[0]) || !plain(k + d[1])) return; o.push({ id: (min ? "m" : "") + k + d[0], k: k, d: d, min: min }); }); }; (l < 2 ? [0, 1, 2, -1] : l < 3 ? range(-3, 3) : range(-5, 5)).forEach(function (k) { add(k, 0); if (l > 3) add(k + 3, 1); }); return o; },
       card: function (c, l) { var set = c.min ? MIN : MAJ, r = c.k + c.d[1], a = nm(r) + c.d[2], other = c.d[2] === "m" ? "" : "m", key = nm(c.k) + (c.min ? " minor" : " major");
         if (l < 3) set = set.filter(function (d) { return l < 2 ? /^(I|IV|V)$/.test(d[0]) : !/iii|vii/.test(d[0]); });
-        return { ask: "Which chord is " + c.d[0] + " in " + key + "?", cls: "chords", show: function () { return bigText(c.d[0], "in " + key); }, right: word(a), wrong: [nm(r) + other].concat(shuffle(set.filter(function (d) { return d !== c.d && plain(c.k + d[1]); })).map(function (d) { return nm(c.k + d[1]) + d[2]; })).map(function (t) { return word(t); }), said: c.d[0] + " in " + key + " is " + a, play: function () { return chordsPlay([[c.k, c.min ? toneOf.m : toneOf[""]], [r, toneOf[c.d[2]]]], 0.9); }, quiet: true, recap: [c.d[0] + " in " + key, a] }; } },
+        return { ask: "Which chord is " + c.d[0] + " in " + key + "?", cls: "chords", show: function () { return bigText(c.d[0], "in " + key); }, right: word(a), wrong: [nm(r) + other].concat(shuffle(set.filter(function (d) { return d !== c.d && plain(c.k + d[1]); })).map(function (d) { return nm(c.k + d[1]) + d[2]; }), shuffle([r + 1, r - 1, r + 2, r - 2].filter(plain)).map(function (x) { return nm(x) + c.d[2]; })).map(function (t) { return word(t); }), said: c.d[0] + " in " + key + " is " + a, play: function () { return chordsPlay([[c.k, c.min ? toneOf.m : toneOf[""]], [r, toneOf[c.d[2]]]], 0.9); }, quiet: true, recap: [c.d[0] + " in " + key, a] }; } },
     cad: { topic: "classical", name: "Cadence types", goal: 12, lv: ["Authentic or half, in Roman numerals.", "Adds plagal.", "All four, with chord names in a key.", "Longer endings, and minor keys."], tip: function (l) { return l < 2 ? "V to I: authentic. Stops on V: half." : l < 3 ? "IV to I is plagal, the \"Amen\" ending." : "Find the last two chords. V to vi is deceptive."; },
       pool: function (l) { var o = [], list = l < 4 ? CADS.filter(function (c) { return l > 2 || c[0] !== "Deceptive" && (l > 1 || c[0] !== "Plagal"); }) : CADX, cnt = {}, add = function (c, k, min) { cnt[c[0]] = (cnt[c[0]] || 0) + 1; o.push({ id: c[1] + (k == null ? "" : (min ? "m" : "@") + k), c: c, k: k, min: min }); };
         if (l < 3) list.forEach(function (c) { add(c); }); else (l < 4 ? range(-3, 3) : range(-4, 4)).forEach(function (k) { list.forEach(function (c) { add(c, k); }); if (l > 3) CADI.forEach(function (c) { add(c, k + 3, 1); }); }); o.forEach(function (x) { x.w = 1 / cnt[x.c[0]]; }); return o; },
@@ -494,9 +524,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
         return { ask: "What does this symbol mean?", cls: "words", show: function () { return bigText(t); }, right: word(s[1]), wrong: near.map(function (x) { return word(x[1]); }), said: s[1] + ": " + (slash ? [r + 4, r + 1, r] : [r].concat(s[2].map(function (o) { return r + o; }))).map(nm).join(" "), play: function () { return [{ t: 0, m: slash ? voiced(r + 4, [-3, -4, 0]) : voiced(r, s[2]), d: 1.8 }]; }, recap: [t, s[1]] }; } },
     tones: { topic: "jazz", name: "Chord tones", goal: 12, lv: ["The 3rd of the chord.", "3rds and 7ths, the guide tones.", "3rds, 5ths and 7ths, any root.", "9ths, 11ths and 13ths."], tip: function (l) { return l < 2 ? "m7 has a minor 3rd. 7 and maj7 have a major 3rd." : l < 4 ? "7 and m7 have a ♭7. Only maj7 has a major 7." : "9 is the 2nd, 11 is the 4th, 13 is the 6th."; },
       pool: function (l) { var o = []; jazzKeys(l).forEach(function (r0) { Object.keys(TONES).forEach(function (q) { if (q === "m7♭5" && l < 3) return; Object.keys(TONES[q]).forEach(function (d) { if ((l < 2 ? [3] : l < 3 ? [3, 7] : l < 4 ? [3, 5, 7] : [9, 11, 13]).indexOf(+d) < 0) return; var r = spell(r0, [TONES[q][d]].concat(TONES[q][3])); if (r != null) o.push({ id: r + q + d, r: r, q: q, d: +d }); }); }); }); return o; },
-      card: function (c, l) { var off = TONES[c.q][c.d], a = c.r + off, t = nm(c.r) + c.q, note = function (i) { return { k: nm(i), t: nm(i), o: (LOF.indexOf(ltr(i)) * 4 + 8) % 28 + accOf(i) * 0.1 }; }, W = [a - 7, a + 7].filter(plain);
-        if (l > 1) Object.keys(TONES[c.q]).forEach(function (d) { if (+d !== c.d && plain(c.r + TONES[c.q][d])) W.push(c.r + TONES[c.q][d]); });
-        return { ask: "What is the " + NTH[c.d] + " of " + t + "?", near: l < 2 ? 2 : 4, show: function () { return bigText(t); }, right: note(a), wrong: W.map(note), said: "The " + NTH[c.d] + " of " + t + " is " + nm(a), play: function () { return [{ t: 0, m: voiced(c.r, toneOf[c.q]), d: 1.8 }]; }, recap: [NTH[c.d] + " of " + t, nm(a)] }; } },
+      card: function (c, l) { var off = TONES[c.q][c.d], a = c.r + off, t = nm(c.r) + c.q, note = function (i) { return { k: nm(i), t: nm(i), o: (LOF.indexOf(ltr(i)) * 4 + 8) % 28 + accOf(i) * 0.1 }; }, W = [a - 7, a + 7];
+        W = W.concat(shuffle(Object.keys(TONES[c.q]).filter(function (d) { return +d !== c.d; }).map(function (d) { return c.r + TONES[c.q][d]; })), shuffle([a + 1, a - 1, a + 2, a - 2])).filter(function (i) { return plain(i) && (odd(a) || !odd(i)) && i !== a; });
+        return { ask: "What is the " + NTH[c.d] + " of " + t + "?", near: l < 2 ? 4 : 7, show: function () { return bigText(t); }, right: note(a), wrong: W.map(note), said: "The " + NTH[c.d] + " of " + t + " is " + nm(a), play: function () { return [{ t: 0, m: voiced(c.r, toneOf[c.q]), d: 1.8 }]; }, recap: [NTH[c.d] + " of " + t, nm(a)] }; } },
     two5: { topic: "jazz", name: "2-5-1", goal: 12, lv: ["Four keys. Two answers.", "Seven keys. Three answers.", "All twelve keys.", "Minor 2-5-1s too."], tip: function (l) { return l > 3 ? "Minor: m7♭5, then 7♭9, then minor." : "Minor 7, then dominant 7, then major 7. The roots go up a 4th each time."; },
       pool: function (l) { var o = []; jazzKeys(l).forEach(function (k) { [0, 1, 2].forEach(function (i) { o.push({ id: k + "." + i, k: k, i: i }); if (l > 3) o.push({ id: "m" + (k + 3 > 6 ? k - 9 : k + 3) + "." + i, k: k + 3 > 6 ? k - 9 : k + 3, i: i, min: 1 }); }); }); return o; },
       card: function (c) { var k = c.k, R = [k + 2, k + 1, k], Q = c.min ? ["m7♭5", "7♭9", "m6"] : ["m7", "7", "maj7"], N = R.map(function (r, i) { return nm(r) + Q[i]; }), key = nm(k) + (c.min ? " minor" : " major"), n = function (r, q) { return plain(r) ? nm(r) + q : null; };
@@ -563,9 +593,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       pool: function (l) { return EMT.filter(function (x) { return x[1] <= l; }).map(function (x) { return { id: x[0], x: x, w: x[1] === l ? 1.5 : 1 }; }); },
       card: function (c, l) { var lo = base(45, 50); return earCard("Which time signature do you hear?", EMT.filter(function (x) { return x[1] <= l; }).map(function (x, i) { return [x[0], function () { return meterPlay(x, lo); }, i]; }), c.x[0], { cls: "chords", said: "It was " + c.x[0] }); } },
     eiv: { topic: "e-scales", name: "Name the interval", lv: ["Major 3rd, perfect 5th and octave.", "Adds major 2nd and perfect 4th.", "All of them, going up.", "Going down, or both at once."], tip: "Sing the first note, then the second.",
-      pool: function (l) { var o = []; EIVL[l].forEach(function (s) { (l > 3 ? ["d", "t"] : ["u"]).forEach(function (w) { o.push({ id: w + s, s: s, w: w }); }); }); return o; },
-      card: function (c, l) { var m = base(55, 62), snd = function (s) { return function () { var a = c.w === "d" ? m + 12 : m, b = c.w === "d" ? a - s : a + s; return c.w === "t" ? [{ t: 0, m: [a, b], d: 1.8 }] : arp([a, b], 0.75, 1.3); }; }, x = EIV[c.s - 1];
-        return earCard("Which interval do you hear?", EIVL[l].slice().sort(function (p, q) { return Math.abs(p - c.s) - Math.abs(q - c.s); }).map(function (s) { return [EIV[s - 1][0], snd(s), s]; }), x[0], { said: x[0] + (c.w === "u" && x[2] ? ", like \"" + x[2] + "\"" : "") }); } },
+      pool: function (l) { var o = []; EIVL[l].forEach(function (s) { (l > 3 ? ["d", "t"] : ["u"]).forEach(function (w) { o.push({ id: w + s, s: s, how: w }); }); }); return o; },
+      card: function (c, l) { var m = base(55, 62), snd = function (s) { return function () { var a = c.how === "d" ? m + 12 : m, b = c.how === "d" ? a - s : a + s; return c.how === "t" ? [{ t: 0, m: [a, b], d: 1.8 }] : arp([a, b], 0.75, 1.3); }; }, x = EIV[c.s - 1];
+        return earCard("Which interval do you hear?", EIVL[l].slice().sort(function (p, q) { return Math.abs(p - c.s) - Math.abs(q - c.s); }).map(function (s) { return [EIV[s - 1][0], snd(s), s]; }), x[0], { said: x[0] + (c.how === "u" && x[2] ? ", like \"" + x[2] + "\"" : "") }); } },
     escale: { topic: "e-scales", name: "Name the scale", lv: ["Major or minor.", "Adds the blues scale.", "Adds pentatonic and harmonic minor.", "Adds Dorian, Mixolydian and Lydian."], tip: "Listen to the third note first: bright or dark?",
       pool: function (l) { return ESC.filter(function (x) { return x[2] <= l; }).map(function (x) { return { id: x[0], x: x, w: x[2] === l ? 2 : 1 }; }); },
       card: function (c, l) { var m = base(57, 63), both = function (x) { return x[1].filter(function (n) { return c.x[1].indexOf(n) >= 0; }).length / x[1].length; }; return earCard("Which scale do you hear?", ESC.filter(function (x) { return x[2] <= l; }).sort(function (a, b) { return both(b) - both(a); }).map(function (x) { return [x[0], function () { return arp(x[1].map(function (n) { return m + n; }), 0.3, 1); }, ESC.indexOf(x)]; }), c.x[0], { said: "It was " + c.x[0] }); } },

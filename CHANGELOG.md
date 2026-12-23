@@ -14,6 +14,13 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 24 December 2026 (test copy): slurs and dynamics on scans, better wrong answers
+- **Fixed** (live since 22 December): Ear training, Name the interval, asked the same interval every time, so the first answer was always right. A letter had got into the card's weight.
+- **Fixed** (Alex: "most of the multiple choice options are very close to each other"): wrong answers are now different slips (a step off, a line or space skipped, further off), not the nearest notes. On Expert, cards with every answer within a whole step went from 92% to 1%, and two names for one sound (C sharp and D flat) from 58% to 8%. The right answer no longer sits in the middle or in one place more than chance.
+- **Added**: slurs, dynamics, hairpins (files only), dots, accents, tenuto, fermatas and trills are kept from a scan or an uploaded file, drawn, and p and f are heard. The note reader had marked them all along; the player dropped them. Piano pages: not yet.
+- Checks: `tools/audit_choices.js --gate` (and `--ear`), `tools/check_ink.js` (7); scan gate 47 of 47.
+- Tried and not taken: note reader homr 1.0. It reads long rests better, but took Alex's Fly Me to the Moon photo for piano music (37 of 47 gate rows).
+
 ## 23 December 2026 (live, v1.14): My students, and homework by week
 - **Added**: My account has two tabs for homework: This week (only the newest planner) and History (one short row a week: date, lines done, minutes; a tap opens the lines and the PDF; four show, then Show older).
 - **Added**: My students, only for the teacher's own sign-in: each student's week in one row, then line by line with speeds and minutes, History, and Keep, New goal or Drop for the next planner. Try it with made-up students at /account/?beta&sample=1.
