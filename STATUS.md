@@ -1465,3 +1465,13 @@ Everything needed to carry on from any conversation is in this repository and in
   underneath (`kstrip`, `kmore`, `keysFit`); practice time is filed as `<slug>--<key>` (`practiceName`); My account and `send_planner.py --usage`
   print names with keys. Checks: `check_features.js --only scales`. Not released: waits for Alex's OK, then the full release (about an hour).
 - PROPOSED, not built: a Practice button on each homework line, so a scan's minutes count for that line whatever the student names it.
+
+## 2026-12-23 · Protections live on the site, the accounts and the scan service
+- Scan service v27 (built from main): limits on every route, counted per caller (`caller()`, `over()`), a daily limit of emails to one address, giant
+  pictures refused, the old emailed scanner link closed (`AAM_EMAIL_PASS=1` brings it back). Checks: `check_planner_api.py` (37), scan gate 47 of 47.
+- `tools/firestore.rules` published 23 Dec (size limits); tested with a real account: saving works, junk and other people's records are refused.
+- Accounts: 8 characters or more enforced by Firebase too; the form refuses easy passwords (`weakPass`) and has a hidden box for robots (`acct-web`).
+- WordPress: WPCode snippet 3973 = `site/aam-protect.php` (switch off to undo); sign-in limit in the Advanced Google reCAPTCHA plugin (5 tries in
+  15 minutes, then 60 minutes out); WPCode Lite 2.4.3 and Astra 4.14.5.
+- Page 3833 (scanner) now uses the free account; draft 3972 holds its old layout as a backup. The six blog posts link to lessons and the free tools.
+- `AAM_TEACHER_HASH` is supported but not set: see the project doc "Website security".
