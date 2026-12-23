@@ -396,7 +396,7 @@
     s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'; s.appendChild(el("span", "", "Homework " + (i + 1) + " of " + h.items.length)); s.appendChild(m);
     var show = function () {
       var n = Math.floor((o.check ? hwHeard(i) : hwTotal(i)) / 60), said = hwSay(it, hwHeard(i), true);
-      m.textContent = it.done ? (said ? "· " + said.replace(/( at \d+ bpm|, best take.*)$/, "") : "") : app ? ((it.go.times || 1) > 1 ? "· " + (it.n || 0) + " of " + it.go.times + " rounds" : it.best ? "· " + said : "") : gate ? "· " + Math.min(n, need) + " of " + need + (o.check ? " min heard" : " min") + (it.best ? ", best " + it.best + "%" : "") : n ? "· " + n + " min" : "";
+      m.textContent = it.done ? (said ? "· " + said.replace(/( at \d+ bpm|, best take.*)$/, "") : "") : app ? ((it.go.times || 1) > 1 ? "· " + (it.n || 0) + " of " + it.go.times + " rounds" : it.best ? "· " + said : "") : gate ? "· " + Math.min(n, need) + "/" + need + " min" + (it.best ? " · " + it.best + "%" : "") : n ? "· " + n + " min" : "";
       if (!it.done && !o.check && !app) b.classList.toggle("off", !hwMay(it, hwTotal(i)));
     };
     t.appendChild(s); t.appendChild(el("span", "p", it.t)); t.setAttribute("aria-label", "Homework list. Now: " + it.t); t.setAttribute("aria-haspopup", "dialog"); t.onclick = function () { hwSheet(i); };

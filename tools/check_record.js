@@ -38,7 +38,7 @@ function wav(name, rh, o) {
   for (const [name, o, lo, hi, done] of [["slow", { bpm: 70, lead: 2 }, 95, 100, true], ["fast", { bpm: 230, lead: 2 }, 90, 100, true], ["pause", { bpm: 110, lead: 2, pause: [6, 1.6] }, 95, 100, true], ["goes back", { bpm: 110, lead: 2, back: 7 }, 95, 100, true], ["soft repeats", { bpm: 100, lead: 2, soft: true }, 85, 100, true], ["wrong notes", { bpm: 100, lead: 2, wrong: Object.fromEntries(rh.map((e, i) => [i, e[1] + [1, 6, 3, 8][i % 4]])) }, 0, 60, false]]) {
     const w = wav(name.replace(/ /g, ""), rh, o);
     await open(w.f, tune(HCB), { q }, async (page, t) => {
-      if (name === "slow") { const b = await t.bar(); expect(/^Homework 1 of 2· 0 of 5 min heardThe line of the weekCheck me$/.test(b), "the bar offers Check me and shows the minutes heard (" + b + ")"); await t.tap("#aam-play .aam-hwb .d"); await page.waitForTimeout(300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "rec-ask.png") });
+      if (name === "slow") { const b = await t.bar(); expect(/^Homework 1 of 2· 0\/5 minThe line of the weekCheck me$/.test(b), "the bar offers Check me and shows the minutes heard (" + b + ")"); await t.tap("#aam-play .aam-hwb .d"); await page.waitForTimeout(300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "rec-ask.png") });
         await t.tap('#aam-play [data-c="mic"]'); await page.waitForTimeout(200); expect(/Practice it with Play for 5 minutes/.test(await t.bar()) && !(await t.item(0)).done, "a microphone that doesn't work: practice first, then it can be marked by hand"); await t.tap('#aam-play [data-c="x"]'); await page.waitForTimeout(200); }
       const m = await take(page, t, w.secs), it = await t.item(0), s = num(m), bpm = +(/your speed (\d+)/.exec(m) || [0, 0])[1];
       expect(s >= lo && s <= hi, "recorded " + name + ": " + m);
@@ -46,6 +46,7 @@ function wav(name, rh, o) {
       if (done && !/pause|back/.test(name)) expect(Math.abs(bpm - o.bpm) <= 0.06 * o.bpm + 2, name + ": the speed is read right (" + bpm + " for " + o.bpm + ")");
       const marks = await page.evaluate(() => [document.querySelectorAll("#aam-play .score .pt-good").length, document.querySelectorAll("#aam-play .score .pt-bad, #aam-play .score .pt-miss").length]); expect(marks[0] + marks[1] >= rh.length, name + ": every note on the page is marked (" + marks + ")");
       if (done) expect(/Passed ★ \d+%The line.*Next ›/.test(await t.bar()), name + ": the bar says so (" + await t.bar() + ")");
+      const cut = await page.evaluate(() => { const e = document.querySelector("#aam-play .aam-hwb .s"); return e.scrollWidth - e.clientWidth; }); expect(cut <= 0, name + ": the bar's top line is not cut off (" + cut + ")");
       if (SHOTS && /slow|wrong/.test(name)) await page.screenshot({ path: path.join(SHOTS, "rec-" + name.replace(/ /g, "") + ".png") });
     });
   }

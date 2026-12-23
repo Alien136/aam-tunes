@@ -37,7 +37,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     const { ctx, page } = await open(P + T, { w }); let v = await look(page);
     expect(/Major Scales/.test(v.title) && !v.gate && v.score, w + " px: the scale opens without the booklet's code (" + v.title + ")");
     expect(/^F\b/.test(v.key) && v.tempo === 80, w + " px: in F, at 80 (" + v.key + ", " + v.tempo + ")");
-    expect(/^Homework 1 of 6· 0 of 5 min heardF major scale, 3 times at 80/.test(v.bar) && v.btns.pop() === "Check me" && v.sw <= w, w + " px: the bar names the line and offers Check me (" + v.bar + ", " + v.h + " px high)");
+    expect(/^Homework 1 of 6· 0\/5 minF major scale, 3 times at 80/.test(v.bar) && v.btns.pop() === "Check me" && v.sw <= w, w + " px: the bar names the line and offers Check me (" + v.bar + ", " + v.h + " px high)");
     const g = await page.evaluate(() => { const r = s => document.querySelector("#aam-play .aam-hwb" + s).getBoundingClientRect(), d = r(" .d"), t = r(" .t"), b = r(""); return [d.height, d.width, t.height, b.right - d.right, t.right <= d.left]; });
     expect(g[0] >= 44 && g[1] >= 60 && g[2] >= 44 && g[3] <= 10 && g[4], w + " px: Check me is a full-size button at the right end of the bar (" + g.map(x => typeof x === "number" ? Math.round(x) : x) + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-" + w + ".png") });
@@ -57,7 +57,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     expect(!(await look(page)).bar, "scanning for a line: no homework bar over the wrong tune");
     const slugs = await page.evaluate(async x => { const a = ["Scan of 23 December", "Something else"].map((t, i) => AAM_MINE.addText(x, t, { scan: true, inst: "alto", chrom: -9, title: t, scanId: "s" + i }).slug); await AAM_MINE.settle(); return a; }, XML);
     await page.goto(P + "?tune=" + encodeURIComponent(slugs[0]) + "&player=test&beta"); await page.waitForTimeout(4500); let v = await look(page);
-    expect(/^Homework 2 of 6· 0 of 5 min heardJazz band part/.test(v.bar) && v.btns.slice(1).join() === "Change,Check me", "the page she scanned is the line she came from (" + v.bar + ")");
+    expect(/^Homework 2 of 6· 0\/5 minJazz band part/.test(v.bar) && v.btns.slice(1).join() === "Change,Check me", "the page she scanned is the line she came from (" + v.bar + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-scan.png") });
     await page.tap('#aam-play [data-r="hw-bar"] .no'); await page.waitForTimeout(200); v = await look(page); expect(v.ask && v.btns.length === 3, "Change asks again (" + v.btns + ")");
     await page.tap('#aam-play [data-r="hw-bar"] [data-i="1"]'); await page.waitForTimeout(200);
