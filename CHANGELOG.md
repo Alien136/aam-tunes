@@ -14,6 +14,11 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 24 December 2026 (test copy): My account on one screen, and a bar that folds on phones
+- **Changed** (Alex: "i want to see everything easily at one glance"; he picked layout A of three): My account is two rows. Row 1: the one thing to do next, ready to start, and the week. Row 2: Theory, Ear training, Sight-reading and My music, each with where the student stands, one tap to go on, and a drop-down. Homework, history, books, stars and settings wait in drawers, one open at a time. The teacher switches between My students and My practice. A link can open a drawer: `/account/?open=hw`.
+- **Added** (Alex's recording of X): on phones a bottom bar with Home, Play, Theory, Ear and Reading. Scrolling down folds it into Home and one gold button (Start homework, or Daily question); scrolling up brings it back. Signed-in students only; hidden during a round, a line or a pop-up; the play-along keeps its own play bar. Test copy only (`#aam-dock` in account/header.js runs with ?beta).
+- Checks: `check_account.js` section 11.
+
 ## 24 December 2026 (test copy): slurs and dynamics on scans, better wrong answers
 - **Fixed** (live since 22 December): Ear training, Name the interval, asked the same interval every time, so the first answer was always right. A letter had got into the card's weight.
 - **Fixed** (Alex: "most of the multiple choice options are very close to each other"): wrong answers are now different slips (a step off, a line or space skipped, further off), not the nearest notes. On Expert, cards with every answer within a whole step went from 92% to 1%, and two names for one sound (C sharp and D flat) from 58% to 8%. The right answer no longer sits in the middle or in one place more than chance.
