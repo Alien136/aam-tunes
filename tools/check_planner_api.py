@@ -143,6 +143,7 @@ for _ in range(4): last = am(kind="verify", token="maya")
 expect(last.status_code == 429, "the same address can't be mailed again and again")
 A.MAILS_PER_DAY = 0; expect(am(kind="reset", email="other@example.com").status_code == 503, "over the day's mails: an error, so the page uses Google's own email")
 # limits (23 Dec 2026)
+n = len(box); expect(c.post("/pass", data=dict(email="stranger@example.com")).status_code == 410 and len(box) == n, "the old emailed scanner link is closed: nothing is mailed to anyone")
 def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code
 A.MAILS_PER_DAY = 90; A._asked.clear(); A._tries.clear()
 got = [ask("/account-mail", "203.0.113.7", "10.0.0.%d" % i, kind="reset", email="p%d@example.com" % i) for i in range(16)]

@@ -1059,7 +1059,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=26, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=27, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1290,6 +1290,7 @@ def usage_route():
 def ask_pass():
     """An email address in, a link mailed to it. The answer never says whether the address was new."""
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    if os.environ.get("AAM_EMAIL_PASS") != "1": return no("Scanning comes with the free account now. Make one at alexattardmusic.com/account.", 410)      # 23 Dec 2026: no page asks for this link any more, so nobody can have it mailed to a stranger
     if not MS_KEY: return no("Free scanning is not switched on yet.", 503)
     email = str(request.form.get("email") or "").strip().lower()
     if len(email) > 120 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
