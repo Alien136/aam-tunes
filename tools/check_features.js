@@ -834,6 +834,34 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(await ls.evaluate(() => !document.querySelector('[data-r="p-key"]').hidden && !document.querySelector('[data-r="cycle"]').hidden), "a lead sheet keeps its key button and \"Through the keys\"");
     await ls.context().close();
   }
+  if (want("scales") && /data-r="kstrip"/.test(fs.readFileSync(FILE_OF, "utf8"))) {      // 23 Dec 2026, Alex: "only one scale shows up and you can't start anywhere else"
+    const q = (pg, r) => txt(pg, r), chipOn = pg => pg.evaluate(() => [...document.querySelectorAll('[data-r="ks-keys"] button[aria-pressed="true"]')].map(b => b.textContent).join("|"));
+    const chip = (pg, k) => pg.evaluate(k => [...document.querySelectorAll('[data-r="ks-keys"] button')].find(b => b.textContent === k).click(), k);
+    for (const [slug, w, h] of [["sax-welcome-alto-major-chr", 390, 664], ["sax-welcome-tenor-thirds-minor-4ths", 360, 640], ["flute-welcome-arpeggios-chr", 390, 745], ["sax-welcome-alto-fours-4ths", 320, 568], ["sax-welcome-alto-lick-1-keys", 390, 664], ["sax-welcome-alto-major-4ths", 1366, 800], ["flute-welcome-minor-chr", 820, 1180]]) {
+      const s = await open(w < 700 ? { viewport: { width: w, height: h }, isMobile: true, hasTouch: true } : { viewport: { width: w, height: h } }, slug);
+      const v = await s.evaluate(() => { const r = x => document.querySelector('[data-r="' + x + '"]'), vis = e => e.getClientRects().length > 0, sc = r("score"), sv0 = sc.querySelector("svg"), sv = sv0 && !sc.hidden ? sv0.getBoundingClientRect() : { height: 0 }, row = r("row-music").getBoundingClientRect();
+        return { n: r("ks-keys").children.length, name: r("ks-now").textContent, more: [...r("kmore").children].filter(vis).length, moreH: r("kmore").clientHeight, drawn: [...r("kmore").querySelectorAll("svg")].length, side: document.documentElement.scrollWidth <= innerWidth,
+          row: [...r("row-music").children].filter(vis).every(e => e.getBoundingClientRect().right <= row.right + 1), whole: sc.hidden || sc.clientHeight >= Math.min(sv.height - 30, 60), mode: vis(r("ks-mode")), small: [...document.querySelectorAll(".ks-keys button, .ks-mode button")].filter(e => e.getBoundingClientRect().height < 40).length }; });
+      expect(v.n === 12 && /^[A-G][♭♯]? (major|minor)$/.test(v.name) && v.side && v.row && v.mode && !v.small && v.whole && (v.more === 0 || (v.more === 11 && v.drawn === 12 && v.moreH >= 50)), "scales page " + slug + " at " + w + ": the key's name, 12 keys to tap, the other keys under it when there is room (" + JSON.stringify(v) + ")");
+      await s.context().close();
+    }
+    const s = await open({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, "sax-welcome-alto-major-chr");
+    await s.evaluate(() => { window.__lab = []; const b = window.AAM_ACCT && window.AAM_ACCT.busy; window.AAM_ACCT = window.AAM_ACCT || {}; window.AAM_ACCT.busy = function (t, w, on, l) { if (on) window.__lab.push(l); if (b) b.apply(this, arguments); }; });
+    await chip(s, "F"); await s.waitForTimeout(400);
+    expect(await q(s, "ks-now") === "F major" && await chipOn(s) === "F", "scales: a tap on F shows F major straight away");
+    await s.evaluate(() => document.querySelector('[data-r="kmore"] button:not([style*="none"])').scrollIntoView()); const nx = await s.evaluate(() => { const c = [...document.querySelectorAll('[data-r="kmore"] button')].filter(b => b.style.display !== "none").sort((a, b) => a.style.order - b.style.order)[0]; const n = c.querySelector("b").textContent; c.click(); return n; }); await s.waitForTimeout(400);
+    expect(nx === "G♭ major" && await q(s, "ks-now") === nx, "scales: the next key comes first underneath, and a tap on its music opens it (" + nx + ")");
+    await s.click('[data-r="ks-one"]'); expect(await q(s, "p-reps") === "4×", "scales: Stay in this key plays the same key 4 times");
+    await s.evaluate(() => { const r = document.querySelector('[data-r="bpm"]') || document.querySelector('input[type="range"]'); }); await s.click('[data-r="p-play"]'); await s.waitForTimeout(700); const lab = await s.evaluate(() => window.__lab.slice(-1)[0]);
+    expect(lab === "sax-welcome-alto-major-chr--gb", "scales: practice time is filed with the key (" + lab + ")");
+    await chip(s, "A"); await s.waitForTimeout(300); expect(await s.evaluate(() => !!document.querySelector('[data-r="ks-keys"] .pend')) || await q(s, "ks-now") === "A major", "scales: a key tapped while the band plays is marked, or taken");
+    await s.context().close();
+    const s2 = await open({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, "sax-welcome-alto-arpeggios-chr"); await s2.click('[data-r="ks-all"]'); await chip(s2, "D"); await s2.waitForTimeout(300);
+    await s2.evaluate(() => { const e = document.querySelector('[data-r="bpm-range"], [data-r="tempo"]'); if (e) { e.value = 240; e.dispatchEvent(new Event("input", { bubbles: true })); } }); await s2.click('[data-r="p-play"]');
+    let names = []; for (let i = 0; i < 80 && names.length < 3; i++) { await s2.waitForTimeout(250); const n = await q(s2, "ks-now"); if (names[names.length - 1] !== n) names.push(n); }
+    expect(names.join("|") === "D major|E♭ major|E major", "scales: All 12 keys moves on by itself, starting from the key that was tapped, and the name and the lit button follow (" + names.join(", ") + "; " + await chipOn(s2) + ")");
+    await s2.context().close();
+  }
   if (want("etudes") && fs.existsSync(path.join(ROOT, "tunes", "be1-1-alto.json"))) {      // étude volumes (tools/publish_etudes.py): written for one instrument, Learn mode follows every note, sixteenths and triplets included
     for (const slug of ["be1-1-alto", "be1-4-tenor", "be1-8-flute"]) {
       const page = await open({ ...devices["iPhone 13"] }, slug);

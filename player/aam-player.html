@@ -260,6 +260,22 @@
 #aam-play .score { border: 1px solid var(--line); border-radius: 10px; background: #fff; max-height: min(68vh, 620px); overflow-y: auto; padding: 4px 8px 8px;
   -webkit-overflow-scrolling: touch; overscroll-behavior: contain; cursor: pointer; }
 #aam-play .score svg { display: block; overflow: visible; }
+/* An exercise that goes through the keys (23 Dec 2026, Alex: "only one scale shows up and you can't start anywhere else"): the key's name, all twelve
+   keys to tap, stay or move on, and the other keys written out under the one being played, as on the printed page. */
+#aam-play .kstrip { display: grid; gap: 8px; min-width: 0; } #aam-play .kstrip[hidden], #aam-play .kmore[hidden] { display: none; }
+#aam-play .ks-now i { font-style: normal; } #aam-play .ks-now { font: 700 18px/1.2 var(--display); color: var(--ink); white-space: nowrap; margin-right: auto; } #aam-play .ks-now[hidden], #aam-play .ks-mode[hidden] { display: none; } #aam-play .ks-now:not([hidden]) ~ .lbl { display: none; }
+@media (max-width: 380px) { #aam-play .ks-now { font-size: 16px; } } @media (max-width: 345px) { #aam-play .ks-now i { display: none; } }
+@media (max-width: 700px) { #aam-play .key:has(~ .ks-mode:not([hidden])) { display: none; } #aam-play .key-row .ks-mode { flex: 1 1 auto; } #aam-play .ks-mode button { flex: 1 1 0; } }
+#aam-play .ks-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); flex: none; }
+#aam-play .ks-mode button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 999px; min-height: 40px; padding: 0 13px; font: 600 14px var(--body); color: var(--muted); cursor: pointer; }
+#aam-play .ks-mode button[aria-pressed="true"] { background: var(--range); color: var(--accent-text); }
+#aam-play .ks-keys { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 0 2px; } #aam-play .ks-keys::-webkit-scrollbar { display: none; }
+#aam-play .ks-keys button { display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: 1 0 44px; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 16px var(--body); cursor: pointer; }
+#aam-play .ks-keys button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; } #aam-play .ks-keys button.pend { outline: 2px dashed var(--accent); outline-offset: 1px; }
+#aam-play .kmore { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+#aam-play .kmore button { display: block; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 8px 10px 4px; cursor: pointer; min-width: 0; color: #15181d; }
+#aam-play .kmore button:hover { border-color: var(--accent); } #aam-play .kmore b { font: 600 14px var(--body); color: #0b5f97; } #aam-play .kmore svg { display: block; max-width: 100%; }
+#aam-play .kmore .km-m { pointer-events: none; opacity: .8; }
 #aam-play .score .hl { fill: transparent; stroke: none; }
 #aam-play .score .tag-t { font: 600 12px var(--body); fill: var(--accent-text); }
 #aam-play .score svg text.bar-n { font: 500 9.5px var(--body); fill: var(--muted); stroke: none; pointer-events: none; }   /* the bar number at the start of each line (14 Dec 2026) */
@@ -420,6 +436,8 @@
   #aam-play.is-open .music-row { flex: none; }
   #aam-play.is-open .form { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   #aam-play.is-open .score { flex: 1 1 auto; min-height: 0; height: auto !important; max-height: none !important; scroll-snap-type: y proximity; }
+  #aam-play.is-open.has-keys .score { flex: 0 1 auto; height: var(--kh, auto) !important; }
+  #aam-play.is-open .kstrip { flex: none; } #aam-play.is-open .kmore { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-content: start; gap: 8px; }
   #aam-play.is-open .content > .panel:first-child { position: relative; }
   #aam-play .score > div { position: relative; }
   #aam-play .score .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
@@ -856,6 +874,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       </div>
 
       <div class="row music-row" data-r="row-music">
+        <b class="ks-now" data-r="ks-now" aria-live="polite" hidden></b>
         <span class="lbl">Music</span>
         <div class="seg" role="group" aria-label="Music on screen" data-r="views"></div>
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
@@ -880,9 +899,14 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         </div>
       </div>
       <p class="hint" data-r="hint"></p>
+      <div class="kstrip" data-r="kstrip" hidden>
+        <div class="ks-keys" data-r="ks-keys" role="group" aria-label="Choose a key"></div>
+      </div>
       <div class="form" data-r="form" aria-label="The form, bar by bar"></div>
       <div class="score" data-r="score" aria-label="The music, bar by bar" hidden><div data-r="score-in"></div></div>
+      <div class="kmore" data-r="kmore" aria-label="The other keys" hidden></div>
       <div class="key-row"><div class="key" data-r="key" hidden></div>
+        <div class="ks-mode" data-r="ks-mode" role="group" aria-label="What happens after each time through" hidden><button type="button" data-r="ks-one">Stay in this key</button><button type="button" data-r="ks-all">All 12 keys</button></div>
         <button class="p-ic p-hear" data-r="hear" aria-pressed="false" aria-label="Hear the notes played"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.8 4V5.5l-4.8 4z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="off" d="M4 4l16 16"/></svg></button></div>
     </section>
 
@@ -1148,7 +1172,7 @@ var AAM_TRACK = (function () {
     who: "student",                                           // "teacher" on a device unlocked with the master code, "visitor" in the public demo
     event: function (name, p) { send(name, p || {}); },
     open: function (tune) { T.stop(); send("aam_open", { tune: tune.slug, tune_title: tune.title, instrument: tune.instrument || "" }); },
-    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", true, tune.slug); },
+    play: function (tune, get) { T.stop(); cur = { tune: tune, get: get, t0: Date.now(), first: get() }; if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", true, tune.practiceName ? tune.practiceName() : tune.slug); },
     stop: function () {                                       // one stretch of playing, from play to stop (or to leaving the page)
       if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "band", false);
       if (!cur) return;
@@ -1762,7 +1786,8 @@ function aamBoot(TUNE) {
   if (!views.length) views.push({ id: "chords", title: "Chord chart", sm: "Chords" });
   state.view = views[0].id;                                    // a tune opens on the chord chart; an exercise on its first page
   if (views.length > 1 && TUNE.mine && TUNE.scanId && !window.AAM_DEMO && !/piano/.test(TUNE.instrument || "")) root.classList.add("crowded");   // a scanned lead sheet: page tabs AND four buttons; on a phone the tabs get their own line (set before the music is first laid out)
-  if (TUNE.open_on && views.some(function (v) { return v.id === TUNE.open_on; })) state.view = TUNE.open_on;   // unless the tune names its opening page
+  if (TUNE.open_on && views.some(function (v) { return v.id === TUNE.open_on; })) state.view = TUNE.open_on;
+  else if (TUNE.keys && state.view === "chords" && views[1]) state.view = views[1].id;      // an exercise through the keys opens on its notes   // unless the tune names its opening page
   state.hear = !!window.AAM_DEMO || TUNE.style === "solo" || TUNE.hear === true;     // the public demo and written piano pieces play the music from the start
   var score = $("score"), measures = [], perShown = 0;
   function litBars(cls, on) {                               // a page bar played twice has one box: it is lit when ANY of its times is
@@ -2491,7 +2516,12 @@ function aamBoot(TUNE) {
   // ---------- the microphone is given back the moment the student leaves the page
   // Another tab, another app, a locked phone or a closed page: whatever was listening (Tuner, Learn the notes, Play it through) is closed and
   // the microphone is released, so a video call in another tab can have it. (A student's call lost its microphone after using the player, Dec 2026.)
-  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "mic", !!ear.stream(), TUNE.slug); }
+  function micSign() { var e = $("mic-on"); if (e) e.hidden = !ear.stream(); if (window.AAM_ACCT) window.AAM_ACCT.busy("player", "mic", !!ear.stream(), practiceName()); }
+  // What the practice minutes are filed under: the tune, and for an exercise that goes through the keys the key too ("...-major-chr--bb": B flat major),
+  // so the teacher sees which scales were practiced (Alex, 23 Dec 2026).
+  function practiceName() { return TUNE.keys === "chromatic" || TUNE.keys === "fourths" ? TUNE.slug + "--" + shownKey().toLowerCase().replace("#", "s") + (MINOR ? "m" : "") : TUNE.slug; }
+  TUNE.practiceName = practiceName;
+  function practiceSign() { if (!window.AAM_ACCT) return; if (state.playing) window.AAM_ACCT.busy("player", "band", true, practiceName()); if (ear && ear.stream && ear.stream()) window.AAM_ACCT.busy("player", "mic", true, practiceName()); }
   var micLeft = false;
   function micRelease() {
     if (!ear.stream()) return false;
@@ -2656,6 +2686,7 @@ function aamBoot(TUNE) {
   // do that with a small margin either side. Otherwise keep it full size and spread the lines that fit to fill the box.
   // Returns new spacing to redraw with, or null.
   function gloveDecide(base) {
+    if (root.classList.contains("has-keys")) return null;    // the other keys fill the room under a short exercise
     var svg = score.querySelector("svg");
     if (!svg || staffTops.length < 2) return null;
     var k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width, P = base.P * k, vh = score.clientHeight, cw = score.clientWidth;
@@ -2732,7 +2763,7 @@ function aamBoot(TUNE) {
   function drawScore() {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
-    if (chart) { fitGlove(); return; }
+    if (chart) { keysFit(0); fitGlove(); return; }
     score.style.paddingLeft = score.style.paddingRight = "";
     var w = score.clientWidth;
     if (!w) return;
@@ -2848,6 +2879,7 @@ function aamBoot(TUNE) {
     return { top: r.top - o, bot: r.bottom - o };
   }
   // Size the music box to whole lines (as many as fit in about 3/4 of the screen), so a page never ends mid-line.
+  var keysFit = function () {};                            // set by an exercise that goes through the keys
   function fitPage() {
     var boxes = []; for (var l = 0; lineBox(l); l++) boxes.push(lineBox(l));
     if (!boxes.length) return;
@@ -2857,6 +2889,7 @@ function aamBoot(TUNE) {
     while (n < boxes.length && n * pitch + lh + 26 <= maxH) n++;   // room for one more whole line?
     score.style.maxHeight = "none";
     score.style.height = Math.min(boxes[boxes.length - 1].bot + 14, (n - 1) * pitch + lh + 26) + "px";
+    keysFit(boxes[boxes.length - 1].bot + 14);
   }
   // ---------- page turns while the band plays
   // The music is cut into pages (as many whole lines as fit the box) and scrolling is locked. When the band reaches the
@@ -3052,6 +3085,50 @@ function aamBoot(TUNE) {
   };
   if (state.cycle && state.reps === DEF_REPS) state.reps = 12;
   cycleLabel();
+  // ---------- the page for an exercise that goes through the keys (scales, thirds, arpeggios, patterns)
+  (function () {
+    var CYC = state.cycle; if (!CYC || FIXED_KEY || !NOTA || window.AAM_DEMO) return;
+    var strip = $("kstrip"), keys = $("ks-keys"), more = $("kmore"), order = [], drawn = "", views = $("views").children.length, tail = MINOR ? " minor" : " major";
+    for (var i = 0; i < 12; i++) { var k = (((TUNE.start_key | 0) + i * CYC) % 12 + 12) % 12; order.push(k > 6 ? k - 12 : k); }      // the printed page's own order
+    var pcAt = function (k) { return (pcOf(HOMEROOT) + k + keyState.inst + 120) % 12; }, nameAt = function (k) { return nice((MINOR ? MIN : MAJ)[pcAt(k)]).replace("#", "♯"); };
+    var go = function (k) { $("k-keys").children[pcAt(k)].click(); };           // the key window's own button: the same waiting while the music plays, the same memory
+    var chips = order.map(function (k) { var b = document.createElement("button"); b.type = "button"; b.onclick = function () { go(k); if (state.playing) b.classList.add("pend"); }; keys.appendChild(b); return b; });
+    var cards = order.map(function (k) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = '<b></b><div class="km-m" aria-hidden="true"></div>'; b.onclick = function () { go(k); more.scrollTop = 0; }; more.appendChild(b); return b; });
+    function draw() {                                      // the other keys, written out: once for each instrument and page width
+      var per = perShown || (score.clientWidth < 560 ? 2 : 4), id = keyState.inst + "|" + per + "|" + state.view; if (id === drawn || more.hidden) return; drawn = id;
+      cards.forEach(function (c, i) {
+        var v = ((order[i] + keyState.inst - NATIVE) % 12 + 12) % 12;
+        try { ABCJS.renderAbc(c.querySelector(".km-m"), abcFor(state.view, per), { responsive: "resize", staffwidth: staffW(per), visualTranspose: v > 6 ? v - 12 : v, paddingleft: 0, paddingright: 0, paddingtop: 4, paddingbottom: 4, selectTypes: false }); } catch (e) {}
+      });
+    }
+    function sync() {
+      var at = order.indexOf(keyState.key), one = !state.cycle; $("ks-now").innerHTML = nameAt(keyState.key) + "<i>" + tail + "</i>";
+      chips.forEach(function (b, i) { b.textContent = nameAt(order[i]); b.setAttribute("aria-label", nameAt(order[i]) + tail); b.setAttribute("aria-pressed", String(i === at)); b.classList.remove("pend"); });
+      cards.forEach(function (c, i) { c.querySelector("b").textContent = nameAt(order[i]) + tail; c.hidden = i === at; c.style.order = (i - at + 12) % 12; c.style.display = i === at ? "none" : ""; });      // the next key comes first
+      $("ks-one").setAttribute("aria-pressed", String(one)); $("ks-all").setAttribute("aria-pressed", String(!one));
+      if (at >= 0 && keys.scrollWidth > keys.clientWidth) keys.scrollLeft = Math.max(0, chips[at].offsetLeft - keys.offsetLeft - keys.clientWidth / 2 + 22);
+      practiceSign();
+    }
+    var was = keyLabels; keyLabels = function () { was(); sync(); };
+    var show = function () { var chart = score.hidden; strip.hidden = $("ks-mode").hidden = false; $("ks-now").hidden = views > 1 && window.innerWidth < 700; more.hidden = chart || !root.classList.contains("has-keys"); };
+    var tight = false, natural = 0, again = function (t) { tight = t; root.classList.toggle("has-keys", !t); show(); perShown = 0; drawScore(); };
+    keysFit = function (need) {                            // room for the other keys under the music, or the music alone
+      if (score.hidden) { show(); return; }
+      if (tight) { if (score.clientHeight - natural >= 90) again(false); return; }
+      natural = need; root.style.setProperty("--kh", need + "px"); show();
+      if (mq.matches && score.clientHeight && more.clientHeight + score.clientHeight - need < 60) { again(true); return; }
+      draw();
+    };
+    root.classList.add("has-keys");
+    var mode = function (all) {
+      stage("cycle", function () { state.cycle = all ? CYC : 0; if (all) state.reps = 12; else if (state.reps === 12) state.reps = 4;
+        try { localStorage.setItem("aam-key-mode", all ? "all" : "one"); } catch (e) {} cycleLabel(); applyRange(null); sync(); }, all ? $("ks-all") : $("ks-one"));
+    };
+    $("ks-one").onclick = function () { mode(false); }; $("ks-all").onclick = function () { mode(true); };
+    try { if (localStorage.getItem("aam-key-mode") === "one") { state.cycle = 0; state.reps = 4; cycleLabel(); } } catch (e) {}
+    var cyc = $("cycle").onclick; $("cycle").onclick = function () { cyc(); sync(); };
+    show(); sync();
+  })();
   function label() {
     var s = TUNE.sections.filter(function (x) { return x.id === state.demo; })[0];
     $("now-label").textContent = s ? s.title + " with the band" : "The band";

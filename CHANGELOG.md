@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 23 December 2026 (test copy): the Welcome Booklet's scales
+- Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
+- Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
+
 ## Unreleased
 - **Fixed** (22 Dec 2026, released): on a bad connection a device could write over the level or the booklets saved in a student's account; practice minutes played offline could be lost.
 - **Fixed** (22 Dec 2026, released): two chord names in one measure no longer touch on small phones (nine tunes; `fitChords`).

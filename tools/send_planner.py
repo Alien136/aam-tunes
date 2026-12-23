@@ -13,7 +13,7 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
 
 Needs the Cloud Run address allowed for Claude's workspace (claude.ai > Settings > Capabilities).
 """
-import argparse, json, os, sys, uuid, urllib.request, urllib.error
+import argparse, json, os, re, sys, uuid, urllib.request, urllib.error
 
 SERVICE = os.environ.get("AAM_SCAN_URL", "https://aam-tunes-793937527349.us-west1.run.app")
 
@@ -32,6 +32,18 @@ def post(path, fields, files=None):
     except urllib.error.HTTPError as e:
         try: return json.load(e)
         except Exception: return {"ok": False, "error": "HTTP %d" % e.code}
+
+
+EXN = {"major": "Major scale", "minor": "Minor scale", "thirds-major": "Major scale in thirds", "thirds-minor": "Minor scale in thirds",
+       "arpeggios": "Arpeggios", "fours": "Four-note patterns", "lick-1-keys": "Lick 1"}
+
+
+def tune_name(slug):
+    """A booklet exercise is filed with its key ("sax-welcome-alto-major-chr--bb"): "Major scale: B flat"; other tunes keep their name."""
+    k = re.search(r"--([a-g])([bs]?)(m?)$", slug)
+    if not k: return slug
+    ex = re.search(r"(?:^|-)(thirds-major|thirds-minor|major|minor|arpeggios|fours|lick-1-keys)(?:-chr|-4ths)?$", slug[:k.start()])
+    return "%s: %s%s" % (EXN[ex.group(1)] if ex else slug[:k.start()], k.group(1).upper(), {"b": " flat", "s": " sharp", "": ""}[k.group(2)])
 
 
 def main():
@@ -70,7 +82,13 @@ def main():
         if no_ear: print("(The service in use doesn't report ear training yet: it needs a new build.)")
         lv = r.get("levels") or {}
         if lv: print("Levels:", "; ".join("%s %s" % ({"theory": "theory", "ear": "ear training", "sight": "sight-reading"}[k], ", ".join("%d (%s)" % (v, i) for i, v in lv[k].items())) for k in ("theory", "ear", "sight") if lv.get(k)))
-        if tunes: print("Most played:", ", ".join("%s (%s)" % (k, m(v)) for k, v in sorted(tunes.items(), key=lambda kv: -kv[1])[:5]))
+        if tunes:
+            named = {}
+            for k, v in tunes.items(): named[tune_name(k)] = named.get(tune_name(k), 0) + v
+            print("What they played (every piece and exercise, with its key):")
+            for k, v in sorted(named.items(), key=lambda kv: -kv[1]): print("  %-7s %s" % (m(v), k))
+            rest = tot["player"] - sum(tunes.values())
+            if rest >= 60: print("  %-7s scanned or added music (not named)" % m(rest))
         if r.get("books"): print("Books in their account:", "; ".join(r["books"]))
         return
     if a.delete:

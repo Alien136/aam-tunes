@@ -258,7 +258,11 @@
   var isoDay = function (t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   var mins = function (sec) { var m = Math.round((sec || 0) / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
   var libIds = [];                                         // a tune's name without its booklet's id in front ("sax-beginner-alto-ode-to-joy" -> "Ode to joy")
-  var tuneName = function (s) { s = String(s); var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+  // A booklet exercise is filed with its key ("...-major-chr--bb"): "Major scale in B♭", whichever order of keys it was played in (23 Dec 2026)
+  var EXN = { major: "Major scale", minor: "Minor scale", "thirds-major": "Major scale in thirds, key", "thirds-minor": "Minor scale in thirds, key", arpeggios: "Arpeggios", fours: "Four-note patterns", "lick-1-keys": "Lick 1" };
+  var tuneName = function (s) { s = String(s); var key = /--([a-g])([bs]?)m?$/.exec(s), ex; if (key) { s = s.slice(0, s.indexOf("--")); key = key[1].toUpperCase() + (key[2] === "b" ? "♭" : key[2] ? "♯" : "");
+      ex = /(?:^|-)(thirds-major|thirds-minor|major|minor|arpeggios|fours|lick-1-keys)(?:-chr|-4ths)?$/.exec(s); if (ex) return EXN[ex[1]] + (/key$/.test(EXN[ex[1]]) ? " " : " in ") + key; return tuneName(s) + " in " + key; }
+    var pre = libIds.filter(function (id) { return s.indexOf(id + "-") === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
     if (pre) s = s.slice(pre.length + 1); s = s.replace(/-(alto|tenor|flute|piano|clarinet|trumpet|bari|soprano)$/, ""); return s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " "); };
   var practice = null;
   function loadPractice() {
@@ -291,8 +295,9 @@
     var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
     if (scans) parts.push("<span>Pages scanned <b>" + scans + "</b></span>");
     $("pr-tools").innerHTML = parts.length ? parts.join("") : "<span>Nothing yet this week. Open the play-along, theory or sight-reading to start.</span>";
-    var top = Object.keys(tunes).filter(function (k) { return tunes[k] >= 60; }).sort(function (a, b) { return tunes[b] - tunes[a]; }).slice(0, 3);
-    $("pr-tunes").hidden = !top.length; $("pr-tunes").textContent = top.length ? "Most played: " + top.map(function (s) { return tuneName(s) + " (" + mins(tunes[s]) + ")"; }).join(", ") : "";
+    var named = {}; Object.keys(tunes).forEach(function (k) { var n = tuneName(k); named[n] = (named[n] || 0) + tunes[k]; }); tunes = named;      // the same scale from both pages of the booklet counts as one
+    var top = Object.keys(tunes).filter(function (k) { return tunes[k] >= 60; }).sort(function (a, b) { return tunes[b] - tunes[a]; }).slice(0, 5);
+    $("pr-tunes").hidden = !top.length; $("pr-tunes").textContent = top.length ? "Most played: " + top.map(function (s) { return s + " (" + mins(tunes[s]) + ")"; }).join(", ") : "";
     var last = plans[0] && plans[0].date, since = 0;
     if (last) practice.forEach(function (o) { if (o.day >= last) since += o.total; });
     $("pr-since").hidden = !last; if (last) $("pr-since").textContent = "Since your last planner (" + fmtDate(last) + "): " + mins(since) + ".";
