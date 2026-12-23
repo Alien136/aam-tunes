@@ -233,6 +233,7 @@
 #aam-play .first-grid button.wide { grid-column: 1 / -1; }
 #aam-play .first-tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 500 16px/1.45 var(--body); }
 #aam-play .first-tips li { display: flex; gap: 10px; align-items: baseline; } #aam-play .first-tips li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--now); transform: translateY(-2px); }
+#aam-play .first a.first-big, #aam-play .first a.first-alt, #aam-play a.scan-in, #aam-play a.lib-mine-b { display: flex; align-items: center; justify-content: center; text-decoration: none; } #aam-play .first a.first-alt, #aam-play a.scan-in { text-decoration: underline; } #aam-play a.scan-in { min-height: 44px; font: 600 14px var(--body); color: var(--accent-text); } #aam-play .first a.first-big:hover { color: var(--now-ink); }
 #aam-play .first .first-big { min-height: 64px; border-radius: 16px; border: 0; background: var(--now); color: var(--now-ink); font: 700 19px var(--body); text-align: center; }
 #aam-play .first-err { color: #8a2e1e; font-weight: 600; } #aam-play .first-err:empty { display: none; }
 #aam-play .first input[type="email"] { min-height: 54px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 14px; font: 500 16px var(--body); color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
@@ -479,7 +480,8 @@
   #aam-play .cell .r { font: 500 25px/1 "Fredoka", var(--display); }
   #aam-play .cell .q { font: 500 13px/1 "Fredoka", var(--display); margin-left: 1px; }
   #aam-play .cell .two .r { font-size: 20px; } #aam-play .cell .two .q { font-size: 11px; margin-left: 0; }
-  #aam-play .cell.tight .r { font-size: 17px; } #aam-play .cell.tight .q { font-size: 9.5px; }
+  #aam-play .cell.tight .r { font-size: calc(17px * var(--fit, 1)); } #aam-play .cell.tight .q { font-size: calc(9.5px * var(--fit, 1)); }
+  #aam-play .cell.snug .ch { gap: 4px; } #aam-play .cell.snug .c { min-width: max-content; }
   #aam-play .cell.in-range { background: var(--range); }
   #aam-play .cell.is-now { background: var(--now); color: var(--now-ink); border-radius: 6px; border-color: transparent; }
   #aam-play .cell.is-start { box-shadow: inset 0 -3px 0 var(--accent); }
@@ -766,9 +768,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <div class="scan-free" data-r="scan-free">
                 <div class="scan-kept" data-r="scan-free-ask"><button type="button" data-r="scan-free-btn" aria-expanded="false">No code? Scan one page a day free</button></div>
                 <div class="scan-free-form" data-r="scan-free-form" hidden>
-                  <label>Your email address <input type="email" data-r="scan-free-email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
-                  <button type="button" class="lib-mine-b" data-r="scan-free-go">Email me the link</button>
-                  <small data-r="scan-free-said" aria-live="polite">A link is sent to this address. Open it on this device and free scanning is on: one page a day. The address is used to send the link.</small>
+                  <small>Scanning is free with your account: one page a day. It takes a minute to set up.</small>
+                  <a class="lib-mine-b" data-r="scan-free-new">Create my free account</a>
+                  <a class="scan-in" data-r="scan-free-in">I have an account: sign in</a>
                 </div>
                 <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span> <button type="button" data-r="scan-free-code">I have a code</button></div>
               </div>
@@ -1104,7 +1106,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.12 · 2026-12-22 14:22 UTC (after 45d39c0)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.12 · 2026-12-23 01:21 UTC (after 0ceab05)";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "All apps";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
@@ -3729,8 +3731,13 @@ function aamBoot(TUNE) {
   function fitChords() {                                   // a bar whose chords don't fit gets the smaller size
     if ($("form").hidden) return;
     cells.forEach(function (c) {
-      c.classList.remove("tight");
-      if ([].some.call(c.querySelectorAll(".c"), function (x) { return x.scrollWidth > x.clientWidth + 1; })) c.classList.add("tight");
+      var ch = c.querySelector(".ch"), own = [].slice.call(c.querySelectorAll(".c b"));
+      c.classList.remove("tight", "snug"); if (!ch) return; ch.style.removeProperty("--fit");
+      var ink = function (x) { var g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect().width; };      // the letters themselves, not the column they sit in
+      var wide = function () { return own.reduce(function (a, x) { return a + ink(x); }, 4 * (own.length - 1)); };
+      if (!own.some(function (x) { return ink(x) > x.parentNode.clientWidth + (x === own[own.length - 1] ? 1 : -2); })) return;
+      c.classList.add("snug");                               // each chord takes the room it needs (a wide A flat maj7 used to run into the F7 beside it)
+      if (wide() > ch.clientWidth) { c.classList.add("tight"); if (wide() > ch.clientWidth) ch.style.setProperty("--fit", Math.max(0.7, ch.clientWidth / wide() - 0.01).toFixed(3)); }
     });
   }
   function followCell(k) {                                 // phones: keep the bar that's playing on screen in the chord chart
@@ -6076,7 +6083,7 @@ function aamLibrary() {
     var sAsk = false, sLab = $("scan-code-lab"), sKept = $("scan-kept");
     var realCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
     var scanCode = function () { return realCode() || (passKept() ? "pass:" + passKept() : ""); };              // with no code, a free pass
-    var fBox = $("scan-free"), fAsk = $("scan-free-ask"), fBtn = $("scan-free-btn"), fForm = $("scan-free-form"), fMail = $("scan-free-email"), fGo = $("scan-free-go"), fSaid = $("scan-free-said"), fOn = $("scan-free-on");
+    var fBox = $("scan-free"), fAsk = $("scan-free-ask"), fBtn = $("scan-free-btn"), fForm = $("scan-free-form"), fOn = $("scan-free-on");
     var codeShow = function () {
       var has = !sAsk && !norm(sCode.value) && !!realCode(); sKept.hidden = !has;
       var on = !!passKept(), free = on && !has && !sAsk && !norm(sCode.value);                                  // a free pass needs no code: do not ask for one (17 Dec 2026)
@@ -6084,29 +6091,24 @@ function aamLibrary() {
       $("scan-free-code").hidden = !free;
     };
     $("scan-free-code").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
-    if (!DEMO && signedHere() && !passKept()) acctCore().then(function (A) { return A && !passKept() && !scanKept() ? A.scanPass() : null; }).then(function (p) {   // signed in: the account is the free pass
-      if (!p || passKept()) return; try { localStorage.setItem("aam-scan-pass", p); } catch (e) {} AAM_TRACK.event("aam_scan_pass_account", {}); codeShow();
-    });
-    fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) fMail.focus(); };
-    fGo.onclick = function () {
-      var em = (fMail.value || "").trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { fSaid.textContent = "Type your email address, for example you@example.com."; fMail.focus(); return; }
-      var fd = new FormData(); fd.append("email", em); if (TESTQ) fd.append("test", "1");
-      fGo.disabled = true; fSaid.textContent = "Sending…";
-      fetch(SCAN_URL.replace(/scan$/, "pass"), { method: "POST", body: fd }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
-        fGo.disabled = false;
-        if (j && j.ok) { fSaid.textContent = "Sent. The email can take a minute or two to arrive: there is no need to ask again. Open it on this device and tap Start scanning."; AAM_TRACK.event("aam_scan_pass_ask", {});
-          fGo.disabled = true; setTimeout(function () { fGo.disabled = false; }, 60000); }      // a slow email is not a lost one (Alex clicked twice, 17 Dec 2026)
-        else fSaid.textContent = (j && j.error) || "The link could not be sent (" + r.status + "). Try again in a minute.";
-      }); }, function () { fGo.disabled = false; fSaid.textContent = "The link could not be sent. Check your connection and try again."; });
+    var passAsk = function () {                              // signed in: the account is the free pass. -> true once this device has one
+      if (DEMO || !signedHere()) return Promise.resolve(false);
+      return acctCore().then(function (A) { return A && !passKept() && !scanKept() ? A.scanPass() : null; }).then(function (p) {
+        if (!p || passKept()) return !!passKept(); try { localStorage.setItem("aam-scan-pass", p); } catch (e) {} AAM_TRACK.event("aam_scan_pass_account", {}); codeShow(); return true;
+      }).catch(function () { return false; });
     };
-    fMail.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); fGo.click(); } };
+    var passReady = passAsk();
+    // Free scanning comes with the free account (Alex, 22 Dec 2026: one sign-up instead of a separate emailed link; links already mailed still work).
+    // The account page brings the student back to the guided first scan ("&go=scan").
+    var ACCT_GO = "https://alexattardmusic.com/account/?go=scan" + (TESTQ ? "&beta" : "");
+    $("scan-free-new").href = ACCT_GO + "&new=1"; $("scan-free-in").href = ACCT_GO;
+    fBtn.onclick = function () { fForm.hidden = !fForm.hidden; fBtn.setAttribute("aria-expanded", String(!fForm.hidden)); if (!fForm.hidden) { $("scan-free-new").focus(); AAM_TRACK.event("aam_scan_account_ask", { from: "form" }); } };
     $("scan-code-change").onclick = function () { sAsk = true; codeShow(); sCode.focus(); };
     sBtn.onclick = function () {                           // a new scan: any pages waiting for another tune are put away
       if (addTo) { clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = false; drawPages(); } else sForm.hidden = !sForm.hidden;
       sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow(); if (!sForm.hidden) codeOpen(false);
     };
-    if (passNew || /[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { firstOpen(); }, 700);      // arrived by the mailed link (or &first=1, how Alex looks at it): the guided first scan
+    if (passNew || /[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { Promise.race([passReady, new Promise(function (go) { setTimeout(go, 6000); })]).then(function () { firstOpen(); }); }, 700);      // arrived by the mailed link (or &first=1, how Alex looks at it): the guided first scan
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
     // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
     var addTo = null, base = 0, pages = [], sMore = $("scan-more"), sList = $("scan-pages"), sRead = $("scan-read");
@@ -6177,7 +6179,7 @@ function aamLibrary() {
         return r.json().catch(function () { return null; }).then(function (j) {
           var free = /^pass:/.test(used);
           if (j && j.ok && j.musicxml) { if (!free) scanKeep(used); else AAM_TRACK.event("aam_scan_free", {}); if (window.AAM_ACCT) window.AAM_ACCT.count("scans"); return j; }      // the reader took the code: this device is not asked again
-          if (r.status === 403) { if (free) passForget(); else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
+          if (r.status === 403) { if (free) { passForget(); passAsk(); } else { scanForget(); sAsk = true; } codeShow(); }                   // it did not: ask for it
           if (j && j.error) { var e = new Error(j.error); e.plain = true; throw e; }
           if ((r.status === 429 || r.status === 503 || r.status === 500) && tries > 0) { err.textContent = "The reader is busy with another page. Waiting…"; return new Promise(function (go2) { setTimeout(go2, 9000); }).then(function () { return send(blob, tries - 1, keep); }); }
           if (r.ok || away) throw cut();                    // a full answer never arrived
@@ -6328,14 +6330,13 @@ function aamLibrary() {
       '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
       "<small>Use music you own. One page a day, free. The photo is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
-      '<section data-r="first-mail" hidden><h2>Where should we send your free link?</h2><p>A parent or guardian types their email address. The link switches on one free page a day on this device.</p>' +
-      '<input type="email" data-r="first-email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="parent@example.com" aria-label="Parent or guardian email">' +
-      '<button type="button" class="first-big" data-r="first-send">Email me my link</button><p data-r="first-said" role="status"></p>' +
+      '<section data-r="first-mail" hidden><h2>Make your free account</h2><p>It gives you one free page a day and saves your practice on every device. Under 13? Ask a parent to set it up.</p>' +
+      '<a class="first-big" data-r="first-new">Create my free account</a><a class="first-alt" data-r="first-in">I have an account: sign in</a>' +
       '<button type="button" class="first-alt" data-r="first-back2">Change instrument</button></section></div>';
     $("lib").closest("#aam-play").appendChild(first);
     var fq = function (r) { return first.querySelector('[data-r="' + r + '"]'); }, fErr = fq("first-err"), fCam = fq("first-cam"), fPick = fq("first-pick");
     var fStep = function (n) {
-      var need = n === 2 && !scanCode();                    // no link and no code on this device: ask for the email before any photo is taken (Alex's phone, 17 Dec 2026)
+      var need = n === 2 && !scanCode();                    // no pass and no code on this device: offer the free account before any photo is taken (Alex's phone, 17 Dec 2026)
       fq("first-for").textContent = n === 2 ? "Set up for: " + ((sInst.options[sInst.selectedIndex] || {}).textContent || "") + "." : "";
       fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2 || need; fq("first-mail").hidden = !need; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
       [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.setAttribute("aria-pressed", String(n === 2 && b.getAttribute("data-inst") === sInst.value)); });
@@ -6352,22 +6353,14 @@ function aamLibrary() {
     };
     [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); try { localStorage.setItem("aam-first-inst", sInst.value); } catch (e) {} fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
     fq("first-back").onclick = function () { fStep(1); }; fq("first-back2").onclick = function () { fStep(1); };
-    fq("first-send").onclick = function () {
-      var b = this, said = fq("first-said"), em = (fq("first-email").value || "").trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { said.textContent = "Type an email address, for example parent@example.com."; fq("first-email").focus(); return; }
-      var fd = new FormData(); fd.append("email", em); if (TESTQ) fd.append("test", "1"); b.disabled = true; said.textContent = "Sending…";
-      fetch(SCAN_URL.replace(/scan$/, "pass"), { method: "POST", body: fd }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
-        if (j && j.ok) { said.textContent = "Sent. Open the email on this device and tap Start scanning. It can take a minute or two to arrive."; AAM_TRACK.event("aam_scan_pass_ask", { from: "first" }); setTimeout(function () { b.disabled = false; }, 60000); }
-        else { b.disabled = false; said.textContent = (j && j.error) || "The link could not be sent (" + r.status + "). Try again in a minute."; }
-      }); }, function () { b.disabled = false; said.textContent = "The link could not be sent. Check your connection and try again."; });
-    };
-    fq("first-email").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); fq("first-send").click(); } };
+    fq("first-new").href = ACCT_GO + "&new=1"; fq("first-in").href = ACCT_GO;
+    passReady.then(function (on) { if (on && !first.hidden && !fq("first-mail").hidden) fStep(2); });      // a slow account: the photo step replaces the account step as soon as it answers
     fq("first-skip").onclick = function () { first.hidden = true; AAM_TRACK.event("aam_first_scan", { step: "skip" }); };
     fCam.onclick = function () { fErr.textContent = ""; fq("first-cam-file").value = ""; fq("first-cam-file").click(); };
     fPick.onclick = function () { fErr.textContent = ""; fq("first-pick-file").value = ""; fq("first-pick-file").click(); };
     var firstTake = function (inp) {
       var f = (inp.files || [])[0]; inp.value = ""; if (!f) return;
-      if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Open the link in your email again, or ask for a new one."; return; }
+      if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Sign in to your free account to turn it on."; return; }
       clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = "My piece";
       pages = [{ file: f, url: URL.createObjectURL(f) }]; AAM_TRACK.event("aam_first_scan", { step: "photo" }); sRead.onclick();
     };
