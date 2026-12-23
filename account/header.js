@@ -251,7 +251,7 @@
   function hwKeep(all, secs) {                             // all: the planners, newest first
     var p = all[0], slugs = []; if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
     all.slice(0, 12).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.go && it.go.to === "tune" && slugs.indexOf(it.go.slug) < 0) slugs.push(it.go.slug); }); });
-    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, slugs: slugs, at: Date.now() });
+    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, slugs: slugs, seen: !!p.seen, at: Date.now() }); fire("aam-hw-kept");
   }
   function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
     var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
@@ -742,37 +742,64 @@
 (function () {
   "use strict";
   if (window.__aamDock) return; window.__aamDock = true;
-  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : ""; if (!here) return;
+  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : "";
+  // The rest of the website (test copy first): the menu bar slides away going down and comes back going up; in its place Menu and the one thing to do on that page. Not on the
+  // play-along and the scanner's form pages, which fill the screen themselves, and never in the page editor.
+  var OWN = /^\/(play|thank-you)(\/|$)/.test(path) || /elementor-preview|preview=true/.test(location.search), QUIET = /^\/(contact|events|starter-pack|student-login|scan|privacy-policy|gig)/.test(path), site = !here && BT && !OWN; if (!here && !site) return;
   var I = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
   var ITEMS = [["home", "Home", W + "/account/" + Q, I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/" + (BT ? "?player=test&beta" : ""), I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
     ["theory", "Theory", W + "/theory/" + Q, I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + (BT ? "/theory/?beta&ear" : "/ear-training/"), I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/" + Q, I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
   var css = document.createElement("style"); css.textContent =
-    "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked{padding-bottom:96px}}" +
+    "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked:not(.aam-site-dock){padding-bottom:96px}}" +
     "#aam-dock *{box-sizing:border-box}#aam-dock nav{position:absolute;inset:0;pointer-events:auto;background:#15181d;border:1px solid #465160;border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 8px;overflow:hidden;box-shadow:0 10px 30px rgba(21,24,29,.28)}" +
     "#aam-dock a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;color:#c9d3de;text-decoration:none;font-size:11.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:transparent}#aam-dock nav a[aria-current]{color:#f0cd7d}#aam-dock a:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px;border-radius:999px}" +
     "#aam-dock .do{position:absolute;right:0;bottom:0;height:62px;min-width:132px;max-width:62%;padding:0 26px;border-radius:999px;background:#e2b552;color:#15181d;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(21,24,29,.28);opacity:0;visibility:hidden;transform:scale(.8)}" +
     "#aam-dock.fold nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px;}#aam-dock.fold nav a:not(:first-child){display:none}#aam-dock.fold nav a:first-child{font-size:0;gap:0}#aam-dock.fold .do{opacity:1;visibility:visible;transform:none;pointer-events:auto}" +
+    "#aam-dock.site:not(.fold) nav,#aam-dock.site.rest nav,#aam-dock.rest .do{opacity:0;visibility:hidden;transform:translateY(20px)}#aam-dock.site .mn{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:54px;height:54px;color:#fff;border-radius:999px;-webkit-tap-highlight-color:transparent}#aam-dock.site .mn:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px}#aam-dock.site nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px}#aam-dock.site .do{min-width:180px}" +
+    "@media (max-width:759px){.aam-slide.aam-off{transform:translateY(-102%)!important}@media (prefers-reduced-motion:no-preference){.aam-slide{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}}}" +
+    "#aam-new{all:unset;box-sizing:border-box;cursor:pointer;position:fixed;z-index:1001;left:50%;top:calc(var(--aam-top,64px) + 10px);transform:translate(-50%,-160px);visibility:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:0 20px;border-radius:999px;background:#1766a6;color:#fff;font:700 16px/1.2 Inter,Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(21,24,29,.3)}#aam-new.on{visibility:visible;transform:translate(-50%,0)}#aam-new.up{top:calc(10px + env(safe-area-inset-top))}#aam-new:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
+    "@media (prefers-reduced-motion:no-preference){#aam-new{transition:transform .28s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),visibility .28s}#aam-dock.site nav{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}" +
     "@media (prefers-reduced-motion:no-preference){#aam-dock nav{transition:right .22s cubic-bezier(.2,.8,.2,1)}#aam-dock .do{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}";
   document.head.appendChild(css);
   var box = document.createElement("div"); box.id = "aam-dock"; box.innerHTML = '<nav aria-label="Practice apps">' + ITEMS.map(function (x) { return '<a href="' + x[2] + '"' + (x[0] === here ? ' aria-current="page"' : "") + ">" + x[3] + "<span>" + x[1] + "</span></a>"; }).join("") + '</nav><a class="do" href="#"></a>'; document.body.appendChild(box);
+  if (site) { box.classList.add("site"); box.querySelector("nav").innerHTML = '<button type="button" class="mn" aria-label="Menu">' + I('<path d="M4 7h16M4 12h16M4 17h16"/>') + "</button>"; box.querySelector(".mn").onclick = function () { var m = bar() && bar().querySelector("details.mmenu > summary"); if (m) { hide(false); m.click(); } }; }
   var act = box.querySelector(".do"), home = box.querySelector("nav a");
-  home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
+  function bar() { return [].filter.call(document.querySelectorAll(".aam header.nav"), function (h) { return h.getClientRects().length; })[0] || null; }
+  function slider() { var e = bar(); while (e && e !== document.body && getComputedStyle(e).position !== "sticky") e = e.parentElement; return e && e !== document.body ? e : null; }      // the part of the menu bar that sticks to the top
+  function hide(f) { if (!BT) return; var e = slider(); if (!e) return; if (f && (e.querySelector(":focus-visible") || document.querySelector("dialog[open]"))) return; e.classList.add("aam-slide"); e.classList.toggle("aam-off", f); document.documentElement.style.setProperty("--aam-top", Math.round(e.offsetHeight) + "px"); if (pill) pill.classList.toggle("up", f); }
+  document.addEventListener("focusin", function (e) { if (e.target.closest && e.target.closest(".aam header.nav")) hide(false); });
+  if (home) home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
+  // "New homework is here" (from X's "new posts" pill): a planner this device has not shown yet. A tap opens it; My account shows it anyway, so being there counts as seen.
+  var pill = null, seenId = function (v) { try { if (v) localStorage.setItem("aam-hw-seen", v); else return localStorage.getItem("aam-hw-seen") || ""; } catch (e) {} return ""; };
+  function news(ok) {
+    if (!BT) return; var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), sample = h && /^sample-/.test(h.id); if (!h || sample && here !== "home" && !/[?&]pill/.test(location.search)) return;
+    if (here === "home") { if (ok) seenId(h.id); return; }
+    var fresh = h.id !== seenId() && !h.seen && !h.items.some(function (x) { return x.done || x.how || x.best; }) && Date.now() - new Date(h.date + "T00:00:00").getTime() < 15 * 864e5;
+    if (fresh && !pill) { pill = document.createElement("button"); pill.type = "button"; pill.id = "aam-new"; pill.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg><span role="status">New homework is here</span>'; document.body.appendChild(pill); hide(false);
+      pill.onclick = function () { seenId(h.id); location.href = W + "/account/?" + (BT ? "beta&" : "") + "open=hw"; }; void pill.offsetWidth; }
+    if (pill) pill.classList.toggle("on", !!(fresh && ok));
+  }
   function doing() {                                       // the gold button: the next homework line; nothing left: today's question
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
+    if (site && k < 0) { act.textContent = "Book a free lesson"; act.href = W + "/contact/#book"; return; }      // someone reading the website: the free lesson; a student with homework: the homework
     act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
   }
   var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };
   function busy() {
     var q = function (s) { return document.querySelector(s); }; if (document.querySelector("dialog[open]")) return true;
+    if (site) return QUIET || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
     if (here === "home") return !seen(q('#aam-sight [data-r="prof"]')); if (here === "sight") return seen(q('#aam-sight [data-r="read"]')); return !!q("#aam-cards") && (seen(q('#aam-cards [data-c="game"]')) || !seen(q('#aam-cards [data-c="home"]')) && !!q('#aam-cards [data-c="home"]'));
   }
   var last = 0, on = null, timer = 0;
-  function show() { timer = 0; var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {} var v = me && !busy(); if (v) doing(); if (v !== on) { on = v; box.classList.toggle("on", v); document.body.classList.toggle("aam-docked", v); if (!v) fold(false); } }
-  function fold(f) { box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
+  function show() { timer = 0; var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {} var v = (me || site) && !busy(); news(me && !document.querySelector("dialog[open]") && (site || !busy())); if (v) doing(); if (v !== on) { on = v; box.classList.toggle("on", v); document.body.classList.toggle("aam-docked", v); document.body.classList.toggle("aam-site-dock", site); if (!v) fold(false); } }
+  function near() { return [].some.call(document.querySelectorAll('a[href*="/contact/"]'), function (a) { if (a === act || a.closest("header,dialog,#aam-dock")) return false; var r = a.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; }); }      // the page's own booking button is on the screen: one is enough
+  function fold(f) { if (site) box.classList.toggle("rest", f && act.textContent === "Book a free lesson" && near()); box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
+  var turn = 0, was = false;                               // where the finger turned: a small wobble changes nothing
   window.addEventListener("scroll", function () {
-    var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight; if (Math.abs(y - last) < 8) return;
-    fold(y > last && y > 60 && y < end - 24); last = y;
+    var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight, d = y - last; if (Math.abs(d) < 8) return;
+    if (d > 0 === last < turn) turn = last; last = y;
+    var f = y > 60 && y < end - 24 && (y - turn > 20 ? true : turn - y > 12 ? false : was); if (f !== was) hide(f); was = f; fold(f);
   }, { passive: true });
   var later = function () { if (!timer) timer = setTimeout(show, 120); };
-  new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
+  new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("aam-hw-kept", later); document.addEventListener("focusin", later); document.addEventListener("focusout", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
 })();
