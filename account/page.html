@@ -17,7 +17,10 @@
 #aam-sight .ic { width: 22px; height: 22px; flex: none; }
 #aam-sight .bar { height: 10px; border-radius: 999px; background: #dcebf6; overflow: hidden; margin: 8px 0 4px; }
 #aam-sight .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--now); }
-#aam-sight .newhere { display: grid; gap: 8px; text-align: center; }
+/* sign in and sign up (23 Dec 2026, Alex: "we shouldnt need to scroll down to click the create a free account button"): one card, both ways in on the first screen */
+#aam-sight .newhere { display: grid; gap: 8px; } #aam-sight .newhere[hidden] { display: none; }
+#aam-sight .newhere span { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 600 14px/1 var(--body); } #aam-sight .newhere span::before, #aam-sight .newhere span::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#aam-sight.pair .acct [data-r="acct-title"] { font: 700 22px/1.2 var(--display); }
 #aam-sight .plan { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: #fff; }
 #aam-sight .plan.old { background: #f7fbfe; }
 #aam-sight .plan .ph { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
@@ -52,20 +55,20 @@
 /* signed out (22 Dec 2026): the form beside what a free account gives, in the dark card and gold button of the Students page */
 #aam-sight.aam-account.out { max-width: 1040px; }
 #aam-sight.aam-account.out .narrow { max-width: 560px; }
-#aam-sight .fam { background: #15181d; color: #fff; border-radius: 16px; padding: 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
-#aam-sight .fam h2 { color: #fff; font-size: 21px; line-height: 1.2; }
-#aam-sight .fam ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-#aam-sight .fam li { background: #22272e; border: 1px solid #2e343d; border-radius: 14px; padding: 12px; display: grid; gap: 5px; align-content: start; margin: 0; }
-#aam-sight .fam li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-#aam-sight .fam li b { font: 600 16px/1.25 var(--display); }
-#aam-sight .fam li > span { font-size: 14px; line-height: 1.4; color: #c9ced6; }
+#aam-sight .fam { background: #15181d; color: #fff; border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+#aam-sight .fam h2 { color: #fff; font-size: 19px; line-height: 1.25; }
+#aam-sight .fam ul { list-style: none; margin: 0; padding: 0; display: grid; }
+#aam-sight .fam li { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 7px 0; margin: 0; border-top: 1px solid #2e343d; }
+#aam-sight .fam li .pic { grid-row: 1 / 3; } #aam-sight .fam li b { font: 600 15.5px/1.25 var(--display); align-self: end; }
+#aam-sight .fam li > span { font-size: 13.5px; line-height: 1.35; color: #c9ced6; align-self: start; }
 #aam-sight .fam p { font-size: 14.5px; line-height: 1.5; color: #dde1e7; }
-#aam-sight .fam .pic { height: 74px; border-radius: 10px; background: #f7f4ec; overflow: hidden; position: relative; margin-bottom: 4px; }
+#aam-sight .fam .pic { height: 44px; border-radius: 8px; background: #f7f4ec; overflow: hidden; position: relative; }
 #aam-sight .fam .pic svg { width: 100%; height: 100%; display: block; }
 #aam-sight .gold { background: #e2b552; color: #15181d; }
 #aam-sight .gold:hover { background: #d9a93f; }
 @media (min-width: 860px) {
-  #aam-sight.aam-account.out.pair .narrow { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); column-gap: 24px !important; align-items: start; padding-top: 10px; }
+  #aam-sight.aam-account.out.pair .narrow { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); column-gap: 24px !important; align-items: start; }
+  #aam-sight.aam-account.out.pair .acct form.up { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 12px; } #aam-sight.aam-account.out.pair .acct form.up > :not([data-r="acct-name-l"]):not([data-r="acct-email-l"]) { grid-column: 1 / -1; }
   #aam-sight.aam-account.out.pair .hi { grid-column: 1 / -1; }
 }
 #aam-sight .fam .scanbar{animation:ah-scan 2.6s ease-in-out infinite}
@@ -75,11 +78,11 @@
 @keyframes ah-show{0%,20%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
 #aam-sight .fam .cursor{animation:ah-play 3.2s linear infinite}
 @keyframes ah-play{0%{transform:translateX(0)}100%{transform:translateX(150px)}}
-#aam-sight .fam .flip{position:absolute;inset:10px 0;margin:auto;width:64px;perspective:400px}
+#aam-sight .fam .flip{position:absolute;inset:4px 0;margin:auto;width:36px;perspective:400px}
 #aam-sight .fam .flip i{position:absolute;inset:0;transform-style:preserve-3d;animation:ah-flip 3.4s ease-in-out infinite}
-#aam-sight .fam .flip em{position:absolute;inset:0;border-radius:8px;background:#fff;border:1px solid #D9DEE3;backface-visibility:hidden;display:grid;place-items:center;font:700 30px/1 Fraunces,Georgia,serif;color:#15181D;font-style:normal}
+#aam-sight .fam .flip em{position:absolute;inset:0;border-radius:8px;background:#fff;border:1px solid #D9DEE3;backface-visibility:hidden;display:grid;place-items:center;font:700 20px/1 Fraunces,Georgia,serif;color:#15181D;font-style:normal}
 #aam-sight .fam .flip em+em{transform:rotateY(180deg);background:#15181D;color:#E2B552;border-color:#15181D}
-#aam-sight .fam .flip svg{width:56px;height:56px}
+#aam-sight .fam .flip svg{width:32px;height:32px}
 @keyframes ah-flip{0%,35%{transform:rotateY(0)}50%,85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
 #aam-sight .fam .star{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:ah-star 3s ease-out infinite}
 #aam-sight .fam .star.s2{animation-delay:.35s}#aam-sight .fam .star.s3{animation-delay:.7s}
@@ -88,7 +91,6 @@
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
-    <div class="hi" data-r="prof-out"><h1 data-r="out-h">Your account</h1><p class="muted" data-r="out-p"></p></div>
     <div data-r="prof" hidden style="display:grid;gap:12px">
       <div class="hi"><h1 data-r="hi">Hi!</h1><p class="muted" data-r="mail"></p></div>
       <div class="panel" data-r="plans-box">
@@ -134,6 +136,7 @@
       </div>
     </div>
     <!--@ACCOUNT_PANEL@-->
+    <div class="newhere" data-r="newhere" hidden><span>New here?</span><button class="go gold" type="button" data-r="newhere-go">Create a free account</button></div>
     <aside class="fam" data-r="fam">
       <h2>One free account, five practice apps</h2>
       <ul>
@@ -144,7 +147,6 @@
         <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g fill="#E2B552" stroke="#C9972E" stroke-width="1"><g transform="translate(-12 0)"><path class="star" d="M44 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L44 57.2 31 64l2.5-14.5L23 39.3l14.5-2.1z"/></g><path class="star s2" d="M80 18l7.6 15.4 17 2.5-12.3 12 2.9 16.9L80 56.8 64.8 64.8l2.9-16.9-12.3-12 17-2.5z"/><g transform="translate(12 0)"><path class="star s3" d="M116 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L116 57.2 103 64l2.5-14.5L95 39.3l14.5-2.1z"/></g></g></svg></div><b>Sight-reading</b><span>80 levels. Your level, stars and streak are saved.</span></li>
       </ul>
       <p>Taking lessons with Alex? Your planners and homework show up here too.</p>
-      <button class="go gold" type="button" data-r="newhere-go" hidden>Create a free account</button>
     </aside>
   </div>
 </div>
@@ -171,15 +173,15 @@
     return n;
   }
   var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
-  // signed out: the heading says what this page is for right now, in the site's own band at the top when there is one ("My account")
+  // the site's own band at the top of the page ("My account"), when there is one
   var band = [].filter.call(document.querySelectorAll("h1, h2"), function (h) { return !root.contains(h) && !h.closest("header, footer") && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
-  var OUT = { up: ["Create your free account", ""], in: ["Sign in", "Pick up where you left off, on any device."] };
+  $("acct-form").appendChild($("newhere"));               // in the card, under Sign in: never below the fold
+  // Signed out, the site's band only repeated the card's heading and pushed the form down the screen: it steps aside until they are in.
+  var bandBox = band && band.closest && band.closest(".elementor-top-section"), bandShow = function (on) { if (bandBox) bandBox.style.display = on ? "" : "none"; };
+  $("acct-title").setAttribute("role", "heading"); $("acct-title").setAttribute("aria-level", "1");
   function acctModeChanged(mode) {
-    var x = OUT[mode] || ["Your account", ""], pair = mode === "up" || mode === "in";
-    $("fam").hidden = !pair; $("newhere-go").hidden = mode !== "in"; root.classList.toggle("pair", pair);
-    $("out-h").textContent = x[0]; $("out-p").textContent = x[1]; $("out-p").hidden = !x[1]; $("out-h").hidden = !!band; $("prof-out").hidden = acctSignedIn() || (!!band && !x[1]);
-    if (band) band.textContent = acctSignedIn() || !pair ? "My account" : x[0];
-    $("acct-title").hidden = pair;                         // the heading above already says it
+    var pair = mode === "up" || mode === "in";
+    $("fam").hidden = !pair; $("newhere").hidden = mode !== "in"; root.classList.toggle("pair", pair); $("acct-form").classList.toggle("up", mode === "up"); bandShow(acctSignedIn());
     $("acct-go").classList.toggle("gold", mode === "up"); if (mode === "up") $("acct-go").textContent = "Create my free account";
     $("out-free").hidden = mode !== "up";
   }
@@ -355,8 +357,8 @@
   }
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {
-    var inn = acctSignedIn(); $("prof").hidden = !inn; $("prof-out").hidden = inn;
-    root.classList.toggle("out", !inn); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); if (band) band.textContent = "My account"; }
+    var inn = acctSignedIn(); $("prof").hidden = !inn;
+    root.classList.toggle("out", !inn); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); bandShow(true); }
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;

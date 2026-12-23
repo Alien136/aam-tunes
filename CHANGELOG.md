@@ -20,6 +20,9 @@ moves that block under the new version when Alex says "ship".
 - **Added**: the homework list opens inside every app (tap the homework bar, or My homework at the top of the round button's menu), and Done becomes Next, which goes straight to the next line. Theory, ear training and sight-reading show the same bar.
 - **Added** (scan service v28, needs a Cloud Build): `/planner` takes links per line and can email "Your homework is ready"; `/planner-go` adds links to a planner already sent; `/usage` returns the minutes per line. `tools/send_planner.py`: `>> tune ...`, `--find`, `--link`, `--notify`.
 
+## 23 December 2026 (test copy): sign in and sign up on one screen
+- **Fixed**: "Create a free account" sat below the fold on the sign-in page. It is now in the sign-in card, under Sign in; the five apps are a short list beside it (under it on phones), and the page's title band steps aside until the student is signed in. Both forms and their buttons fit the first screen at 1640, 1366 x 650, 1280, 390 and 360 wide (checked in `check_account.js`).
+
 ## Unreleased
 - **Fixed** (22 Dec 2026, released): on a bad connection a device could write over the level or the booklets saved in a student's account; practice minutes played offline could be lost.
 - **Fixed** (22 Dec 2026, released): two chord names in one measure no longer touch on small phones (nine tunes; `fitChords`).

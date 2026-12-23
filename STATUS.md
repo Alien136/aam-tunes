@@ -3,7 +3,9 @@
 ## 23 Dec 2026: homework with Practice buttons (test copy, waiting for "ship")
 - Try it: /account/?beta (real planners) or /account/?beta&sample=1 (a sample planner that lives on the device only; nothing goes to the account).
 - Core: `AAM_ACCT.hw` in account/header.js (device keys aam-hw, aam-hw-q, aam-hw-map; session aam-hw-now). Player: `hwBar`, `?hw=<planner>_<line>&key=F&bpm=80`. My account: `hwLinks`, `hwSecs` in account/page.html. A line's link is `go`: {to:"tune",slug,key?,bpm?} | {to:"scan"} | {to:"app",app} | {to:"none"}.
-- Checks: tools/check_homework.js 25, check_account.js 95, check_planner_api.py 48.
+- The list, Next and the round button's My homework are in the core too (`hwSheet`, `hwGo`, `hwBar`, `hwAppBar`).
+- The sign-in page is one card (test copy, same release): account/page.html `newhere`, `bandShow`.
+- Checks: tools/check_homework.js 55, check_account.js 112, check_planner_api.py 48.
 - To ship, in this order: 1) publish tools/firestore.rules (adds `hw` to the practice days; until then homework minutes wait on the device and nothing else is lost), 2) Cloud Build (service v28), 3) release player (this also ships the scales page) + sight + account + header, 4) one line on the privacy page, 5) the lesson-planner skill writes the links.
 
 ## 22 Dec 2026: waiting for Alex (test copies)

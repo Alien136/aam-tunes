@@ -11,7 +11,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
   await ctx.route("**/*", route => {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") {
-      const band = u.pathname.startsWith("/account") && opt.band ? "<div style='background:#15181d;color:#fff;padding:26px 20px'><h2 style='font:700 34px Georgia,serif;margin:0 auto;max-width:1040px'>My account</h2></div>" : "";
+      const band = u.pathname.startsWith("/account") && opt.band ? "<section class='elementor-top-section' style='background:#15181d;color:#fff;padding:80px 28px 40px'><h2 style='font:700 32px/1 Georgia,serif;margin:0 auto;max-width:1040px'>My account</h2></section><div style='height:24px'></div>" : "";
       const loader = u.pathname.startsWith("/account") ? fs.readFileSync(path.join(ROOT, "account", "loader.html"), "utf8") : u.pathname.startsWith("/sight") ? fs.readFileSync(path.join(ROOT, "sight", "loader.html"), "utf8") : "<p style='padding:20px'>Another page</p>";
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + band + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
     }
@@ -51,7 +51,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Sign in or create a free account|Play-along|Theory|Ear training|Sight-reading|Free scanner|Lessons and billing", "Free apps lists sign in first, then the five apps, and lessons and billing");
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
     await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
-    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("prof-out")) && await page.isVisible(R("newhere-go")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
+    expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("newhere-go")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-out.png") });
     // 2. create an account here, confirm it: the page greets by first name and shows this device's progress
     await page.click(R("newhere-go")); expect(!(await page.isVisible(R("newhere-go"))) && await page.isVisible(R("fam")), "Create a free account opens the form, with what the account gives still beside it"); await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "maya@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.check(R("acct-age")); await page.click(R("acct-go"));
@@ -129,7 +129,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-practice.png"), fullPage: true });
     // 6. Sign out from the menu: back to Sign in everywhere
     await page.goto("https://alexattardmusic.com/account/?beta&signout=1"); await page.waitForFunction(() => /signed out/.test((document.querySelector('#aam-sight [data-r="acct-ok"]') || {}).textContent || ""), null, { timeout: 8000 });
-    expect(/^Free apps$/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("prof-out")), "Sign out signs out, says so, and the menu bar says Free apps again");
+    expect(/^Free apps$/.test((await page.textContent("nav.links .aam-acct > a")).trim()) && !/signout/.test(page.url()) && await page.isVisible(R("newhere-go")), "Sign out signs out, says so, and the menu bar says Free apps again");
     await ctx.close();
     // 7. phone: a round account button next to Menu; My account at the top of the Menu list
     ctx = await b.newContext({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true }); await wire(ctx);
@@ -201,7 +201,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       await ctx.close();
     }
     // 7c. the sign-up page (22 Dec 2026): what the account gives beside the form, our own confirmation email, and it moves on by itself
-    for (const [w, h, mob] of [[1280, 860, false], [390, 664, true], [360, 640, true]]) {
+    for (const [w, h, mob] of [[1640, 1100, false], [1366, 650, false], [1280, 860, false], [390, 664, true], [360, 640, true]]) {
       const mails = [];
       ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob, deviceScaleFactor: mob ? 2 : 1 }); await wire(ctx, { band: true, mail: f => { mails.push(f); return [200, { ok: true }]; } });
       page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
@@ -209,9 +209,13 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1, h2")].filter(x => x.offsetParent !== null && !x.closest(".fam"));
         return { h1: hs.map(x => x.textContent).join("|"), tiles: [...document.querySelectorAll("#aam-sight .fam li b")].map(x => x.textContent).join("|"), links: document.querySelectorAll("#aam-sight .fam a").length, side: r("fam").left > r("acct-form").right, below: r("fam").top > r("acct-go").bottom,
           go: r("acct-go").bottom, title: q("acct-title").offsetParent !== null, sw: document.documentElement.scrollWidth, gold: getComputedStyle(q("acct-go")).backgroundColor, btn: q("acct-go").textContent, h: innerHeight }; });
-      expect(u.h1 === "Create your free account" && !u.title && u.tiles === "Free scanner|Play-along|Theory|Ear training|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
+      expect(!u.h1 && u.title && u.tiles === "Free scanner|Play-along|Theory|Ear training|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
         "sign-up at " + w + ": one heading, the five apps " + (mob ? "under" : "beside") + " the form, gold button (" + JSON.stringify(u) + ")");
-      if (!mob) expect(u.go <= u.h, "a computer: the whole form is on the first screen");
+      expect(u.go <= u.h, w + " x " + h + ": the whole sign-up form and its button are on the first screen (" + Math.round(u.go) + " of " + u.h + ")");
+      { const p2 = await ctx.newPage(); await p2.goto("https://alexattardmusic.com/account/?beta"); await p2.waitForSelector(R("newhere-go"), { timeout: 8000 }); await p2.waitForTimeout(500);      // Alex, 23 Dec 2026: "we shouldnt need to scroll down to click the create a free account button"
+        const s = await p2.evaluate(() => { const r = x => document.querySelector('#aam-sight [data-r="' + x + '"]').getBoundingClientRect(); return { si: r("acct-go").bottom, nh: r("newhere-go").bottom, top: r("newhere-go").top, y: scrollY, h: innerHeight, fam: r("fam").bottom }; });
+        expect(s.nh <= s.h && s.si < s.top && s.y === 0, w + " x " + h + ": signing in, Create a free account is on the first screen too, under Sign in (" + Math.round(s.nh) + " of " + s.h + ")"); if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, "signin-" + w + ".png") }); await p2.close(); }
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-fold-" + w + ".png") });
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signup-" + w + ".png"), fullPage: true });
       if (w === 360) { await page.goto("https://alexattardmusic.com/account/?beta"); await page.waitForSelector(R("newhere-go")); await page.waitForTimeout(300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "signin-360.png"), fullPage: true });
         await page.tap(R("newhere-go")); await page.waitForTimeout(400); const y = await page.evaluate(() => document.querySelector('#aam-sight [data-r="acct-form"]').getBoundingClientRect().top); expect(y > 0 && y < 200 && await txt(page, "acct-go") === "Create my free account", "phone: Create a free account brings the form to the top (" + Math.round(y) + ")"); await ctx.close(); continue; }
