@@ -1363,7 +1363,7 @@
     var db = acct.db, gone = function (d) { return F.deleteDoc(d).catch(function () {}); };     // everything the account holds: progress, library, theory, practice days
     var plans = function () {                               // the planners go first, through our server: if that fails, nothing else has been touched
       return u.getIdToken().then(function (tok) { var fd = new FormData(); fd.append("token", tok); return fetch(ACCT_MAIL.replace(/account-mail$/, "account-planners-delete"), { method: "POST", body: fd }); })
-        .then(function (r) { return r.json().catch(function () { return null; }); }, function () { return null; })
+        .then(function (r) { return r.status === 404 ? { ok: true } : r.json().catch(function () { return null; }); }, function () { return null; })      // 404: a service from before 23 Dec 2026, which can't delete planners yet
         .then(function (j) { if (!j || !j.ok) throw { say: "Your planners couldn't be deleted just now, so nothing was deleted. Check your connection, then try again." }; });
     };
     acctSync("Deleting your account…");
