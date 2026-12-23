@@ -1,7 +1,7 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
 ## 24 Dec 2026: test copy after v1.15 (waiting for Alex)
-- **Menu that slides away, New homework pill**: `site`, `hide`, `news`, `near` in the last block of account/header.js, behind `BT` (?beta). To ship: take `BT` out of `site`, `hide` and `news`; it then runs on every page of the website, so look at each front page on a phone first. Check: tools/check_menu.js 32.
+- **Menu that slides away, New homework pill**: `site`, `hide`, `news`, `near` in the last block of account/header.js, behind `BT` (?beta). To ship: take `BT` out of `site`, `hide` and `news`; it then runs on every page of the website, so look at each front page on a phone first. Check: tools/check_menu.js 34.
 - **One start button**: `modeShow`, `modeNow`, `modeSet`, `$("p-play").onclick` in the player; `hwPick(-1)` and `hw.free` in account/header.js. Player and header go out together. Check: tools/check_start.js 90.
 - **Piano scans keep slurs, dynamics, signs**: `vk`, `pink`, `pdy` in the player. **Hairpins and words**: `ai_ink`, `parse_ink` in scan/app.py (v31: needs a Cloud Build, one more AI question a page, AAM_INK=0 switches it off) and `<aam-ink>` in the player. Checks: check_ink.js 16, check_ink_service.py 8. Not tried on a real page.
 

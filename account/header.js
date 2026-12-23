@@ -798,6 +798,7 @@
   function fold(f) { if (site) box.classList.toggle("rest", f && act.textContent === "Book a free lesson" && near()); box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
   var turn = 0, was = false;                               // where the finger turned: a small wobble changes nothing
   window.addEventListener("scroll", function () {
+    if (document.body.style.position === "fixed") return;      // the menu is open and the page is pinned behind it: that is not reading
     var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight, d = y - last; if (Math.abs(d) < 8) return;
     if (d > 0 === last < turn) turn = last; last = y;
     if (here === "home" && y > 60 && !was) doing(); var f = y > 60 && y < end - 24 && (y - turn > 20 ? true : turn - y > 12 ? false : was); if (f !== was) hide(f); was = f; fold(f);

@@ -20,7 +20,7 @@ moves that block under the new version when Alex says "ship".
 - **Added** (a student pressed Learn, heard nothing and pressed Play): one start button. Play, Learn and Check me above the music only choose; the big button below starts the chosen one, says which (Play, Learn, Record) and is Stop while anything runs. After Learn is finished Play is chosen by itself. Check me now works on any one-line tune, not only homework, and asks the same question: Record myself or With the band.
 - **Added**: piano scans keep slurs, dynamics, dots, accents and fermatas in both hands; p and f are heard.
 - **Added** (needs the scan service v31): hairpins and words (rit., a tempo, dolce) on one-line scans, from a question of its own to the AI model. Only known words of music are taken. Not tried on a real page yet.
-- Checks: `check_menu.js` (32), `check_start.js` (90), `check_ink.js` (16), `check_ink_service.py` (8).
+- Checks: `check_menu.js` (34), `check_start.js` (90), `check_ink.js` (16), `check_ink_service.py` (8).
 
 ## 24 December 2026 (live, v1.15): My account on one screen, and a bar that folds on phones
 - **Changed** (Alex: "i want to see everything easily at one glance"; he picked layout A of three): My account is two rows. Row 1: the one thing to do next, ready to start, and the week. Row 2: Theory, Ear training, Sight-reading and My music, each with where the student stands, one tap to go on, and a drop-down. Homework, history, books, stars and settings wait in drawers, one open at a time. The teacher switches between My students and My practice. A link can open a drawer: `/account/?open=hw`.
