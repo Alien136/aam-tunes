@@ -17,7 +17,8 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + band + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
     }
     if (u.hostname === "raw.githubusercontent.com") {
-      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html", "/account/firebase-12.0.0.js": "account/firebase-12.0.0.js" };
+      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html", "/account/firebase-12.0.0.js": "account/firebase-12.0.0.js",
+        "/release/account.html": "account/account.html", "/release/account-header.js": "account/header.js", "/release/sight.html": "sight/sight.html" };      // the live addresses, with the files about to be released
       for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
       return route.fulfill({ status: 404, body: "", headers: H });
     }
@@ -363,7 +364,9 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       const dock = () => page.evaluate(() => { const d = document.getElementById("aam-dock"); return d ? [d.classList.contains("on") && getComputedStyle(d).display !== "none", d.classList.contains("fold"), d.querySelector(".do").textContent, d.querySelector(".do").getAttribute("href")] : []; }); let d = await dock();
       if (w > 760) { expect(!d[0], n0 + "no bottom bar on a computer or iPad"); await ctx.close(); continue; }
       expect(d[0] && !d[1] && d[2] === "Start homework" && /hw=2026-12-20-b_1/.test(d[3]), n0 + "the bottom bar rests open"); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(150); await page.evaluate(() => window.scrollTo(0, 100)); await page.waitForTimeout(350); d = await dock(); const small = await page.evaluate(() => [...document.querySelectorAll("#aam-dock a")].filter(a => a.getClientRects().length && getComputedStyle(a).visibility !== "hidden").map(a => a.textContent + ":" + Math.round(a.getBoundingClientRect().height)));
-      expect(d[1] && small.length === 2 && /^Home/.test(small[0]) && /^Start homework/.test(small[1]), n0 + "scrolling down folds it into Home and Start homework (" + small + ")"); await page.evaluate(() => window.scrollTo(0, 40)); await page.waitForTimeout(350); expect(!(await dock())[1], n0 + "scrolling up brings it back"); await ctx.close();
+      expect(d[1] && small.length === 2 && /^Home/.test(small[0]) && /^Start homework/.test(small[1]), n0 + "scrolling down folds it into Home and Start homework (" + small + ")"); await page.evaluate(() => window.scrollTo(0, 40)); await page.waitForTimeout(350); expect(!(await dock())[1], n0 + "scrolling up brings it back");
+      await page.goto("https://alexattardmusic.com/account/"); await page.waitForFunction(() => { const d = document.getElementById("aam-dock"); return d && d.classList.contains("on"); }, null, { timeout: 12000 }).catch(() => {}); const live = await page.evaluate(() => [...document.querySelectorAll("#aam-dock a")].map(a => a.getAttribute("href")));
+      expect(live.length === 6 && !live.some(x => /beta|player=test/.test(x)) && live[3] === "https://alexattardmusic.com/ear-training/", n0 + "on the live page the bar leads to the live apps (" + live + ")"); await ctx.close();
     }
 
     // 9. homework (23 Dec 2026): a Practice button on each line that opens what it needs, and the minutes practiced on it; on two phone sizes

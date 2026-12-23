@@ -735,17 +735,17 @@
   fire("aam-acct-ready");
 })();
 
-// ---- the bottom bar on phones (24 Dec 2026, TEST COPY ONLY; Alex sent a recording of X: "when I start scrolling the menus hide - produces a home button on the left and a
+// ---- the bottom bar on phones (24 Dec 2026, Alex sent a recording of X: "when I start scrolling the menus hide - produces a home button on the left and a
 // new tweet button on the right"). At rest: five places to go. Scrolling down it folds into Home on the left and the one gold thing to do on the right; scrolling up, or
 // the top or the end of the page, brings it back. Only for a signed-in student, only on a phone, and never while they play: a round, a line, a take or homework in progress
 // has the whole screen. The play-along keeps its own play bar.
 (function () {
   "use strict";
-  if (!/[?&]beta(=|&|$)/.test(location.search) || window.__aamDock) return; window.__aamDock = true;
-  var W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : ""; if (!here) return;
+  if (window.__aamDock) return; window.__aamDock = true;
+  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : ""; if (!here) return;
   var I = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
-  var ITEMS = [["home", "Home", W + "/account/?beta", I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/?player=test&beta", I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
-    ["theory", "Theory", W + "/theory/?beta", I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + "/theory/?beta&ear", I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/?beta", I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
+  var ITEMS = [["home", "Home", W + "/account/" + Q, I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/" + (BT ? "?player=test&beta" : ""), I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
+    ["theory", "Theory", W + "/theory/" + Q, I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + (BT ? "/theory/?beta&ear" : "/ear-training/"), I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/" + Q, I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
   var css = document.createElement("style"); css.textContent =
     "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked{padding-bottom:96px}}" +
     "#aam-dock *{box-sizing:border-box}#aam-dock nav{position:absolute;inset:0;pointer-events:auto;background:#15181d;border:1px solid #465160;border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 8px;overflow:hidden;box-shadow:0 10px 30px rgba(21,24,29,.28)}" +
@@ -759,7 +759,7 @@
   home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   function doing() {                                       // the gold button: the next homework line; nothing left: today's question
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
-    act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?beta&today";
+    act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
   }
   var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };
   function busy() {
