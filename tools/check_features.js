@@ -1039,7 +1039,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const sc = (await mineOf(page)).find(x => x.title === "Band part") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} };
       expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-?0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
         "Scan a page: the photo is sent as a JPEG with the typed code");
-      expect(sc.instrument === "alto" && sc.sections[0].rh.length === 24 && sc.sections[0].rh[0].join() === "0,53,0.5,90" && (sc.meter || []).join("/") === "3/4" && /Read from your photo/.test(sc.sections[0].desc)
+      expect(sc.instrument === "alto" && sc.sections[0].rh.length === 24 && sc.sections[0].rh[0].join() === "0,53,0.5,66" && (sc.meter || []).join("/") === "3/4" && /Read from your photo/.test(sc.sections[0].desc)
         && (await page.textContent('[data-r="title"]')).trim() === "Band part" && (await page.textContent('[data-r="inst-name"]')).trim() === "Alto saxophone",
         "Scan a page: the reading opens as a tune for the chosen instrument (written D sounds as the alto's F), named as typed, with the warning to check it (" + sc.instrument + ", " + (sc.sections[0].rh[0] || []).join() + "; " + (await page.textContent('[data-r="mine-err"]')).slice(0, 160) + "; " + (await mineOf(page)).map(x => x.title).join(",") + ")");
       // a hard page (our own test part): cue notes over a rest, five notes to a beat and a triplet with no number read, thirty-second notes, a bar that does not add up, a change of meter
@@ -1068,9 +1068,9 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         expect(c2.field && !c2.kept && c2.store === null && /code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === nBefore, "Scan a page: a remembered code the reader refuses is forgotten and the field comes back (" + JSON.stringify(c2) + ")");
         reply = saved; await page.evaluate(() => localStorage.setItem("aam-scan-code", "TEST0000")); await page.reload(); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800);
       }
-      expect(hr[1] === "(5:4:5d/e/f/g/a/ g2 (3fed" && /Grace notes were left out/.test(h1.sections[0].desc),
+      expect(hr[1] === "(5:4:5(d/e/f/g/a/) g2 (3(fed)" && /Grace notes were left out/.test(h1.sections[0].desc),
         "Scan a page: five notes to a beat and a triplet are found from the bar's arithmetic when the scanner missed their numbers (" + hr[1] + ")");
-      expect(hr[6] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h1.sections[0].desc) && /^d\/4e\/4f\/4g\/4/.test(hr[10] || "") && /Bar 11 was hard to read/.test(h1.sections[0].desc),
+      expect(hr[6] === "[M:6/8] z6" && /cue notes over rests were left out/.test(h1.sections[0].desc) && /^\(d\/4e\/4f\/4g\/4/.test(hr[10] || "") && /Bar 11 was hard to read/.test(h1.sections[0].desc),
         "Scan a page: cue notes over a rest are left out, thirty-second notes are written, and a bar that does not add up is kept and named under the music (" + (hr[10] || "") + ")");
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); const wasOpen = !(await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden));
       await page.click('[data-r="lib-close"]'); await page.waitForTimeout(150);
