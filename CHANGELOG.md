@@ -14,6 +14,12 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 24 December 2026 (test copy): speed steps to the goal tempo
+- **Changed**: the tempo a teacher puts on a homework line is the goal, not where Practice starts. The first time, the student is asked where they can play it clean: about 60% of the goal, their own speed, or learn the notes first. After that it opens at their last clean speed.
+- **Added**: about five steps to the goal in the homework bar. A clean take (80%) earns that step and every one below it, and offers the next. One clean take at any step, or five minutes of practice, finishes the week; the gold star is for a clean take at the goal. Under 80%: stay, or drop a step.
+- **Added**: the planner line and the teacher's report say "started at 60, now 80, goal 100".
+- Check: `tools/check_steps.js` (27).
+
 ## 24 December 2026 (test copy): the screen stays on; Check me is a pop-up
 - **Added**: the phone's screen stays on in every app and on My account from the first touch, while the band plays, the microphone listens or the student touches the page. Ten quiet minutes later it may sleep again. Phones may refuse (low battery).
 - **Changed**: Check me opens a pop-up over the music that needs an answer: Record myself, Play with the band or Not now. A tap beside it doesn't close it.

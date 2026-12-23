@@ -352,9 +352,9 @@
   // A sample planner for trying it (test copy only: /account/?beta&sample=1). It lives on this device; nothing of it goes to the account.
   var SAMPLE = /[?&]beta(=|&|$)/.test(location.search) && /[?&]sample=1(&|$)/.test(location.search) ? { id: "sample-1", date: isoDay(Date.now()), title: "Saxophone lesson (sample)", teacher: "Alex Attard", seen: true, sample: true, items: [
     { t: "Long tones going down, 5 minutes", go: { to: "tune", slug: "sax-welcome-alto-long-tones-down" } }, { t: "F major scale, 3 times at 80", go: { to: "tune", slug: "sax-welcome-alto-major-chr", key: "F", bpm: 80 } },
-    { t: "When the Saints Go Marching In, slowly at 70", go: { to: "tune", slug: "sax-beginner-alto-when-the-saints-go-marching-in", bpm: 70 } }, { t: "Your band part, the first page", go: { to: "scan" } }, { t: "Your concert piece, bars 1 to 8" },
+    { t: "When the Saints Go Marching In, goal 100", go: { to: "tune", slug: "sax-beginner-alto-when-the-saints-go-marching-in", bpm: 100 } }, { t: "Your band part, the first page", go: { to: "scan" } }, { t: "Your concert piece, bars 1 to 8" },
     { t: "Ear training, one round", go: { to: "app", app: "ear" } }, { t: "Bring new reeds to the next lesson", go: { to: "none" } }] } : null;
-  if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { x.done = !!(was.items[i] || {}).done; }); } catch (e) {} }
+  if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { var w = was.items[i] || {}; x.done = !!w.done; ["how", "best", "bpm", "n", "clean", "from"].forEach(function (f) { if (w[f]) x[f] = w[f]; }); }); } catch (e) {} }
   function hwSecs(p, i) {                                  // i: the line's number, or "3h" for the seconds the microphone heard them playing it
     if (p.sample) { var c = null; try { c = JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) {} return c && c.id === p.id ? +(c.secs || {})[i] || 0 : 0; }
     var k = p.id + "_" + i, q = {}; try { q = JSON.parse(localStorage.getItem("aam-hw-q") || "{}") || {}; } catch (e) {}

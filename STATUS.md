@@ -1,6 +1,10 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
-## 23 Dec 2026: homework with Practice buttons (test copy, waiting for "ship")
+## 24 Dec 2026: speed steps to the goal tempo (test copy, waiting for "ship")
+- Try it: /account/?beta&sample=1, then Practice on "When the Saints" (goal 100). Core: `hwGoal`, `hwSteps`, `hwSpeed`, `hwBegin`, `hwLadder`, `hwTake` in account/header.js; planner item fields `clean` and `from`; `prev` on the device comes from older planners with the same tune. Checks: tools/check_steps.js 27, check_homework.js 55, check_record.js 65.
+- To ship: release player + sight + account + header (release.py). The scan service (v28) already reports goal, clean and from.
+
+## 23 Dec 2026: homework with Practice buttons (SHIPPED as v1.13 on 23 Dec Pacific; rules published, scan service v28 built, privacy page updated)
 - Try it: /account/?beta (real planners) or /account/?beta&sample=1 (a sample planner that lives on the device only; nothing goes to the account).
 - Core: `AAM_ACCT.hw` in account/header.js (device keys aam-hw, aam-hw-q, aam-hw-map; session aam-hw-now). Player: `hwBar`, `?hw=<planner>_<line>&key=F&bpm=80`. My account: `hwLinks`, `hwSecs` in account/page.html. A line's link is `go`: {to:"tune",slug,key?,bpm?} | {to:"scan"} | {to:"app",app} | {to:"none"}.
 - The list, Next and the round button's My homework are in the core too (`hwSheet`, `hwGo`, `hwBar`, `hwAppBar`).

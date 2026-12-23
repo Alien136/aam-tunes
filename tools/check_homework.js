@@ -36,8 +36,8 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
   for (const w of [390, 360, 1180]) {
     const { ctx, page } = await open(P + T, { w }); let v = await look(page);
     expect(/Major Scales/.test(v.title) && !v.gate && v.score, w + " px: the scale opens without the booklet's code (" + v.title + ")");
-    expect(/^F\b/.test(v.key) && v.tempo === 80, w + " px: in F, at 80 (" + v.key + ", " + v.tempo + ")");
-    expect(/^Homework 1 of 6· 0 of 3 timesF major scale, 3 times at 80/.test(v.bar) && v.btns.pop() === "Check me" && v.sw <= w, w + " px: the bar names the line and offers Check me (" + v.bar + ", " + v.h + " px high)");
+    expect(/^F\b/.test(v.key) && v.tempo === 50, w + " px: in F, at the first step to the goal of 80 (speed steps: tools/check_steps.js) (" + v.key + ", " + v.tempo + ")");
+    expect(/^Homework 1 of 6· 0 of 3 timesF major scale, 3 times at 80/.test(v.bar) && /Check me/.test(v.btns.join()) && v.sw <= w, w + " px: the bar names the line and offers Check me (" + v.bar + ", " + v.h + " px high)");
     const g = await page.evaluate(() => { const r = s => document.querySelector("#aam-play .aam-hwb" + s).getBoundingClientRect(), d = r(" .d"), t = r(" .t"), b = r(""); return [d.height, d.width, t.height, b.right - d.right, t.right <= d.left]; });
     expect(g[0] >= 44 && g[1] >= 60 && g[2] >= 44 && g[3] <= 10 && g[4], w + " px: Check me is a full-size button at the right end of the bar (" + g.map(x => typeof x === "number" ? Math.round(x) : x) + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-" + w + ".png") });
@@ -47,7 +47,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
       let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs), dk = Object.keys(fb).find(k => /days/.test(k));
       expect(fb[dk].hw.plan1_0 >= 310 && fb[dk].player >= 70 && fb[dk].tunes["sax-welcome-alto-major-chr--f"] >= 10, "practicing adds to the line and to the day (" + JSON.stringify(fb[dk]) + ")");
       await page.evaluate(() => { window.AAM_ACCT.hw.take(0, { score: 90, bpm: 80, pass: true, count: 3 }); document.querySelectorAll(".aam-hwc").forEach(x => x.close()); }); await page.waitForTimeout(400); fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs);
-      expect(fb["planners/plan1"].items[0].done === true && !fb["planners/plan1"].items[1].done && /Passed ★ 90%F major.*Next ›$/.test((await look(page)).bar), "a passed take marks that line of the planner, and only that one; the button becomes Next (" + (await look(page)).bar + ")");
+      expect(fb["planners/plan1"].items[0].done === true && !fb["planners/plan1"].items[1].done && /goal reached ★F major.*Next ›/.test((await look(page)).bar), "a passed take marks that line of the planner, and only that one; the button becomes Next (" + (await look(page)).bar + ")");
     }
     await ctx.close();
   }
@@ -81,6 +81,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
   for (const w of [390, 360, 1180]) {
     const { ctx, page } = await open(P + T, { w }), tap = s => w < 700 ? page.tap(s) : page.click(s);
     const list = () => page.evaluate(() => { const d = document.querySelector(".aam-hwd"); if (!d || !d.open) return null; const r = d.getBoundingClientRect(); return { n: d.querySelector(".hd span").textContent, rows: [...d.querySelectorAll("li")].map(l => l.querySelector("label").textContent + "|" + [...l.querySelectorAll(":scope > .go, :scope > .here")].map(x => x.textContent).join()), top: Math.round(r.top), bottom: Math.round(r.bottom), l: r.left, r: r.right, taps: [...d.querySelectorAll("a, button, label")].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44), sw: document.documentElement.scrollWidth }; });
+    await tap('.aam-hwc.start [data-c="slow"]'); await page.waitForTimeout(400);
     await tap('#aam-play .aam-hwb .t'); await page.waitForTimeout(300); let L = await list();
     expect(L && L.n === "0 of 6 done" && /You're here$/.test(L.rows[0]) && /Practice$/.test(L.rows[1]) && /reeds\|$/.test(L.rows[3]) && L.top >= 0 && L.bottom <= 780 && L.l >= 0 && L.r <= w && L.taps && L.sw <= w, w + " px: a tap on the bar opens the whole list, over the player (" + JSON.stringify(L) + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-list-" + w + ".png") });
