@@ -1977,7 +1977,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(3500);
       const c1 = await cutLines();
       expect(c0.n >= 5 && !c0.cut.length && c1.bar > 0 && c1.box < c0.box && !c1.cut.length, "Play it through at " + vw + " x " + vh + ": with its bar above the music no line is cut in half (" + JSON.stringify(c0) + " then " + JSON.stringify(c1) + ")");
-      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(900);
+      await page.click('[data-r="pt-stop"]'); await page.waitForTimeout(1500);      // Stop is in the bar itself during a take (23 Dec 2026)
       const c2 = await cutLines();
       expect(!c2.cut.length, "Play it through at " + vw + " x " + vh + ": stopped, still no line cut in half (" + JSON.stringify(c2) + ")");
     });

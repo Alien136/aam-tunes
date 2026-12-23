@@ -20,6 +20,13 @@ moves that block under the new version when Alex says "ship".
 - **Added**: the homework list opens inside every app (tap the homework bar, or My homework at the top of the round button's menu), and Done becomes Next, which goes straight to the next line. Theory, ear training and sight-reading show the same bar.
 - **Added** (scan service v28, needs a Cloud Build): `/planner` takes links per line and can email "Your homework is ready"; `/planner-go` adds links to a planner already sent; `/usage` returns the minutes per line. `tools/send_planner.py`: `>> tune ...`, `--find`, `--link`, `--notify`.
 
+## 23 December 2026 (test copy): the music stays readable, and well done
+- **Fixed** (Alex, playing his F major scale): when only one line of music fitted on the screen, the page turner moved to line 2 but the white cover stayed under line 1 and hid everything. The cover now follows the line being played.
+- **Fixed**: on a phone on its side the music box was 10 pixels tall, in the live player too. The heading and the extras step aside until at least a line fits.
+- **Added**: during a take only the music and Stop are on the screen; while the band plays, extras step aside when fewer than two lines fit.
+- **Added**: a well-done moment when homework is passed, practiced or finished: a star, the score, how much homework is done and a button that names what comes next. "3 times" in the teacher's words counts good times through (several in one recording count). On a homework line the booklet's own Next is hidden.
+- **Prevented**: `tools/check_reading.js` goes through every bar of a tune on up to eight screens and fails when a bar is hidden. 842 of 842 tunes clear at 395 x 659 in a take; one tune of every kind clear on five screens.
+
 ## 23 December 2026 (test copy): homework is done by playing it
 - **Added**: Record myself. No band and no count-in; the take is read on the device after Stop, split into notes and matched to the page in order, at any speed. Pauses and bars played again cost nothing. The sound never leaves the device.
 - **Added**: homework lines finish as Passed (80% of the notes right in one take), Practiced (the microphone heard them play the page for 5 minutes) or Marked by student (only after 5 minutes on the line). Theory, ear training and sight-reading mark themselves when a round reaches 60%. The teacher can set min=, pass=, bars= and times= per line.

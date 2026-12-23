@@ -6,7 +6,8 @@
 - The list, Next and the round button's My homework are in the core too (`hwSheet`, `hwGo`, `hwBar`, `hwAppBar`).
 - The sign-in page is one card (test copy, same release): account/page.html `newhere`, `bandShow`.
 - Done is earned (`hwPut`, `hwTick`, `hwHear`, `hwTake`, `hwRound` in account/header.js; `takeRead`, `rcStart`, `hearCount` in the player). Not tried with a real saxophone yet: Alex tests before it ships. Not built: uploading a recording.
-- Checks: tools/check_homework.js 55, check_record.js 36, check_account.js 113, check_planner_api.py 48.
+- Room to read: `roomLow`, `roomSet`, `roomTake` in the player; classes is-take, is-tight, is-tight2, is-short. Well done: `hwCheer`, `hwReps` in the core. LIVE BUG until this ships: a phone on its side shows no music.
+- Checks: tools/check_reading.js (new; --all for every tune), check_homework.js 55, check_record.js 59, check_account.js 113, check_planner_api.py 48.
 - To ship, in this order: 1) publish tools/firestore.rules (adds `hw` to the practice days; until then homework minutes wait on the device and nothing else is lost), 2) Cloud Build (service v28), 3) release player (this also ships the scales page) + sight + account + header, 4) one line on the privacy page, 5) the lesson-planner skill writes the links.
 
 ## 22 Dec 2026: waiting for Alex (test copies)

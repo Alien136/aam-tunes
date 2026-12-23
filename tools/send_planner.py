@@ -77,7 +77,7 @@ def parse_item(line):
         go = {"to": w[0]} if w[0] in ("scan", "none") else {"to": "app", "app": w[0]}
         for x in w[1:]:
             k, _, v = x.partition("=")
-            if k not in {"scan": ("min", "pass"), "none": ()}.get(w[0], ("times",)) or not v.isdigit(): sys.exit("Not understood after %s: %s" % (w[0], x))
+            if k not in {"scan": ("min", "pass", "times"), "none": ()}.get(w[0], ("times",)) or not v.isdigit(): sys.exit("Not understood after %s: %s" % (w[0], x))
             go[k] = int(v)
         return {"t": t, "go": go}
     if w[0] != "tune" or len(w) < 2: sys.exit("Not a Practice link: >> %s" % g)
@@ -92,15 +92,15 @@ def parse_item(line):
             go["key"] = v
         elif k == "bpm" and v.isdigit() and 40 <= int(v) <= 240: go["bpm"] = int(v)
         elif k == "bars" and re.match(r"^\d+-\d+$", v): go["bars"] = v
-        elif k in ("min", "pass") and v.isdigit(): go[k] = int(v)
-        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80, bars=1-8, min=5, pass=80)" % x)
+        elif k in ("min", "pass", "times") and v.isdigit(): go[k] = int(v)
+        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80, bars=1-8, min=5, pass=80, times=3)" % x)
     return {"t": t, "go": go}
 
 
 def how(i):
     """How a homework line stands: Passed 92% at 75 bpm / Practiced 6 min heard, best take 58% / Marked by student / not done."""
     best = "%s%%%s" % (i["best"], " at %s bpm" % i["bpm"] if i.get("bpm") else "") if i.get("best") else ""
-    if not i["done"]: return "not done" + (", best take " + best if best else "")
+    if not i["done"]: return "not done" + (", %s good time%s so far" % (i["times"], "" if i["times"] == 1 else "s") if i.get("times") else "") + (", best take " + best if best else "")
     if i.get("how") == "passed": return ("Passed " + best).strip()
     if i.get("how") == "practiced": return "Practiced, %d min heard" % (i.get("heard", 0) // 60) + (", best " + best if best else "")
     return "Marked by student" + (", best " + best if best else "")

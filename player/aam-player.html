@@ -725,6 +725,20 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-insts button { display: flex; align-items: baseline; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--tint); color: var(--ink); text-align: left; }
 #aam-play .k-insts button b { font: 600 18px "Fredoka", var(--display); min-width: 30px; } #aam-play .k-insts button small { font-size: 13px; color: var(--muted); }
 #aam-play .k-insts button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); } #aam-play .k-insts button[aria-pressed="true"] small { color: var(--now-ink); opacity: .85; }
+/* on a homework line there is one Next, the homework's: the booklet's own took a student to a page that was not homework */
+#aam-play.has-hw .next-line, #aam-play.has-hw [data-r="learn-next"] { display: none !important; }
+/* room to read: see roomLow() */
+#aam-play.is-take [data-r="hw-bar"], #aam-play.is-take .kstrip, #aam-play.is-take .kmore, #aam-play.is-take .key-row, #aam-play.is-take .music-row, #aam-play.is-take .hint, #aam-play.is-take [data-r="asg-bar"], #aam-play.is-take .tips-panel,
+#aam-play.is-tight:not(.is-short) [data-r="hw-bar"]:not(.ask), #aam-play.is-tight .kstrip, #aam-play.is-tight .kmore, #aam-play.is-tight .key-row, #aam-play.is-tight .hint, #aam-play.is-tight .tips-panel,
+#aam-play.is-tight.is-short .head, #aam-play.is-tight.is-short .tbar, #aam-play.is-tight2 .head, #aam-play.is-tight2 .tbar, #aam-play.is-tight2 .music-row, #aam-play.is-tight2 [data-r="hw-bar"]:not(.ask) { display: none !important; }
+/* a phone on its side, on a homework line: the homework bar and the buttons share one row */
+#aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2) [data-r="hw-bar"]:not(.ask) { margin-right: 262px; } #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2):not(:has(.hw-bar.ask)) .music-row { position: absolute; right: 16px; top: 20px; width: 250px; justify-content: flex-end; }
+#aam-play.is-tight.is-short.has-hw .music-row .seg, #aam-play.is-tight.is-short.has-hw .music-row .ks-now, #aam-play.is-tight.is-short.has-hw .music-row .lbl, #aam-play.is-tight.is-short.has-hw .music-row [data-r="fix-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="ch-btn"] { display: none; }
+/* on its side during a take: only the music, and Stop in the corner of the play bar */
+#aam-play.is-short.is-take .pt-bar { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 18px; z-index: 99995; padding: 0; border: 0; background: none; } #aam-play.is-short.is-take .pt-bar > b, #aam-play.is-short.is-take .p-key, #aam-play.is-short.is-take .p-gear { display: none; }
+#aam-play.is-take .cnt { top: 68%; } #aam-play.is-short .cnt-dots i { width: 40px; height: 40px; font-size: 18px; }      /* the count-in sits under the first lines, so they can be read before it ends */
+#aam-play.is-take .pt-bar { flex-wrap: nowrap; padding: 6px 8px 6px 12px; } #aam-play.is-take .pt-bar b { flex: 1 1 auto; min-width: 0; }
+#aam-play .learn-bar button.go { min-height: 44px; padding: 0 20px; background: #b3261e; border-color: #b3261e; color: #fff; font-size: 15px; }
 /* page turns while playing: scrolling locked; the top half of the next page arrives early, under a blue line */
 #aam-play .content > .panel:first-child { position: relative; }
 #aam-play .score.paging { overflow-y: hidden; scroll-snap-type: none !important; }
@@ -2440,7 +2454,11 @@ function aamBoot(TUNE) {
       var M = takeMatch(want, got), hit = Object.keys(M.hits).length, items = bm.notes.map(function () { return null; }), bad = 0;
       want.forEach(function (w, k) { var ok = !!M.hits[k], wrong = !ok && k in M.bad; if (wrong) bad++; items[map[k]] = { want: w.p, res: ok ? "good" : wrong ? "bad" : "miss", got: wrong ? M.bad[k] : null }; });
       bm.notes.forEach(function (n, i) { if (seq[i] < 0 && i && items[i - 1]) items[i] = { tie: true, res: items[i - 1].res }; });
-      return { items: items, n: want.length, good: hit, time: 0, bad: bad, miss: want.length - hit - bad, score: Math.round(100 * hit / want.length), key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
+      // played more than once in one take ("3 times"): what is left before and after the best time through is matched again
+      var runs = [], more = function (g, m0, depth) { var m1 = m0 || takeMatch(want, g), ks = Object.keys(m1.hits), at = ks.map(function (k) { return g.indexOf(m1.hits[k]); }); if (!ks.length) return; var a = Math.min.apply(null, at), z = Math.max.apply(null, at);
+        runs.push({ score: Math.round(100 * ks.length / want.length), start: !!(m1.hits[0] || m1.hits[1]) }); if (depth < 6) [g.slice(0, a), g.slice(z + 1)].forEach(function (x) { if (x.length >= 0.5 * want.length) more(x, null, depth + 1); }); };
+      more(got, M, 0);
+      return { runs: runs, items: items, n: want.length, good: hit, time: 0, bad: bad, miss: want.length - hit - bad, score: Math.round(100 * hit / want.length), key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
     });
     function spread(fs) { var out = [], j = 0; if (!fs.length) return out; for (var t = 0; t <= fs[fs.length - 1].t; t += 0.01) { while (j < fs.length - 1 && fs[j + 1].t <= t) j++; out.push({ m: fs[j].m, r: fs[j].r }); } return out; }
   }
@@ -2454,7 +2472,7 @@ function aamBoot(TUNE) {
     if (hc.acc >= 2000) { heardSay(hc.acc / 1000); hc.acc = 0; }
   }
   function heardSay(secs) { try { window.dispatchEvent(new CustomEvent("aam-heard", { detail: { name: practiceName(), secs: Math.round(secs) } })); } catch (e) {} }
-  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, bpm: res.bpm, how: how, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
+  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, runs: res.runs || [], bpm: res.bpm, how: how, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
   // Record myself: no band and no count-in, at their own speed. The page is marked when they tap Stop
   var rc = { on: false, t0: 0, timer: null };
   function recMedia(done) {                                // the recording beside the listening. done: when the file is ready (at once when this browser can't record)
@@ -2474,16 +2492,16 @@ function aamBoot(TUNE) {
   function rcHear(r) { if (!rc.on) return; hearCount(r); pt.frames.push({ t: (Date.now() - rc.t0) / 1000, m: r.ok ? r.midi : null, r: r.rms }); }
   function rcStart() {
     if (!ptCan() || rc.on) return; learnStop(); if (state.playing) stop(); if (pt.res) ptClear();
-    $("pt-bar").hidden = false; ptButtons(false); $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
+    $("pt-bar").hidden = false; ptButtons(false); $("pt-msg").textContent = "Starting the microphone…"; roomTake(true); perShown = 0; drawScore();
     ear.start().then(function () {
       pt.frames = []; pt.key = keyState.key; pt.view = state.view; rc.on = true; rc.t0 = Date.now(); recMedia(); ear.off(rcHear); ear.on(rcHear); $("pt-stop").hidden = false; $("pt-close").hidden = true;
-      var part = hasLoop() ? "these bars" : "the whole line", tick = function () {
-        if (state.playing) return rcStop(); var s = Math.floor((Date.now() - rc.t0) / 1000); $("pt-msg").textContent = "Recording " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) + "  ·  Play " + part + " at your own speed, then tap Stop."; if (s >= 300) rcStop(); };
+      var tick = function () {
+        if (state.playing) return rcStop(); var s = Math.floor((Date.now() - rc.t0) / 1000); $("pt-msg").textContent = (keyWord() ? keyWord() + "  ·  " : "") + "Recording " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) + (keyWord() ? "" : "  ·  Your own speed, then Stop."); if (s >= 300) rcStop(); };
       tick(); rc.timer = setInterval(tick, 500); AAM_TRACK.event("aam_record_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
-    }).catch(function (e) { $("pt-msg").textContent = micWhy(e); ptButtons(false); });
+    }).catch(function (e) { roomTake(false); $("pt-msg").textContent = micWhy(e); ptButtons(false); });
   }
   function rcStop(drop) {
-    if (!rc.on) return; rc.on = false; clearInterval(rc.timer); $("pt-stop").hidden = true; $("pt-close").hidden = false; ear.off(rcHear);
+    if (!rc.on) return; rc.on = false; clearInterval(rc.timer); $("pt-stop").hidden = true; $("pt-close").hidden = false; ear.off(rcHear); roomTake(false);
     if (drop) { recStop(); ptClear(); return; }
     $("pt-msg").textContent = "Listening back to your take…"; pt.mode = "rec";
     recStop().then(function () { return takeRead(pt.blob, pt.frames); }).then(function (res) {
@@ -2493,7 +2511,7 @@ function aamBoot(TUNE) {
       AAM_TRACK.event("aam_record_done", { tune: TUNE.slug, instrument: TUNE.instrument || "", score: res.score, notes: res.n, bpm: res.bpm });
     });
   }
-  window.AAM_CHECK = { slug: TUNE.slug, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; },
+  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; },
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
   function checkView() { if (!ptCan()) { var s = TUNE.sections.filter(function (x) { return x.rh && x.rh.length && !(x.lh && x.lh.length); })[0]; if (s) setView(s.id); } }
@@ -2517,16 +2535,16 @@ function aamBoot(TUNE) {
     pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps };
     try { Tone.start(); } catch (e) {}
     $("pt-bar").hidden = false; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");
-    $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
+    $("pt-msg").textContent = "Starting the microphone…"; roomTake(true); perShown = 0; drawScore();
     ear.start().then(function () {
-      pt.on = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
+      pt.on = true; $("pt-stop").hidden = false; $("pt-close").hidden = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
       recMedia(); pt.t0 = Date.now(); pt.mode = "band"; pt.live = [];
       state.hear = false; syncDemo(); state.countin = true; state.reps = 1;          // just the student, once through, after two bars of count-in
       ear.off(ptHear); ear.on(ptHear);
-      $("pt-msg").textContent = "Two bars of count-in, then play the whole line. Headphones help: the microphone also hears the band.";
+      $("pt-msg").textContent = (keyWord() ? keyWord() + ": count-in" : "Two bars of count-in") + ", then play.";
       $("play").onclick();
       AAM_TRACK.event("aam_playthrough_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
-    }).catch(function (e) { $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); $("pt-again").hidden = false; });
+    }).catch(function (e) { roomTake(false); $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); $("pt-again").hidden = false; });
   }
   function ptFinish() {                                   // the band has stopped. A student who is behind it and still playing is heard to the end of the line
     if (pt.tail) return;
@@ -2534,18 +2552,18 @@ function aamBoot(TUNE) {
     if (pt.cut || lately < 3 || !ear.stream()) { pt.cut = false; return ptDone(); }
     var quiet = 0, t0 = Date.now(), over = false, done = function () { if (over) return; over = true; clearInterval(w); ear.off(tail); $("pt-stop").hidden = true; pt.tail = null; ptDone(); };
     var tail = function (r) { pt.live.push({ t: (Date.now() - pt.t0) / 1000, m: r.ok ? r.midi : null, r: r.rms }); if (r.ok) quiet = 0; else quiet = quiet || Date.now(); };
-    ear.on(tail); ear.off(ptHear); pt.tail = done; $("pt-stop").hidden = false; $("pt-msg").textContent = "The band is done. Keep going to the end of the line.";
+    ear.on(tail); ear.off(ptHear); pt.tail = done; $("pt-stop").hidden = false; $("pt-msg").textContent = "The band is done. Keep going to the end.";
     var w = setInterval(function () { if ((quiet && Date.now() - quiet > 1300) || Date.now() - t0 > 30000 || state.playing || !ear.stream()) done(); }, 200);
   }
   function ptDone() {
-    pt.on = false; ear.off(ptHear);
+    pt.on = false; ear.off(ptHear); $("pt-stop").hidden = true; $("pt-close").hidden = false; roomTake(false);
     var ready = recStop(), secs = (Date.now() - pt.t0) / 1000 - 8 * 60 / Tone.Transport.bpm.value;
     if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; pt.keep = null; syncDemo(); }
     pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
     var live = pt.res, right = live ? Math.round(100 * (live.good + live.time) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
     ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {
       if (!res || pt.on || rc.on || pt.res !== live) return;
-      if (res.heard && res.score >= right + 10) { res.behindBand = right; pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; } else return;
+      if (res.heard && res.score >= right + 10) { res.behindBand = right; pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; if (res.runs) res.runs[0] = { score: res.score, start: res.start }; } else return;
       if (res.score >= 40) heardSay(Math.max(0, Math.min(600, secs)));      // with the band in the room the microphone hears it too: the minutes count when the page itself was heard
       takeSay(res, "band");
     }).catch(function () {});
@@ -2658,7 +2676,7 @@ function aamBoot(TUNE) {
     for (var i = 0; i < bm.notes.length; i++) if (bm.notes[i].el === el) { ptWhy(i); return; }
   });
   $("pt-btn").onclick = function () { if (pt.tail) { pt.tail(); return; } if (pt.on) { pt.cut = true; stop(); return; } if (rc.on) rcStop(true); ptStart(); };
-  $("pt-stop").onclick = function () { if (pt.tail) pt.tail(); else rcStop(); }; $("pt-again").onclick = function () { if (pt.mode === "rec") rcStart(); else ptStart(); };
+  $("pt-stop").onclick = function () { if (pt.tail) pt.tail(); else if (pt.on) { pt.cut = true; stop(); } else rcStop(); }; $("pt-again").onclick = function () { if (pt.mode === "rec") rcStart(); else ptStart(); };
   $("pt-close").onclick = function () { if (pt.tail) pt.tail(); if (pt.on) { pt.cut = true; stop(); } ptClear(); };
   // ---------- the microphone is given back the moment the student leaves the page
   // Another tab, another app, a locked phone or a closed page: whatever was listening (Tuner, Learn the notes, Play it through) is closed and
@@ -2861,7 +2879,7 @@ function aamBoot(TUNE) {
     // on the screen and the measures are missing"; his screen showed two lines and a blank band where the third should be).
     if (pager.on && pager.page >= 0 && pager.n) {
       var pEnd = pgFirst(pager.page) + pgCount(pager.page) - 1, pl = lineBox(pEnd);
-      if (pl && pl.bot - pl.top >= 8) { last = pl; more = !!lineBox(pEnd + 1); }
+      if (pl && pl.bot - pl.top >= 8 && pl.bot > vt + 8) { last = pl; more = !!lineBox(pEnd + 1); }
     }
     if (!last) { mask.hidden = true; return; }
     var y = Math.min(vh, last.bot - vt + (more ? 0 : 5));   // right under the last whole line, so the next line's chord names don't peek in
@@ -2907,6 +2925,17 @@ function aamBoot(TUNE) {
     root.removeChild(tmp);
     return (staffWs[per] = Math.ceil(widest));
   }
+  // Room to read (23 Dec 2026; Alex, playing a scale on his phone: "the bottom half went white and I couldn't see what I needed to read"). Two lines of music
+  // (all of it, when there is less) must fit while the band plays or a take is on, one line otherwise. When they don't, what is not music steps aside:
+  // first the homework bar, the keys and the hints, then the page's heading. During a take the first lot is always away (.is-take).
+  var room = { lvl: 0, take: false };
+  function roomSet(l) { room.lvl = l; root.classList.toggle("is-tight", l >= 1); root.classList.toggle("is-tight2", l >= 2); root.classList.toggle("is-short", window.innerHeight < 430); }      // a phone on its side gives up its heading before the homework bar
+  function roomLow() {
+    if (room.lvl >= 2 || score.hidden) return false; var n = lineCount(), b = n && lineBox(Math.min(n, state.playing || room.take ? 2 : 1) - 1), a = n && lineBox(0); if (!b) return false;
+    return b.bot - (a.top < 30 ? 0 : a.top) > score.clientHeight + 3;
+  }
+  function keyWord() { return $("ks-now").textContent.trim(); }      // "F major" on an exercise that goes through the keys: its key buttons are away during a take
+  function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); }
   function drawScore() {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
@@ -2922,6 +2951,8 @@ function aamBoot(TUNE) {
     var sp = gloveDecide(base); if (sp && sp.P > base.P) paint(per, sp);
     lastVH = score.clientHeight;
     fitPage();
+    if (roomLow()) { roomSet(room.lvl + 1); perShown = 0; drawScore(); return; }
+    lastVH = score.clientHeight;
     showRange();
     score.scrollTop = 0; setSnaps(); fitGlove();
     if (state.playing) { pagingStart(); markNow(curBar, true); }
@@ -3122,12 +3153,12 @@ function aamBoot(TUNE) {
     score.parentNode.insertBefore(o, score.nextSibling); pager.over = o;
   }
   function markNow(k, force) {
-    if (state.playing && !pager.on) pagingStart();
-    if (!state.playing && pager.on) pagingStop();
+    if (state.playing && !pager.on) { if (roomLow()) { roomSet(room.lvl + 1); perShown = 0; drawScore(); } if (!pager.on) pagingStart(); }
+    if (!state.playing && pager.on) { pagingStop(); if (room.lvl && !room.take) { roomSet(0); perShown = 0; drawScore(); } }
     litBars("is-now", function (i) { return i === k; });
     var m = measures[k];
     if (!m || score.hidden) return;
-    if (pager.on && pager.n >= 2) {
+    if (pager.on && pager.n >= 1) {                         // one line to a page too (23 Dec 2026): it used to be scrolled past the pager, the cover stayed under line 1 and hid the line being played
       var p = pgOf(m.line), idx = m.line - pgFirst(p), h = Math.ceil(pgCount(p) / 2);
       if (p !== pager.page || force) { pager.page = p; dropOver(); score.scrollTop = pageTop(p); cullTo(p); fitGlove(); }
       if (idx >= h && !pager.over) { var np = nextPage(p); if (np >= 0) showOver(np, p, h); }
@@ -3141,7 +3172,7 @@ function aamBoot(TUNE) {
     var nextHidden = next && next.bot > vb + 2;
     if (force || outOfView || (lastBar && nextHidden)) score.scrollTop = m.line === 0 ? 0 : Math.max(0, box.top - 6);
   }
-  window.addEventListener("resize", function () { drawScore(); });
+  var roomW = 0, roomH = 0; window.addEventListener("resize", function () { if (room.lvl && (Math.abs(window.innerWidth - roomW) > 40 || Math.abs(window.innerHeight - roomH) > 90)) { roomSet(0); perShown = 0; } roomW = window.innerWidth; roomH = window.innerHeight; drawScore(); });      // a turned phone starts again with everything; an address bar sliding away does not
 
   // ---------- tempo
   var tempo = $("tempo");
@@ -3267,6 +3298,7 @@ function aamBoot(TUNE) {
     var tight = false, natural = 0, again = function (t) { tight = t; root.classList.toggle("has-keys", !t); show(); perShown = 0; drawScore(); };
     keysFit = function (need) {                            // room for the other keys under the music, or the music alone
       if (score.hidden) { show(); return; }
+      if (room.lvl || room.take) { if (!tight) again(true); return; }      // the music needs the space: the other keys come back when it stops
       if (tight) { if (score.clientHeight - natural >= 90) again(false); return; }
       natural = need; root.style.setProperty("--kh", need + "px"); show();
       if (mq.matches && score.clientHeight && more.clientHeight + score.clientHeight - need < 60) { again(true); return; }
@@ -6767,7 +6799,7 @@ function aamLibrary() {
       var t = CAT.tunes[slug] || {};
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
-        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; bar.innerHTML = ""; if (!r) return;
+        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; if (!r) return;
         if (r.ask) {
           bar.classList.add("ask"); bar.innerHTML = "<p>Is this homework? Pick the line and your minutes count for it.</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
@@ -6779,7 +6811,7 @@ function aamLibrary() {
       var ask = function (i) {                             // Check me: two ways to play it for the app
         var h = A.hw.get(), it = h && h.items[i]; if (!it) return; var need = A.hw.need(it) / 60;
         bar.className = "hw-bar ask chk"; bar.innerHTML = "<p>How do you want to play it?</p><div class=\"two\"><button type=\"button\" data-c=\"rec\">Record myself<small>Your own speed</small></button><button type=\"button\" data-c=\"band\">With the band<small>Two bars of count-in</small></button></div>" +
-          '<p class="how">Pass with ' + A.hw.pass(it) + "% of the notes right. Try as often as you like. Or keep practicing with the microphone on: " + need + (need === 1 ? " minute" : " minutes") + ' also finish' + (need === 1 ? "es" : "") + ' it.</p><button type="button" class="no" data-c="mic">Microphone not working?</button><button type="button" class="no" data-c="x">Cancel</button>';
+          '<p class="how">Pass with ' + A.hw.pass(it) + "% of the notes right" + (A.hw.reps(it) > 1 ? ", " + A.hw.reps(it) + " times" + (it.n ? " (" + it.n + " done)" : "") + ". You can play them all in one recording." : ". Try as often as you like.") + " Or keep practicing with the microphone on: " + need + (need === 1 ? " minute" : " minutes") + ' also finish' + (need === 1 ? "es" : "") + ' it.</p><button type="button" class="no" data-c="mic">Microphone not working?</button><button type="button" class="no" data-c="x">Cancel</button>';
         [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var c = b.getAttribute("data-c");
           if (c === "rec" || c === "band") { draw(); window.AAM_CHECK[c](); AAM_TRACK.event("aam_hw_check", { how: c }); return; }
           if (c === "x") return draw();
@@ -6791,8 +6823,8 @@ function aamLibrary() {
       window.addEventListener("aam-take", function (e) {
         var d = e.detail, i = line(d.name), h = A.hw.get(), here = A.hw.open(slug, t.title); if (i < 0) { if (here && here.i >= 0 && h.items[here.i].go && h.items[here.i].go.key) d.say("This homework is in " + h.items[here.i].go.key + "."); return; }
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
-        if (it.how === "passed" && it.done) return; var got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start });
-        d.say(got === "passed" ? "Passed ★ Homework done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. Try again, or keep practicing.");
+        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); } });
+        if (got === "again") return; it = A.hw.get().items[i]; d.say(got === "passed" ? "Passed ★ Homework done." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. Try again, or keep practicing.");
       });
       window.addEventListener("aam-hw-change", draw); window.addEventListener("aam-check-ready", draw);
       draw();
