@@ -120,8 +120,9 @@
 #aam-sight.in:not(.seton) .panel.acct{display:none}#aam-sight [data-r="studio"]{border:0;background:none;padding:0}#aam-sight [data-r="studio-l"]{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 @media (min-width:760px){#aam-sight .r1{grid-template-columns:minmax(0,2.1fr) minmax(250px,1fr)}#aam-sight .next{padding:26px 28px}#aam-sight .next h2{font-size:30px}#aam-sight .tiles{gap:14px}#aam-sight .tile{padding:16px 18px 4px}#aam-sight .drawer{padding:18px 20px}#aam-sight [data-r="dr-hw"] .plan{max-width:none}#aam-sight .books{grid-template-columns:repeat(2,minmax(0,1fr))}#aam-sight [data-r="dr-si"] .stats{grid-template-columns:repeat(4,minmax(0,1fr))}#aam-sight [data-r="dr-si"] .go,#aam-sight .drawer .row{max-width:420px}}
 @media (min-width:760px){#aam-sight [data-r="studio-l"]{gap:14px}#aam-sight [data-r="studio-l"] .wkh.st{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px 18px;align-items:flex-start;min-height:104px}#aam-sight [data-r="studio-l"] .wkh.st:hover{border-color:var(--now)}#aam-sight [data-r="studio-l"] details.older{grid-column:1/-1}}
+@media (max-width:759px){#aam-sight .wkc{--wk:38px;grid-template-columns:minmax(0,1fr) 132px;column-gap:14px;padding:14px 16px 2px;align-items:end}#aam-sight .wkc h2{grid-column:1}#aam-sight .wkc .wn1{grid-column:1}#aam-sight .wkc .wn1 b{display:block;font-size:24px}#aam-sight .wkc .week{grid-column:2;grid-row:1/3;height:58px;gap:5px;margin:0}#aam-sight .wkc .dd{grid-column:1/-1;border-top:1px solid var(--line)}}
 @media (min-width:1000px){#aam-sight .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:480px){#aam-sight .next{padding:18px 16px 12px;border-radius:18px}#aam-sight .next .st0{width:100%}#aam-sight .next .dd{border:0;width:100%;justify-content:space-between;padding:0 2px;min-height:44px}#aam-sight .wkc{--wk:38px;grid-template-columns:minmax(0,1fr) 132px;column-gap:14px;padding:14px 16px 2px;align-items:end}#aam-sight .wkc h2{grid-column:1}#aam-sight .wkc .wn1{grid-column:1}#aam-sight .wkc .wn1 b{display:block;font-size:24px}#aam-sight .wkc .week{grid-column:2;grid-row:1/3;height:58px;gap:5px;margin:0}#aam-sight .wkc .dd{grid-column:1/-1;border-top:1px solid var(--line)}#aam-sight .next .sp span{padding:7px 10px}}
+@media (max-width:480px){#aam-sight .next{padding:18px 16px 12px;border-radius:18px}#aam-sight .next .st0{width:100%}#aam-sight .next .dd{border:0;width:100%;justify-content:space-between;padding:0 2px;min-height:44px}#aam-sight .next .sp span{padding:7px 10px}}
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
@@ -237,7 +238,7 @@
   var band = [].filter.call(document.querySelectorAll("h1, h2"), function (h) { return !root.contains(h) && !h.closest("header, footer") && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
   $("acct-form").appendChild($("newhere"));               // in the card, under Sign in: never below the fold
   // Signed out, the site's band only repeated the card's heading and pushed the form down the screen: it steps aside until they are in.
-  var bandBox = band && band.closest && band.closest(".elementor-top-section"), bandShow = function (on) { if (bandBox) bandBox.style.display = on ? "" : "none"; };
+  var bandBox = band && band.closest && band.closest(".elementor-top-section"), bandShow = function () { if (bandBox) bandBox.style.display = "none"; };      // and signed in it pushed the board down a whole row (24 Dec 2026): the page starts with "Hi <name>"
   $("acct-title").setAttribute("role", "heading"); $("acct-title").setAttribute("aria-level", "1");
   function acctModeChanged(mode) {
     var pair = mode === "up" || mode === "in";
