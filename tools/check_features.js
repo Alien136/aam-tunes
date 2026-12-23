@@ -72,10 +72,14 @@ async function withMic(file, opts, fn) {
 }
 const tunerOpen = async page => { await page.click('[data-r="p-gear"]'); await page.waitForTimeout(250); await page.click('[data-r="tuner-btn"]'); };      // the tuner is in the settings
 const calibrated = page => page.addInitScript(() => { try { localStorage.setItem("aam-ear", JSON.stringify({ floor: 0.01, off: 0, at: 1 })); } catch (e) {} });
+// the one start button (24 Dec 2026): choose above the music, start with the big button; tapping again while it runs is Stop
+const ONE = /data-r="m-learn"/.test(fs.readFileSync(FILE_OF, "utf8"));
+const learnTap = async page => { if (!ONE) return page.click('[data-r="learn-btn"]'); if ((await txt(page, "p-play-t")) === "Stop") return page.click('[data-r="p-play"]'); await page.click('[data-r="m-learn"]'); await page.click('[data-r="p-play"]'); };
+const bandTap = async page => { if (!ONE) return page.click('[data-r="pt-btn"]'); await page.click('[data-r="m-check"]'); await page.click('[data-r="p-play"]'); };      // no account code here, so Check me goes straight to the band
 const txt = (page, r) => page.evaluate(r => document.querySelector('[data-r="' + r + '"]').textContent, r);
 async function learnRun(page, slug, ms, fresh) {          // start Learn mode and collect what it says until it finishes. fresh: a device that has never done the microphone check
   if (!fresh) await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1600);
-  await page.click('[data-r="learn-btn"]'); const said = [], t0 = Date.now(); let green = 0;
+  await learnTap(page); const said = [], t0 = Date.now(); let green = 0;
   while (Date.now() - t0 < ms) {
     await page.waitForTimeout(150); const m = await txt(page, "learn-msg"); green = await page.evaluate(() => document.querySelectorAll(".score .lr-ok").length);
     if (said[said.length - 1] !== m) said.push(m);
@@ -134,7 +138,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.addInitScript(() => { try { localStorage.setItem("aam-ear", JSON.stringify({ floor: 0.01, off: 0, at: 1 })); } catch (e) {} });
       await page.goto(URL_OF(HCB)); await page.waitForTimeout(1500);
       await tunerOpen(page); await page.waitForTimeout(900); await page.click('[data-r="t-close"]'); await page.waitForTimeout(150);
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(1200);
+      await learnTap(page); await page.waitForTimeout(1200);
       const st = await page.evaluate(() => ({ gum: window.__gum, bar: !document.querySelector('[data-r="learn-bar"]').hidden }));
       expect(st.gum === 1 && st.bar, "microphone: going from the tuner straight into Learn mode keeps one live microphone (" + JSON.stringify(st) + ")");
     });
@@ -147,8 +151,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600);
       const vis = () => page.evaluate(() => ["play", "p-play"].map(r => { const e = document.querySelector('#aam-play [data-r="' + r + '"]'); return !!e && getComputedStyle(e).visibility !== "hidden" && !!e.offsetParent; }));
       const before = await vis();
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700);
-      const during = await vis(), where = await txt(page, "now-where");
+      await learnTap(page); await page.waitForTimeout(700);
+      const during = await vis(), where = await txt(page, "now-where"), word = await txt(page, "p-play-t");
       let samples = 0, covered = [], t0 = Date.now(), done = false;
       while (Date.now() - t0 < 30000 && !done) {
         await page.waitForTimeout(120);
@@ -159,19 +163,19 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         done = /every note/.test(s.m);
       }
       expect(samples > 10 && !covered.length && done, "Learn on a phone with Fingering on: the fingering card never covers the note to play, right side included (" + samples + " looks, covered at " + (covered.slice(0, 5).join(", ") || "none") + ")");
-      expect(before[1] && during.every(v => !v) && /Learn is listening/.test(where), "Learn: the Play buttons are hidden while Learn listens (top Play, bottom Play: before " + before + ", during " + during + ", '" + where + "')");
+      expect(before[1] && !during[0] && during[1] && word === "Stop" && /^Listening\. Your turn/.test(where), "Learn: the one big button says Stop while Learn listens, so nothing else can start (top Play, bottom Play: before " + before + ", during " + during + ", '" + where + "')");
       await page.keyboard.press("Space"); await page.waitForTimeout(200);
-      const after = await vis();
-      expect(after[1], "Learn: the Play buttons come back when the line is finished, so 'Now tap Play' works (" + after + ")");
+      const after = await vis(), now = await page.evaluate(() => document.querySelector('[data-r="m-play"]').getAttribute("aria-pressed"));
+      expect(after[1] && now === "true", "Learn: Play is chosen by itself when the line is finished, so 'Now tap Play' works (" + after + ")");
     });
     await withMic(wav("fixstop", [sil(6)]), {}, async page => {
       await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600);
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700);
+      await learnTap(page); await page.waitForTimeout(700);
       await page.keyboard.press("Space"); await page.waitForTimeout(400);
       const st = await page.evaluate(() => ({ bar: !document.querySelector('[data-r="learn-bar"]').hidden, lbl: document.querySelector('#aam-play [data-r="play"]').getAttribute("aria-label") }));
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(400);
+      await learnTap(page); await page.waitForTimeout(400);
       const back = await page.evaluate(() => ({ cls: document.querySelector("#aam-play").classList.contains("is-learning"), where: document.querySelector('[data-r="now-where"]').textContent }));
-      expect(st.bar && st.lbl === "Play" && !back.cls && !/Learn is listening/.test(back.where), "Learn: the space bar does not start the band while Learn listens; Stop brings Play back (" + JSON.stringify(st) + " " + JSON.stringify(back) + ")");
+      expect(st.bar && st.lbl === "Play" && !back.cls && !/^Listening/.test(back.where), "Learn: the space bar does not start the band while Learn listens; Stop brings Play back (" + JSON.stringify(st) + " " + JSON.stringify(back) + ")");
     });
   }
   if (want("learn")) {
@@ -202,7 +206,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(cal && cal.auto && cal.off <= -12 && cal.off >= -35, "one-tap Learn: it notices the player sits flat (" + (cal && cal.off) + " cents)");
     });
     await withMic(wav("freshsilent", [sil(20)], 0.004), {}, async page => {      // a room where nothing is played: after twelve seconds the check is offered, never before
-      await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(6000);
+      await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(6000);
       const early = await page.evaluate(() => !document.querySelector('[data-r="learn-check"]').hidden);
       await page.waitForTimeout(8500);
       const late = await page.evaluate(() => ({ btn: !document.querySelector('[data-r="learn-check"]').hidden, msg: document.querySelector('[data-r="learn-msg"]').textContent }));
@@ -214,10 +218,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     // A clean Learn bar: one line and Fingering at the start; Skip only for a note that will not go; Start again and Next line at the end.
     const stuck = [sil(1.5), tone(hcb[0], 0.55), sil(0.12)]; for (let k = 0; k < 4; k++) stuck.push(tone(63, 0.9), sil(0.3)); hcb.slice(1).forEach(m => stuck.push(tone(m, 0.55), sil(0.12))); stuck.push(sil(3));
     await withMic(wav("cleanbar", stuck), { ...devices["iPhone 13"] }, async page => {
-      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700);
+      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(700);
       const seen = () => page.evaluate(() => [...document.querySelectorAll('#aam-play [data-r="learn-bar"] button')].filter(e => !e.hidden && e.offsetParent).map(e => e.textContent.trim()));
-      const s0 = await seen(), msg0 = await txt(page, "learn-msg"), lbl = await page.evaluate(() => getComputedStyle(document.querySelector('[data-r="learn-btn"]'), "::after").content);
-      expect(s0.join("|") === "Fingering" && /^Play the note in the blue cloud: B\.$/.test(msg0) && /Stop/.test(lbl), "Learn bar: it starts with one short line and only the Fingering button; the Learn button reads Stop (" + s0.join(", ") + " / " + msg0 + ")");
+      const s0 = await seen(), msg0 = await txt(page, "learn-msg"), lbl = await page.evaluate(() => document.querySelector('[data-r="p-play-t"]').textContent);
+      expect(s0.join("|") === "Fingering" && /^Your turn\. Play the note in the blue cloud: B\.$/.test(msg0) && /Stop/.test(lbl), "Learn bar: it starts with one short line and only the Fingering button; the big button reads Stop (" + s0.join(", ") + " / " + msg0 + ")");
       let skipAt = null, t0 = Date.now(); while (Date.now() - t0 < 9000 && !skipAt) { await page.waitForTimeout(200); if ((await seen()).includes("Skip note")) skipAt = await txt(page, "learn-msg"); }
       expect(!!skipAt && /This note is A/.test(skipAt), "Learn bar: Skip note appears after three wrong tries at the same note (" + (skipAt || "never").slice(0, 40) + ")");
       let end = null; t0 = Date.now(); while (Date.now() - t0 < 14000 && !end) { await page.waitForTimeout(250); if (/every note/.test(await txt(page, "learn-msg"))) end = await seen(); }
@@ -227,8 +231,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(cut === 0, "Learn bar: when the finished message makes the bar taller, no line of music is cut off (" + cut + ")");
       const t1 = await txt(page, "title"); await page.click('[data-r="learn-next"]'); await page.waitForTimeout(2500); const t2 = await txt(page, "title");
       expect(t1 !== t2 && /^6 /.test(t2.trim()) && await page.evaluate(() => document.querySelector('[data-r="learn-bar"]').hidden), "Learn bar: Next line opens the next line of the booklet and closes Learn (" + t2.trim() + ")");
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(700); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300);
-      expect(await page.evaluate(() => document.querySelector('[data-r="learn-bar"]').hidden && document.querySelector('[data-r="learn-btn"]').getAttribute("aria-pressed") === "false"), "Learn bar: tapping the Learn button again (now Stop) stops Learn");
+      await learnTap(page); await page.waitForTimeout(700); await learnTap(page); await page.waitForTimeout(300);
+      expect(await page.evaluate(() => document.querySelector('[data-r="learn-bar"]').hidden && document.querySelector('[data-r="learn-btn"]').getAttribute("aria-pressed") === "false"), "Learn bar: tapping the big button (now Stop) stops Learn");
     });
     await withMic(wav("cleanphone", played(hcb, 0.55, 0.12)), { ...devices["iPhone 13"] }, async page => {      // as Alex played it: no wrong notes, so nothing else has laid the page out again
       const r = await learnRun(page, HCB, 15000); await page.waitForTimeout(500);
@@ -245,7 +249,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const miss = [sil(1.5), tone(63, 0.9), sil(0.3), tone(64, 0.9), sil(0.3), tone(63, 0.9), sil(2.2)].concat(...hcb.map(m => [tone(m, 0.55), sil(0.12)]), [sil(3)]);
     await withMic(wav("miss", miss), {}, async page => {      // three wrong notes first: the fingering must appear by itself, and Analytics must hear about the session
       await page.addInitScript(() => { window.__ev = []; window.gtag = function (a, n) { if (a === "event") window.__ev.push(n); }; });
-      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(900);
+      await calibrated(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(900);
       await page.evaluate(() => { const sc = document.querySelector('#aam-play [data-r="score"]'); sc.querySelector("svg").__kept = 1; window.__barH = document.querySelector('[data-r="learn-bar"]').offsetHeight; });
       await page.waitForTimeout(4700);
       const f = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-fing"]'); return { shown: !b.hidden, keys: b.querySelectorAll(".fg-k.on").length, cap: (b.querySelector("small") || {}).textContent }; });
@@ -329,7 +333,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const t1 = await page.evaluate(() => { const t = document.querySelector("#aam-play .tour"), on = document.querySelector("#aam-play .tour-on"), r = t && t.getBoundingClientRect(); return { toc: document.querySelector('[data-r="toc"]').hidden, tour: !!t, on: on && on.dataset.r, fits: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, text: t && t.textContent }; });
     expect(t1.toc && t1.tour && t1.on === "inst-name" && t1.fits && /written for alto saxophone/.test(t1.text) && /Reply to the email/.test(t1.text), "tour: leaving the download card starts the tour at the instrument, naming it, on the screen (" + JSON.stringify(t1).slice(0, 160) + ")");
     const order = ["inst-name"]; for (let k = 0; k < 5; k++) { await page.click('#aam-play .tour [data-tour="next"]'); await page.waitForTimeout(150); order.push(await page.evaluate(() => (document.querySelector("#aam-play .tour-on") || { dataset: {} }).dataset.r)); }
-    expect(order.join(" ") === "inst-name learn-btn p-play p-bpm next-line title", "tour: the notes come in practice order: instrument, Learn, Play, tempo, Next, the title (" + order.join(", ") + ")");
+    expect(order.join(" ") === "inst-name m-learn p-play p-bpm next-line title", "tour: the notes come in practice order: instrument, Learn, Play, tempo, Next, the title (" + order.join(", ") + ")");
     let stepsSeen = 6; for (let k = 0; k < 6 && await page.$("#aam-play .tour"); k++) { await page.click('#aam-play .tour [data-tour="next"]'); await page.waitForTimeout(150); if (await page.$("#aam-play .tour")) stepsSeen++; }
     expect(stepsSeen >= 6 && !(await page.$("#aam-play .tour")) && !(await page.$("#aam-play .tour-on")), "tour: " + stepsSeen + " steps, then it is gone and nothing stays marked");
     const nx = await page.evaluate(() => { const b = document.querySelector('#aam-play [data-r="next-line"]'), r = b.getBoundingClientRect(); return { seen: !b.hidden && r.width > 0 && r.right <= innerWidth && r.top >= 0, t: document.querySelector('#aam-play [data-r="title"]').textContent }; });
@@ -630,7 +634,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const flat = [sil(1.5)]; hcb.forEach((m, i) => { if (i === 1) flat.push(tone(m, 1.6, { cents: -40 }), sil(0.15)); flat.push(tone(m, 0.7), sil(0.12)); }); flat.push(sil(3));     // the second note is played 40 cents flat first, then in tune
     const run = async (page, ms) => { const said = [], t0 = Date.now(); while (Date.now() - t0 < ms) { await page.waitForTimeout(150); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; } return said; };
     await withMic(wav("lvl-flat", flat), {}, async page => {
-      await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(250);
+      await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(250);
       expect((await txt(page, "learn-lvl")) === "Learn level: Strict" && await page.evaluate(() => !document.querySelector('[data-r="learn-lvl"]').hidden), "levels: the Learn bar shows the level the check chose (Strict)");
       const said = await run(page, 20000);
       expect(said.some(m => /^Right note, but flat/.test(m)), "levels, Strict: a note 40 cents flat is not accepted, and the player says it is flat (" + said.slice(0, 4).join(" / ").slice(0, 120) + ")");
@@ -639,14 +643,14 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(await page.evaluate(() => !document.querySelector('[data-r="learn-lvl"]').hidden), "levels: the level stays in the settings when the line is finished");
     });
     await withMic(wav("lvl-flat2", flat), {}, async page => {
-      await cal("easy")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(250);
+      await cal("easy")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(250);
       expect((await txt(page, "learn-lvl")) === "Learn level: Forgiving", "levels: after a wavering check the Learn bar shows Forgiving");
       const said = await run(page, 20000);
       expect(!said.some(m => /^Right note, but/.test(m)) && /every note/.test(said[said.length - 1] || ""), "levels, Forgiving: the same playing, 40 cents flat, is accepted without a remark (as before levels existed)");
     });
     await withMic(wav("lvl-pick", [sil(20)]), { ...devices["iPhone 13"] }, async page => {      // the student's own choice, on a phone
       await page.addInitScript(() => { window.__ev = []; window.gtag = function (a, n, p) { if (a === "event") window.__ev.push(n + ":" + (p && p.how || "")); }; });
-      await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1800); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(400);
+      await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1800); await learnTap(page); await page.waitForTimeout(400);
       await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300); await page.click('[data-r="learn-lvl"]'); await page.waitForTimeout(200);      // the level lives in the settings sheet now
       const a = await page.evaluate(() => { const bar = document.querySelector('[data-r="learn-bar"]'), r = bar.getBoundingClientRect(), bs = [].slice.call(bar.querySelectorAll("button")).filter(b => !b.hidden).map(b => b.getBoundingClientRect());
         return { label: document.querySelector('[data-r="learn-lvl"]').textContent, msg: document.querySelector('[data-r="learn-msg"]').textContent, kept: localStorage.getItem("aam-lvl"), fits: bs.every(b => b.left >= r.left - 0.5 && b.right <= r.right + 0.5 && b.width > 40) && r.right <= innerWidth + 0.5, ev: window.__ev }; });
@@ -654,12 +658,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(/^Forgiving: /.test(a.msg) && /Next: \S+\./.test(a.msg), "levels: the change is explained in a sentence and the next note is still named (\"" + a.msg.slice(0, 60) + "\")");
       expect(a.fits, "levels: every button of the Learn bar fits inside the bar on a phone");
       expect(a.ev.includes("aam_learn_level:easy"), "levels: Analytics hears which level a student chose");
-      await page.reload(); await page.waitForTimeout(1800); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(400);
+      await page.reload(); await page.waitForTimeout(1800); await learnTap(page); await page.waitForTimeout(400);
       expect((await txt(page, "learn-lvl")) === "Learn level: Forgiving", "levels: the student's choice wins over the microphone check the next time");
     });
     await withMic(wav("lvl-piano", [sil(12)]), {}, async page => {      // a piano cannot play out of tune and its notes die away: no levels there
       await page.addInitScript(() => { try { localStorage.setItem("aam-lvl", "strict"); } catch (e) {} });
-      await cal("strict")(page); await page.goto(URL_OF("gr1-mozart-theme-k265")); await page.waitForTimeout(1800); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300);
+      await cal("strict")(page); await page.goto(URL_OF("gr1-mozart-theme-k265")); await page.waitForTimeout(1800); await learnTap(page); await page.waitForTimeout(300);
       await page.click('[data-r="h-hands"] button[data-hand="rh"]'); await page.waitForTimeout(500);
       const p = await page.evaluate(() => ({ bar: !document.querySelector('[data-r="learn-bar"]').hidden, lvl: document.querySelector('[data-r="learn-lvl"]').hidden }));
       expect(p.bar && p.lvl, "levels: a piano page has no level button (" + JSON.stringify(p) + ")");
@@ -671,7 +675,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const seq = handSeq(slug, h);
       await withMic(wav("piano-" + h, played(seq, 0.5, 0.16)), { ...devices["iPhone 13"] }, async page => {
         await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1800);
-        await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300);
+        await learnTap(page); await page.waitForTimeout(300);
         const asked = await page.evaluate(() => !document.querySelector('[data-r="hdlg"]').hidden);
         expect(asked, "piano Learn: it asks which hand (" + slug + ")");
         await page.click('[data-r="h-hands"] button[data-hand="' + h + '"]');
@@ -696,7 +700,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const seq = partSeq(slug, h);
       await withMic(wav("duet-" + name + "-" + slug.split("-")[0], played(seq, 0.5, 0.16)), { ...devices["iPhone 13"] }, async page => {
         await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1800);
-        await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300);
+        await learnTap(page); await page.waitForTimeout(300);
         const dlg = await page.evaluate(() => { const d = document.querySelector('[data-r="hdlg"]'); return { open: !d.hidden, head: d.querySelector("h2").textContent, names: [].map.call(d.querySelectorAll('[data-r="h-hands"] b'), b => b.textContent).join(", "), note: d.querySelector(".k-note").textContent }; });
         expect(dlg.open && dlg.head === "Which part?" && dlg.names === "Part A, Part B" && !/hand/i.test(dlg.note), "duet Learn: it asks which part, in a duet's words (" + slug + ": " + dlg.head + " " + dlg.names + ")");
         await page.click('[data-r="h-hands"] button[data-hand="' + h + '"]');
@@ -711,7 +715,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     }
     await withMic(wav("duet-wrong", played(partSeq("sax-beginner-alto-hot-cross-buns-duet", "rh"), 0.5, 0.16)), {}, async page => {      // part A's notes played while part B is asked for
       await calibrated(page); await page.goto(URL_OF("sax-beginner-alto-hot-cross-buns-duet")); await page.waitForTimeout(1800);
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(300); await page.click('[data-r="h-hands"] button[data-hand="lh"]');
+      await learnTap(page); await page.waitForTimeout(300); await page.click('[data-r="h-hands"] button[data-hand="lh"]');
       const said = [], t0 = Date.now(); while (Date.now() - t0 < 14000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
       expect(!/every note/.test(said[said.length - 1] || "") && said.some(m => WRONG.test(m)), "duet Learn, part B: part A's notes do not pass for part B (" + said.filter(m => WRONG.test(m)).slice(0, 1).join("") + ")");
     });
@@ -719,12 +723,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const page = await open({ viewport: { width: 1280, height: 800 } }, all[0]), noB = [];
     for (const sl of all) {
       await page.goto(URL_OF(sl)); await page.waitForTimeout(1300);
-      await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(250);
+      await learnTap(page); await page.waitForTimeout(250);
       if (await page.evaluate(() => document.querySelector('[data-r="hdlg"]').hidden)) noB.push(sl); else await page.click('[data-r="h-close"]');
-      if (await page.evaluate(() => !document.querySelector('[data-r="learn-bar"]').hidden)) await page.click('[data-r="learn-btn"]');
+      if (await page.evaluate(() => !document.querySelector('[data-r="learn-bar"]').hidden)) await learnTap(page);
     }
     expect(all.length >= 26 && !noB.length, "duets: every duet in the library offers Learn on both parts (" + all.length + " duets" + (noB.length ? "; part B missing on " + noB.join(", ") : "") + ")");
-    await page.goto(URL_OF("sax-beginner-alto-jupiter")); await page.waitForTimeout(1500); await page.click('[data-r="learn-btn"]'); await page.waitForTimeout(600);
+    await page.goto(URL_OF("sax-beginner-alto-jupiter")); await page.waitForTimeout(1500); await learnTap(page); await page.waitForTimeout(600);
     const solo = await page.evaluate(() => ({ asked: !document.querySelector('[data-r="hdlg"]').hidden, msg: document.querySelector('[data-r="learn-msg"]').textContent }));
     expect(!solo.asked && !/^Part /.test(solo.msg), "duets: a solo with a piano part is not asked which part (" + solo.msg.slice(0, 40) + ")");
     await page.context().close();
@@ -743,7 +747,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         fit: (() => { const p = document.querySelector('[data-r="inst-btn"]').getBoundingClientRect(), l = document.querySelector('[data-r="lib-btn"]').getBoundingClientRect(); return p.right <= l.left || p.top >= l.bottom; })() }));
       expect(n === 6 && after.name === "Alto saxophone" && after.key === "D" && after.fit, "demo tune: choosing alto saxophone rewrites the page for it (key " + after.key + ") and the name fits");
       expect(after.learn, "demo tune as alto: Learn is still offered");
-      await page.click('[data-r="learn-btn"]'); const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+      await learnTap(page); const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
       expect(/F♯|F#/.test(said[0] || ""), "demo tune as alto: Learn names the first note as the alto reads it (" + (said[0] || "").slice(0, 60) + ")");
       expect(/every note/.test(said[said.length - 1] || "") && said.filter(m => WRONG.test(m)).length === 0, "demo tune as alto: the melody played an octave lower is followed to the end, with no wrong-note message (" + (said[said.length - 1] || "").slice(0, 40) + ")");
       await page.reload(); await page.waitForTimeout(1800);
@@ -986,7 +990,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.setInputFiles('[data-r="mine-file"]', FX("melody-alto.musicxml")); await page.waitForTimeout(2600);
       const t = (await mineOf(page))[0] || { sections: [{ abc: { rh: [] }, rh: [] }], notation: {} }, sec = t.sections[0];
       const seen = await page.evaluate(() => ({ title: document.querySelector('[data-r="title"]').textContent.trim(), inst: document.querySelector('[data-r="inst-name"]').textContent.trim(), notes: document.querySelectorAll(".abcjs-note.abcjs-v0").length,
-        learn: (function (e) { return !!e && !e.hidden && e.offsetParent !== null; })(document.querySelector('[data-r="learn-btn"]')), over: document.documentElement.scrollWidth > innerWidth + 1, url: location.search }));
+        learn: (function (e) { return !!e && !e.hidden && e.offsetParent !== null; })(document.querySelector('[data-r="m-learn"]')), over: document.documentElement.scrollWidth > innerWidth + 1, url: location.search }));
       expect(/[?&]tune=~[a-z0-9]+/.test(seen.url) && seen.title === "Morning Tune" && seen.inst === "Alto saxophone", "My music: the melody opens as a tune named from the file, for the instrument the part is written for (" + seen.title + ", " + seen.inst + ")");
       expect(sec.abc.rh.join(" | ") === "z4 A2 | d3e f2 | ed B4- | B2 (3ABc z2 | ^G2 A/B/c/d/ e2 | d4 z2" && t.notation.key === "D" && (t.meter || []).join("/") === "3/4",
         "My music: pick-up bar, dotted note, tie, triplet, accidental and sixteenths are written as in the file, in D major and 3/4 (" + sec.abc.rh.join(" | ") + ")");
@@ -1208,7 +1212,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.addInitScript(() => { window.__snd = 0; [window.AudioBufferSourceNode, window.OscillatorNode].forEach(C => { if (!C) return; const o = C.prototype.start; C.prototype.start = function () { window.__snd++; return o.apply(this, arguments); }; }); });
     const base = page.url().split("?")[0];
     const seen = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), vis = e => !!e && !e.hidden && e.offsetParent !== null; return { title: q("title").textContent.trim(), inst: q("inst-name").textContent.trim(),
-      v0: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v0').length, v1: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v1').length, learn: vis(q("learn-btn")), fix: vis(q("fix-btn")), rh: !q("hand-rh").hidden, lh: !q("hand-lh").hidden,
+      v0: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v0').length, v1: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v1').length, learn: vis(q("m-learn")), fix: vis(q("fix-btn")), rh: !q("hand-rh").hidden, lh: !q("hand-lh").hidden,
       over: document.documentElement.scrollWidth > innerWidth + 1, err: q("err").textContent.trim(), desc: (document.querySelector('[data-r="desc"]') || { textContent: "" }).textContent }; });
     const mk = (x, name, o) => page.evaluate(a => { try { const r = AAM_MINE.addText(a.x, a.n, a.o); return { slug: r.slug, t: JSON.parse(localStorage.getItem("aam-mymusic")).tunes[r.slug] }; } catch (e) { return { err: e.message }; } }, { x, n: name, o });
     const keyed = (ev, n) => ev.map(e => e.slice(0, n).join("/")).sort();
@@ -1295,7 +1299,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.tap('[data-r="ch-v"]'); await page.waitForTimeout(100); const p4 = await cp();
     expect(p3.bar === "Bar 4 of 9" && p3.text === "A7" && p3.marks === "01000" && p4.marks === "01100", "Lead sheet scan: a bar shows its chord and its repeat sign as read, and is marked a first ending with one tap (" + JSON.stringify([p3.bar, p3.text, p3.marks, p4.marks]) + ")");
     await done();
-    const t1 = await tuneNow(), seen = await page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), vis = e => !!e && !e.hidden && e.offsetParent !== null; return { names: [].map.call(document.querySelectorAll('[data-r="score"] .ch-t'), e => e.textContent).join(" "), style: vis(q("style-btn")) ? q("style-btn").textContent.trim() : "", tabs: document.querySelectorAll(".music-row .seg button").length, notes: document.querySelectorAll('[data-r="score"] .abcjs-note').length, endings: document.querySelectorAll('[data-r="score"] .abcjs-ending').length, rects: document.querySelectorAll('[data-r="score"] rect.hl').length, learn: vis(q("learn-btn")), over: document.documentElement.scrollWidth > innerWidth + 1, crowded: document.querySelector("#aam-play").classList.contains("crowded"), err: q("err").textContent.trim() }; });
+    const t1 = await tuneNow(), seen = await page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), vis = e => !!e && !e.hidden && e.offsetParent !== null; return { names: [].map.call(document.querySelectorAll('[data-r="score"] .ch-t'), e => e.textContent).join(" "), style: vis(q("style-btn")) ? q("style-btn").textContent.trim() : "", tabs: document.querySelectorAll('[data-r="views"] button').length, notes: document.querySelectorAll('[data-r="score"] .abcjs-note').length, endings: document.querySelectorAll('[data-r="score"] .abcjs-ending').length, rects: document.querySelectorAll('[data-r="score"] rect.hl').length, learn: vis(q("m-learn")), over: document.documentElement.scrollWidth > innerWidth + 1, crowded: document.querySelector("#aam-play").classList.contains("crowded"), err: q("err").textContent.trim() }; });
     expect(t1.n === 14 && t1.road === "01230124567678" && t1.style === "" && /lead sheet/.test(t1.sub) && t1.bars === "Fm7:4 | Bb7:4 | Ebmaj7:4 | C7:4 | Fm7:4 | Bb7:4 | Ebmaj7:4 | Cm7:4 | Fm7:2 Bb7:2 | Gm7:2 C7:2 | Fm7:4 | Gm7:2 C7:2 | Fm7:4 | Bb7:2 Eb6:2",
       "Lead sheet scan: Done writes the tune again: the first ending is played once (14 bars), and the alto's written chords are kept in concert pitch for the band (" + t1.n + " bars, " + t1.road + "; " + t1.bars.slice(0, 60) + ")");
     expect(seen.names === "Dm7 G7 Cmaj7 A7 Am7 Dm7 G7 Em7 A7 Dm7 G7 C6" && /Swing/.test(seen.style) && seen.tabs === 2 && seen.notes === 31 && seen.endings === 2 && seen.rects === 9 && seen.learn && !seen.over && seen.crowded && !seen.err,
@@ -1932,8 +1936,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await calibrated(page); await page.goto(URL_OF(HCB2)); await page.waitForTimeout(1800);
       const hear0 = await page.evaluate(() => document.querySelector('[data-r="hear"]').getAttribute("aria-pressed"));
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);   // the sounds are loaded first, so the take starts on time
-      expect(await page.isVisible('[data-r="pt-btn"]'), "Play it through: the button is on a one-line exercise");
-      await page.click('[data-r="pt-btn"]');
+      expect(await page.isVisible('[data-r="m-check"]'), "Play it through: the button is on a one-line exercise");
+      await bandTap(page);
       let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < 40000) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
       const r = await page.evaluate(() => ({ msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length,
         r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, hear: document.querySelector('[data-r="hear"]').getAttribute("aria-pressed"), take: !document.querySelector('[data-r="pt-hear"]').hidden }));
@@ -1974,7 +1978,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         const cut = Object.keys(lines).filter(k => { const L = lines[k]; return L.bot > box.top + 2 && L.top < box.bottom - 2 && (L.top < box.top - 1.5 || L.bot > box.bottom + 1.5); });
         return { cut, n: Object.keys(lines).length, bar: document.querySelector('[data-r="pt-bar"]').offsetHeight, box: Math.round(box.height) }; });
       const c0 = await cutLines();
-      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(3500);
+      await bandTap(page); await page.waitForTimeout(3500);
       const c1 = await cutLines();
       expect(c0.n >= 5 && !c0.cut.length && c1.bar > 0 && c1.box > 0 && !c1.cut.length, "Play it through at " + vw + " x " + vh + ": with its bar above the music no line is cut in half (" + JSON.stringify(c0) + " then " + JSON.stringify(c1) + ")");
       await page.click('[data-r="pt-stop"]'); await page.waitForTimeout(1500);      // Stop is in the bar itself during a take (23 Dec 2026)
@@ -2002,7 +2006,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await calibrated(page); await page.goto(URL_OF(FAST)); await page.waitForTimeout(1800);
       await page.evaluate(v => { const sl = document.querySelector('#aam-play [data-r="tempo"]'); sl.value = v; sl.dispatchEvent(new Event("input", { bubbles: true })); sl.dispatchEvent(new Event("change", { bubbles: true })); }, bpm);
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-      await page.click('[data-r="pt-btn"]');
+      await bandTap(page);
       let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < 45000) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
       const r = await page.evaluate(() => ({ msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length, r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, bpm: (document.querySelector('#aam-play [data-r="bpm"]') || {}).textContent }));
       got[bpm + "/" + delay] = r;
@@ -2054,7 +2058,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T2.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
         if (opts.bpm) await page.evaluate(v => { const sl = document.querySelector('#aam-play [data-r="tempo"]'); sl.value = v; sl.dispatchEvent(new Event("input", { bubbles: true })); sl.dispatchEvent(new Event("change", { bubbles: true })); }, opts.bpm);
         await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-        await page.click('[data-r="pt-btn"]');
+        await bandTap(page);
         const total = (2 * perBar + ev[ev.length - 1][0] + ev[ev.length - 1][2]) * beat * 1000 + 15000;
         let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < total) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
         const r = await page.evaluate(() => { const cls = e => (e.getAttribute("class") || ""); const marked = [...document.querySelectorAll(".score .pt-good, .score .pt-time, .score .pt-bad, .score .pt-miss")];
@@ -2076,7 +2080,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const T = await addOwn(page, [fs.readFileSync(path.join(FXD2, "scan-ties.musicxml"), "utf8")], "early");   // eight bars at 60; three notes tied over a bar line in bars 4 to 8
       await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-      await page.click('[data-r="pt-btn"]'); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-stop"]');      // during a take only the music and Stop are on the screen (23 Dec 2026)
+      await bandTap(page); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-stop"]');      // during a take only the music and Stop are on the screen (23 Dec 2026)
       await page.waitForTimeout(1200);   // the count-in and about a bar and a half
       const r = await page.evaluate(() => { const notes = [...document.querySelectorAll('#aam-play [data-r="score"] svg .abcjs-note.abcjs-v0')], col = notes.map(e => /pt-(good|time|bad|miss)/.test(e.getAttribute("class") || ""));
         const firstPlain = col.indexOf(false), strays = firstPlain < 0 ? 0 : col.slice(firstPlain).filter(Boolean).length; return { notes: notes.length, coloured: col.filter(Boolean).length, firstPlain, strays, msg: document.querySelector('[data-r="pt-msg"]').textContent.slice(0, 80) }; });
@@ -2095,7 +2099,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await withMic(wav("leave", [sil(8)]), {}, async page => {
       await calibrated(page); await spy(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1700);
       expect(await page.evaluate(() => document.querySelector('[data-r="mic-on"]').hidden), "microphone: no sign while the page is not listening");
-      await page.click('[data-r="learn-btn"]'); await page.waitForFunction(() => !document.querySelector('[data-r="mic-on"]').hidden, null, { timeout: 8000 }).catch(() => {});
+      await learnTap(page); await page.waitForFunction(() => !document.querySelector('[data-r="mic-on"]').hidden, null, { timeout: 8000 }).catch(() => {});
       expect(await page.isVisible('[data-r="mic-on"]') && await page.isVisible('[data-r="learn-bar"]'), "microphone: Learn mode shows the Microphone on sign");
       await leave(page, true); await page.waitForTimeout(300);
       expect(await page.evaluate(() => window.__stops) >= 1, "microphone: leaving the tab during Learn mode releases the microphone");

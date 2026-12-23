@@ -339,7 +339,16 @@
 #aam-play .hw-bar.ask { flex-wrap: wrap; padding: 10px 12px; } #aam-play .hw-bar.ask p { flex: 1 1 100%; font-weight: 600; white-space: normal; }
 #aam-play .hw-bar.ask .l { flex: 1 1 100%; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; } #aam-play .hw-bar.ask .l button { min-height: 44px; border-radius: 10px; text-align: left; line-height: 1.3; padding: 6px 12px; width: 100%; }
 /* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
-#aam-play.is-learning [data-r="play"], #aam-play.is-learning [data-r="p-play"] { visibility: hidden; pointer-events: none; }
+#aam-play.is-learning [data-r="play"] { visibility: hidden; pointer-events: none; }
+/* One start button (24 Dec 2026): a student tapped Learn, heard nothing and pressed Play; Alex pressed Check me to start. Now Play, Learn and Check me only choose; the big button below
+   starts the chosen one, says which in a word, and is Stop while anything runs. The two old buttons stay in the page unseen: they carry the state other code reads. */
+#aam-play .music-row [data-r="learn-btn"], #aam-play .music-row [data-r="pt-btn"] { display: none !important; }
+#aam-play .music-row .seg.mode { flex: none; margin-left: auto; overflow: visible; } #aam-play .music-row .seg.mode[hidden] { display: none; } #aam-play .music-row .seg.mode:not([hidden]) ~ .chip.next-line { margin-left: 0; }
+#aam-play .pbar button.play { width: auto; min-width: 104px; padding: 0 18px 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 17px/1 var(--body); white-space: nowrap; }
+#aam-play .pbar .play svg { flex: none; } 
+@media (max-width: 620px) { #aam-play .music-row .seg.mode button { padding: 9px 10px; } }
+@media (max-width: 379px) { #aam-play .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 9px; } }
+@media (max-width: 339px) { #aam-play .pbar button.play { min-width: 56px; padding: 0; } #aam-play .pbar button.play span { display: none; } }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
 #aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
@@ -899,6 +908,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <b class="ks-now" data-r="ks-now" aria-live="polite" hidden></b>
         <span class="lbl">Music</span>
         <div class="seg" role="group" aria-label="Music on screen" data-r="views"></div>
+        <div class="seg mode" role="group" aria-label="How to practice" data-r="mode" hidden><button data-r="m-play" data-mode="play" aria-pressed="true">Play</button><button data-r="m-learn" data-mode="learn" aria-pressed="false">Learn</button><button data-r="m-check" data-mode="check" aria-pressed="false">Check me</button></div>
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
         <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
         <button class="chip" data-r="fix-btn" hidden><span class="lg">Fix notes</span><span class="sm">Fix</span></button>
@@ -1020,7 +1030,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button class="p-met" data-r="p-met" aria-haspopup="dialog" aria-pressed="false" aria-label="Metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16.5L17.5 6"/><circle cx="16.4" cy="8.1" r="1.5"/><path d="M7.2 16.5h9.6"/></svg></button>
       </div>
       <button class="apply-pill" data-r="apply" hidden>Apply changes</button>
-      <button class="play" data-r="p-play" aria-label="Play"><svg viewBox="0 0 24 24" data-r="p-play-ic"><path d="M7 4v16l13-8z"/></svg></button>
+      <button class="play" data-r="p-play" aria-label="Play"><svg viewBox="0 0 24 24" data-r="p-play-ic"><path d="M7 4v16l13-8z"/></svg><span data-r="p-play-t">Play</span></button>
       <div class="p-right">
         <button class="p-key" data-r="p-key" aria-haspopup="dialog" aria-label="Key and instrument"><b data-r="p-key-k">C</b><small data-r="p-key-i">Concert</small></button>
         <button class="p-reps" data-r="p-reps" aria-haspopup="true" aria-label="Number of repeats">1×</button>
@@ -2182,7 +2192,7 @@ function aamBoot(TUNE) {
   }
   function learnPaint() {                                 // colour the notes again (the music is redrawn when the window changes)
     var svg0 = score.querySelector("svg"); if (svg0) softFilter(svg0);
-    $("learn-btn").hidden = !!window.AAM_DEMO || !learnAny(); learnLvlShow(); noteLetters();
+    $("learn-btn").hidden = !!window.AAM_DEMO || !learnAny(); learnLvlShow(); noteLetters(); modeShow();
     if (pt) ptPaint();                                    // Play it through: the marks go back on the redrawn music
     if (learn.on && learn.key !== keyState.key) { learnStop(); return; }                                         // the key was changed: start again in the new key
     if (!learn.on) return;
@@ -2246,7 +2256,7 @@ function aamBoot(TUNE) {
     $("learn-skip").hidden = true;                         // Skip comes back only for a note that will not go (three wrong tries, or twenty seconds on it)
     var t = learnTarget(); learnPaint();
     if (t == null) { var nxt = root.querySelector('[data-r="next-line"]'), more = !!nxt && !nxt.hidden;
-      learnSay("You played every note. Now tap Play and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
+      modeOver = "play"; learnSay("You played every note. Now tap Play below and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
     learnSay(skipped ? "Skipped. Next note: " + noteName(t + EAR_SHIFT) + "." : "Next: " + noteName(t + EAR_SHIFT), false); learnFing();
   }
   function learnHear(r) {
@@ -2310,11 +2320,11 @@ function aamBoot(TUNE) {
     cloudOff();
     perShown = 0; drawScore();                            // the bar above the music has gone: lay the page out again
   }
-  var learnWhere = "";
+  var learnWhere = "", modeOver = "";
   function learnPlayOff(on) {                            // hide both Play buttons while Learn listens, and say why in their place
-    root.classList.toggle("is-learning", !!on);
+    root.classList.toggle("is-learning", !!on); modeShow();
     var wh = $("now-where");
-    if (on) { if (!learnWhere) learnWhere = wh.textContent; wh.textContent = "Learn is listening. Tap Stop to play with the band."; }
+    if (on) { if (!learnWhere) learnWhere = wh.textContent; wh.textContent = "Listening. Your turn."; }
     else if (learnWhere) { wh.textContent = learnWhere; learnWhere = ""; }
   }
   function learnStart(hand) {
@@ -2334,12 +2344,12 @@ function aamBoot(TUNE) {
         learn.since = Date.now();
         learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
-        var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : IS_DUET ? (learn.hand === "lh" ? "Part B. " : "Part A. ") : "") + "Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
+        var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : IS_DUET ? (learn.hand === "lh" ? "Part B. " : "Part A. ") : "") + "Your turn. Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
       }).catch(function (e) { $("learn-bar").hidden = false; learnSay(micWhy(e), false); $("learn-skip").hidden = true; perShown = 0; drawScore(); });
     };
     go();                                                // one tap: no microphone check first. The level and the tuning are worked out while they play (learnHear), and the check is offered only if nothing can be heard
   }
-  $("learn-btn").onclick = function () { if (learn.on) learnStop(); else learnStart(); };
+  $("learn-btn").onclick = function () { if (learn.on) learnStop(); else { modeSet("learn"); learnStart(); } };
   // The Learn bar grows and shrinks (a longer message, Skip appearing, Start again and Next line at the end). Whenever its height
   // changes the music below is laid out again, or its last line is cut off.
   if (window.ResizeObserver) { var lbH = 0; new ResizeObserver(function () { var h = $("learn-bar").offsetHeight; if (!h) { lbH = 0; return; } if (learn && learn.on && h !== lbH) { lbH = h; perShown = 0; drawScore(); } }).observe($("learn-bar")); }
@@ -2632,7 +2642,7 @@ function aamBoot(TUNE) {
     return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
   }
   function ptPaint() {
-    $("pt-btn").hidden = !ptCan();
+    $("pt-btn").hidden = !ptCan(); modeShow();
     var res = pt.res, svg = score.querySelector("svg"); if (!res || !svg) return;
     if (res.key !== keyState.key || res.view !== state.view) { pt.res = null; $("pt-bar").hidden = true; return; }      // another key or section: the marks no longer fit
     var bm = beats(); if (!bm) return;
@@ -2696,7 +2706,7 @@ function aamBoot(TUNE) {
   }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (micRelease()) micLeft = true; }
-    else if (micLeft) { micLeft = false; flash("The microphone was turned off while you were away. Tap the Tuner, Learn the notes or Play it through to use it again.", 5500); }
+    else if (micLeft) { micLeft = false; flash("The microphone was turned off while you were away. Tap the Tuner, or start again, to use it.", 5500); }
   });
   window.addEventListener("pagehide", micRelease);
   function ptHearLbl(on) { $("pt-hear").innerHTML = on ? "Stop" : '<span class="lg">Hear your take</span><span class="sm">Listen</span>'; }
@@ -2933,7 +2943,7 @@ function aamBoot(TUNE) {
     return b.bot - (a.top < 30 ? 0 : a.top) > score.clientHeight + 3;
   }
   function keyWord() { return $("ks-now").textContent.trim(); }      // "F major" on an exercise that goes through the keys: its key buttons are away during a take
-  function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); }
+  function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); modeShow(); }
   function drawScore() {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
@@ -3210,7 +3220,7 @@ function aamBoot(TUNE) {
   document.addEventListener("keydown", function (e) {      // computer keyboard: space plays and stops
     var t = e.target, typing = /^(TEXTAREA|SELECT)$/.test(t.tagName || "") || (t.tagName === "INPUT" && t.type !== "range");
     if (e.code !== "Space" || typing || !root.classList.contains("is-open") || e.repeat) return;
-    e.preventDefault(); if (root.classList.contains("is-learning")) return; $("play").onclick();
+    e.preventDefault(); if (root.classList.contains("is-learning")) return; $("p-play").onclick();
   });
   function holdRepeat(btn, fn) {                           // tap for one step; hold to keep going
     var t1 = null, t2 = null, stop = function () { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
@@ -3890,10 +3900,19 @@ function aamBoot(TUNE) {
   }
 
   // ---------- play / stop
+  // Play, Learn or Check me: chosen above the music, kept from tune to tune until the page closes. After Learn is finished it goes to Play by itself (modeOver), for this tune.
+  function modeCan(m) { return m === "learn" ? !$("learn-btn").hidden : m === "check" ? !$("pt-btn").hidden : true; }
+  function modeNow() { var m = modeOver || window.AAM_MODE || "play"; return modeCan(m) ? m : "play"; }
+  function modeSet(m) { modeOver = ""; window.AAM_MODE = m; modeShow(); }
+  function modeShow() {
+    var m = modeNow(), b = $("p-play"), take = !!(room && room.take), run = !!(learn && learn.on && !learn.done) || take || state.playing, IC = { play: '<path d="M7 4v16l13-8z"/>', learn: '<path d="M10 17.500V5.500L19 4v11.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="7.300" cy="17.800" rx="3" ry="2.400"/><ellipse cx="16.300" cy="15.800" rx="3" ry="2.400"/>', check: '<circle cx="12" cy="12" r="7"/>' };
+    $("mode").hidden = !modeCan("learn") && !modeCan("check"); [].forEach.call($("mode").querySelectorAll("button"), function (x) { var k = x.getAttribute("data-mode"); x.hidden = !modeCan(k); x.setAttribute("aria-pressed", String(k === m)); });
+    $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Record" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start recording" }[m]);
+  }
   function setIcon(p) {
     var ic = p ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
     $("play-ic").innerHTML = ic; $("p-play-ic").innerHTML = ic;
-    $("play").setAttribute("aria-label", p ? "Stop" : "Play"); $("p-play").setAttribute("aria-label", p ? "Stop" : "Play");
+    $("play").setAttribute("aria-label", p ? "Stop" : "Play"); $("p-play").setAttribute("aria-label", p ? "Stop" : "Play"); modeShow();
   }
   function stop() {
     AAM_TRACK.stop();
@@ -4022,9 +4041,16 @@ function aamBoot(TUNE) {
   if (mq.addEventListener) mq.addEventListener("change", layout); else mq.addListener(layout);
   $("p-gear").onclick = function () { openSheet(true); };
   $("done").onclick = $("backdrop").onclick = function () { openSheet(false); };
-  $("p-play").onclick = function () {
-    $("play").onclick();
+  $("p-play").onclick = function () {                    // the one start button: starts what is chosen above the music, stops whatever runs
+    if (learn && learn.on && !learn.done) return learnStop();
+    if (room.take || rc.on || pt.on || pt.tail) return $("pt-stop").onclick();
+    if (state.playing) return $("play").onclick();
+    var m = modeNow(); if (m === "learn") return learnStart(); if (m !== "check") return $("play").onclick();
+    if (window.AAM_ASK) return window.AAM_ASK();          // this tune is homework: the pop-up says what passes
+    var A = window.AAM_ACCT, ways = { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }; if (A && A.hw && A.hw.free) A.hw.pick(-1, ways); else if (A) ways.rec(); else ways.band();
   };
+  [].forEach.call($("mode").querySelectorAll("button"), function (b) { b.onclick = function () {
+    if (learn && learn.on) learnStop(); if (state.playing) stop(); modeSet(b.getAttribute("data-mode")); var p = $("p-play"); p.classList.remove("tell"); void p.offsetWidth; p.classList.add("tell"); }; });
   holdRepeat($("p-slower"), function () { stepTempo(-5); });
   holdRepeat($("p-faster"), function () { stepTempo(5); });
 
@@ -6714,8 +6740,8 @@ function aamLibrary() {
     // so a newcomer holding the wrong pack is told how to get the right one.
     var steps = [[['[data-r="inst-btn"]', '[data-r="inst-name"]'], canPick ? "This music is set for <b>" + ilow + "</b>. Play a different instrument? Tap here to change it."
                     : "This booklet is written for <b>" + ilow + "</b>. Play a different instrument? Reply to the email your booklet came in and I will send you the right one."],
-                 [['[data-r="learn-btn"]'], "Start with <b>Learn</b>. It listens through your microphone and waits for you, turning each note green when you play it right."],
-                 [['[data-r="p-play"]', '[data-r="play"]'], "Know the notes? Tap <b>Play</b> and play along in time."],
+                 [['[data-r="m-learn"]'], "Start with <b>Learn</b>, then tap the big button below. It listens through your microphone and waits for you, turning each note green when you play it right."],
+                 [['[data-r="p-play"]', '[data-r="play"]'], "Know the notes? Choose <b>Play</b>, tap here and play along in time."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Start <b>slow</b>. Raise the speed a little each day until it feels easy."],
                  [['[data-r="next-line"]'], "Finished this line? Tap <b>Next</b> for the next one in your booklet."],
                  [DEMO ? ['.demo-chips'] : ['[data-r="title"]'], DEMO ? "Tap a tune here to try another one." : "Or tap the <b>title</b> to see the whole list and jump to any line, by number or by name."]]
@@ -6723,8 +6749,8 @@ function aamLibrary() {
     // A first scan (17 Dec 2026): what to do with the piece that was just read, in the order to practice it.
     if (kind === "scan") steps = [[['[data-r="p-play"]', '[data-r="play"]'], "This is your piece. Tap <b>Play</b> to hear how it goes."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Too fast? Bring the <b>speed</b> down, then raise it a little each day."],
-                 [['[data-r="learn-btn"]'], "<b>Learn the notes</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
-                 [['[data-r="pt-btn"]'], "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
+                 [['[data-r="m-learn"]'], "<b>Learn</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
+                 [['[data-r="m-check"]'], "<b>Check me</b> records you and shows how much of the piece you got right."],
                  [['[data-r="fix-btn"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
     if (force) steps.splice(3, 0, [['[data-r="score"]', '[data-r="form"]'], "Tap a <b>bar</b> to start there. To loop a part, press and hold its first bar, then slide to its last."]);      // asked for in the settings: where the looping help used to be
     steps = steps.map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });
@@ -6835,13 +6861,14 @@ function aamLibrary() {
       var t = CAT.tunes[slug] || {};
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
-        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; if (!r) return;
+        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
         if (r.ask) {
           bar.classList.add("ask"); bar.innerHTML = "<p>Is this homework? Pick the line and your minutes count for it.</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
           return;
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
+        if (C && C.can()) window.AAM_ASK = function () { ask(r.i); };
         A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, tempo: C && C.tempo, now: C && C.now });
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
       }, opened = -1;

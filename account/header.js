@@ -382,7 +382,7 @@
   // Check me (24 Dec 2026, Alex: "this info window is too big ... a popup that needs an answer in order to disappear because people shouldn't be able to
   // accidentally press away and get stuck"): over the page, closed only by one of its buttons. run: what "rec" and "band" do
   function hwPick(i, run) {
-    var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
+    var h = hwGet(), it = i < 0 ? {} : h && h.items[i]; if (!it) return; hwCss();      // -1: not homework, only the two ways to be checked [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
     var d = el("dialog", "aam-hwc pick"), need = hwNeed(it) / 60, min = need + (need === 1 ? " minute" : " minutes"), reps = hwReps(it);
     var btn = function (cls, k, label, small, fn) { var b = el("button", cls); b.setAttribute("data-c", k); b.appendChild(el("span", "", label)); if (small) b.appendChild(el("small", "", small)); b.onclick = fn; return b; };
     var fact = function (ul, bold, text) { var li = el("li"); li.appendChild(el("b", "", bold)); li.appendChild(document.createTextNode(text)); ul.appendChild(li); };
@@ -391,6 +391,7 @@
     var main = function () {
       title("How do you want to play it?"); var two = el("div", "two"), ul = el("ul"), row = el("div", "row");
       two.appendChild(btn("go", "rec", "Record myself", "Your own speed", start("rec"))); two.appendChild(btn("go alt", "band", "With the band", "Two bars of count-in", start("band"))); d.appendChild(two);
+      if (i < 0) { fact(ul, "You get: ", "every note marked, and a score."); fact(ul, "Private: ", "the recording stays on this device."); d.appendChild(ul); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row); return; }
       if (hwGoal(it) && !hwAtGoal(it)) fact(ul, "Gold star: ", "clean at " + hwGoal(it) + ". Any speed counts for this week.");
       fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all." : ".")); fact(ul, "Or: ", min + " of practice with the microphone on."); d.appendChild(ul);
       row.appendChild(btn("stay", "mic", "Microphone not working?", "", mic)); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row);
@@ -724,7 +725,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { free: true, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }
@@ -755,7 +756,7 @@
     "#aam-dock a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;color:#c9d3de;text-decoration:none;font-size:11.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:transparent}#aam-dock nav a[aria-current]{color:#f0cd7d}#aam-dock a:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px;border-radius:999px}" +
     "#aam-dock .do{position:absolute;right:0;bottom:0;height:62px;min-width:132px;max-width:62%;padding:0 26px;border-radius:999px;background:#e2b552;color:#15181d;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(21,24,29,.28);opacity:0;visibility:hidden;transform:scale(.8)}" +
     "#aam-dock.fold nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px;}#aam-dock.fold nav a:not(:first-child){display:none}#aam-dock.fold nav a:first-child{font-size:0;gap:0}#aam-dock.fold .do{opacity:1;visibility:visible;transform:none;pointer-events:auto}" +
-    "#aam-dock.site:not(.fold) nav,#aam-dock.site.rest nav,#aam-dock.rest .do{opacity:0;visibility:hidden;transform:translateY(20px)}#aam-dock.site .mn{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:54px;height:54px;color:#fff;border-radius:999px;-webkit-tap-highlight-color:transparent}#aam-dock.site .mn:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px}#aam-dock.site nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px}#aam-dock.site .do{min-width:180px}" +
+    "body.aam-site-dock .aamr-bar{display:none!important}#aam-dock.site:not(.fold) nav,#aam-dock.rest .do{opacity:0;visibility:hidden;transform:translateY(20px)}#aam-dock.site .mn{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:54px;height:54px;color:#fff;border-radius:999px;-webkit-tap-highlight-color:transparent}#aam-dock.site .mn:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px}#aam-dock.site nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px}#aam-dock.site .do{min-width:180px}" +
     "@media (max-width:759px){.aam-slide.aam-off{transform:translateY(-102%)!important}@media (prefers-reduced-motion:no-preference){.aam-slide{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}}}" +
     "#aam-new{all:unset;box-sizing:border-box;cursor:pointer;position:fixed;z-index:1001;left:50%;top:calc(var(--aam-top,64px) + 10px);transform:translate(-50%,-160px);visibility:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:0 20px;border-radius:999px;background:#1766a6;color:#fff;font:700 16px/1.2 Inter,Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(21,24,29,.3)}#aam-new.on{visibility:visible;transform:translate(-50%,0)}#aam-new.up{top:calc(10px + env(safe-area-inset-top))}#aam-new:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
     "@media (prefers-reduced-motion:no-preference){#aam-new{transition:transform .28s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),visibility .28s}#aam-dock.site nav{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}" +
