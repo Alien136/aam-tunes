@@ -282,7 +282,7 @@
 #aam-play .score .hl.in-range { fill: var(--range); }
 /* Fix notes (7 Dec 2026): a scanned tune's notes put right by hand. The page marks the bars; the panel at the bottom shows one bar large. */
 #aam-play .score .hl.fx-bad { fill: #fbe3a6; } #aam-play .score .hl.fx-fixed { fill: #d5f0df; } #aam-play .score .hl.fx-cur { stroke: var(--accent); stroke-width: 2; }
-#aam-play.fixing .pbar, #aam-play.fixing .music-row .chip { display: none; }
+#aam-play.fixing .pbar, #aam-play.fixing .music-row .seg.mode, #aam-play.fixing .music-row .chip { display: none; }
 #aam-play .fx-hint { font: 600 13px var(--body); color: var(--accent-text); margin-left: auto; padding: 8px 2px; } #aam-play .fx-hint[hidden] { display: none; }
 #aam-play .fxp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99991; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,23,26,.1); padding: 8px max(10px, calc((100vw - 620px) / 2)) calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
 #aam-play .fxp[hidden] { display: none; }
@@ -347,7 +347,7 @@
 #aam-play .pbar button.play { width: auto; min-width: 104px; padding: 0 18px 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 17px/1 var(--body); white-space: nowrap; }
 #aam-play .pbar .play svg { flex: none; } 
 @media (max-width: 620px) { #aam-play .music-row .seg.mode button { padding: 9px 10px; } }
-@media (max-width: 379px) { #aam-play .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 9px; } }
+@media (max-width: 379px) { #aam-play .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 7px; } }
 @media (max-width: 339px) { #aam-play .pbar button.play { min-width: 56px; padding: 0; } #aam-play .pbar button.play span { display: none; } }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }

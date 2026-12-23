@@ -783,6 +783,7 @@
   function doing() {                                       // the gold button: the next homework line; nothing left: today's question
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
     if (site && k < 0) { act.textContent = "Book a free lesson"; act.href = W + "/contact/#book"; return; }      // someone reading the website: the free lesson; a student with homework: the homework
+    var nx = here === "home" && k < 0 && document.querySelector("#aam-sight .next a.st0"); if (nx) { act.href = nx.href; act.textContent = /[?&]today/.test(nx.href) ? "Daily question" : /\/sight\//.test(nx.href) ? "Sight-read a line" : "Start homework"; return; }      // My account knows which question is left today: the same thing as its dark card
     act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
   }
   var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };
@@ -799,7 +800,7 @@
   window.addEventListener("scroll", function () {
     var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight, d = y - last; if (Math.abs(d) < 8) return;
     if (d > 0 === last < turn) turn = last; last = y;
-    var f = y > 60 && y < end - 24 && (y - turn > 20 ? true : turn - y > 12 ? false : was); if (f !== was) hide(f); was = f; fold(f);
+    if (here === "home" && y > 60 && !was) doing(); var f = y > 60 && y < end - 24 && (y - turn > 20 ? true : turn - y > 12 ? false : was); if (f !== was) hide(f); was = f; fold(f);
   }, { passive: true });
   var later = function () { if (!timer) timer = setTimeout(show, 120); };
   new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("aam-hw-kept", later); document.addEventListener("focusin", later); document.addEventListener("focusout", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
