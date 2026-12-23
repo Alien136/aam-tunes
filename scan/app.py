@@ -993,12 +993,54 @@ def mail(sender, email, subject, text, html):
         return False
 
 
+MAX_PIXELS = 120_000_000                                      # no phone page comes near this; a small file that unpacks into a giant picture would fill the memory
+
+
+def open_photo(raw):
+    im = Image.open(io.BytesIO(raw))
+    if im.width * im.height > MAX_PIXELS: raise ValueError("too many pixels")
+    im = ImageOps.exif_transpose(im); im.load()
+    return im.convert("RGB")
+
+
+# ---- Limits (23 Dec 2026). Counted in this running copy, like the daily counts above.
+_tries = {}                                                   # (what, caller) -> times, newest last
+
+
+def caller():
+    """Who is asking: the address Google's front end saw, which is the LAST one in the header; anything before it was typed by the caller.
+    A home has a whole /64 of IPv6 addresses, so those count as one."""
+    ip = (request.headers.get("X-Forwarded-For", "").split(",")[-1].strip() or request.remote_addr or "?")[:60]
+    try:
+        import ipaddress
+        a = ipaddress.ip_address(ip)
+        return str(ipaddress.ip_network(ip + "/64", strict=False).network_address) if a.version == 6 else ip
+    except ValueError: return ip
+
+
+def over(what, most, seconds=3600, add=True):
+    """True when this caller did `what` `most` times in the last `seconds`. Otherwise it counts this time (add) and says False."""
+    k, now = (what, caller()), time.time()
+    with _lock:
+        if len(_tries) > 5000:
+            for x in [x for x, v in _tries.items() if v[-1] < now - 86400]: del _tries[x]
+        got = [t for t in _tries.get(k, ()) if t > now - seconds]
+        if len(got) >= most: return True
+        if add: got.append(now)
+        if got: _tries[k] = got[-500:]
+        else: _tries.pop(k, None)
+        return False
+
+
+WRONG_CODES = 12                                              # wrong codes one caller may try in an hour
+
+
 def cors(resp):
     o = request.headers.get("Origin", "")
     if o in ORIGINS or re.match(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$", o):
         resp.headers["Access-Control-Allow-Origin"] = o; resp.headers["Vary"] = "Origin"
         resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"; resp.headers["Access-Control-Allow-Headers"] = "Content-Type"; resp.headers["Access-Control-Max-Age"] = "3600"
-    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Cache-Control"] = "no-store"; resp.headers["X-Content-Type-Options"] = "nosniff"; resp.headers["Referrer-Policy"] = "no-referrer"
     return resp
 
 
@@ -1017,7 +1059,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=25, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=26, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1028,7 +1070,18 @@ PLANNER_BUCKET = os.environ.get("AAM_BUCKET", "alex-attard-music.firebasestorage
 _fbx = {}
 
 
+TEACHER_HASH = os.environ.get("AAM_TEACHER_HASH", "").strip().lower()      # fingerprint of the teacher's own long key for student records; empty = the master code still works
+
+
 def teacher(code):
+    if over("teacher", WRONG_CODES, add=False): return False
+    ok = teacher_ok(code)
+    if not ok: over("teacher", WRONG_CODES)
+    return ok
+
+
+def teacher_ok(code):
+    if TEACHER_HASH: return hmac.compare_digest(hashlib.sha256(("aam-teacher:" + str(code or "").strip()).encode()).hexdigest(), TEACHER_HASH)
     h = hashlib.sha256(("aam:" + re.sub(r"[^A-Z0-9]", "", str(code or "").upper())).encode()).hexdigest()
     valid(code)                                               # refreshes the index (and its master fingerprint) when it is old
     with _lock:
@@ -1122,6 +1175,7 @@ def account_planners_delete_route():
 def account_pass_route():
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
     if not MS_KEY: return no("Free scanning is not switched on yet.", 503)
+    if over("pass", 40): return no("Too many tries. Wait an hour, then try again.", 429)
     tok = str(request.form.get("token") or "").strip()
     if not tok or len(tok) > 4000: return no("Sign in first.", 401)
     try: info = fbx()["auth"].verify_id_token(tok)
@@ -1175,13 +1229,14 @@ def account_mail_route():
     else: return no("Say which email: verify or reset.")
     if len(email) > 254 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
     hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
-    who = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")[:60]
+    who = caller()
     ke, ki, kd = (hour, "ae:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "ai:" + who), ("d", day)
+    kw = ("d", day, ke[1])                                    # this address, today
     with _lock:
         for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
-        if _asked.get(ke, 0) >= 4 or _asked.get(ki, 0) >= 20: return no("We just sent you a few. Check your inbox and spam folder; you can ask again in an hour.", 429)
+        if _asked.get(ke, 0) >= 4 or _asked.get(ki, 0) >= 12 or _asked.get(kw, 0) >= 8: return no("We just sent you a few. Check your inbox and spam folder; you can ask again in an hour.", 429)
         if _asked.get(kd, 0) >= MAILS_PER_DAY: return no("No more emails today.", 503)                 # the page then uses Google's own email
-        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1
+        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1; _asked[kw] = _asked.get(kw, 0) + 1
     auth = fbx()["auth"]
     try: raw = auth.generate_email_verification_link(email) if kind == "verify" else auth.generate_password_reset_link(email)
     except Exception as e:
@@ -1239,13 +1294,14 @@ def ask_pass():
     email = str(request.form.get("email") or "").strip().lower()
     if len(email) > 120 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
     hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
-    who = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")[:60]
+    who = caller()
     ke, ki, kd = (hour, "e:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "i:" + who), ("d", day)
+    kw = ("d", day, ke[1])                                    # this address, today
     with _lock:
         for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
-        if _asked.get(ke, 0) >= 3 or _asked.get(ki, 0) >= 8: return no("A link was just sent. Check your inbox and spam folder; you can ask again in an hour.", 429)
+        if _asked.get(ke, 0) >= 3 or _asked.get(ki, 0) >= 8 or _asked.get(kw, 0) >= 5: return no("A link was just sent. Check your inbox and spam folder; you can ask again in an hour.", 429)
         if _asked.get(kd, 0) >= MAILS_PER_DAY: return no("Free scanning is full for today. Try again tomorrow.", 429)
-        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1
+        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1; _asked[kw] = _asked.get(kw, 0) + 1
     link = PASS_LINK + "?pass=" + make_pass(email) + ("&player=test" if request.form.get("test") == "1" else "")
     if not send_pass(email, link):
         with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
@@ -1983,13 +2039,14 @@ def lines_route():
     """Where the staves are on a photo, for the player's line chooser. Asked with the same code or pass as a scan; nothing is counted or kept."""
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
     code = str(request.form.get("code") or "")
-    if not ((code.startswith("pass:") and read_pass(code[5:])) or valid(code)): return no("That code was not recognised.", 403)
+    if over("code", WRONG_CODES, add=False) or over("lines", 120): return no("Too many tries. Wait an hour, then try again.", 429)
+    if not ((code.startswith("pass:") and read_pass(code[5:])) or valid(code)): over("code", WRONG_CODES); return no("That code was not recognised.", 403)
     f = request.files.get("image")
     if not f: return no("No photo arrived.")
     raw = f.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES: return no("That photo is too large.", 413)
     try:
-        im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))); im.load(); im = im.convert("RGB")
+        im = open_photo(raw)
     except Exception:
         return no("That file is not a photo the reader can open.")
     try: found, tilt, bars = find_bars(im)
@@ -2000,7 +2057,8 @@ def lines_route():
 
 @app.route("/selftest", methods=["GET"])
 def selftest():
-    if not valid(request.args.get("code")): return no("Add ?code= with the scan phrase.", 403)
+    if over("code", WRONG_CODES, add=False): return no("Too many tries. Wait an hour, then try again.", 429)
+    if not valid(request.args.get("code")): over("code", WRONG_CODES); return no("Add ?code= with the scan phrase.", 403)
     if not os.path.exists(SELFTEST): return no("No self-test page in this build.", 404)
 
     eff = request.args.get("effort"); eff = eff if eff in ("low", "medium", "high", "none") else None      # read here: the answer is made after the request ends
@@ -2077,13 +2135,15 @@ def selftest():
 def scan():
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
     code = str(request.form.get("code") or ""); free = code.startswith("pass:")
+    if over("code", WRONG_CODES, add=False): return no("Too many tries with a wrong code. Wait an hour, then try again.", 429)
     if free:      # a free pass (17 Dec 2026): one page a day for the address it was mailed to
         em = read_pass(code[5:])
         if not em: return no("Free scanning has run out on this device. Sign in to your free account to turn it back on.", 403)
         h = "free:" + hashlib.sha256(em.encode()).hexdigest()
     else:
         h = valid(code)
-        if not h: return no("That play-along code was not recognised, so the page was not read.", 403)
+        if not h: over("code", WRONG_CODES); return no("That play-along code was not recognised, so the page was not read.", 403)
+    if over("scan", 60, 86400): return no("That is a lot of pages for one day. Try again tomorrow.", 429)
     day = time.strftime("%Y-%m-%d", time.gmtime())
     with _lock:
         for k in [k for k in _used if k[0] != day]: del _used[k]
@@ -2105,7 +2165,7 @@ def scan():
     raw = f.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES: give_back(); return no("That photo is too large. Take it again at normal quality, one page at a time.", 413)
     try:
-        im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))); im.load(); im = im.convert("RGB")
+        im = open_photo(raw)
     except Exception:
         give_back(); return no("That file is not a photo the reader can open. Use a JPEG or PNG picture of the page.")
     turn = request.form.get("turn", "0")

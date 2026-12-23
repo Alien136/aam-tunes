@@ -142,5 +142,26 @@ expect(a.get_json() == b2.get_json() == {"ok": True} and box[-1][1] == "has@exam
 for _ in range(4): last = am(kind="verify", token="maya")
 expect(last.status_code == 429, "the same address can't be mailed again and again")
 A.MAILS_PER_DAY = 0; expect(am(kind="reset", email="other@example.com").status_code == 503, "over the day's mails: an error, so the page uses Google's own email")
+# limits (23 Dec 2026)
+def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code
+A.MAILS_PER_DAY = 90; A._asked.clear(); A._tries.clear()
+got = [ask("/account-mail", "203.0.113.7", "10.0.0.%d" % i, kind="reset", email="p%d@example.com" % i) for i in range(16)]
+expect(got[:12] == [200] * 12 and got[12:] == [429] * 4, "one computer can't ask for emails to many people, even with a made-up address in front (%s)" % got)
+expect(ask("/account-mail", "203.0.113.8", kind="reset", email="p99@example.com") == 200, "somebody else can still ask")
+A._asked.clear(); got = []
+for h in range(4):                                            # four hours: the hourly counts start again, the day's do not
+    [A._asked.pop(k) for k in list(A._asked) if k[0] != "d"]
+    got += [ask("/account-mail", "198.51.100.%d" % (h * 4 + j), kind="reset", email="target@example.com") for j in range(4)]
+expect(got.count(200) == 8 and got[8:] == [429] * 8, "one address gets at most 8 emails a day, whoever asks and at whatever hour (%s)" % got)
+A._tries.clear(); wrong = [ask("/usage", "203.0.113.9", code="GUESS-%d" % i, email="has@example.com") for i in range(12)]
+expect(wrong == [403] * 12 and ask("/usage", "203.0.113.9", code=CODE, email="has@example.com") == 403 and ask("/usage", "203.0.113.10", code=CODE, email="has@example.com") == 200, "after 12 wrong teacher codes that computer is refused for an hour; the teacher's own is not")
+A._tries.clear(); [ask("/lines", "2001:db8:1:2::%d" % i, code="NO-%d" % i) for i in range(12)]
+expect(ask("/scan", "2001:db8:1:2:ffff::1", code="NO-99") == 429 and ask("/lines", "2001:db8:1:3::1", code="NO-99") == 403, "wrong play-along codes: 12 tries an hour for one home, scanner included")
+A._tries.clear(); A.TEACHER_HASH = A.hashlib.sha256(b"aam-teacher:a-long-key").hexdigest()
+expect(ask("/usage", "203.0.113.11", code=CODE, email="has@example.com") == 403 and ask("/usage", "203.0.113.11", code="a-long-key", email="has@example.com") == 200, "with a teacher key set, student records open with that key and not with the play-along code")
+A.TEACHER_HASH = ""
+im = io.BytesIO(); A.Image.new("1", (13000, 13000)).save(im, "PNG"); im.seek(0)
+A._tries.clear(); rr = c.post("/lines", data={"code": CODE, "image": (im, "x.png")}, content_type="multipart/form-data")
+expect(rr.status_code == 400 and rr.headers.get("X-Content-Type-Options") == "nosniff", "a small file that unpacks into a giant picture is refused (%s)" % rr.status_code)
 print(("%d PROBLEM(S), %d passed" % (len(problems), len(ok))) if problems else "%d planner API checks passed" % len(ok))
 sys.exit(1 if problems else 0)

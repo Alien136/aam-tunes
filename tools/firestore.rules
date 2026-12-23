@@ -6,11 +6,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function confirmed() { return request.auth != null && request.auth.token.email_verified == true; }
+    // size limits (23 Dec 2026): what an app saves is far below these; a script with a real account can't fill the database with junk
+    function few(m, n) { return m is map && m.size() <= n; }
+    function secs(d, k) { return !(k in d) || (d[k] is number && d[k] >= 0 && d[k] <= 90000); }
     match /users/{uid} {
       allow read, delete: if confirmed() && request.auth.uid == uid;
       allow create, update: if confirmed() && request.auth.uid == uid
                             && request.resource.data.keys().hasOnly(['sight', 'updated'])
-                            && request.resource.data.sight is map;
+                            && few(request.resource.data.sight, 80);
     }
     // users/{uid}/days/{date}: practice seconds per tool for one day (the account core in account/header.js adds to them).
     match /users/{uid}/days/{day} {
@@ -18,17 +21,21 @@ service cloud.firestore {
       allow create, update: if confirmed() && request.auth.uid == uid
                             && day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
                             && request.resource.data.keys().hasOnly(['player', 'theory', 'ear', 'sight', 'scans', 'tunes', 't'])
-                            && (!('tunes' in request.resource.data) || request.resource.data.tunes is map);
+                            && secs(request.resource.data, 'player') && secs(request.resource.data, 'theory') && secs(request.resource.data, 'ear')
+                            && secs(request.resource.data, 'sight') && secs(request.resource.data, 'scans')
+                            && (!('tunes' in request.resource.data) || few(request.resource.data.tunes, 300));
     }
     // users/{uid}/data/library (booklets unlocked with a code) and users/{uid}/data/theory and /ear (theory and ear training scores and levels).
     match /users/{uid}/data/{name} {
       allow read, delete: if confirmed() && request.auth.uid == uid;
-      allow create, update: if confirmed() && request.auth.uid == uid && name in ['library', 'theory', 'ear'];
+      allow create, update: if confirmed() && request.auth.uid == uid && ((name in ['theory', 'ear'] && request.resource.data.keys().hasOnly(['v', 't']) && few(request.resource.data.v, 80))
+                                || (name == 'library' && request.resource.data.keys().hasOnly(['pdfs', 'keys', 't']) && few(request.resource.data.pdfs, 200)));
     }
     match /planners/{id} {
       allow read: if confirmed() && request.auth.token.email.lower() == resource.data.email;
       allow update: if confirmed() && request.auth.token.email.lower() == resource.data.email
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items', 'seen'])
+                    && request.resource.data.seen is bool
                     && request.resource.data.items is list && request.resource.data.items.size() == resource.data.items.size();
     }
     match /{document=**} {
