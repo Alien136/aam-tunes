@@ -5,7 +5,7 @@
    2. The names of the people who can sign in are not given out (REST users, ?author=1, author pages, the sitemap, link previews).
    3. A failed sign-in never says whether the name exists.
    4. Browsers are told: only this site may frame its pages, no guessing file types, https only.
-   5. No comments or pingbacks: the site has no comment box, so every comment is spam.
+   5. No pingbacks, and a hidden box that catches comment robots. Readers can still comment; Alex approves the first one from each person.
    To undo: switch the snippet off in WPCode. */
 
 // 1. the old remote sign-in
@@ -54,7 +54,11 @@ add_action( 'send_headers', function () {
 	if ( is_ssl() ) { header( 'Strict-Transport-Security: max-age=15552000' ); }
 } );
 
-// 5. comments
-add_filter( 'comments_open', '__return_false', 99 );
+// 5. comments: readers may write (Alex approves the first one from each person); pingbacks are only ever spam, and so is a comment that fills a box nobody sees
 add_filter( 'pings_open', '__return_false', 99 );
 add_filter( 'rest_allow_anonymous_comments', '__return_false' );
+add_action( 'comment_form', function () { echo '<p style="display:none" aria-hidden="true"><label>Leave this empty <input type="text" name="aam_web" tabindex="-1" autocomplete="off"></label></p>'; } );
+add_filter( 'preprocess_comment', function ( $c ) {
+	if ( ! is_user_logged_in() && ! empty( $_POST['aam_web'] ) ) { wp_die( 'This comment could not be posted.', '', array( 'response' => 403 ) ); }
+	return $c;
+} );
