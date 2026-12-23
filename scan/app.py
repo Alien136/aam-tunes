@@ -888,6 +888,80 @@ def ai_annotate(im, xml, effort=None, wait=None):
         return None, None, why, ""
 
 
+# ---- Hairpins and words (24 Dec 2026, Alex: "I really want a student to be able to scan a piece and have it all come out correct with slurs and
+# dynamics etc"). The note reader gives slurs, p and f, dots and accents, but no hairpins and no words (rit., a tempo, dolce). A question of its own,
+# asked beside the note check so nothing waits for it and the note check's wording stays as it was tested. One-line parts only. AAM_INK=0 switches it off.
+INK_ON = os.environ.get("AAM_INK", "1") != "0"
+INK_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar. Use the MACHINE'S bar
+numbers. In each bar count its notes from left to right, 1, 2, 3 ... (rests are not counted; a tied note counts).
+
+List only two things that are PRINTED on the page (never pencil marks):
+1. Hairpins: the long open wedges for getting louder or softer. One line each:
+   < | first bar | first note | last bar | last note      for louder (the wedge opens to the right)
+   > | first bar | first note | last bar | last note      for softer (the wedge closes to the right)
+   Give the note the wedge starts under and the note it ends under. A short accent over ONE note is not a hairpin.
+2. Words for tempo and expression, such as rit., a tempo, dolce, cresc., dim., Allegro. One line each:
+   word | bar | note | the word as printed
+   Leave out the title, names, lyrics, chord symbols, p, mf, f and other letters for loudness, and bar numbers.
+If there is none of either, answer: none. No other text.
+
+THE READING:
+"""
+INK_WORDS = set("""a accel accelerando adagio agitato al allargando allegretto allegro andante andantino animato assai attacca ballad ben breath brightly brio bright calando
+calm cantabile cedez coda col come con cresc crescendo decresc decrescendo deciso dim diminuendo dolce dolcissimo doloroso e energico espr espress espressivo expressively fast
+flowing fuoco funk gently giocoso giusto gracefully grandioso grave grazioso in it largamente larghetto largo latin legato leggiero lento less light lightly l'istesso liberamente
+lively lunga ma maestoso majestically marc marcato march medium meno mezza misterioso moderate moderately moderato molto more morendo mosso moto non partial perdendosi pesante
+piu poco ponderoso presto prestissimo prima primo quasi quickly rall rallentando rit ritard ritardando ritenuto rock rubato scherzando semplice sempre senza simile slow slower
+slowly smorzando smoothly solo soli sonore sostenuto sotto spirito spiritoso staccato steadily straight strict string stringendo subito sub sweetly swing tempo ten tenderly
+teneramente tenuto tranquillo troppo tutti un vivace vivo voce volta waltz warmly with the and very not too""".split())
+
+
+def parse_ink(ans, text, bars):
+    """The model's lines -> {"hair": [[sign, bar, note, bar, note]], "words": [[bar, note, text]]} or None. Only bars and notes that are in the
+    reading, only known words of music: a wrong guess is left out, not drawn."""
+    have = {}
+    for x in text.splitlines():
+        m = re.match(r"^(\d+):(.*)$", x)
+        if m: have[int(m.group(1))] = len([t for t in m.group(2).split() if "/" in t and not re.sub(r"^\d+:", "", t).startswith("r/")])
+    def spot(b, n):
+        b, n = int(b), int(n)
+        return (b, max(1, min(have[b], n))) if have.get(b) else None
+    hair, words = [], []
+    for raw in ans.splitlines():
+        p = [x.strip() for x in raw.strip().strip("`").strip().strip("|").split("|")]
+        try:
+            if len(p) >= 5 and p[0] in "<>" and p[0]:
+                a, z = spot(p[1], p[2]), spot(p[3], p[4])
+                if a and z and a < z and z[0] - a[0] <= 8: hair.append([p[0], a[0], a[1], z[0], z[1]])
+            elif len(p) >= 4 and p[0].lower() == "word":
+                a = spot(p[1], p[2]); w = re.sub(r"[^A-Za-z0-9 .'-]", "", p[3].replace("\u00f9", "u").replace("\u00e9", "e")).strip()[:40]
+                if a and w and all(t in INK_WORDS for t in re.findall(r"[a-z']+", w.lower())): words.append([a[0], a[1], w])
+        except (ValueError, KeyError): continue
+    hair.sort(key=lambda h: (h[1], h[2])); keep = []
+    for h in hair:                                            # two wedges never overlap on one staff
+        if not keep or (h[1], h[2]) >= (keep[-1][3], keep[-1][4]): keep.append(h)
+    return {"v": 1, "hair": keep[:60], "words": words[:40]} if keep or words else None
+
+
+def ai_ink(im, xml, wait):
+    """The hairpins and words of a one-line page, or None. Never raises."""
+    if not AI_KEY or not INK_ON or "<staves>2" in xml or wait < 20: return None
+    try:
+        text, bars = reading_text(xml, with_lines=True)
+        if not bars or len(text) > 60000: return None
+        small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
+        q = {"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
+            {"type": "text", "text": INK_PROMPT + text}]}]}
+        if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
+        req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
+                                     headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        out = json.load(urllib.request.urlopen(req, timeout=wait))
+        return parse_ink("".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text"), text, bars)
+    except Exception as e:
+        print("ai ink failed: %s" % str(e)[:80].replace("\n", " "), flush=True); return None
+
+
 ENDS = {"", "tocoda", "fine", "ds-coda", "ds-fine", "dc-coda", "dc-fine"}
 def clean_marks(d):
     """Only the fields the player knows, in the types it expects; anything else from the model is dropped."""
@@ -1059,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=30, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=31, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2460,7 +2534,7 @@ def scan():
                     bars = xml.count("<measure ")
             t1 = time.time(); xml0 = xml
             budget = min(ANNOTATE_WAIT + 5, max(0, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost (a floor of 30 s here could run a slow page to 300 s)
-            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start()      # one pass over homr's own bars: chords, road map and note check
+            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start(); hp = threading.Thread(target=lambda: got.update(ink=ai_ink(im, xml0, min(60, budget - 5))), daemon=True); hp.start()      # one pass over homr's own bars: chords, road map and note check
             while chk.is_alive() and time.time() - t1 < budget:
                 chk.join(5)
                 if chk.is_alive(): yield " "
@@ -2489,6 +2563,9 @@ def scan():
             if marks and "</score-partwise>" in xml:
                 blob = json.dumps(marks, separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 xml = xml.replace("</score-partwise>", "<aam-marks>" + blob + "</aam-marks></score-partwise>", 1)
+            if hp.is_alive(): hp.join(max(0, min(8, REQUEST_LIMIT - (time.time() - t0) - 5)))
+            if got.get("ink") and "</score-partwise>" in xml:
+                xml = xml.replace("</score-partwise>", "<aam-ink>" + json.dumps(got["ink"], separators=(",", ":")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</aam-ink></score-partwise>", 1)
             if flags: flags["v"] = 2      # v2 (15 Dec 2026): the bar repair counts a line's printed bars only (bars_off), so every flag is on its own measure; v1's repair flags on a line opening with an empty measure sit one measure early, and the player moves them
             if flags and "</score-partwise>" in xml:
                 xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)

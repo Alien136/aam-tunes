@@ -1,0 +1,17 @@
+"""The scan service's question about hairpins and words (24 Dec 2026): what of the AI model's answer is taken. No key, no network.  Usage: python3 tools/check_ink_service.py"""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scan")); os.environ.setdefault("AAM_AI_KEY", "")
+import app as A
+n = bad = 0
+def expect(ok, what):
+    global n, bad; n += 1; bad += not ok; print(("ok   " if ok else "FAIL ") + what)
+T = "line 1\n1: C5/q D5/q E5/q F5/q\n2: G5/h r/h\n3: 3:C5/e 3:D5/e 3:E5/e r/h.\nline 2\n4: r/w\n5: C5/w"
+g = A.parse_ink("< | 1 | 1 | 2 | 1\n> | 3 | 1 | 3 | 9\nword | 1 | 2 | dolce\nword | 5 | 1 | poco rit.", T, 5)
+expect(g["hair"] == [["<", 1, 1, 2, 1], [">", 3, 1, 3, 3]], "both hairpins, an end past the bar's last note is that note (%s)" % g["hair"]); expect(g["words"] == [[1, 2, "dolce"], [5, 1, "poco rit."]], "both words (%s)" % g["words"])
+expect(A.parse_ink("none", T, 5) is None and A.parse_ink("", T, 5) is None, "none is none")
+g = A.parse_ink("< | 2 | 1 | 1 | 1\n< | 4 | 1 | 5 | 1\n< | 77 | 1 | 78 | 1\n< | 1 | 1 | 1 | 1\n< | x | 1 | 2 | 1", T, 5); expect(g is None, "backwards, on a bar of rests, on no bar, over one note, not a number: left out")
+g = A.parse_ink("< | 1 | 1 | 2 | 1\n> | 1 | 3 | 3 | 1\n> | 2 | 1 | 3 | 1", T, 5); expect(len(g["hair"]) == 2, "two wedges never overlap (%s)" % g["hair"])
+g = A.parse_ink("word | 1 | 1 | My heart will sing\nword | 1 | 1 | Alex\nword | 1 | 1 | Allegro ma non troppo\nword | 1 | 1 | <b>rit</b>", T, 5); expect(g["words"] == [[1, 1, "Allegro ma non troppo"]], "lyrics, names and anything that is not a word of music are left out (%s)" % g["words"])
+g = A.parse_ink("| < | 1 | 1 | 2 | 1 |\n```\nword | 3 | 1 | a tempo", T, 5); expect(len(g["hair"]) == 1 and len(g["words"]) == 1, "a table or a code block round it does no harm")
+expect(A.ai_ink(None, "<score-partwise/>", 60) is None, "no key: nothing is asked")
+print("%d PROBLEM(S) of %d" % (bad, n) if bad else "%d checks passed" % n); sys.exit(1 if bad else 0)

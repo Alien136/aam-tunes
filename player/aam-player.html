@@ -2801,7 +2801,7 @@ function aamBoot(TUNE) {
     for (var s = 0; s < U.length; s += per) {
       var idx = []; for (var i = s; i < Math.min(s + per, U.length); i++) idx.push(U[i][U[i].length - 1]);      // a block of rests stands for its last bar here (its bar line is that bar's)
       if (skips && skips[s / per] > 0) out += "%%vskip " + skips[s / per] + "\n";   // extra space above this line, so every line is the same distance apart
-      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return many(i) || signBar(i, rh[i].replace(/"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames)
+      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return many(i) || signBar(i, rh[i].replace(TUNE.mine ? /"(?!\^)[^"]*"/g : /"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames); a scan keeps its printed words ("^rit.")
       if (lh) out += "[V:LH] " + line(idx, function (i) { return many(i) || lh[i]; });
     }
     return out;
@@ -4696,7 +4696,7 @@ var AAM_MINE = (function () {
         else {
           var nm = spell(it.step, it.alt, it.oct), bare = nm.replace(/^[=^_]+/, ""), pk = ink ? ink.get(it) || {} : {}, dyx = ink && it.dy || "";
           if (LOUD[dyx]) loud = LOUD[dyx];
-          if (ink) s += new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j; }).sort(function (x, y) { return (x === ".") - (y === "."); }).join("");
+          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j; }).sort(function (x, y) { return (x === ".") - (y === "."); }).join("");
           s += lens.map(function (l, n) { return (n ? bare : nm) + l + (n < lens.length - 1 || it.tie ? "-" : ""); }).join("") + new Array((pk.c || 0) + 1).join(")"); mk += new Array(lens.length + 1).join(".");
           if (!raw) {
             var snd = it.midi + chrom;
@@ -5745,6 +5745,13 @@ var AAM_MINE = (function () {
       bars = bars.filter(function (b) { return !b.cutOut; });
       if (wasLast) bars[bars.length - 1].last = true;
     } else if (picked) { bars.forEach(function (b) { delete b.cutOut; }); picked.cut = 0; }
+    // Hairpins and words (service v31): the note reader has none, so the AI model lists them by bar and note of this reading (<aam-ink>). The last thing done to the bars, after every repair.
+    if (loose && !piano) docs.forEach(function (d, pi) {
+      var e = d.querySelector("aam-ink"), o = null; try { o = e && JSON.parse(e.textContent); } catch (x) {} if (!o) return;
+      var at = function (b, n) { var B = (pgBars[pi] || [])[b - 1], L = B && !B.cutOut ? (B.it || []).filter(function (i) { return !i.rest; }) : []; return L.length ? L[Math.max(0, Math.min(L.length, n) - 1)] : null; };
+      (o.hair || []).forEach(function (h) { var a = at(h[1], h[2]), z = at(h[3], h[4]); if (a && z && a !== z && (h[0] === "<" || h[0] === ">")) { a.wo = h[0]; z.wc = 1; } });
+      (o.words || []).forEach(function (w) { var a = at(w[0], w[1]), t = String(w[2] || "").replace(/[^A-Za-z0-9 .'\-]/g, "").slice(0, 40).trim(); if (a && t) a.wd = t; });
+    });
     var lineStarts = []; pgBars.forEach(function (pb, pi) { var ln = -1; (pb || []).forEach(function (b, j) { if (b && !b.cutOut && pgLine[pi][j] !== ln) { lineStarts.push(b); ln = pgLine[pi][j]; } }); });      // the first real bar of each line
     var tidy = loose && !piano ? tidyScan(bars, lineStarts) : null;
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
