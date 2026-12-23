@@ -1152,7 +1152,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.13 · 2026-12-23 17:25 UTC (after 14a29a6)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.14 · 2026-12-23 19:35 UTC (after 10b42fa)";    // stamped by tools/release.py when a version is released
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "All apps";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
@@ -2509,7 +2509,7 @@ function aamBoot(TUNE) {
       AAM_TRACK.event("aam_record_done", { tune: TUNE.slug, instrument: TUNE.instrument || "", score: res.score, notes: res.n, bpm: res.bpm });
     });
   }
-  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; },
+  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; }, tempo: function (v) { setTempo(v); }, now: function () { return state.tempo; }, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
   function checkView() { if (!ptCan()) { var s = TUNE.sections.filter(function (x) { return x.rh && x.rh.length && !(x.lh && x.lh.length); })[0]; if (s) setView(s.id); } }
@@ -3181,6 +3181,7 @@ function aamBoot(TUNE) {
     $("bpm").innerHTML = qt(state.tempo); $("p-bpm").textContent = shownTempo(state.tempo);
     $("p-range").value = state.tempo; $("p-range").style.setProperty("--p", ((state.tempo - 40) / 2) + "%");
     if (window.Tone && state.loaded) Tone.Transport.bpm.value = state.tempo;
+    try { window.dispatchEvent(new CustomEvent("aam-hw-tick")); } catch (e) {}      // the homework bar shows which speed step this is
   }
   tempo.oninput = function () { setTempo(+tempo.value); };
   (function () {                                          // the tempo wheel: every speed from 40 to 240, the one in the middle is chosen
@@ -4287,7 +4288,8 @@ function aamBoot(TUNE) {
     var barsText = function (a, b) { return a === b ? "bar " + a : "bars " + a + " to " + b; };
     var A = ON && window.AAM_ASSIGN && window.AAM_ASSIGN.slug === TUNE.slug ? window.AAM_ASSIGN : null; window.AAM_ASSIGN = null;
     $("asg-bar").hidden = true;
-    if (A && A.hw) { if (A.key) oneKey(A.key); if (A.bpm) setTempo(A.bpm);
+    if (A && A.hw) { if (A.key) oneKey(A.key); if (A.bpm) setTempo(Math.max(40, Math.min(A.bpm, Math.round(A.bpm * 0.12) * 5)));      // the goal tempo is not the starting tempo; the homework bar sets the student's own step
+     
       if (A.bars) { var fa = A.bars[0] - TUNE.first_bar, fz = A.bars[1] - TUNE.first_bar; if (fa >= 0 && fz >= fa && fz < NB) { state.mode = "loop"; state.a = fa; state.b = fz; state.pending = false; state.from = 0; syncModes(); applyRange(null); } } }          // a Practice button in the planner: the homework bar says what it is
     else if (A) {
       var fb = TUNE.first_bar, how = canDo(A.how) ? A.how : "play", a = A.bars ? A.bars[0] - fb : -1, b = A.bars ? A.bars[1] - fb : -1, loop = how === "play" && a >= 0 && b >= a && b < NB;
@@ -6803,17 +6805,19 @@ function aamLibrary() {
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
           return;
         }
-        var no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
-        A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null });
-      };
+        var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
+        A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, tempo: C && C.tempo, now: C && C.now });
+        if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
+      }, opened = -1;
       var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }); };      // Check me: the pop-up is in account/header.js
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
       window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); });
       window.addEventListener("aam-take", function (e) {
         var d = e.detail, i = line(d.name), h = A.hw.get(), here = A.hw.open(slug, t.title); if (i < 0) { if (here && here.i >= 0 && h.items[here.i].go && h.items[here.i].go.key) d.say("This homework is in " + h.items[here.i].go.key + "."); return; }
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
-        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); } });
-        if (got === "again") return; it = A.hw.get().items[i]; d.say(got === "passed" ? "Passed ★ Homework done." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. Try again, or keep practicing.");
+        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); }, tempo: window.AAM_CHECK.tempo });
+        if (got === "again") return; it = A.hw.get().items[i]; var goal = A.hw.goal(it), low = goal && d.bpm ? A.hw.steps(it).filter(function (x) { return x < d.bpm * 0.97; }).pop() : 0;
+        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Homework done ✓" : got === "passed" ? "Passed ★ Homework done." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
       });
       window.addEventListener("aam-hw-change", draw); window.addEventListener("aam-check-ready", draw);
       draw();

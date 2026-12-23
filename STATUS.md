@@ -1,13 +1,13 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
-## 23 Dec 2026: week to week and question of the day (test copy, waiting for "ship")
+## 23 Dec 2026: week to week, question of the day, My students (SHIPPED as v1.14 on 23 Dec Pacific; scan service v30, privacy page updated)
 - Try: /account/?beta (Today's questions). Code: `carry_line`, `usage_route` weeks/daily in scan/app.py; `checkin`, `advice`, `carry_item` in tools/send_planner.py; `drawToday` in account/page.html; `dayOpen` and friends in theory/cards.html.
 - My students: `studio*`, `oneDraw`, `weekList` in account/page.html; `/studio`, `/studio-choice`, `hint` in scan/app.py. Choices live in Firestore `choices/<planner id>`, which only the service can reach (the rules refuse it to everyone).
-- To ship: Cloud Build (v29) FIRST, then release player + cards + sight + account + header (release.py), then the lesson-planner skill (carry lines, app check-in). No rules change.
+- The lesson-planner skill update (carried lines, app check-in) was proposed to Alex the same day.
+- Next (Alex, 23 Dec): one start button. Students press Play when they mean Learn or Check me; design waiting for his yes.
 
-## 24 Dec 2026: speed steps to the goal tempo (test copy, waiting for "ship")
+## 24 Dec 2026: speed steps to the goal tempo (SHIPPED as v1.14)
 - Try it: /account/?beta&sample=1, then Practice on "When the Saints" (goal 100). Core: `hwGoal`, `hwSteps`, `hwSpeed`, `hwBegin`, `hwLadder`, `hwTake` in account/header.js; planner item fields `clean` and `from`; `prev` on the device comes from older planners with the same tune. Checks: tools/check_steps.js 27, check_homework.js 55, check_record.js 65.
-- To ship: release player + sight + account + header (release.py). The scan service (v28) already reports goal, clean and from.
 
 ## 23 Dec 2026: homework with Practice buttons (SHIPPED as v1.13 on 23 Dec Pacific; rules published, scan service v28 built, privacy page updated)
 - Try it: /account/?beta (real planners) or /account/?beta&sample=1 (a sample planner that lives on the device only; nothing goes to the account).

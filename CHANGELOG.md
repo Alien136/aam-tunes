@@ -14,19 +14,20 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
-## 23 December 2026 (test copy): My students, and homework by week
+## 23 December 2026 (live, v1.14): My students, and homework by week
 - **Added**: My account has two tabs for homework: This week (only the newest planner) and History (one short row a week: date, lines done, minutes; a tap opens the lines and the PDF; four show, then Show older).
 - **Added**: My students, only for the teacher's own sign-in: each student's week in one row, then line by line with speeds and minutes, History, and Keep, New goal or Drop for the next planner. Try it with made-up students at /account/?beta&sample=1.
 - **Added** (scan service v29): `/studio`, `/studio-choice` (the sign-in token decides who may), choices in `/usage`; `send_planner.py --carry chosen`.
+- **Fixed** (service v30, found with a real student before the release): a homework line without a Practice button can't be seen by the app, so it is never counted as not practiced; it says so instead.
 - Checks: check_account.js (153), check_planner_api.py (70).
 
-## 23 December 2026 (test copy): from week to week, and a question of the day
+## 23 December 2026 (live, v1.14): from week to week, and a question of the day
 - **Added**: an unfinished line can be carried into the next planner with what was earned on it (speed, best score, good times). My account and the homework list say "From last week"; the old planner says where it went and closes with "2 of 3 done".
 - **Added** (scan service v29, needs a Cloud Build): `/planner` takes `{"carry": ...}` lines, `/usage` returns the last eight planners. `tools/send_planner.py --checkin <email>` prints how the last planner went, what to do with each line, and week by week; `--carry 3`, `--carry '3 bpm=90'`, `--carry '3 = new words'`.
 - **Added**: one theory and one ear training question a day at the student's own level, from My account (`?today`). Kept by day with the scores; a miss comes back in the rounds. No level yet: the level test comes first.
 - Checks: `check_today.js` (31), check_planner_api.py (61), check_account.js (118).
 
-## 24 December 2026 (test copy): speed steps to the goal tempo
+## 24 December 2026 (live, v1.14): speed steps to the goal tempo
 - **Changed**: the tempo a teacher puts on a homework line is the goal, not where Practice starts. The first time, the student is asked where they can play it clean: about 60% of the goal, their own speed, or learn the notes first. After that it opens at their last clean speed.
 - **Added**: about five steps to the goal in the homework bar. A clean take (80%) earns that step and every one below it, and offers the next. One clean take at any step, or five minutes of practice, finishes the week; the gold star is for a clean take at the goal. Under 80%: stay, or drop a step.
 - **Added**: the planner line and the teacher's report say "started at 60, now 80, goal 100".
@@ -66,6 +67,9 @@ moves that block under the new version when Alex says "ship".
 ### Fixed
 
 ### Prevented
+
+## v1.14 · 2026-12-23
+- Speed steps to the goal tempo, planners from week to week, the question of the day (theory and ear), My students. Details in the sections above.
 - The release was held twice by one feature check that pressed the Play it through button during a take, where only the music and Stop are on the screen since 23 December. The check now presses Stop.
 
 ## v1.13 · 2026-12-23
