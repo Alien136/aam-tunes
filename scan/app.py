@@ -1059,7 +1059,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=29, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=30, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1393,6 +1393,7 @@ def hint(i):
     if i["moved"]: return ""
     if i["done"]: return "keep" if i["goal"] and not (i["clean"] and i["clean"] >= i["goal"] * 0.97) else ""
     if i["secs"] >= 60 or not i["carried"] and (i["best"] or i["times"] or i["clean"]): return "keep"
+    if i["to"] in (None, "none"): return "keep"               # no Practice button: the app can't see it, so it never counts against the student
     return "ask" if i["idle"] else "keep"
 
 
@@ -1491,7 +1492,7 @@ def studio_route():
         days = practice_days(x, who.uid, 28) if who else []; rows = planner_lines(p, days); ds, secs = played(days, p.get("date")); on = [d["day"] for d in days if sum(d[k] for k in PLAYED) >= 60]
         out.append({"email": e, "name": p.get("student") or "Student", "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "account": bool(who), "confirmed": bool(getattr(who, "email_verified", False)),
                     "done": sum(1 for i in rows if i["done"]), "items": len(rows), "days": ds, "secs": secs, "last": on[0] if on else None, "ask": sum(1 for i in rows if i["hint"] == "ask"),
-                    "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] != "none"), "chosen": len(choices(x, p.id))})
+                    "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] not in (None, "none")), "chosen": len(choices(x, p.id))})
     out.sort(key=lambda r: (r["date"] or "", r["name"]), reverse=True)
     return cors(jsonify(ok=True, students=out))
 

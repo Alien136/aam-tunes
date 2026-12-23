@@ -124,8 +124,8 @@ def advice(i):
     if goal_met(i): return "off the list: goal reached"
     if i["done"] and i.get("goal"): return "carry if the goal still stands: starts at %s" % (i.get("clean") or i.get("from") or "the first step")
     if i["done"]: return "off the list: done"
-    if i.get("to") == "none": return "ask in the lesson"
     if touched(i): return "carry: started"
+    if i.get("to") in (None, "none"): return "ask in the lesson: no Practice button, so the app can't see it"
     if i.get("idle"): return "ASK ALEX: not touched %d weeks running. Shorten it, swap it or drop it" % (i["idle"] + 1)
     return "carry once: not touched"
 
@@ -167,7 +167,7 @@ def carry_item(spec, week):
     """'3', '3 bpm=90', '3 = new words' -> the line of the last planner to bring back."""
     m = re.match(r"^\s*(\d+)\s*(?:=\s*(.+)|((?:\w+=\S+\s*)+))?$", spec)
     if not m or not 1 <= int(m[1]) <= len(week["items"]): sys.exit("--carry takes a line number of the last planner (1 to %d): 3, '3 bpm=90' or '3 = new words'." % len(week["items"]))
-    return {"carry": dict({"id": week["id"], "line": int(m[1]) - 1, "idle": 0 if touched(week["items"][int(m[1]) - 1]) else week["items"][int(m[1]) - 1].get("idle", 0) + 1}, **({"t": m[2].strip()} if m[2] else {}))}, dict(x.split("=", 1) for x in (m[3] or "").split())
+    return {"carry": dict({"id": week["id"], "line": int(m[1]) - 1, "idle": 0 if touched(week["items"][int(m[1]) - 1]) or week["items"][int(m[1]) - 1].get("to") in (None, "none") else week["items"][int(m[1]) - 1].get("idle", 0) + 1}, **({"t": m[2].strip()} if m[2] else {}))}, dict(x.split("=", 1) for x in (m[3] or "").split())
 
 
 def main():
