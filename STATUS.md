@@ -1,6 +1,11 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
-## 22 Dec 2026: tracking audit (test copies, NOT released)
+## 22 Dec 2026: waiting for Alex (test copies)
+- **The free account opens the scanner.** WordPress draft 3972 (live page 3833 unchanged); player test copy: scan window and guided first scan lead to /account/?go=scan, and the account page goes on to /play/?first=1 once signed in and confirmed. Links already mailed keep working. To ship: put the draft's layout on 3833 without the `&beta` / `&player=test` in its three links; release the player, sight and account; add 3972 to the trash.
+- **Deleting an account deletes its planners.** scan/app.py `/account-planners-delete` (v25). ORDER: Cloud Build first, then release sight + account (before the build the button would say the planners can't be deleted).
+- Checks: account 74, sight 131, pass 35, planner API 29.
+
+## 22 Dec 2026: tracking audit (RELEASED 22 Dec, commit 324cbbe; scan/app.py still needs a Cloud Build)
 - account/header.js, theory/cards.html: an account that can't be read is never written over; offline minutes stay on the device; one failed day no longer re-sends the days that went in; the level practice has reached (`now`) is saved.
 - scan/app.py v25 (needs a Cloud Build): /usage reports ear training minutes, levels and whether the email is confirmed. tools/send_planner.py prints them.
 - Checks: check_account.js 72, check_cards_account.js (new) 8, check_planner_api.py 26. To ship: release_cards.py, release_sight.py, guard --release, push, Cloud Build.
