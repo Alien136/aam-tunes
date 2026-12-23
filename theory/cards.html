@@ -927,6 +927,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (i >= 0 && G.card.opts[i]) { e.preventDefault(); answer(i); }
   });
   try { if (history.state && history.state.aamTopic) history.replaceState(null, ""); } catch (e) {}
-  if (/[?&]today(=|&|$)/.test(location.search)) { dayOn = true; if (signedHere() && !pulled && !mem.th[S.inst]) { home(); setTimeout(function () { if (dayOn && !G && !pulled) dayOpen(); }, 6000); } else dayOpen(); } else home();
+  if (/[?&]today(=|&|$)/.test(location.search)) { dayOn = true; if (signedHere() && !pulled && !mem.th[S.inst]) { home(); setTimeout(function () { if (dayOn && !G && !pulled) dayOpen(); }, 6000); } else dayOpen(); return; }
+  home();
 })();
 </script>
