@@ -13,6 +13,7 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
 Practice buttons: end a homework line with ">> tune <name> [key=F] [bpm=80] [bars=1-8] [min=5] [pass=80]", ">> scan", ">> theory", ">> ear", ">> sight" or ">> none"
 (nothing to open). Without ">>" the student chooses: scan the page, or find it in the play-alongs. --notify emails the student.
 Unfinished lines of the last planner: --carry 3 brings line 3 back with what was earned on it (repeat). '3 bpm=90' sets a new goal, '3 = new words' changes its words.
+--carry chosen brings the lines Alex tapped Keep or New goal on (My account > My students).
   AAM_CODE=... python3 tools/send_planner.py --checkin student@example.com     how the last planner went, line by line, what to carry over, and week by week
   AAM_CODE=... python3 tools/send_planner.py --usage parent@example.com [--days 14]
                                                                              practice minutes per day and tool, from the student's account
@@ -118,6 +119,8 @@ def touched(i): return bool(i["done"] or i["secs"] >= 60 or not i.get("carried")
 def advice(i):
     """What to do with last week's line: Alex's rules, 23 Dec 2026. The lesson has the last word."""
     if i.get("moved"): return "already carried"
+    c = i.get("choice")                                       # tapped on the Students page: that settles it
+    if c: return "ALEX: " + {"keep": "keep it", "drop": "drop it", "goal": "keep it, new goal %s" % c.get("bpm")}.get(c.get("do"), "?")
     if goal_met(i): return "off the list: goal reached"
     if i["done"] and i.get("goal"): return "carry if the goal still stands: starts at %s" % (i.get("clean") or i.get("from") or "the first step")
     if i["done"]: return "off the list: done"
@@ -153,6 +156,11 @@ def checkin(r, who):
         q = {a: b for a, b in ((r.get("daily") or {}).get(k) or {}).items() if a >= (w["date"] or "")}
         if q: out.append("Question of the day, %s: %d answered since the planner, %d right" % (name, len(q), sum(q.values())))
     return out
+
+
+def chosen(week):
+    """The lines Alex tapped Keep or New goal on, as --carry would write them."""
+    return ["%d%s" % (k + 1, " bpm=%d" % i["choice"]["bpm"] if i["choice"]["do"] == "goal" else "") for k, i in enumerate(week["items"]) if (i.get("choice") or {}).get("do") in ("keep", "goal") and not i.get("moved")]
 
 
 def carry_item(spec, week):
@@ -237,7 +245,8 @@ def main():
     data = open(a.pdf, "rb").read(); rows = [parse_item(x) for x in a.item]
     if a.carry:
         w = post("/usage", {"code": code, "email": a.email, "days": "60"}).get("weeks") or sys.exit("No earlier planner to carry from.")
-        for spec in a.carry:
+        specs = [y for x in a.carry for y in (chosen(w[0]) if x.strip() == "chosen" else [x])]
+        for spec in specs:
             row, ch = carry_item(spec, w[0])
             if ch:                                            # a new goal: the same link with the change
                 go = w[0]["items"][row["carry"]["line"]].get("go") or sys.exit("Line %s opens nothing, so it can't take %s." % (spec.split()[0], " ".join("%s=%s" % x for x in ch.items())))

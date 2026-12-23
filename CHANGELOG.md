@@ -14,6 +14,12 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 23 December 2026 (test copy): My students, and homework by week
+- **Added**: My account has two tabs for homework: This week (only the newest planner) and History (one short row a week: date, lines done, minutes; a tap opens the lines and the PDF; four show, then Show older).
+- **Added**: My students, only for the teacher's own sign-in: each student's week in one row, then line by line with speeds and minutes, History, and Keep, New goal or Drop for the next planner. Try it with made-up students at /account/?beta&sample=1.
+- **Added** (scan service v29): `/studio`, `/studio-choice` (the sign-in token decides who may), choices in `/usage`; `send_planner.py --carry chosen`.
+- Checks: check_account.js (153), check_planner_api.py (70).
+
 ## 23 December 2026 (test copy): from week to week, and a question of the day
 - **Added**: an unfinished line can be carried into the next planner with what was earned on it (speed, best score, good times). My account and the homework list say "From last week"; the old planner says where it went and closes with "2 of 3 done".
 - **Added** (scan service v29, needs a Cloud Build): `/planner` takes `{"carry": ...}` lines, `/usage` returns the last eight planners. `tools/send_planner.py --checkin <email>` prints how the last planner went, what to do with each line, and week by week; `--carry 3`, `--carry '3 bpm=90'`, `--carry '3 = new words'`.

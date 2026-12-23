@@ -2,6 +2,7 @@
 
 ## 23 Dec 2026: week to week and question of the day (test copy, waiting for "ship")
 - Try: /account/?beta (Today's questions). Code: `carry_line`, `usage_route` weeks/daily in scan/app.py; `checkin`, `advice`, `carry_item` in tools/send_planner.py; `drawToday` in account/page.html; `dayOpen` and friends in theory/cards.html.
+- My students: `studio*`, `oneDraw`, `weekList` in account/page.html; `/studio`, `/studio-choice`, `hint` in scan/app.py. Choices live in Firestore `choices/<planner id>`, which only the service can reach (the rules refuse it to everyone).
 - To ship: Cloud Build (v29) FIRST, then release player + cards + sight + account + header (release.py), then the lesson-planner skill (carry lines, app check-in). No rules change.
 
 ## 24 Dec 2026: speed steps to the goal tempo (test copy, waiting for "ship")

@@ -1252,7 +1252,7 @@ def planner_delete_route():
     if not d.exists: return jsonify(ok=False, error="No planner with that id."), 404
     try: x["bucket"].blob(d.get("path")).delete()
     except Exception: pass
-    ref.delete()
+    ref.delete(); x["db"].collection("choices").document(pid).delete()
     return jsonify(ok=True)
 
 
@@ -1274,7 +1274,7 @@ def account_planners_delete_route():
         if path.startswith("planners/%s/" % email):
             blob = x["bucket"].blob(path)
             if blob.exists(): blob.delete()                   # a PDF that can't be removed stops here with an error: the record stays, so a second try finds it
-        x["db"].collection("planners").document(d.id).delete(); n += 1
+        x["db"].collection("planners").document(d.id).delete(); x["db"].collection("choices").document(d.id).delete(); n += 1
     print("planners deleted with an account: %d" % n, flush=True)      # a count only: never the address
     return cors(jsonify(ok=True, deleted=n))
 
@@ -1365,24 +1365,59 @@ def account_mail_route():
     return cors(jsonify(ok=True))
 
 
-@app.route("/usage", methods=["POST"])
-def usage_route():
-    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
-    email = (request.form.get("email") or "").strip().lower()
-    if not EMAIL_RE.match(email): return jsonify(ok=False, error="That doesn't look like the student's email address."), 400
-    try: n = max(1, min(90, int(request.form.get("days") or 14)))
-    except ValueError: n = 14
-    x = fbx()
-    try: who = x["auth"].get_user_by_email(email); uid = who.uid
-    except Exception: return jsonify(ok=True, account=False, days=[])
-    today = datetime.date.today(); out = []
-    for i in range(-1, n):                                    # from tomorrow: a student east of UTC can already be on the next day
-        d = (today - datetime.timedelta(days=i)).isoformat()
-        snap = x["db"].collection("users").document(uid).collection("days").document(d).get()
-        if snap.exists:
+def practice_days(x, uid, n):
+    """A student's last n days with practice, newest first."""
+    today, col = datetime.date.today(), x["db"].collection("users").document(uid).collection("days"); out = []
+    names = [(today - datetime.timedelta(days=i)).isoformat() for i in range(-1, n)]      # from tomorrow: a student east of UTC can already be on the next day
+    got = {s.id: s for s in x["db"].get_all([col.document(d) for d in names])}            # one trip for all of them; they come back in any order
+    for d in names:
+        snap = got.get(d)
+        if snap is not None and snap.exists:
             v = snap.to_dict() or {}
             out.append({"day": d, "player": int(v.get("player") or 0), "theory": int(v.get("theory") or 0), "ear": int(v.get("ear") or 0), "sight": int(v.get("sight") or 0),
                         "scans": int(v.get("scans") or 0), "hw": {str(k): int(t or 0) for k, t in (v.get("hw") or {}).items()}, "tunes": {k: int(t or 0) for k, t in (v.get("tunes") or {}).items()}})
+    return out
+
+
+PLAYED = ("player", "theory", "ear", "sight")
+
+
+def played(days, start, end="9999"):
+    """Between one planner and the next -> (days with a minute or more, seconds)."""
+    ds = [sum(d[k] for k in PLAYED) for d in days if (start or "") <= d["day"] < end]
+    return sum(1 for t in ds if t >= 60), sum(ds)
+
+
+def hint(i):
+    """What to do with a line when the next planner is made (Alex's rules, 23 Dec 2026): keep, drop, ask (not touched two weeks running) or "" (nothing left to decide)."""
+    if i["moved"]: return ""
+    if i["done"]: return "keep" if i["goal"] and not (i["clean"] and i["clean"] >= i["goal"] * 0.97) else ""
+    if i["secs"] >= 60 or not i["carried"] and (i["best"] or i["times"] or i["clean"]): return "keep"
+    return "ask" if i["idle"] else "keep"
+
+
+def planner_lines(p, days):
+    """A planner's homework line by line, with the minutes on each."""
+    out = []
+    for n, i in enumerate(p.get("items") or []):
+        g = i.get("go") if isinstance(i.get("go"), dict) else {}
+        o = {"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "goal": g.get("bpm"), "to": g.get("to"), "clean": i.get("clean"), "from": i.get("from"),
+             "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in days), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in days)}
+        o["hint"] = hint(o); out.append(o)
+    return out
+
+
+def choices(x, pid):
+    """What the teacher tapped on the Students page for a planner's lines: {"2": {"do": "goal", "bpm": 90}}. Only this service can read or write them."""
+    d = x["db"].collection("choices").document(pid).get()
+    return dict((d.to_dict() or {}).get("lines") or {}) if d.exists else {}
+
+
+def student_report(email, n):
+    x = fbx()
+    try: who = x["auth"].get_user_by_email(email); uid = who.uid
+    except Exception: return dict(ok=True, account=False, days=[])
+    out = practice_days(x, uid, n)
     lib = x["db"].collection("users").document(uid).collection("data").document("library").get()
     books = sorted(((b or {}).get("title") or k) for k, b in ((lib.to_dict() or {}).get("pdfs") or {}).items()) if lib.exists else []
     daily = {}
@@ -1399,13 +1434,87 @@ def usage_route():
     if sv.get("placed") and isinstance(sv.get("level"), dict): levels["sight"] = {str(k): int(v) + 1 for k, v in sv["level"].items() if isinstance(v, (int, float))}
     hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
     ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
-    def lines(p):
-        return [{"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"),
-                 "goal": (i.get("go") or {}).get("bpm") if isinstance(i.get("go"), dict) else None, "to": (i.get("go") or {}).get("to") if isinstance(i.get("go"), dict) else None, "clean": i.get("clean"), "from": i.get("from"),
-                 "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in out), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in out)} for n, i in enumerate(p.get("items") or [])]
-    weeks = [{"id": p.id, "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "items": lines(p)} for p in ps[:8]]      # the last planners, newest first: how each week went
+    weeks = []                                                # the last planners, newest first: how each week went
+    for k, p in enumerate(ps[:12]):
+        ds, secs = played(out, p.get("date"), ps[k - 1].get("date") or "9999" if k else "9999"); rows = planner_lines(p, out)
+        for i, c in choices(x, p.id).items() if not k else ():
+            if i.isdigit() and int(i) < len(rows): rows[int(i)]["choice"] = c
+        weeks.append({"id": p.id, "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "items": rows, "days": ds, "secs": secs})
     if weeks: hw = weeks[0]
-    return jsonify(ok=True, account=True, homework=hw, weeks=weeks, daily=daily, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
+    return dict(ok=True, account=True, homework=hw, weeks=weeks, daily=daily, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
+
+
+@app.route("/usage", methods=["POST"])
+def usage_route():
+    if not teacher(request.form.get("code")): return jsonify(ok=False, error="Only the teacher code can do that."), 403
+    email = (request.form.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email): return jsonify(ok=False, error="That doesn't look like the student's email address."), 400
+    try: n = max(1, min(90, int(request.form.get("days") or 14)))
+    except ValueError: n = 14
+    return jsonify(student_report(email, n))
+
+
+# ---- the Students page (23 Dec 2026): the teacher, signed in on My account with a confirmed address, sees every student's week. Who may is decided
+# here from the sign-in token, never by the page. The list holds fingerprints of the addresses; AAM_TEACHERS (comma-separated) replaces it.
+TEACHERS = set(h for h in re.split(r"[,\s]+", os.environ.get("AAM_TEACHERS", "bf7a270fcc9fe14636941e0c44798d70a2f3e6b56e0d98cfdfe8ab916ef973fa").lower()) if h)
+
+
+def studio():
+    """The signed-in teacher -> None, or the refusal to send back."""
+    tok = str(request.form.get("token") or "").strip()
+    if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+    try: info = fbx()["auth"].verify_id_token(tok)
+    except Exception: return no("Sign in again, then try once more.", 401)
+    email = str(info.get("email") or "").strip().lower()
+    if not info.get("email_verified") or hashlib.sha256(email.encode()).hexdigest() not in TEACHERS: return no("This page is for the teacher.", 403)
+    return None
+
+
+@app.route("/studio", methods=["POST", "OPTIONS"])
+def studio_route():
+    """Without a student: every student with a planner, one line each. With student=<email>: that student's last planners, line by line."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    bad = studio()
+    if bad: return bad
+    x, one = fbx(), (request.form.get("student") or "").strip().lower()
+    if one:
+        if not EMAIL_RE.match(one): return no("That doesn't look like a student's address.")
+        return cors(jsonify(student_report(one, 90)))
+    mine = {}
+    for d in x["db"].collection("planners").stream():
+        e = d.get("email")
+        if e and (e not in mine or (d.get("date") or "", d.id) > (mine[e].get("date") or "", mine[e].id)): mine[e] = d
+    out = []
+    for e, p in mine.items():
+        try: who = x["auth"].get_user_by_email(e)
+        except Exception: who = None
+        days = practice_days(x, who.uid, 28) if who else []; rows = planner_lines(p, days); ds, secs = played(days, p.get("date")); on = [d["day"] for d in days if sum(d[k] for k in PLAYED) >= 60]
+        out.append({"email": e, "name": p.get("student") or "Student", "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "account": bool(who), "confirmed": bool(getattr(who, "email_verified", False)),
+                    "done": sum(1 for i in rows if i["done"]), "items": len(rows), "days": ds, "secs": secs, "last": on[0] if on else None, "ask": sum(1 for i in rows if i["hint"] == "ask"),
+                    "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] != "none"), "chosen": len(choices(x, p.id))})
+    out.sort(key=lambda r: (r["date"] or "", r["name"]), reverse=True)
+    return cors(jsonify(ok=True, students=out))
+
+
+@app.route("/studio-choice", methods=["POST", "OPTIONS"])
+def studio_choice_route():
+    """Keep, drop or a new goal for one line of the newest planner; do="" takes the choice back. The planner tool reads them for the next planner."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    bad = studio()
+    if bad: return bad
+    x, pid, do = fbx(), (request.form.get("id") or "").strip(), (request.form.get("do") or "").strip()
+    if not re.match(r"^[0-9a-z-]{8,40}$", pid) or do not in ("keep", "drop", "goal", ""): return no("Not understood.")
+    d = x["db"].collection("planners").document(pid).get()
+    if not d.exists: return no("That planner is gone.", 404)
+    try:
+        k = int(request.form.get("line")); it = (d.get("items") or [])[k] if k >= 0 else None; bpm = int(request.form.get("bpm") or 0)
+    except (ValueError, TypeError, IndexError): return no("That line isn't in the planner.")
+    if it is None: return no("That line isn't in the planner.")
+    if do == "goal" and not (40 <= bpm <= 240 and isinstance(it.get("go"), dict) and it["go"].get("to") == "tune"): return no("A goal is 40 to 240, for a tune.")
+    got = choices(x, pid); got.pop(str(k), None)
+    if do: got[str(k)] = {"do": "goal", "bpm": bpm} if do == "goal" else {"do": do}
+    x["db"].collection("choices").document(pid).set({"lines": got})
+    return cors(jsonify(ok=True, lines=got))
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

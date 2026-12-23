@@ -43,6 +43,7 @@ class Coll:
 class DB:
     def __init__(self): self.store = {}
     def collection(self, name): return Coll(self.store, name)
+    def get_all(self, refs): return [r.get() for r in reversed(list(refs))]      # Firestore promises no order
 
 
 class Blob:
@@ -66,6 +67,8 @@ class Auth:
         if email != "has@example.com": raise LookupError("no user")
         return User()
     def verify_id_token(self, tok):
+        if tok == "alex": return {"email": "Teacher@Example.com", "email_verified": True, "uid": "u-t"}
+        if tok == "alex-unconfirmed": return {"email": "teacher@example.com", "email_verified": False, "uid": "u-t"}
         if tok == "good": return {"email": "Has@Example.com", "email_verified": True, "uid": "u-has"}
         if tok == "unconfirmed": return {"email": "new@example.com", "email_verified": False}
         if tok == "maya": return {"email": "maya@example.com", "email_verified": False, "name": "Maya"}
@@ -185,6 +188,18 @@ w2 = use(); it = w2["weeks"][0]["items"]; txt = "\n".join(SP.checkin(w2, "Maya")
 expect([SP.touched(i) for i in it] == [False, True, False, False], "last week's score doesn't count as this week's practice"); expect("ASK ALEX: not touched 2 weeks running" in SP.advice(it[3]) and SP.advice(it[2]) == "carry once: not touched" and "carried 1 time" in txt, "not touched two weeks running: Alex decides; practiced last week but not this one: it comes back")
 expect(SP.week_of(w2, 0) == (1, 150) and SP.week_of(w2, 1) == (1, 930) and "2 of 5 done" in txt and "Question of the day, theory: 2 answered since the planner, 1 right" in txt, "each week has its own days and minutes (%s, %s)" % (SP.week_of(w2, 0), SP.week_of(w2, 1)))
 expect(SP.carry_item("3", w2["weeks"][0])[0] == {"carry": {"id": p2, "line": 2, "idle": 1}} and SP.carry_item("4", w2["weeks"][0])[0]["carry"]["idle"] == 2 and SP.carry_item("2", w2["weeks"][0])[0]["carry"]["idle"] == 0 and SP.carry_item("2 bpm=90", w2["weeks"][0])[1] == {"bpm": "90"} and SP.carry_item("1 = Two licks", w2["weeks"][0])[0]["carry"]["t"] == "Two licks", "--carry 3, '2 bpm=90', '1 = new words'")
+# the Students page (23 Dec 2026): only the signed-in teacher; one line a student; Keep, New goal, Drop
+expect(len(A.TEACHERS) == 1 and all(len(h) == 64 for h in A.TEACHERS), "one teacher, kept as a fingerprint"); A.TEACHERS = {A.hashlib.sha256(b"teacher@example.com").hexdigest()}
+S = lambda tok, url="/studio", **k: c.post(url, data=dict(token=tok, **k))
+expect([S(t).status_code for t in ("", "nope", "good", "unconfirmed", "alex-unconfirmed")] == [401, 401, 403, 403, 403] and [S(t, "/studio-choice", id=p2, line="1", do="drop").status_code for t in ("", "good", "alex-unconfirmed")] == [401, 403, 403] and S("good", student="has@example.com").status_code == 403, "nobody but the teacher, signed in and confirmed, gets in")
+db.store["planners/2026-12-01-zz"] = {"email": "new@example.com", "student": "Leo K.", "date": "2026-12-01", "title": "Old", "items": [{"t": "a", "done": False}], "seen": False}
+st = S("alex").get_json()["students"]; me = st[0]
+expect([x["name"] for x in st] == ["Maya L.", "Leo K."] and me["done"] == 0 and me["items"] == 4 and me["days"] == 1 and me["secs"] == 150 and me["last"] == day(1) and me["untouched"] == 3 and me["ask"] == 1 and st[1]["account"] is False, "the list: this week's lines, days, minutes, the last day, and what wasn't touched (%s)" % st)
+det = S("alex", student="has@example.com").get_json(); expect([w["id"] for w in det["weeks"]] == [p2, p1] and [i["hint"] for i in det["weeks"][0]["items"]] == ["keep", "keep", "keep", "ask"] and det["weeks"][1]["days"] == 1 and det["weeks"][1]["secs"] == 930 and [i["hint"] for i in det["weeks"][1]["items"]] == ["", "", "", "keep", ""], "one student: every week, with what to do with each line")
+expect(S("alex", "/studio-choice", id=p2, line="1", do="goal", bpm="90").get_json()["lines"] == {"1": {"do": "goal", "bpm": 90}} and S("alex", "/studio-choice", id=p2, line="3", do="drop").get_json()["ok"] and S("alex", "/studio-choice", id=p2, line="2", do="keep").get_json()["ok"], "Keep, New goal and Drop are kept")
+expect([S("alex", "/studio-choice", **k).status_code for k in (dict(id=p2, line="0", do="goal", bpm="90"), dict(id=p2, line="1", do="goal", bpm="900"), dict(id=p2, line="9", do="keep"), dict(id=p2, line="-1", do="keep"), dict(id="../x/y/zzz", line="0", do="keep"), dict(id=p2, line="0", do="burn"))] == [400] * 6, "what makes no sense is refused")
+w3 = use()["weeks"][0]; expect([SP.advice(i) for i in w3["items"]][1:] == ["ALEX: keep it, new goal 90", "ALEX: keep it", "ALEX: drop it"] and SP.chosen(w3) == ["2 bpm=90", "3"], "the planner tool reads them (%s)" % SP.chosen(w3))
+S("alex", "/studio-choice", id=p2, line="3", do=""); expect("3" not in db.store["choices/" + p2]["lines"], "a choice can be taken back"); c.post("/planner-delete", data=dict(code=CODE, id=p2)); expect("choices/" + p2 not in db.store, "and goes with its planner"); del db.store["planners/2026-12-01-zz"]
 # limits (23 Dec 2026)
 n = len(box); expect(c.post("/pass", data=dict(email="stranger@example.com")).status_code == 410 and len(box) == n, "the old emailed scanner link is closed: nothing is mailed to anyone")
 def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code
