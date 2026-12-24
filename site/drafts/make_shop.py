@@ -32,6 +32,7 @@ CSS = """
 .aamr .it{background:#fff;border-radius:16px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;align-items:center;text-decoration:none;color:#15181D}
 .aamr .it img{width:104px;height:112px;object-fit:contain;display:block}
 .aamr .it b{display:block;font-size:18px;line-height:1.25;margin-bottom:5px}.aamr .it span{display:block;font-size:16px;line-height:1.45}.aamr .it i{display:block;font-style:normal;font-weight:700;color:#1766A6;font-size:15px;margin-top:8px}
+@media(max-width:600px){.aamr .bk-sec{padding-top:34px}.aamr .bk-sec h2{margin-bottom:14px}.aamr .bk-grid{gap:14px}.aamr .bk{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:start}.aamr .bk>div:only-child{grid-column:1/-1}.aamr .bk img.cv{margin:16px 0 16px 14px;width:calc(100% - 14px);aspect-ratio:1/1;object-fit:contain;object-position:top}.aamr .bk div{padding:16px 16px 18px}.aamr .bk h3{font-size:19px}.aamr .bk p{font-size:15px}.aamr .bk .soon{padding:4px 0}.aamr .bk.gear{align-items:stretch}.aamr .bk.gear .pic{display:flex;align-items:center}.aamr .bk .go{padding:11px 18px;font-size:15px}.aamr .nd{padding:28px 0}}
 .aamr .more{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .aamr .more a{background:#fff;border-radius:14px;padding:14px;text-decoration:none;color:#15181D;font-weight:600;font-size:15px;line-height:1.3;text-align:center}.aamr .more img{width:100%;height:96px;object-fit:contain;display:block;margin-bottom:10px}
 """

@@ -17,4 +17,7 @@
 .single-post .entry-content figure.wp-block-image img{width:auto!important;max-width:100%!important;max-height:340px;height:auto!important;border-radius:14px}
 .single-post .entry-content figure.aam-wide img{width:100%!important;max-height:none}
 .single-post .entry-content .aam-try{background:#f3f8fc;border-radius:16px;padding:20px 22px;margin:28px 0}
+.single-post .entry-content ol,.single-post .entry-content ul{margin-left:0!important;padding-left:24px!important}
+.single-post .entry-content .aam-try>:first-child{margin-top:0}
+.single-post .entry-content .aam-try p{margin-bottom:12px}
 .single-post .entry-content .aam-try p:last-child,.single-post .entry-content .aam-try ol:last-child{margin-bottom:0}
