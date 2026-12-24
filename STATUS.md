@@ -1556,3 +1556,10 @@ Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melo
 - Website drafts and their source: `site/drafts/make_shop.py` (shop by instrument, four gear pages by need, Events prices by currency), `blog/drafts/*.html`, `blog/post-style.css` (goes site-wide for single posts when shipped; the
   copy inside each draft, `<style id="aam-post-preview">`, comes out then).
 - The posts link to `/play/?tuner=alto`: they go live after the player release that has it, not before.
+
+## 24 December 2026: shipped from the Upgrade room
+- Player v1.17 (one start button, tab row, tuner link). Alex: "lets go ahead and ship what we can from the upgrade room". Funk is still `beta`.
+- Website, live: the four gear pages (3056, 3062, 3064, 3066); the shared post style (`blog/post-style.css`, in WPCode's Header box as `<style id="aam-post-style">`); five posts refreshed (3027, 2948, 2898, 2890, 2743).
+  The old versions are kept in the drafts they came from (4001 to 4004, 4012 to 4016, titles end "old version, 24 Dec 2026, backup").
+- Held: Shop (until a book can be bought) and Events (Alex confirms the prices).
+

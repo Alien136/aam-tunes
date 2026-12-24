@@ -10,7 +10,7 @@ moves that block under the new version when Alex says "ship".
 ## 24 December 2026 (test copy): Funk, second draft
 - **Added** (test copy only, `beta: true`): a Funk band style. A dark, damped electric bass (`dark: true`: treble off, bottom up) in short and muted sixteenths, ghost notes on the snare, kick and bass together, short chords, and space. First use of the electric bass. Alex decides by ear.
 
-## 24 December 2026 (test copy): the tuner has its own link
+## 24 December 2026 (live, v1.17): one start button, and the tuner has its own link
 - **Added** (Alex: "Is the tuner app easily openable from this link?"): `/play/?tuner=1` opens the tuner over a free tune, no code needed; `?tuner=alto` (tenor, clarinet, flute, trumpet, piano) also names the notes for that instrument on a new device. One tap on Start asks for the microphone.
 - **Fixed**: on phones the Melody tab was cut to a sliver beside Play, Learn and Check me. The whole row fits from 360 wide.
 - **Prevented**: `check_features.js --only tunerlink` holds both.
@@ -29,7 +29,7 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: in a window under about 600 pixels high the menu bar, the homework bar and Check me disappeared and did not come back. They step aside only while something plays.
 - **Fixed**: minutes on a scanned piece were lost unless it was linked to its homework line first. They are kept, and go to the line when the student links it. A scan whose name shares words with a line finds it by itself; Change offers every line that is played; Practice on a "scan" line offers the pages already on the device; choosing the piece that was already open works.
 - **Fixed** (scan service v32, live 23 Dec Pacific): My students shows every account from the moment it is made, under New until the first planner, with minutes and the address a planner goes to. Brothers and sisters on one parent's address are separate rows.
-- Hairpins and words on scans stay off until `AAM_INK=1` is set on the service.
+- Hairpins and words on scans: `AAM_INK=1` set by Alex on 24 December (the service reports `ink: true`). Not yet seen on a real photo.
 - Checks: `check_range.js`, `check_student.js` (59), `check_planner_api.py` (74), `check_account.js` (195).
 
 ## 24 December 2026 (live, v1.16): homework for every day
@@ -38,7 +38,7 @@ moves that block under the new version when Alex says "ship".
 - **Changed** (Alex, on the swung major scales): "Eighth notes: even / swing" stays in Practice settings, and one choice now covers a whole Welcome Booklet instead of one page. A second switch beside the instrument's name was tried and taken out: he found the setting and prefers it there.
 - Checks: `check_days.js` (19, a whole lesson week with the clock moved on), `check_features.js` group eighths.
 
-## 24 December 2026 (test copy, after v1.15): the menu that slides away, one start button, more of the page from a scan
+## 24 December 2026 (live, v1.17 and before): the menu that slides away, one start button, more of the page from a scan
 - **Added** (Alex: "did you brainstorm ideas to have the X scrolling on the website as a whole and the app?"): on phones the site's menu bar slides away going down a page and comes back going up. In its place: Menu and one gold button, Book a free lesson (Start homework for a student with homework). Never beside the page's own booking button, over a form, on the booking page, or on the play-along. Computers keep the menu bar. The apps' folding bar moves the same way.
 - **Added**: "New homework is here" drops in from the top when a new planner has come. Seen once, or begun, it is gone. Not during a round.
 - **Added** (a student pressed Learn, heard nothing and pressed Play): one start button. Play, Learn and Check me above the music only choose; the big button below starts the chosen one, says which (Play, Learn, Record) and is Stop while anything runs. After Learn is finished Play is chosen by itself. Check me now works on any one-line tune, not only homework, and asks the same question: Record myself or With the band.
@@ -104,6 +104,15 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: "Create a free account" sat below the fold on the sign-in page. It is now in the sign-in card, under Sign in; the five apps are a short list beside it (under it on phones), and the page's title band steps aside until the student is signed in. Both forms and their buttons fit the first screen at 1640, 1366 x 650, 1280, 390 and 360 wide (checked in `check_account.js`).
 
 ## Unreleased
+
+### Added
+
+### Fixed
+
+### Prevented
+
+## v1.17 · 2026-12-24
+- One start button: Play, Learn and Check me choose, the big button below starts and stops. The whole tab row fits on phones from 360 wide. `/play/?tuner=1` opens the tuner. Funk stays in the test copy. Details in the sections above.
 
 ### Added
 
