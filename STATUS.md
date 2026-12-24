@@ -1549,3 +1549,10 @@ sound, theory, sight-reading, ear training) work from `labs/RUNBOOK.md` and neve
 try a change without touching a file; `tools/lab/record.js` records what the band really sounds like. The room is a private page of Alex's; its address is not written here.
 The weekly blog works from `blog/RUNBOOK.md`. Pictures for posts go in `blog/img/`.
 Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melody tab is cut off, a little in the live player and to a sliver in the test copy. Not fixed yet.
+
+## 24 December 2026: Alex's first answers in the Upgrade room
+- The room now drives the nightly builder (BUILDER.md, "The Upgrade room comes first").
+- Test copy: `?tuner=1` / `?tuner=alto`; the tab row fits from 360 wide; a Funk style (`beta`), with `darkBass()` for `dark: true`.
+- Website drafts and their source: `site/drafts/make_shop.py` (shop by instrument, four gear pages by need, Events prices by currency), `blog/drafts/*.html`, `blog/post-style.css` (goes site-wide for single posts when shipped; the
+  copy inside each draft, `<style id="aam-post-preview">`, comes out then).
+- The posts link to `/play/?tuner=alto`: they go live after the player release that has it, not before.

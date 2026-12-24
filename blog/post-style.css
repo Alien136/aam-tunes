@@ -21,3 +21,4 @@
 .single-post .entry-content .aam-try>:first-child{margin-top:0}
 .single-post .entry-content .aam-try p{margin-bottom:12px}
 .single-post .entry-content .aam-try p:last-child,.single-post .entry-content .aam-try ol:last-child{margin-bottom:0}
+@media(min-width:922px){.single-post #primary{margin-top:56px!important}}

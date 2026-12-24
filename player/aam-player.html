@@ -1352,7 +1352,7 @@ function aamBoot(TUNE) {
   // played by the one generic scheduler (bandParts / the block after comping() in scheduleMusic). To add a style: add an entry here.
   //   sw     ticks an off-beat eighth is late (PPQ / 6 = triplet swing, 0 = even eighths)
   //   drums  one list per bar, cycled: [sound, beat, loudness, classic-kit dB (null = studio sounds only), chance (default 1)]
-  //   bass   "walk" | "two" | "bossa" | "tumbao" | "boogie" | "soul" | "waltz" | "gospel"   (rules in bandParts)
+  //   bass   "walk" | "two" | "bossa" | "tumbao" | "boogie" | "soul" | "waltz" | "gospel" | "funk"   (rules in bandParts)
   //                              comp   one list per bar for a chord that lasts the bar, cycled: [beat, length]
   //   half   the same for a chord that lasts half a bar   kit    extra drum sounds this style needs loaded
   //   perc   true = this style uses the hand percussion in sounds/v3 (fetched only then): its drums grid may name conga, congahi,
@@ -1431,6 +1431,16 @@ function aamBoot(TUNE) {
                        ["hh", 1, 0.6, -3], ["hh", 3, 0.6, -3], ["kick", 0, 0.62, -9], ["kick", 1.5, 0.46, -13], ["kick", 2, 0.5, -11], ["snare", 1, 0.66, null], ["snare", 3, 0.7, null], ["snare", 3.5, 0.3, null, 0.3]]],
               comp: [[[1.5, 0.4], [2.5, 0.4]], [[0, 0.5], [1.5, 0.4], [3.5, 0.4]]],
               half: [[[0, 0.45], [1.5, 0.4]]] },
+    // Funk (test copy only, second draft 24 Dec, after Alex: "the bass is very twangy and its not really funky"). Sources read: funkydrummer.com, School of Funk 2 (ghost
+    // notes on the "e" and "a", under a loud kick and backbeat); No Treble, "Cold Sweat" lesson (lock to beat 1, then the "ands"), finger-style funk lesson and the sponge
+    // lesson (sixteenths with many muted notes, very short, a muted vintage tone); Yamaha Hub (treble rolled off, played low). So: a dark, damped electric bass, short notes
+    // with ghosts between them, kick and bass together, ghost notes on the snare, and room. The "e" and "a" fall a little late. The riff is our own.
+    funk:   { name: "Funk", beta: true, group: "Pop", sw: 0, note: "Everyone on beat 1, a short dark electric bass, ghost notes on the snare, and space", kit: ["hhc"], ebass: true, dark: true,
+              bass: "funk",
+              drums: [[["hhc", 0.0, 0.5, null], ["hhc", 0.285, 0.2, null], ["hhc", 0.5, 0.4, null], ["hhc", 0.785, 0.2, null], ["hhc", 1.0, 0.5, null], ["hhc", 1.285, 0.2, null], ["hhc", 1.5, 0.4, null], ["hhc", 1.785, 0.2, null], ["hhc", 2.0, 0.5, null], ["hhc", 2.285, 0.2, null], ["hhc", 2.5, 0.4, null], ["hhc", 2.785, 0.2, null], ["hhc", 3.0, 0.5, null], ["hhc", 3.285, 0.2, null], ["hhc", 3.5, 0.4, null], ["hhc", 3.785, 0.2, null], ["kick", 0, 0.78, -7], ["kick", 1.785, 0.5, -13], ["kick", 2.5, 0.62, -10], ["snare", 1, 0.78, null], ["snare", 3, 0.82, null], ["snare", 1.285, 0.13, null, 0.8], ["snare", 2.285, 0.16, null], ["snare", 2.785, 0.13, null, 0.7], ["snare", 3.785, 0.17, null]],
+                      [["hhc", 0.0, 0.5, null], ["hhc", 0.285, 0.2, null], ["hhc", 0.5, 0.4, null], ["hhc", 0.785, 0.2, null], ["hhc", 1.0, 0.5, null], ["hhc", 1.285, 0.2, null], ["hhc", 1.5, 0.4, null], ["hhc", 1.785, 0.2, null], ["hhc", 2.0, 0.5, null], ["hhc", 2.285, 0.2, null], ["hhc", 2.5, 0.4, null], ["hhc", 2.785, 0.2, null], ["hhc", 3.0, 0.5, null], ["hhc", 3.285, 0.2, null], ["hhc", 3.5, 0.4, null], ["hhc", 3.785, 0.2, null], ["kick", 0, 0.78, -7], ["kick", 0.785, 0.48, -13], ["kick", 2.5, 0.62, -10], ["snare", 1, 0.78, null], ["snare", 3, 0.82, null], ["snare", 1.785, 0.16, null], ["snare", 2.285, 0.13, null, 0.8], ["snare", 3.285, 0.12, null, 0.6], ["snare", 3.5, 0.17, null, 0.8], ["snare", 3.785, 0.22, null, 0.5]]],
+              comp: [[[1.5, 0.14], [1.785, 0.14], [3.5, 0.2]], [[0.785, 0.14], [2.285, 0.2]], [[1.5, 0.14], [1.785, 0.14]], [[0.785, 0.14], [2.285, 0.14], [2.5, 0.2]]],
+              half: [[[1.5, 0.16]], [[0.785, 0.14], [1.5, 0.16]]] },
     // Jazz Ballad (beta, 24 Nov): a slow swing ballad. Sources checked: Piano With Jonny, "How to Play a Two-Feel Bass Line" (half notes,
     // root on 1, a chord tone on 3, now and then a quarter note into the next root) and MusicRadar / Computer Music, "How to program a
     // jazzy beat using brushed drum samples" (pedalled hi-hat on 2 and 4, a very quiet kick on every beat, the snare carrying the time);
@@ -3549,8 +3559,13 @@ function aamBoot(TUNE) {
     }
     if (!best) return false;
     var mid = (inst === "p" ? PMID : BMID)[best.tk.layer - 1], g = Math.max(0.45, Math.min(1.7, Math.pow(vel / mid, 1.3)));
-    sndPlay(best.tk.buf, Math.pow(2, (midi - best.m) / 12), time, dur, g * (boost || 1) * (inst === "e" ? EGAIN : 1), inst === "p" ? 0.5 : 0.12, inst === "p" ? SND.pOut : SND.bOut);
+    sndPlay(best.tk.buf, Math.pow(2, (midi - best.m) / 12), time, dur, g * (boost || 1) * (inst === "e" ? EGAIN : 1), inst === "p" ? 0.5 : 0.12, inst === "p" ? SND.pOut : inst === "e" && BAND[band] && BAND[band].dark ? darkBass() : SND.bOut);
     return true;
+  }
+  // A style with dark: true plays the electric bass with the treble rolled off and the bottom up, like flat strings with foam under them.
+  function darkBass() {
+    if (!SND.eDark) { var top = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 }), low = new Tone.Filter({ type: "lowshelf", frequency: 130, gain: 5 }), g = new Tone.Gain(1.75); top.connect(low); low.connect(g); g.connect(SND.bOut); SND.eDark = top; }
+    return SND.eDark;
   }
   // The electric bass lives in a second folder (sounds/v3) that most tunes never need. It is fetched the first time a style that asks
   // for it plays (ebass: true in the BAND table; no style does yet), never before, and the upright covers until it has arrived or if it
@@ -3786,6 +3801,14 @@ function aamBoot(TUNE) {
           bass.push({ bar: x.bar, beat: x.beat + 2, midi: fifth, len: 0.9, vel: 0.72 }, { bar: x.bar, beat: x.beat + 3, midi: sev, len: 0.45, vel: 0.64 },
                     { bar: x.bar, beat: x.beat + 3.5, midi: nr === r ? fifth : nr > r ? nr - 1 : nr + 1, len: 0.45, vel: 0.62 });
         }
+      }
+      if (S.bass === "funk") {                                 // a two-bar riff in sixteenths: hard on the one, then short notes and muted ones. Late = the "e" and the "a"
+        var sv = r + c.degs[6] - 12; if (sv < 28) sv += 12; var step = nr === r ? sv : nr > r ? nr - 1 : nr + 1, T = 0.035, up8 = r + 12 <= 52 ? r + 12 : r;
+        var riff = c.beats >= 4 ? (x.bar % 2 === 0
+          ? [[0, r, 0.42, 0.95], [0.75 + T, r, 0.07, 0.42], [1.5, sv, 0.16, 0.7], [1.75 + T, r, 0.3, 0.84], [2.5, r, 0.2, 0.76], [2.75 + T, r, 0.07, 0.42], [3.25 + T, up8, 0.12, 0.72], [3.5, sv + (sv + 12 <= 50 ? 12 : 0), 0.16, 0.64]]
+          : [[0, r, 0.42, 0.95], [0.5, r, 0.07, 0.42], [0.75 + T, r, 0.18, 0.76], [2.25 + T, sv, 0.12, 0.66], [2.5, r, 0.42, 0.84], [3.25 + T, r, 0.07, 0.42], [3.5, fifth, 0.16, 0.66], [3.75 + T, step, 0.16, 0.74]])
+          : [[0, r, 0.36, 0.92], [0.75 + T, r, 0.07, 0.42], [1.5, sv, 0.14, 0.66], [1.75 + T, step, 0.14, 0.72]];
+        riff.forEach(function (h) { if (h[0] < c.beats) bass.push({ bar: x.bar, beat: x.beat + h[0], midi: h[1], len: h[2], vel: h[3] }); });
       }
       if (S.bass === "waltz") {                                // the root rings through the bar; every second bar steps into the next chord on beat 3
         if (c.beats >= BPB && i % 2 === 1) bass.push({ bar: x.bar, beat: x.beat, midi: r, len: 1.9, vel: 0.76 }, { bar: x.bar, beat: x.beat + 2, midi: nr === r ? fifth : nr > r ? nr - 1 : nr + 1, len: 0.95, vel: 0.66 });

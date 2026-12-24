@@ -7,6 +7,9 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 24 December 2026 (test copy): Funk, second draft
+- **Added** (test copy only, `beta: true`): a Funk band style. A dark, damped electric bass (`dark: true`: treble off, bottom up) in short and muted sixteenths, ghost notes on the snare, kick and bass together, short chords, and space. First use of the electric bass. Alex decides by ear.
+
 ## 24 December 2026 (test copy): the tuner has its own link
 - **Added** (Alex: "Is the tuner app easily openable from this link?"): `/play/?tuner=1` opens the tuner over a free tune, no code needed; `?tuner=alto` (tenor, clarinet, flute, trumpet, piano) also names the notes for that instrument on a new device. One tap on Start asks for the microphone.
 - **Fixed**: on phones the Melody tab was cut to a sliver beside Play, Learn and Check me. The whole row fits from 360 wide.

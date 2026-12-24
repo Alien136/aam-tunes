@@ -36,6 +36,24 @@ code, and its code goes only into the Build Desk Library table until Alex releas
 9. Final reply (it becomes Alex's phone notification), three lines at most:
    `Built: <what, in plain words>` / `Look: <beta link, or the Library row>` / `Needs you: <one thing, or nothing>`.
 
+## The Upgrade room comes first (Alex, 24 Dec 2026)
+
+Alex decides what gets built in his Upgrade room, a private artifact with a small database (its link and id are in the scheduled task). Its collections are `ideas` (the cards) and
+`decisions` (his tap and note, same id). `labs/RUNBOOK.md` explains the card's fields and the assembly line. Every night, before the rules below:
+
+1. Read both collections (ToolSearch: "artifact database"). If you have no such tool, or the read fails, say so in the log and use the rules below.
+2. Take the first of these that is an app card (`tool` is `scanner`, `player`, `theory`, `sight`, `ear` or `account`):
+   a. a card at `building` with a `next` field: do that next step;
+   b. a card he tapped **Build it** (`say: "build"`), lowest `rank` first;
+   c. a card he tapped **Change it** (`say: "change"`): what his note asks is the job.
+   Never pick a card at `ready` that he answered **Ship it**: shipping happens only in a chat with him. Never pick `website`, `blog` or `shop` cards.
+3. When you start, set `stage: "building"` and copy his note into `changed`. If the job is bigger than one night, do a complete, checked part, and write the exact next step in `next`.
+4. When it works in the test copy: new pictures or sound from the real test copy (`shots/` or `sound/`, new file names), `stage: "ready"`, `test` = a link that opens it, `proof` = what is real, remove `next`,
+   and delete his old decision so the card waits for him again. Every write to an existing document needs its current version.
+5. A sound is never finished until he has heard it: put the clip on the card and set `ready`.
+6. Change only the card you worked on. Never `index.html` of the room.
+7. No card for you? Use the rules below. Everything in "Checks" and "Never" holds for room cards too.
+
 ## Picking tonight's job
 
 1. **Alex's fixes.** A line starting with FIX in the Ideas inbox, or a note he left under a Needs Alex item. Before fixing a bug that

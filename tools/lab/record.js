@@ -1,9 +1,9 @@
 /* Records what the play-along really sounds like, so two versions of a band sound can be compared by ear.
      const { record } = require("./record.js");
-     await record(b, { tune: "demo-blues-riff", style: "soul", secs: 16, out: "soul.mp3", patch: {...} });     // patch as in open.js; needs ffmpeg */
+     await record(b, { tune: "demo-blues-riff", style: "soul", secs: 16, out: "soul.mp3", patch: {...} });     // patch as in open.js; needs ffmpeg. A slower take: tune: "demo-blues-riff&bpm=100&how=play" */
 const fs = require("fs"), { execFileSync } = require("child_process"), { open } = require("./open.js");
 async function record(b, o) {
-  const p = await open(b, "player", { query: "t=" + o.tune, record: true, patch: o.patch, wait: 5000, seedArg: [o.tune, o.style], seed: ([t, s]) => { if (s) localStorage.setItem("aam-band", JSON.stringify({ [t]: s })); } });
+  const p = await open(b, "player", { query: "t=" + o.tune, record: true, patch: o.patch, wait: 5000, seedArg: [o.tune.split("&")[0], o.style], seed: ([t, s]) => { if (s) localStorage.setItem("aam-band", JSON.stringify({ [t]: s })); } });
   if (o.tab) await p.tap("text=" + o.tab);
   await p.tap('#aam-play [data-r="p-play"]'); await p.waitForTimeout(3000);                       // the first Play loads the sounds
   await p.tap('#aam-play [data-r="p-play"]'); await p.waitForTimeout(6000); await p.tap('#aam-play [data-r="p-play"]');
