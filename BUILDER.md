@@ -44,7 +44,7 @@ Alex decides what gets built in his Upgrade room, a private artifact with a smal
 1. Read both collections (ToolSearch: "artifact database"). If you have no such tool, or the read fails, say so in the log and use the rules below.
 2. Take the first of these that is an app card (`tool` is `scanner`, `player`, `theory`, `sight`, `ear` or `account`):
    a. a card at `building` with a `next` field: do that next step;
-   b. a card he tapped **Build it** (`say: "build"`), lowest `rank` first;
+   b. a card at `approved` with a `next` field, lowest `rank` first (he said yes in the room and the first step is written there), or a card he tapped **Build it** (`say: "build"`), lowest `rank` first;
    c. a card he tapped **Change it** (`say: "change"`): what his note asks is the job.
    Never pick a card at `ready` that he answered **Ship it**: shipping happens only in a chat with him. Never pick `website`, `blog` or `shop` cards.
 3. When you start, set `stage: "building"` and copy his note into `changed`. If the job is bigger than one night, do a complete, checked part, and write the exact next step in `next`.

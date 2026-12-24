@@ -66,7 +66,7 @@ A card without pictures is fine for `building` and `shipped`.
 `tool` (id above), `rank` (number, 1 is most important), `stage` (`idea`; `ready` only if it already works in the test copy), `testLabel` (words for the `test` link when it isn't the test copy), `size` (Small, Medium, Large), `title` (up to six words), `what`
 (one or two sentences: what a student sees), `why` (the evidence, with its number), `good` (two or three lines), `watch` (two or three lines, the real risks), `measure` (one
 sentence), `before`, `after`, `soundA`, `labelA`, `soundB`, `labelB` (file paths), `proof` (what is real and what is drawn), `test` (link to the test copy, only if it works there),
-`sources` (list of web pages opened), `by`, `at` (YYYY-MM-DD).
+`changed` (his note, shown as "You asked"), `did` (what was done about it, shown as "What changed"), `next` (the exact next step, for the builder), `sources` (list of web pages opened), `by`, `at` (YYYY-MM-DD).
 
 Write as a colleague talks: short sentences, no jargon, US spelling, music words a teacher uses. No praise of the idea.
 
