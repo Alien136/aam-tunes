@@ -115,6 +115,18 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(/ready/.test(msg), "tuner: the microphone check finishes (\"" + msg.slice(0, 40) + "\")");
   });
 
+  if (want("tunerlink")) await withMic(wav("tunerlink", [sil(3), tone(60, 8), sil(1)]), { viewport: { width: 390, height: 780 } }, async page => {      // 24 Dec 2026: a link in a blog post opens the tuner itself, with no code and no booklet
+    const u = new URL(URL_OF("demo-when-the-saints")); ["tune", "t", "c", "code"].forEach(k => u.searchParams.delete(k)); u.searchParams.set("tuner", "alto");
+    await page.goto(u.href); await page.waitForTimeout(3500);
+    expect(await page.evaluate(() => !document.querySelector('[data-r="tdlg"]').hidden && !document.querySelector('[data-r="t-start"]').hidden), "tunerlink: ?tuner=alto opens the tuner with a Start button");
+    await page.click('[data-r="t-start"]'); await page.waitForTimeout(6500);
+    expect((await txt(page, "t-note")) === "A", "tunerlink: it names the note for the alto (a piano C reads as A)");
+    await page.goto(URL_OF("demo-when-the-saints")); await page.waitForTimeout(2500);
+    expect(await page.evaluate(() => document.querySelector('[data-r="tdlg"]').hidden), "tunerlink: a tune's own link doesn't open the tuner");
+    if (ONE) for (const w of [390, 375, 360]) { await page.setViewportSize({ width: w, height: 780 }); await page.waitForTimeout(500);      // the Melody tab was cut to a sliver beside the three practice buttons
+      const cut = await page.evaluate(() => { const v = document.querySelector('[data-r="views"]'); return v.scrollWidth - v.clientWidth; }); expect(cut <= 1, "tunerlink: both page tabs show in full at " + w + " wide (cut by " + cut + ")"); }
+  });
+
   if (want("flute")) await withMic(wav("flute", [sil(2.4), tone(69, 7), sil(1)]), {}, async page => {      // a flute booklet line: the flute's own fingering chart, read at concert pitch
     await page.goto(URL_OF("flute-beginner-hot-cross-buns")); await page.waitForTimeout(1500);
     expect(/Flute/.test(await page.evaluate(() => (document.querySelector(".who") || document.querySelector('[data-r="who"]') || document.body).textContent)), "flute: the page says it is a flute tune");

@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 24 December 2026 (test copy): the tuner has its own link
+- **Added** (Alex: "Is the tuner app easily openable from this link?"): `/play/?tuner=1` opens the tuner over a free tune, no code needed; `?tuner=alto` (tenor, clarinet, flute, trumpet, piano) also names the notes for that instrument on a new device. One tap on Start asks for the microphone.
+- **Fixed**: on phones the Melody tab was cut to a sliver beside Play, Learn and Check me. The whole row fits from 360 wide.
+- **Prevented**: `check_features.js --only tunerlink` holds both.
+
 ## 23 December 2026 (live, v1.12)
 - Chord names no longer touch on small phones. The scan window offers "Create my free account" or sign in, in place of an emailed link (links already sent still work). Deleting an account also removes its lesson planners (complete once scan service v25 is built).
 

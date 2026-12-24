@@ -348,6 +348,19 @@
 #aam-play.one-start .pbar button.play { width: auto; min-width: 104px; padding: 0 18px 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 17px/1 var(--body); white-space: nowrap; }
 #aam-play .pbar .play svg { flex: none; } 
 @media (max-width: 620px) { #aam-play .music-row .seg.mode button { padding: 9px 10px; } }
+/* a phone: two page tabs, the three ways to practice and Next all fit on one line (the Melody tab used to be cut to a sliver) */
+@media (max-width: 430px) {
+  #aam-play.one-start .music-row { gap: 6px; }
+  #aam-play.one-start .music-row .seg:not(.mode) button { padding: 9px 8px; }
+  #aam-play.one-start .music-row .seg.mode button { padding: 9px 5px; }
+  #aam-play.one-start .music-row .chip.next-line { padding: 8px 7px; }
+}
+@media (max-width: 385px) {
+  #aam-play.one-start .music-row { gap: 4px; }
+  #aam-play.one-start .music-row .seg:not(.mode) button { padding: 9px 6px; }
+  #aam-play.one-start .music-row .seg.mode button { padding: 9px 4px; }
+  #aam-play.one-start .music-row .chip.next-line { font-size: 0; padding: 0; width: 36px; justify-content: center; } #aam-play.one-start .music-row .chip.next-line::after { content: "\203A"; font-size: 24px; line-height: 1; }
+}
 @media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 7px; } }
 @media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 56px; padding: 0; } #aam-play.one-start .pbar button.play span { display: none; } }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
@@ -1070,6 +1083,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <div class="t-word" data-r="t-word" aria-live="polite">Play a long note</div>
         <div class="t-hold" data-r="t-hold"></div>
         <p class="k-note t-tip" data-r="t-tip"></p>
+        <button class="t-go" data-r="t-start" hidden>Start the tuner</button>
         <button class="t-go" data-r="t-go" hidden>Start learning the notes</button>
         <button class="t-cal" data-r="t-cal">Check my microphone again</button>
         <p class="k-note">Nothing is recorded. The sound is measured on this device and thrown away.</p>
@@ -2123,6 +2137,9 @@ function aamBoot(TUNE) {
     $("t-go").onclick = function () { var f = after; close(); if (f) f(); };
     dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
     if (window.AAM_DEMO) $("tuner-btn").hidden = true;
+    // a link straight to the tuner (?tuner=1, or ?tuner=alto to name the notes for that instrument): the card is open, and one tap asks for the microphone
+    else if (window.AAM_TUNER) { window.AAM_TUNER = false; show(null); dlg.hidden = false; $("t-msg").textContent = "Tap Start and play one long note. Your browser will ask to use the microphone: choose Allow."; $("t-cal").hidden = true;
+      $("t-start").hidden = false; $("t-start").onclick = function () { $("t-start").hidden = true; $("t-cal").hidden = false; openTuner(null); }; }
   })();
   var openTuner, closeTuner;
   // Learn mode has two levels. Forgiving: any clear note within half a step's reach of the right one counts after a short moment.
@@ -7127,6 +7144,8 @@ function aamLibrary() {
   }
   if (HWQ && want) window.AAM_ASSIGN = { slug: want, hw: true, key: (/^[A-G](b|#)?m?$/.exec(q.get("key") || "") || [""])[0], bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   if (HWQ && /^[a-z0-9-]{4,60}_\d{1,2}$/i.test(HWQ)) { try { sessionStorage.setItem("aam-hw-now", HWQ); } catch (e) {} }
+  var tq = DEMO || want ? null : q.get("tuner");
+  if (tq) { window.AAM_TUNER = true; try { if (/^(alto|tenor|clarinet|flute|trumpet|piano)$/.test(tq) && !localStorage.getItem("aam-play-as")) localStorage.setItem("aam-play-as", tq); } catch (e) {} }
   hwPicking = !!HWQ && !want;
   ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () {
     if (!want || !signedHere() || (CAT.tunes[want] && mine(want))) return;      // a tune this device can't open yet: the newest planner may open it
@@ -7136,6 +7155,7 @@ function aamLibrary() {
  return code ? check(code) : null; }).then(function (r) {
     if (r) { grant(r); keep(code, r); } else acctLibPut();
     if (!want && r && r !== "all") want = r.tunes[0];
+    if (!want && window.AAM_TUNER) want = "demo-when-the-saints";      // the tuner needs no booklet and no code: it opens over a free tune
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
     if (code && r) { sessionCode = norm(code); scanKeep(code); }
     if (code && canStore) { try { history.replaceState(null, "", location.pathname + (want ? "?tune=" + encodeURIComponent(want) + TESTQ : TESTQ ? "?" + TESTQ.slice(1) : "")); } catch (e) {} }   // the code doesn't stay in the address bar
