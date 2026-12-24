@@ -1541,3 +1541,11 @@ Everything needed to carry on from any conversation is in this repository and in
   v1.13 to v1.15 releases, none covered by the last nightly run): 649 feature checks clear (35 minutes). The release check was
   run alone in 27 groups with `--only` (`be5-` first; 845 counted for the 842 tunes, three slugs matching two groups): clear. The demo-card walk, full-run only,
   was not run (no demo file changed since it last passed).
+
+## The tool researchers and the Upgrade room (24 December 2026)
+
+Alex: one place for upgrades and thoughts for every tool, with a review screen like the ones used when the features were built. Five weekly researchers (scanner, player and
+sound, theory, sight-reading, ear training) work from `labs/RUNBOOK.md` and never change an app. `tools/lab/open.js` opens any app, live or test copy, in a clean browser and can
+try a change without touching a file; `tools/lab/record.js` records what the band really sounds like. The room is a private page of Alex's; its address is not written here.
+The weekly blog works from `blog/RUNBOOK.md`. Pictures for posts go in `blog/img/`.
+Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melody tab is cut off, a little in the live player and to a sliver in the test copy. Not fixed yet.
