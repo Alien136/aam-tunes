@@ -14,6 +14,15 @@ The room's address is in the scheduled task, not here (this repository is public
 | `sight` | Sight-reading | `sight/sight.html`, `release/sight.html`, `tools/sight_curriculum.py` | Would a teacher call the line musical? Is the next level the right step? |
 | `ear` | Ear training | the ear part of `theory/cards.html`, `ear/loader.html` | Does it help someone play by ear on their horn? |
 
+The room also holds the rest of the business. These have no weekly researcher yet; their cards come from chats with Alex and from the product and blog teams:
+
+| id | Part | Pictures |
+|---|---|---|
+| `website` | Pages of alexattardmusic.com | The live page and the draft page at 390 x 780, admin bar hidden |
+| `blog` | New posts, and older posts to improve (`blog/RUNBOOK.md`) | The top of the post at 390 x 780 |
+| `shop` | The Shop page, books and gear | The live page beside the new one. Never show a play-along code |
+| `account` | My account, homework, planners, My students | The sample account only, never a real student |
+
 Before anything: `bash tools/setup.sh` must print `SETUP: READY`. Then read `STATUS.md` (the tail first, and search it for your tool), `CHANGELOG.md` (newest
 blocks) and this file. What is already built, tried or rejected there is not a new idea.
 
@@ -45,9 +54,16 @@ blocks) and this file. What is already built, tried or rejected there is not a n
    never `index.html`. Then write `ideas/<tool>-<short-name>`. Never touch another tool's ideas.
 9. **Final reply** (it becomes Alex's phone notification), three lines at most: the idea in one plain sentence, what you answered, and "Upgrade room" with its link.
 
+## The assembly line
+
+Every card stands at one stop, worked out from its `stage` and Alex's decision: Ideas (`idea`, no decision), You said yes (`approved`, or he tapped Build it, Ship it on an idea, or
+Change it), Being built (`building`), Ready to ship (`ready`), Live (`shipped`). `parked` or Not now takes it off the line. Whoever starts building a card sets `building`; whoever puts it
+in the test copy or a draft sets `ready` with new pictures and deletes the old decision, so it waits for Alex again; `shipped` only after it was seen working on the live site.
+A card without pictures is fine for `building` and `shipped`.
+
 ## The card
 
-`tool` (id above), `rank` (number, 1 is most important), `stage` (`idea`; `ready` only if it already works in the test copy), `size` (Small, Medium, Large), `title` (up to six words), `what`
+`tool` (id above), `rank` (number, 1 is most important), `stage` (`idea`; `ready` only if it already works in the test copy), `testLabel` (words for the `test` link when it isn't the test copy), `size` (Small, Medium, Large), `title` (up to six words), `what`
 (one or two sentences: what a student sees), `why` (the evidence, with its number), `good` (two or three lines), `watch` (two or three lines, the real risks), `measure` (one
 sentence), `before`, `after`, `soundA`, `labelA`, `soundB`, `labelB` (file paths), `proof` (what is real and what is drawn), `test` (link to the test copy, only if it works there),
 `sources` (list of web pages opened), `by`, `at` (YYYY-MM-DD).
