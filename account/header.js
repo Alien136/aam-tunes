@@ -235,8 +235,19 @@
     return hit;
   }
   function hwAdd(tool, secs, label) {
-    var i = hwLine(tool, String(label || "")); if (i < 0) return;
+    var i = hwLine(tool, String(label || "")); if (i < 0) { if (tool === "player") hwLoose(label, secs); return; }
     var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(hwGet(), i); d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
+  }
+  // Minutes on a piece that is no homework line (yet): kept on this device by day, so that a student who practices first and says "this is my homework"
+  // afterwards gets them (24 Dec 2026: 11 minutes on a scanned Chaconne, and the Chaconne line still said 0).
+  function hwLoose(label, secs, heard) {
+    var b = String(label || "").replace(/--.*$/, ""), l = jget("aam-hw-loose") || {}, d = day(), e; if (!b || !(secs > 0)) return;
+    e = l[b] = l[b] || {}; e = e[d] = e[d] || [0, 0]; e[heard ? 1 : 0] += secs; var ks = Object.keys(l); while (ks.length > 40) delete l[ks.shift()]; jput("aam-hw-loose", l);
+  }
+  function hwCollect(slug, i) {                            // ...and here they go to the line, from the lesson's day on
+    var l = jget("aam-hw-loose") || {}, e = l[slug], h = hwGet(), now = 0; if (!e || !h) return; var q = jget("aam-hw-q") || {}, k = hwKey(h, i);
+    Object.keys(e).forEach(function (d) { if (d < h.date) return; var o = q[d] = q[d] || {}; if (e[d][0]) o[k] = (o[k] || 0) + e[d][0]; if (d === day()) now = e[d][1]; else if (e[d][1]) o[k + "h"] = (o[k + "h"] || 0) + e[d][1]; });
+    delete l[slug]; jput("aam-hw-loose", l); jput("aam-hw-q", q); fire("aam-hw-tick"); if (now) hwHear(i, now); ga("aam_hw_late", {});
   }
   function hwTotal(i) {                                    // seconds on this line: what the account had, and what this device has not sent yet
     var h = hwGet(), q = jget("aam-hw-q") || {}, k = h && hwKey(h, i); if (!h) return 0;
@@ -289,19 +300,26 @@
   }
   function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
     var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
-    var ks = Object.keys(m); while (ks.length > 80) delete m[ks.shift()]; jput("aam-hw-map", m); hwNow("");
+    var ks = Object.keys(m); while (ks.length > 80) delete m[ks.shift()]; jput("aam-hw-map", m); hwNow(""); if (i >= 0) hwCollect(slug, i);
   }
   var plain = function (t) { return " " + String(t || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim() + " "; };
   function hwOpen(slug, title) {                           // a tune was opened in the player -> { i } the line it is, { ask: [lines] } when it may be one, or null
     var h = hwGet(); if (!h) return null;
-    var i = hwLine("player", slug); if (i >= 0) return { i: i, sure: !free(h.items[i]) };
-    var m = (jget("aam-hw-map") || {})[slug], now = hwNow(), open = h.items.map(function (_, k) { return k; }).filter(function (k) { return free(h.items[k]) && !h.items[k].done; });
-    if (now) { var k = +now.slice(h.id.length + 1); if (now.indexOf(h.id + "_") === 0 && h.items[k] && free(h.items[k])) { hwSet(slug, k); return { i: k }; } }
+    var i = hwLine("player", slug); if (i >= 0) return { i: i, sure: !free(h.items[i]) && (jget("aam-hw-map") || {})[slug] !== hwKey(h, i) };      // sure: the teacher named this tune. Anything the student chose can be changed
+    var m = (jget("aam-hw-map") || {})[slug], now = hwNow(), own = slug.charAt(0) === "~", lines = h.items.map(function (_, k) { return k; }), open = lines.filter(function (k) { return free(h.items[k]); });
+    // the student's own page can be any line that is played, done today or not: the scan lines first, then the tunes
+    if (own) open = open.concat(lines.filter(function (k) { var g = h.items[k].go; return g && g.to === "tune"; }));
+    if (now) { var k = +now.slice(h.id.length + 1); if (now.indexOf(h.id + "_") === 0 && h.items[k] && (free(h.items[k]) || own)) { hwSet(slug, k); return { i: k }; } }
     if (m === "?") return open.length ? { ask: open } : null;
     if (m === h.id) return null;                            // "None of these", said once for this planner
     var t = plain(String(title || "").replace(/^\d+ · /, "")), same = t.length > 7 ? open.filter(function (k) { return plain(h.items[k].t).indexOf(t) >= 0; }) : [];
+    if (own && !same.length) {                             // "First Suite in Eb for Military Band 1. Chaconne" and "Audition piece (First Suite in E flat, Chaconne)": the words they share
+      var words = function (x) { return plain(x).split(" ").filter(function (w, n, a) { return w.length >= 4 && a.indexOf(w) === n && !/^(scan|page|pages|piece|part|play|player|practice|your|band|line|lines|music|with|from|times|minutes|measures|bars|song|tune|book|every|each|week|days|scale|major|minor|lesson)$/.test(w); }); }, W = words(title), best = 0, rank = {};
+      open.filter(function (k) { return free(h.items[k]); }).forEach(function (k) { var c = words(h.items[k].t).filter(function (w) { return W.indexOf(w) >= 0; }), n = c.length + (c.some(function (w) { return w.length >= 7; }) ? 1 : 0); rank[k] = n; if (n > best) best = n; });
+      same = best >= 2 ? Object.keys(rank).filter(function (k) { return rank[k] === best; }).map(Number) : [];
+    }
     if (same.length === 1) { hwSet(slug, same[0]); return { i: same[0] }; }
-    return slug.charAt(0) === "~" && open.length ? { ask: open } : null;      // the student's own scan: ask once
+    return own && open.length ? { ask: open } : null;      // the student's own scan: ask once
   }
   // How a line gets done (23 Dec 2026, Alex: "make sure students cant cheat the system"; "even if they fall off with the band that can still count as practicing"):
   //   passed     one take with enough of the notes right (80% unless the teacher set go.pass), at any speed; a finished round in theory, ear training or sight-reading
@@ -418,7 +436,7 @@
   // Check me (24 Dec 2026, Alex: "this info window is too big ... a popup that needs an answer in order to disappear because people shouldn't be able to
   // accidentally press away and get stuck"): over the page, closed only by one of its buttons. run: what "rec" and "band" do
   function hwPick(i, run) {
-    var h = hwGet(), it = i < 0 ? {} : h && h.items[i]; if (!it) return; hwCss();      // -1: not homework, only the two ways to be checked [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
+    var h = hwGet(), it = i < 0 ? {} : h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });      // -1: not homework, only the two ways to be checked
     var d = el("dialog", "aam-hwc pick"), need = hwNeed(it) / 60, min = need + (need === 1 ? " minute" : " minutes"), reps = hwReps(it);
     var btn = function (cls, k, label, small, fn) { var b = el("button", cls); b.setAttribute("data-c", k); b.appendChild(el("span", "", label)); if (small) b.appendChild(el("small", "", small)); b.onclick = fn; return b; };
     var fact = function (ul, bold, text) { var li = el("li"); li.appendChild(el("b", "", bold)); li.appendChild(document.createTextNode(text)); ul.appendChild(li); };
@@ -482,7 +500,8 @@
     var m = jget("aam-hw-map") || {}, was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
     if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
     var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
-    return g.to === "scan" ? [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
+    var mine = 0; try { mine = +localStorage.getItem("aam-own-n") || 0; } catch (e) {}      // pages this device already has: no need to scan again
+    return g.to === "scan" ? mine ? [["Pick a page I already added", A + "/play/?hw=" + id + "&own=1" + t], scan] : [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
   }
   function hwNext(i) {                                     // the next line that is not done and has something to open, going round to the top; -1: none left
     var h = hwGet(); if (!h) return -1;
@@ -766,7 +785,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { free: true, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }

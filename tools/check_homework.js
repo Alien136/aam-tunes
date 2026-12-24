@@ -59,10 +59,10 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     await page.goto(P + "?tune=" + encodeURIComponent(slugs[0]) + "&player=test&beta"); await page.waitForTimeout(4500); let v = await look(page);
     expect(/^Homework 2 of 6· 0\/5 minJazz band part/.test(v.bar) && v.btns.slice(1).join() === "Change,Check me", "the page she scanned is the line she came from (" + v.bar + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-scan.png") });
-    await page.tap('#aam-play [data-r="hw-bar"] .no'); await page.waitForTimeout(200); v = await look(page); expect(v.ask && v.btns.length === 3, "Change asks again (" + v.btns + ")");
+    await page.tap('#aam-play [data-r="hw-bar"] .no'); await page.waitForTimeout(200); v = await look(page); expect(v.ask && v.btns.length === 4, "Change asks again (" + v.btns + ")");
     await page.tap('#aam-play [data-r="hw-bar"] [data-i="1"]'); await page.waitForTimeout(200);
     await page.goto(P + "?tune=" + encodeURIComponent(slugs[1]) + "&player=test&beta"); await page.waitForTimeout(4500); v = await look(page);
-    expect(v.ask && v.btns.join("|") === "Jazz band part, bars 9 to 24|Long tones, 5 minutes|Not homework" && v.sw <= 390, "another scan: asked which line it is, reminders and set tunes left out (" + v.btns.join("|") + ")");
+    expect(v.ask && v.btns.join("|") === "Jazz band part, bars 9 to 24|Long tones, 5 minutes|F major scale, 3 times at 80|Not homework" && v.sw <= 390, "another scan: asked which line it is, open lines first, reminders and apps left out (" + v.btns.join("|") + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-ask.png") });
     await page.tap('#aam-play [data-r="hw-bar"] [data-i="-1"]'); await page.waitForTimeout(200); expect(!(await look(page)).bar, "Not homework: the bar goes"); await page.reload(); await page.waitForTimeout(4500); expect(!(await look(page)).bar, "and it isn't asked again");
     const links = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-hw-map"))); expect(links[slugs[0]] === "plan1_1" && links[slugs[1]] === "plan1", "the choices are kept (" + JSON.stringify(links) + ")");

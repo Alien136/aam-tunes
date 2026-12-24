@@ -717,6 +717,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #aam-play .k-grid button { height: 48px; border-radius: 12px; background: var(--tint); color: var(--ink); font: 600 18px "Fredoka", var(--display); display: grid; place-items: center; }
 #aam-play .k-grid button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
+#aam-play .mic-help { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #15181d; box-shadow: 0 18px 60px rgba(20,24,29,.35); font: 400 16px/1.45 var(--body); } #aam-play .mic-help::backdrop { background: rgba(20,24,29,.5); }
+#aam-play .mic-help h2 { font: 700 21px/1.25 var(--display); margin: 0 0 12px; } #aam-play .mic-help ol { margin: 0 0 18px; padding: 0 0 0 22px; display: grid; gap: 10px; list-style: decimal; } #aam-play .mic-help p { margin: 0 0 18px; max-width: none; }
+#aam-play .mic-help button { display: block; width: 100%; min-height: 48px; border-radius: 999px; text-align: center; font: 700 16px/1.2 var(--body); } #aam-play .mic-help .go { background: #0c77ba; color: #fff; } #aam-play .mic-help .no { color: #0c6aa3; font-weight: 600; margin-top: 4px; }
 #aam-play .k-grid button:disabled { opacity: .35; cursor: default; }
 #aam-play .k-grid button.home { box-shadow: inset 0 0 0 2px var(--accent); }
 #aam-play .k-note { margin: 0; font-size: 13px; color: var(--muted); }
@@ -738,8 +741,9 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play.has-hw .next-line, #aam-play.has-hw [data-r="learn-next"] { display: none !important; }
 /* room to read: see roomLow() */
 #aam-play.is-take [data-r="hw-bar"], #aam-play.is-take .kstrip, #aam-play.is-take .kmore, #aam-play.is-take .key-row, #aam-play.is-take .music-row, #aam-play.is-take .hint, #aam-play.is-take [data-r="asg-bar"], #aam-play.is-take .tips-panel,
-#aam-play.is-tight:not(.is-short) [data-r="hw-bar"]:not(.ask), #aam-play.is-tight .kstrip, #aam-play.is-tight .kmore, #aam-play.is-tight .key-row, #aam-play.is-tight .hint, #aam-play.is-tight .tips-panel,
-#aam-play.is-tight.is-short .head, #aam-play.is-tight.is-short .tbar, #aam-play.is-tight2 .head, #aam-play.is-tight2 .tbar, #aam-play.is-tight2 .music-row, #aam-play.is-tight2 [data-r="hw-bar"]:not(.ask) { display: none !important; }
+#aam-play.is-tight.is-busy:not(.is-short) [data-r="hw-bar"]:not(.ask), #aam-play.is-tight.is-busy .kstrip, #aam-play.is-tight .kmore, #aam-play.is-tight .key-row, #aam-play.is-tight .hint, #aam-play.is-tight .tips-panel,
+#aam-play.is-tight.is-short .head, #aam-play.is-tight.is-short .tbar, #aam-play.is-tight2.is-busy .head, #aam-play.is-tight2.is-busy .tbar, #aam-play.is-tight2.is-busy .music-row, #aam-play.is-tight2.is-busy [data-r="hw-bar"]:not(.ask) { display: none !important; }
+@media (min-width: 760px) { #aam-play.is-tight2.has-bar:not(.is-busy) .head { display: none !important; } }      /* a short laptop window (24 Dec 2026): when nothing plays, the menu bar, the homework bar and its buttons are always there; only the title gives way */
 /* a phone on its side, on a homework line: the homework bar and the buttons share one row */
 #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2) [data-r="hw-bar"]:not(.ask) { margin-right: 262px; } #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2):not(:has(.hw-bar.ask)) .music-row { position: absolute; right: 16px; top: 20px; width: 250px; justify-content: flex-end; }
 #aam-play.is-tight.is-short.has-hw .music-row .seg, #aam-play.is-tight.is-short.has-hw .music-row .ks-now, #aam-play.is-tight.is-short.has-hw .music-row .lbl, #aam-play.is-tight.is-short.has-hw .music-row [data-r="fix-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="ch-btn"] { display: none; }
@@ -2002,10 +2006,51 @@ function aamBoot(TUNE) {
   }
   var fingerNote = function (written) { var f = FG && FG.fing[written]; return f && f[1] ? f[1] : ""; };
   var MIC_SILENT = "The microphone is on, but no sound is reaching the player. Tap anywhere on the screen once. If nothing changes: disconnect Bluetooth headphones, close other apps that use the microphone, then reload this page.";
+  // The microphone, asked for once and answered for sure (24 Dec 2026: a student's Safari had said no, Try again asked nothing, and she could not tell what to do).
+  //   - the browser's question is on screen: the page says so, and Close really closes (an answer that comes later starts nothing)
+  //   - no: the steps for this browser. Safari asks again only after a reload, so the button reloads and the student goes on from the same place
+  var MIC_OFF = { off: 1 }, micTry = 0;
+  function micOpen(what, say) {
+    var my = ++micTry, t1 = setTimeout(function () { if (micTry === my) say("Your browser is asking to use the microphone. Press Allow."); }, 1200), t2 = setTimeout(function () { if (micTry === my) micHelp({ name: "NotAllowedError", waits: true }, what); }, 20000);
+    var over = function () { clearTimeout(t1); clearTimeout(t2); if (micTry !== my) throw MIC_OFF; micShut(); };
+    return ear.start().then(function () { over(); if (!ear.stream()) throw MIC_OFF; }, function (e) { over(); throw e; });
+  }
+  function micCancel0() { if (!ear.stream()) micCancel(); }
+  function micCancel() { micTry++; if (!ear.stream()) ear.stop(); }
   var micWhy = function (e) {
+    var n = e && e.name;
     return e && e.message === "nomic" ? "This browser can't use the microphone. Try Chrome or Safari."
-      : "The microphone is blocked. Allow it for this site in your browser's settings, then try again.";
+      : n === "NotFoundError" || n === "OverconstrainedError" ? "No microphone was found. Plug one in, then try again."
+      : n === "NotReadableError" || n === "AbortError" ? "Another app is using the microphone. Close it (a video call, for example), then try again."
+      : "The microphone is blocked for this page.";
   };
+  function micSteps(e) {                                   // what to do, in this browser's own words
+    var U = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(U) || (/Macintosh/.test(U) && navigator.maxTouchPoints > 1), droid = /Android/.test(U), mac = /Macintosh/.test(U) && !ios, app = /CriOS|EdgiOS|FxiOS/.exec(U), fox = /Firefox/.test(U), saf = /Safari/.test(U) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(U), nm = saf ? "Safari" : fox || /FxiOS/.test(U) ? "Firefox" : /Edg/.test(U) ? "Edge" : "Chrome";
+    var go = "Press <b>Reload and try again</b>, then <b>Allow</b>.";
+    if (app) return ["Open the <b>Settings</b> app, find <b>" + nm + "</b> and turn on <b>Microphone</b>.", "Come back here. " + go];
+    if (ios) return [go, "No question? Tap the button beside the web address, then <b>Website Settings</b> (it may be under More), <b>Microphone</b>, <b>Allow</b>.", "Still blocked? In the <b>Settings</b> app: Apps, Safari, Microphone: <b>Ask</b>."];
+    if (saf) return [go, "No question? In the <b>Safari</b> menu: Settings, Websites, <b>Microphone</b>. Set alexattardmusic.com to <b>Allow</b>.", "Still blocked? On the Mac: System Settings, Privacy &amp; Security, Microphone. Turn on <b>Safari</b>."];
+    if (droid) return ["Tap the icon at the left of the web address, then <b>Permissions</b>. Turn on <b>Microphone</b>.", go];
+    if (fox) return ["Click the crossed-out microphone at the left of the web address and take the block off.", go];
+    return ["Click the icon at the left of the web address and turn on <b>Microphone</b>.", go, "Still blocked? " + (mac ? "On the Mac: System Settings, Privacy &amp; Security, Microphone. Turn on <b>" + nm + "</b>." : "In your computer's Settings: Privacy &amp; security, Microphone. Let <b>" + nm + "</b> use it.")];
+  }
+  var micRuns = { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); }, learn: function () { learnStart(); }, tuner: function () { openTuner(null); } };
+  function micCard(title, body, go, label) {
+    micShut(); var d = document.createElement("dialog"); d.className = "mic-help"; d.innerHTML = "<h2></h2>" + body + '<button type="button" class="go"></button><button type="button" class="no">Not now</button>'; d.querySelector("h2").textContent = title; d.querySelector(".go").textContent = label;
+    d.querySelector(".go").onclick = function () { micShut(); go(); }; d.querySelector(".no").onclick = function () { micShut(); micCancel(); }; root.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); return d;
+  }
+  function micShut() { [].forEach.call(root.querySelectorAll(".mic-help"), function (d) { d.remove(); }); }
+  function micHelp(e, what) {
+    AAM_TRACK.event("aam_mic_blocked", { why: (e && (e.name || e.message)) || "", where: what }); if (window.AAM_DEMO || e && e.message === "nomic") return;
+    var blocked = !e || !/NotFound|Overconstrained|NotReadable|Abort/.test(e.name || "");
+    micCard(blocked ? e && e.waits ? "Waiting for the microphone" : "The microphone is blocked" : "The microphone didn't start", blocked ? "<ol>" + micSteps(e).map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" : "<p>" + micWhy(e) + "</p>",
+      blocked ? function () { try { sessionStorage.setItem("aam-mic-redo", JSON.stringify({ s: TUNE.slug, w: what, t: Date.now() })); } catch (x) {} location.reload(); } : function () { micRuns[what](); }, blocked ? "Reload and try again" : "Try again");
+    try { navigator.permissions.query({ name: "microphone" }).then(function (p) { p.onchange = function () { if (p.state === "granted" && root.querySelector(".mic-help")) { micShut(); micRuns[what](); } }; }, function () {}); } catch (x) {}      // turned on in the browser while the card is up: it goes on by itself
+  }
+  setTimeout(function () {                                 // back after that reload: one tap (the browser wants one), then its question
+    var r = null; try { r = JSON.parse(sessionStorage.getItem("aam-mic-redo") || "null"); sessionStorage.removeItem("aam-mic-redo"); } catch (e) {}
+    if (r && r.s === TUNE.slug && micRuns[r.w] && Date.now() - r.t < 180000) micCard("Ready to try again", "<p>When your browser asks to use the microphone, press <b>Allow</b>.</p>", micRuns[r.w], { rec: "Record myself", band: "Play with the band", learn: "Learn the notes", tuner: "Open the tuner" }[r.w]);
+  }, 900);
 
   // ---- the tuner (its first run is also the microphone check that Learn mode relies on)
   (function () {
@@ -2062,14 +2107,14 @@ function aamBoot(TUNE) {
     var cal0 = {};
     function begin(recal) {
       $("t-msg").textContent = "Starting the microphone…"; $("t-tip").textContent = ""; $("t-go").hidden = true; show(null); $("t-hold").textContent = "";
-      ear.start().then(function () {
+      micOpen("tuner", function (m) { $("t-msg").textContent = m; }).then(function () {
         if (!live) { ear.on(heard); live = true; }
         var c = ear.cal();
         if (!c || !c.at || recal) { phase = "quiet"; samples = []; t0 = Date.now(); cal0 = {}; $("t-msg").textContent = "Step 1 of 2: stay quiet for two seconds…"; }
         else { phase = "tune"; $("t-msg").textContent = "Hold any note and bring the marker to the middle."; $("t-go").hidden = !after; }
-      }).catch(function (e) { $("t-msg").textContent = micWhy(e); });
+      }).catch(function (e) { if (e === MIC_OFF) return; $("t-msg").textContent = micWhy(e); micHelp(e, "tuner"); });
     }
-    function close() { dlg.hidden = true; if (live) { ear.off(heard); live = false; } phase = ""; after = null; heard.dead = null; }
+    function close() { if (!dlg.hidden) micCancel(); dlg.hidden = true; if (live) { ear.off(heard); live = false; } phase = ""; after = null; heard.dead = null; }
     closeTuner = close;
     openTuner = function (then) { if (state.playing) stop(); after = then || null; dlg.hidden = false; begin(false); AAM_TRACK.event("aam_tuner", { tune: TUNE.slug, instrument: TUNE.instrument || "", first_time: ear.cal() && ear.cal().at ? "no" : "yes" }); };
     $("tuner-btn").onclick = function () { if (typeof openSheet === "function") openSheet(false); openTuner(null); };      // it lives in the settings now: the sheet closes, the tuner opens
@@ -2377,14 +2422,14 @@ function aamBoot(TUNE) {
     if (state.playing) stop();
     if (pt && pt.res) ptClear();
     var go = function () {
-      ear.start().then(function () {
+      micOpen("learn", function (m) { $("learn-bar").hidden = false; $("learn-skip").hidden = true; learnSay(m, false); perShown = 0; drawScore(); }).then(function () {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = true;
         learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
         var t = learnTarget(); learnSay((IS_PIANO ? (learn.hand === "lh" ? "Left hand. " : "Right hand. ") : IS_DUET ? (learn.hand === "lh" ? "Part B. " : "Part A. ") : "") + "Your turn. Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); learnFing(); AAM_TRACK.event("aam_learn_start", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", notes: learn.seq.filter(function (m) { return m >= 0; }).length }); perShown = 0; drawScore(); ear.off(learnHear); ear.on(learnHear);
-      }).catch(function (e) { $("learn-bar").hidden = false; learnSay(micWhy(e), false); $("learn-skip").hidden = true; perShown = 0; drawScore(); });
+      }).catch(function (e) { if (e === MIC_OFF) return; $("learn-bar").hidden = false; learnSay(micWhy(e), false); $("learn-skip").hidden = true; perShown = 0; drawScore(); micHelp(e, "learn"); });
     };
     go();                                                // one tap: no microphone check first. The level and the tuning are worked out while they play (learnHear), and the check is offered only if nothing can be heard
   }
@@ -2539,13 +2584,13 @@ function aamBoot(TUNE) {
   function rcHear(r) { if (!rc.on) return; hearCount(r); pt.frames.push({ t: (Date.now() - rc.t0) / 1000, m: r.ok ? r.midi : null, r: r.rms }); }
   function rcStart() {
     if (!ptCan() || rc.on) return; learnStop(); if (state.playing) stop(); if (pt.res) ptClear();
-    $("pt-bar").hidden = false; ptButtons(false); $("pt-msg").textContent = "Starting the microphone…"; roomTake(true); perShown = 0; drawScore();
-    ear.start().then(function () {
-      pt.frames = []; pt.key = keyState.key; pt.view = state.view; rc.on = true; rc.t0 = Date.now(); recMedia(); ear.off(rcHear); ear.on(rcHear); $("pt-stop").hidden = false; $("pt-close").hidden = true;
+    $("pt-bar").hidden = false; ptButtons(false); $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
+    micOpen("rec", function (m) { $("pt-msg").textContent = m; }).then(function () {
+      roomTake(true); pt.frames = []; pt.key = keyState.key; pt.view = state.view; rc.on = true; rc.t0 = Date.now(); recMedia(); ear.off(rcHear); ear.on(rcHear); $("pt-stop").hidden = false; $("pt-close").hidden = true;
       var tick = function () {
         if (state.playing) return rcStop(); var s = Math.floor((Date.now() - rc.t0) / 1000); $("pt-msg").textContent = (keyWord() ? keyWord() + "  ·  " : "") + "Recording " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) + (keyWord() ? "" : "  ·  Your own speed, then Stop."); if (s >= 300) rcStop(); };
       tick(); rc.timer = setInterval(tick, 500); AAM_TRACK.event("aam_record_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
-    }).catch(function (e) { roomTake(false); $("pt-msg").textContent = micWhy(e); ptButtons(false); });
+    }).catch(function (e) { if (e === MIC_OFF) return; roomTake(false); $("pt-msg").textContent = micWhy(e); ptButtons(false); pt.mode = "rec"; $("pt-again").hidden = false; micHelp(e, "rec"); });
   }
   function rcStop(drop) {
     if (!rc.on) return; rc.on = false; clearInterval(rc.timer); $("pt-stop").hidden = true; $("pt-close").hidden = false; ear.off(rcHear); roomTake(false);
@@ -2570,6 +2615,7 @@ function aamBoot(TUNE) {
   }
   function ptClear() {
     if (rc.on) { rcStop(true); return; }
+    if (!pt.on) { micCancel0(); roomTake(false); }         // closed while the browser was still asking
     pt.res = null; $("pt-bar").hidden = true; $("pt-btn").setAttribute("aria-pressed", "false");
     var svg = score.querySelector("svg"); if (svg) [].slice.call(svg.querySelectorAll(".pt-good, .pt-time, .pt-bad, .pt-miss")).forEach(function (e) { e.classList.remove("pt-good", "pt-time", "pt-bad", "pt-miss"); });
     if (pt.audio) { pt.audio.pause(); ptHearLbl(false); }
@@ -2582,16 +2628,16 @@ function aamBoot(TUNE) {
     pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps };
     try { Tone.start(); } catch (e) {}
     $("pt-bar").hidden = false; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");
-    $("pt-msg").textContent = "Starting the microphone…"; roomTake(true); perShown = 0; drawScore();
-    ear.start().then(function () {
-      pt.on = true; $("pt-stop").hidden = false; $("pt-close").hidden = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
+    $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
+    micOpen("band", function (m) { $("pt-msg").textContent = m; }).then(function () {
+      roomTake(true); pt.on = true; $("pt-stop").hidden = false; $("pt-close").hidden = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
       recMedia(); pt.t0 = Date.now(); pt.mode = "band"; pt.live = [];
       state.hear = false; syncDemo(); state.countin = true; state.reps = 1;          // just the student, once through, after two bars of count-in
       ear.off(ptHear); ear.on(ptHear);
       $("pt-msg").textContent = (keyWord() ? keyWord() + ": count-in" : "Two bars of count-in") + ", then play.";
       $("play").onclick();
       AAM_TRACK.event("aam_playthrough_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
-    }).catch(function (e) { roomTake(false); $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); $("pt-again").hidden = false; });
+    }).catch(function (e) { if (e === MIC_OFF) return; roomTake(false); $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); pt.mode = "band"; $("pt-again").hidden = false; micHelp(e, "band"); });
   }
   function ptFinish() {                                   // the band has stopped. A student who is behind it and still playing is heard to the end of the line
     if (pt.tail) return;
@@ -2982,7 +3028,8 @@ function aamBoot(TUNE) {
     return b.bot - (a.top < 30 ? 0 : a.top) > score.clientHeight + 3;
   }
   function keyWord() { return $("ks-now").textContent.trim(); }      // "F major" on an exercise that goes through the keys: its key buttons are away during a take
-  function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); modeShow(); }
+  function roomBusy() { var b = state.playing || room.take, was = root.classList.contains("is-busy"); if (b === was) return; root.classList.toggle("is-busy", b); if (room.lvl) { perShown = 0; drawScore(); } }      // the homework bar and the menus step aside only while something plays
+  function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomBusy(); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); modeShow(); }
   function drawScore() {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
@@ -3954,7 +4001,7 @@ function aamBoot(TUNE) {
   function setIcon(p) {
     var ic = p ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
     $("play-ic").innerHTML = ic; $("p-play-ic").innerHTML = ic;
-    $("play").setAttribute("aria-label", p ? "Stop" : "Play"); $("p-play").setAttribute("aria-label", p ? "Stop" : "Play"); modeShow();
+    $("play").setAttribute("aria-label", p ? "Stop" : "Play"); $("p-play").setAttribute("aria-label", p ? "Stop" : "Play"); roomBusy(); modeShow();
   }
   function stop() {
     AAM_TRACK.stop();
@@ -6429,7 +6476,7 @@ function aamLibrary() {
       } else AAM_MINE.settle().then(function () { menu(current); });
     };
   }
-  function pickTune(slug) { if (slug !== menuFor) go(slug); else open(false); }
+  function pickTune(slug) { if (slug !== menuFor || hwPicking) go(slug); else open(false); }      // choosing the piece for a homework line: the one already open can be it too (24 Dec 2026: picking it did nothing)
   // Search (22 Dec 2026): every song of every booklet on this device by name, number or booklet, not only the booklets' titles. Something that
   // looks like a booklet code offers to unlock it. Only music the student has: other booklets wait for a catalog (Alex).
   var flat = function (x) { x = String(x || "").toLowerCase(); return (x.normalize ? x.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : x).replace(/[\u2018\u2019']/g, ""); };
@@ -6936,8 +6983,10 @@ function aamLibrary() {
     $("toc").onclick = function (e) { if (e.target === $("toc")) leave(); };
   }
   // ---- homework (23 Dec 2026): the account core knows the newest planner; the bar says which line this tune is, counts the minutes on it and ticks it
+  var OWNQ = location.search;
   var HWQ = !DEMO && new URLSearchParams(location.search).get("hw") || "";
   function hwBar(slug) {
+    var own = (CAT.pdfs || []).filter(function (p) { return p.id === AAM_MINE.PDF; })[0]; try { localStorage.setItem("aam-own-n", String(own ? own.tunes.length : 0)); } catch (e) {}
     var bar = $("hw-bar"); if (DEMO || !bar || !signedHere()) return;
     acctCore().then(function (A) {
       if (!A || !A.hw) return;
@@ -6946,7 +6995,7 @@ function aamLibrary() {
       var draw = function () {
         var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null; bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
         if (r.ask) {
-          bar.classList.add("ask"); bar.innerHTML = "<p>Is this homework? Pick the line and your minutes count for it.</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
+          bar.classList.add("ask"); bar.innerHTML = "<p>" + (slug.charAt(0) === "~" ? "Which homework is this piece? Your minutes on it count for that line, also the ones from before." : "Is this homework? Pick the line and your minutes count for it.") + "</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
           return;
         }
@@ -6957,7 +7006,7 @@ function aamLibrary() {
       }, opened = -1;
       var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }); };      // Check me: the pop-up is in account/header.js
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
-      window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); });
+      window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); else if (A.hw.loose) A.hw.loose(e.detail.name, e.detail.secs, true); });
       window.addEventListener("aam-take", function (e) {
         var d = e.detail, i = line(d.name), h = A.hw.get(), here = A.hw.open(slug, t.title); if (i < 0) { if (here && here.i >= 0 && h.items[here.i].go && h.items[here.i].go.key) d.say("This homework is in " + h.items[here.i].go.key + "."); return; }
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
@@ -7092,7 +7141,9 @@ function aamLibrary() {
     if (code && canStore) { try { history.replaceState(null, "", location.pathname + (want ? "?tune=" + encodeURIComponent(want) + TESTQ : TESTQ ? "?" + TESTQ.slice(1) : "")); } catch (e) {} }   // the code doesn't stay in the address bar
     if (DEMO && !(want && mine(want))) want = (myPdfs()[0] || { tunes: [] }).tunes[0];
     if (want && mine(want)) start(want); else gate(want);
-    if (hwPicking && !/[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { open(true); }, 400);
+    var ownFirst = /[?&]own=1(&|$)/.test(OWNQ);
+    if (hwPicking && !/[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { open(true); if (!ownFirst) return;      // "Pick a page I already added": the list opens at My music
+      var h = [].filter.call($("lib-menu").querySelectorAll(".lib-pdf"), function (x) { return /My music/.test(x.textContent) && x.offsetParent; }).pop(); if (h) $("lib-menu").scrollTop = Math.max(0, h.getBoundingClientRect().top - $("lib-menu").getBoundingClientRect().top + $("lib-menu").scrollTop - 64); }, 400);
   }).catch(function (e) { $("err").textContent = "Something went wrong opening the player (" + ((e && e.message) || e) + "). Reload the page and try again."; });
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aamLibrary); else aamLibrary();

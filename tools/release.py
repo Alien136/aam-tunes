@@ -26,6 +26,9 @@ if r.returncode != 0:
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_range.js")] + FROM, cwd=ROOT)      # no key asks for a note the instrument does not have
 if r.returncode != 0:
     sys.exit("NOT released: a tune asks for a note its instrument does not have (above).")
+r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_student.js")] + FROM, cwd=ROOT)      # the menus and the homework bar never disappear, a blocked microphone is answered, a scanned piece gets its credit
+if r.returncode != 0:
+    sys.exit("NOT released: a student check failed (above).")
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_features.js")] + FROM, cwd=ROOT)      # tuner, Learn mode, cloud, contents search, PDF download, play bar
 if r.returncode != 0:
     sys.exit("NOT released: a feature check failed (above).")

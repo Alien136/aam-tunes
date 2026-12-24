@@ -1,5 +1,12 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 24 Dec 2026: v1.16 (daily homework, piano scan slurs, one swing choice, range, student fixes). NOT in it: the start button and the site's sliding menu
+- **One start button is held back** (Alex: "lets keep working on these"): `ONE_START` in the player. The test copy has it true; `tools/release.py` refuses until it is false in the release copy, or `--with-start`. A release copy also needs the old button checks: reverse `git diff 6ea82c7^ 32de6b7 -- tools/check_features.js tools/check_record.js` in the worktree.
+- **Sliding menu and homework pill**: still behind `BT` in account/header.js.
+- **Range**: `RANGES`, `fit`, `octAt`, `soundOct`, `canKey` in the player; `section.low` in a tune file is the ending for the lowest key (`low_ending` in tools/book_player.py).
+- **Microphone**: `micOpen`, `micHelp`, `micSteps`, `micRuns`. **Room**: `.is-busy`. **Credit**: `hwLoose`, `hwCollect`, `hwOpen` in account/header.js.
+- **Scan service v32 is live** (days, once, carry rule, everyone in My students). `AAM_INK=1` switches hairpins on.
+
 ## 24 Dec 2026: test copy after v1.15 (waiting for Alex)
 - **Homework for every day**: planner item fields days, nd, pd (no rules change). `hwView` (today's view, what every page reads through `hw.get`), `hwRaw` (writing), `hwDay`, `hwTally`, `hwDots` in account/header.js; `done` in the account now means done at least once. Player, header and account page go out together. The teacher's day counts need service v31. Check: tools/check_days.js 19.
 - **Even or swung eighths**: stays in Practice settings (Alex's choice); `KEY8` in the player makes it one choice per Welcome Booklet.
