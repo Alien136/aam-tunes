@@ -18,9 +18,14 @@ FROM = []
 if "--from" in sys.argv:                                                                      # a "ship now" fix: release this file (a copy of the last release plus the fix), not the test copy
     SRC = os.path.abspath(sys.argv[sys.argv.index("--from") + 1]); FROM = ["--file", SRC]
     assert "--version" in sys.argv and "--notes" in sys.argv, "--from needs --version X.Y.Z and --notes <file with the change-log lines>"
+if "var ONE_START = true;" in open(SRC, encoding="utf-8").read() and "--with-start" not in sys.argv:
+    sys.exit("NOT released: the one start button is still being worked on (Alex, 23 Dec 2026). Release a copy with ONE_START = false, or add --with-start once he says ship it.")
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_release.js")] + FROM, cwd=ROOT)
 if r.returncode != 0:
     sys.exit("NOT released: the check found problems (above).")
+r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_range.js")] + FROM, cwd=ROOT)      # no key asks for a note the instrument does not have
+if r.returncode != 0:
+    sys.exit("NOT released: a tune asks for a note its instrument does not have (above).")
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_features.js")] + FROM, cwd=ROOT)      # tuner, Learn mode, cloud, contents search, PDF download, play bar
 if r.returncode != 0:
     sys.exit("NOT released: a feature check failed (above).")
