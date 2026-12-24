@@ -1,0 +1,20 @@
+/* Blog posts: title first, calm pictures, easy reading. Goes site-wide (single posts only) when Alex ships it. */
+.single-post #primary{margin:28px 0 0!important}
+.single-post article.ast-article-single{max-width:768px;margin:0 auto;padding-top:0!important}
+.single-post .entry-header{display:flex;flex-direction:column}
+.single-post .entry-header .post-thumb-img-content{order:5;margin:18px 0 0!important}
+.single-post .entry-header .post-thumb-img-content img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 30%;border-radius:16px;display:block}
+.single-post h1.entry-title{font-size:clamp(31px,4.6vw,46px)!important;line-height:1.1!important;letter-spacing:-.02em;margin:0 0 8px!important;text-wrap:balance}
+.single-post .entry-content{font-size:18px;line-height:1.65}
+.single-post .entry-content p,.single-post .entry-content li{font-size:inherit!important;line-height:inherit!important}
+.single-post .entry-content .has-small-font-size{font-size:14px!important;color:#5a626d}
+.single-post .entry-content p{margin-bottom:20px}
+.single-post .entry-content li{margin-bottom:8px}
+.single-post .entry-content h2{font-size:clamp(25px,3.2vw,32px)!important;line-height:1.18!important;margin:44px 0 14px!important;text-wrap:balance}
+.single-post .entry-content h3{font-size:clamp(21px,2.4vw,24px)!important;line-height:1.25!important;margin:30px 0 10px!important}
+.single-post .entry-content hr.wp-block-separator{display:none}
+.single-post .entry-content figure.wp-block-image{margin:22px 0 26px!important;text-align:left}
+.single-post .entry-content figure.wp-block-image img{width:auto!important;max-width:100%!important;max-height:340px;height:auto!important;border-radius:14px}
+.single-post .entry-content figure.aam-wide img{width:100%!important;max-height:none}
+.single-post .entry-content .aam-try{background:#f3f8fc;border-radius:16px;padding:20px 22px;margin:28px 0}
+.single-post .entry-content .aam-try p:last-child,.single-post .entry-content .aam-try ol:last-child{margin-bottom:0}

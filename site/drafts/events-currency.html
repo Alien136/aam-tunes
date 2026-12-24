@@ -1,0 +1,18 @@
+<script>
+(function () {   // prices follow the visitor: dollars in the Americas, yen in Asia, euros everywhere else. Read from the clock setting of the device, nothing is sent or stored. The buttons change it by hand.
+  var P = { eur: ["€350", "€450", "€1,200", "€600"], usd: ["$380", "$480", "$1,300", "$650"], jpy: ["¥60,000", "¥78,000", "¥210,000", "¥105,000"] }, N = { usd: "US dollars", eur: "euros", jpy: "yen" };
+  var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  var now = /^(America|US|Canada)\//.test(tz) || tz === "Pacific/Honolulu" ? "usd" : /^Asia\//.test(tz) && !/Nicosia|Famagusta/.test(tz) ? "jpy" : "eur";
+  function run() {
+    var box = document.querySelector("#packages"); if (!box || box.dataset.cur) return; box.dataset.cur = 1;
+    var spans = [].filter.call(box.querySelectorAll("span"), function (s) { return /^€[\d,]+$/.test(s.textContent.trim()); }), links = box.querySelectorAll('a[href*="book-a-gig"]');
+    if (spans.length !== 4) return;
+    var bar = document.createElement("div"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Show prices in"); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px;color:#DDE1E7";
+    bar.innerHTML = "<span>Prices in</span>" + ["usd", "eur", "jpy"].map(function (c) { return '<button type="button" data-c="' + c + '" style="font:700 15px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid #E2B552;cursor:pointer;text-transform:none;letter-spacing:0">' + N[c].charAt(0).toUpperCase() + N[c].slice(1) + "</button>"; }).join("");
+    box.querySelector("h2").parentNode.insertBefore(bar, box.querySelector("h2").nextSibling.nextSibling);
+    function show(c) { spans.forEach(function (s, i) { s.textContent = P[c][i]; }); [].forEach.call(bar.querySelectorAll("button"), function (b) { var on = b.dataset.c === c; b.setAttribute("aria-pressed", on); b.style.background = on ? "#E2B552" : "transparent"; b.style.color = on ? "#15181D" : "#fff"; }); }
+    bar.onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.c); }; show(now);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+})();
+</script>
