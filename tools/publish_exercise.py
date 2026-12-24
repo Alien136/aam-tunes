@@ -57,6 +57,9 @@ class Abc:
         return pre + (n.letter + "," * (1 - o) if o <= 1 else n.letter.lower() + "'" * (o - 2))
 
 
+RANGE = {"alto": (58, 89), "tenor": (58, 89), "bari": (58, 89), "soprano": (58, 89), "clarinet": (52, 91), "trumpet": (54, 84), "flute": (60, 96)}      # written notes, lowest and highest (RANGES in the player)
+
+
 def build_item(it, inst, pdf_title, chapter):
     steps, semis, _ = g.INSTRUMENTS[inst]
     ck = it["concert_key"]; minor = ck.endswith("m"); kn = g.parse_note(ck.rstrip("m"))
@@ -105,6 +108,15 @@ def build_item(it, inst, pdf_title, chapter):
         abc.append(" ".join(s.split())); marks.append(mk)
     tab = it.get("tab", "Notes")
     sec = dict(id="notes", title=tab, tab=tab, desc=it.get("desc", "").rstrip("."), rh=ev, lh=[], abc=dict(rh=abc, marks=marks))
+    if it.get("low"):                                                     # the ending for the key at the bottom of the instrument
+        lo = build_item(dict({k: v for k, v in it.items() if k != "low"}, rh=it["low"], checked=True), inst, pdf_title, chapter)["sections"][0]
+        sec["low"] = dict(rh=lo["rh"], abc=lo["abc"])
+    if inst in RANGE and not it.get("checked"):                           # every key the student is taken through has to be playable (24 Dec 2026: low A on alto)
+        a, z = RANGE[inst]
+        for k in range(-5, 7) if it.get("keys", "off") != "off" else (0,):
+            ps = [e[1] + SOUNDS_BELOW[inst] + k for e in ev]
+            if sec.get("low") and min(ps) < a: ps = [e[1] + SOUNDS_BELOW[inst] + k for e in sec["low"]["rh"]]
+            assert a <= min(ps) and max(ps) <= z, "%s: in the key %+d half steps away it leaves the %s (written %d to %d, the instrument has %d to %d)" % (it["slug"], k, inst, min(ps), max(ps), a, z)
     T = it.get("tempo", 80)
     tune = dict(format="aam-tune/1", slug=it["slug"], title=it["title"], subtitle=it.get("subtitle") or (pdf_title + (" · " + chapter if chapter and chapter != it["title"] else "")),
                 instrument=inst, concert_key=ck, native=semis % 12, style=it.get("style", "click"), keys=it.get("keys", "off"), hide=it.get("hide", ["solo"]),

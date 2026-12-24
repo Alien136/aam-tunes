@@ -339,16 +339,17 @@
 #aam-play .hw-bar.ask { flex-wrap: wrap; padding: 10px 12px; } #aam-play .hw-bar.ask p { flex: 1 1 100%; font-weight: 600; white-space: normal; }
 #aam-play .hw-bar.ask .l { flex: 1 1 100%; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; } #aam-play .hw-bar.ask .l button { min-height: 44px; border-radius: 10px; text-align: left; line-height: 1.3; padding: 6px 12px; width: 100%; }
 /* While Learn is listening the Play buttons are hidden: a first-time student tapped Play, the band started and Learn stopped (19 Dec 2026). */
-#aam-play.is-learning [data-r="play"] { visibility: hidden; pointer-events: none; }
+#aam-play.is-learning [data-r="play"], #aam-play.is-learning:not(.one-start) [data-r="p-play"] { visibility: hidden; pointer-events: none; }
+#aam-play:not(.one-start) [data-r="p-play-t"], #aam-play:not(.one-start) .music-row .seg.mode { display: none; }
 /* One start button (24 Dec 2026): a student tapped Learn, heard nothing and pressed Play; Alex pressed Check me to start. Now Play, Learn and Check me only choose; the big button below
    starts the chosen one, says which in a word, and is Stop while anything runs. The two old buttons stay in the page unseen: they carry the state other code reads. */
-#aam-play .music-row [data-r="learn-btn"], #aam-play .music-row [data-r="pt-btn"] { display: none !important; }
+#aam-play.one-start .music-row [data-r="learn-btn"], #aam-play.one-start .music-row [data-r="pt-btn"] { display: none !important; }
 #aam-play .music-row .seg.mode { flex: none; margin-left: auto; overflow: visible; } #aam-play .music-row .seg.mode[hidden] { display: none; } #aam-play .music-row .seg.mode:not([hidden]) ~ .chip.next-line { margin-left: 0; }
-#aam-play .pbar button.play { width: auto; min-width: 104px; padding: 0 18px 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 17px/1 var(--body); white-space: nowrap; }
+#aam-play.one-start .pbar button.play { width: auto; min-width: 104px; padding: 0 18px 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 17px/1 var(--body); white-space: nowrap; }
 #aam-play .pbar .play svg { flex: none; } 
 @media (max-width: 620px) { #aam-play .music-row .seg.mode button { padding: 9px 10px; } }
-@media (max-width: 379px) { #aam-play .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 7px; } }
-@media (max-width: 339px) { #aam-play .pbar button.play { min-width: 56px; padding: 0; } #aam-play .pbar button.play span { display: none; } }
+@media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 7px; } }
+@media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 56px; padding: 0; } #aam-play.one-start .pbar button.play span { display: none; } }
 #aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
 #aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
@@ -716,6 +717,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #aam-play .k-grid button { height: 48px; border-radius: 12px; background: var(--tint); color: var(--ink); font: 600 18px "Fredoka", var(--display); display: grid; place-items: center; }
 #aam-play .k-grid button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
+#aam-play .k-grid button:disabled { opacity: .35; cursor: default; }
 #aam-play .k-grid button.home { box-shadow: inset 0 0 0 2px var(--accent); }
 #aam-play .k-note { margin: 0; font-size: 13px; color: var(--muted); }
 #aam-play .a-link { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--tint); color: var(--ink); font: 13px var(--body); } #aam-play [data-r="adlg"] .install-btn { margin: 0; width: 100%; }
@@ -1163,6 +1165,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 <script>
 // >>> SETTINGS
 var PLAYER_VERSION = "test copy";    // stamped by tools/release.py when a version is released
+var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex, 23 Dec 2026: keep working on it, so tools/release.py refuses a release while this is true
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
 var STUDENT_HOME_LABEL = "All apps";         // what the link says. Leave "" for "Student login" (or "Website" while the address above is "/")
@@ -1244,6 +1247,40 @@ function aamBoot(TUNE) {
   var keyState = { key: Math.max(-5, Math.min(6, TUNE.start_key | 0)), inst: NATIVE };   // start_key: an exercise that begins away from its written key (the booklet starts on B♭ or C)
   try { var kv = JSON.parse(localStorage.getItem("aam-keys") || "{}")[TUNE.slug]; if (kv) { keyState.key = kv[0] | 0; keyState.inst = [0, 2, 9].indexOf(kv[1]) >= 0 ? kv[1] : NATIVE; } } catch (e) {}
   if (TUNE.keys) MAJ[6] = "F#";                                // the exercises through the keys are drawn with six sharps there, as the booklet prints them: F sharp, not G flat
+  // ---------- what the instrument can play (24 Dec 2026, Alex: a student's B flat scale on alto asked for a low A, which the horn does not have). Written notes, lowest and highest
+  // (the booklets' own fingering charts; saxophone to high F). No line is shown or played past them: an exercise that goes through the keys brings its own ending for the key at the
+  // bottom of the horn (section.low, as the printed page has it); any other line moves an octave; a key that still does not fit can't be chosen.
+  var RANGES = { alto: [58, 89], tenor: [58, 89], bari: [58, 89], soprano: [58, 89], clarinet: [52, 91], trumpet: [54, 84], flute: [60, 96] }, WOFF = { alto: 9, bari: 21, tenor: 14, soprano: 2, clarinet: 2, trumpet: 2 }[TUNE.instrument] || 0, octs = {}, lineP = null;
+  TUNE.sections.forEach(function (s) {
+    if (!s.low || !RANGES[TUNE.instrument]) return;
+    var full = s.full || { rh: s.rh, abc: s.abc }, least = Math.min.apply(null, full.rh.map(function (e) { return e[1]; })); s.full = full;
+    s.isLow = function () { return least + WOFF + keyState.key < RANGES[TUNE.instrument][0]; };
+    ["rh", "abc"].forEach(function (k) { Object.defineProperty(s, k, { configurable: true, enumerable: true, get: function () { return s.isLow() ? s.low[k] : full[k]; } }); });
+  });
+  function shiftOf(k) { var v = ((k + keyState.inst - NATIVE) % 12 + 12) % 12; return v > 6 ? v - 12 : v; }
+  function reader() {                                      // whose fingers: the tune's own instrument, or on a concert-pitch tune the one the student said they play
+    if (TUNE.instrument && keyState.inst === NATIVE) return TUNE.instrument;
+    var p = null; try { p = localStorage.getItem("aam-play-as"); } catch (e) {}
+    if (p && RANGES[p] && ({ alto: 9, tenor: 2, clarinet: 2, trumpet: 2, flute: 0 })[p] === keyState.inst) return p;
+    return keyState.inst === 9 ? "alto" : keyState.inst === 2 ? "tenor" : "";
+  }
+  function lineAt(k) {                                     // the written notes of the whole tune in key k, before any octave move
+    if (!lineP) { lineP = []; TUNE.sections.forEach(function (s) { var duet = TUNE.hand_labels && TUNE.hand_labels[1] === "Part B"; (s.full || s).rh.concat(duet ? s.lh || [] : []).forEach(function (e) { lineP.push([e[1] + WOFF, s]); }); }); }
+    var v = shiftOf(k), was = keyState.key, low = [], out = []; keyState.key = k; TUNE.sections.forEach(function (s) { if (s.isLow && s.isLow()) low.push(s); }); keyState.key = was;
+    lineP.forEach(function (p) { if (low.indexOf(p[1]) < 0) out.push(p[0] + v); }); low.forEach(function (s) { s.low.rh.forEach(function (e) { out.push(e[1] + WOFF + v); }); });
+    return out;
+  }
+  function fit(k) {                                        // -> [octaves to move it by, in half steps; how many notes are still out of reach]
+    var who = reader(), id = k + "|" + keyState.inst + "|" + who; if (octs[id]) return octs[id];
+    var R = RANGES[who]; if (!R || /piano/.test(TUNE.instrument || "") || TUNE.keys === "off" && TUNE.instrument) return (octs[id] = [0, 0]);
+    if (TUNE.instrument && keyState.inst === NATIVE) { var home = lineAt(0); if (home.length) R = [Math.min(R[0], Math.min.apply(null, home)), Math.max(R[1], Math.max.apply(null, home))]; }      // music that goes further in its own key (a student's own page) stays as it is
+    var L = lineAt(k), best = null; [0, 12, -12].forEach(function (o) { var n = L.filter(function (m) { return m + o < R[0] || m + o > R[1]; }).length; if (!best || n < best[1]) best = [o, n]; });
+    return (octs[id] = best);
+  }
+  function octAt(k) { return fit(k)[0]; }
+  function soundOct(k) { return TUNE.instrument && keyState.inst === NATIVE ? octAt(k) : 0; }      // a concert-pitch tune sounds where it is; only the reader's page moves
+  function canKey(k) { return !TUNE.instrument || keyState.inst !== NATIVE || !fit(k)[1]; }
+  if (!canKey(keyState.key)) keyState.key = Math.max(-5, Math.min(6, TUNE.start_key | 0));      // a key kept from before this rule
   function shownKey(inst) { return (MINOR ? MIN : MAJ)[(pcOf(HOMEROOT) + keyState.key + (inst == null ? keyState.inst : inst) + 120) % 12]; }
   function spell(sym) {                                    // a concert chord name -> the name to show
     var semis = ((keyState.key + keyState.inst) % 12 + 12) % 12, m = /^([A-G])([#b]*)(.*)$/.exec(sym);
@@ -1674,15 +1711,15 @@ function aamBoot(TUNE) {
     [].forEach.call($("k-insts").children, function (b) { b.onclick = function () { stage("inst", function () { keyState.inst = +b.dataset.inst; apply(); }, b); }; });
     keyLabels = function () {
       var k = nice(shownKey()) + tail, shown = pcOf(shownKey()), home = (pcOf(HOMEROOT) + keyState.inst) % 12;
-      $("p-key-k").textContent = k;
+      $("p-key-k").textContent = k; var gray = false;
       $("p-key-i").textContent = keyState.inst === 2 ? "B♭ instrument" : keyState.inst === 9 ? "E♭ instrument" : "Concert";
       $("key-btn").textContent = "Key: " + k;
-      [].forEach.call(grid.children, function (b) { b.setAttribute("aria-pressed", +b.dataset.pc === shown ? "true" : "false"); b.classList.toggle("home", +b.dataset.pc === home); });
+      [].forEach.call(grid.children, function (b) { var k0 = ((+b.dataset.pc - pcOf(HOMEROOT) - keyState.inst) % 12 + 12) % 12, can = canKey(k0 > 6 ? k0 - 12 : k0); if (!can) gray = true; b.disabled = !can; b.setAttribute("aria-pressed", +b.dataset.pc === shown ? "true" : "false"); b.classList.toggle("home", +b.dataset.pc === home); });
       [].forEach.call($("k-insts").children, function (b) { b.setAttribute("aria-pressed", +b.dataset.inst === keyState.inst ? "true" : "false"); });
       showInst();
       var band = nice(shownKey(0)) + tail;
       $("k-note").textContent = (keyState.key ? "The outlined key is the original. " : "This is the tune's original key. ") +
-        (keyState.inst ? "You read in " + k + " while the band plays in concert " + band + "." : "");
+        (keyState.inst ? "You read in " + k + " while the band plays in concert " + band + "." : "") + (gray ? " This tune does not fit your instrument in the gray keys." : "");
     };
     function apply() {
       try { var all = JSON.parse(localStorage.getItem("aam-keys") || "{}"); all[TUNE.slug] = [keyState.key, keyState.inst]; localStorage.setItem("aam-keys", JSON.stringify(all)); } catch (e) {}
@@ -2258,7 +2295,7 @@ function aamBoot(TUNE) {
     $("learn-skip").hidden = true;                         // Skip comes back only for a note that will not go (three wrong tries, or twenty seconds on it)
     var t = learnTarget(); learnPaint();
     if (t == null) { var nxt = root.querySelector('[data-r="next-line"]'), more = !!nxt && !nxt.hidden;
-      modeOver = "play"; learnSay("You played every note. Now tap Play below and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
+      modeOver = "play"; learnSay("You played every note. Now tap Play " + (ONE_START ? "below " : "") + "and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
     learnSay(skipped ? "Skipped. Next note: " + noteName(t + EAR_SHIFT) + "." : "Next: " + noteName(t + EAR_SHIFT), false); learnFing();
   }
   function learnHear(r) {
@@ -2326,7 +2363,7 @@ function aamBoot(TUNE) {
   function learnPlayOff(on) {                            // hide both Play buttons while Learn listens, and say why in their place
     root.classList.toggle("is-learning", !!on); modeShow();
     var wh = $("now-where");
-    if (on) { if (!learnWhere) learnWhere = wh.textContent; wh.textContent = "Listening. Your turn."; }
+    if (on) { if (!learnWhere) learnWhere = wh.textContent; wh.textContent = ONE_START ? "Listening. Your turn." : "Learn is listening. Tap Stop to play with the band."; }
     else if (learnWhere) { wh.textContent = learnWhere; learnWhere = ""; }
   }
   function learnStart(hand) {
@@ -2342,7 +2379,7 @@ function aamBoot(TUNE) {
     var go = function () {
       ear.start().then(function () {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = true;
-        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key; }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
+        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
@@ -2453,7 +2490,7 @@ function aamBoot(TUNE) {
     var r = rng(), key = pt.key, view = pt.view, map = [], want = [], tps = PPQ;
     var flat = []; Object.keys(bm.bars).forEach(function (k) { bm.bars[k].forEach(function (it) { flat.push(it); }); }); flat.sort(function (a, b) { return a.k - b.k || a.beat - b.beat; });
     var tickOf = function (it) { return BT(it.k) + Math.round(it.beat * PPQ); }, bpmOf = function (spb) { return spb ? parseInt(shownTempo(Math.round(60 / spb)), 10) || Math.round(60 / spb) : 0; };
-    bm.notes.forEach(function (n, i) { if (n.k < r[0] || n.k > r[1]) return; var nx = flat[flat.indexOf(n) + 1], len = ((nx ? tickOf(nx) : BT(n.k + 1)) - tickOf(n)) / tps; if (seq[i] < 0) { if (want.length) want[want.length - 1].len += len; return; } map.push(i); want.push({ p: seq[i] + key, beat: tickOf(n) / tps, len: len }); });
+    bm.notes.forEach(function (n, i) { if (n.k < r[0] || n.k > r[1]) return; var nx = flat[flat.indexOf(n) + 1], len = ((nx ? tickOf(nx) : BT(n.k + 1)) - tickOf(n)) / tps; if (seq[i] < 0) { if (want.length) want[want.length - 1].len += len; return; } map.push(i); want.push({ p: seq[i] + key + soundOct(key), beat: tickOf(n) / tps, len: len }); });
     if (!want.length) return Promise.resolve(null);
     var ps = want.map(function (w) { return w.p; }), lo = Math.max(33, Math.min.apply(null, ps) - 13), hi = Math.min(101, Math.max.apply(null, ps) + 13);
     return takeDecode(blob).then(function (buf) {
@@ -2596,7 +2633,7 @@ function aamBoot(TUNE) {
     // there, and the whole take is moved back by that much. The smallest delay that does nearly as well as the best is taken, so music
     // that repeats (a trill) is not slid a whole figure along; a take that fits where it is stays where it is.
     var spans = [];
-    bm.notes.forEach(function (n, i) { if (seq[i] < 0 || n.k < r[0] || n.k > r[1]) return; var j = flat.indexOf(n), nx = flat[j + 1]; spans.push({ s: tickOf(n), e: nx ? tickOf(nx) : BT(n.k + 1), want: seq[i] + pt.key }); });
+    bm.notes.forEach(function (n, i) { if (seq[i] < 0 || n.k < r[0] || n.k > r[1]) return; var j = flat.indexOf(n), nx = flat[j + 1]; spans.push({ s: tickOf(n), e: nx ? tickOf(nx) : BT(n.k + 1), want: seq[i] + pt.key + soundOct(pt.key) }); });
     var fitAt = function (d) { var hits = 0, q = 0; for (var a = 0; a < fr.length; a++) { var f = fr[a]; if (!f.ok) continue; var t = f.tick - d; while (q < spans.length && spans[q].e <= t) q++; if (q >= spans.length) break; if (t >= spans[q].s && near(f, spans[q].want)) hits++; } return hits; };
     var slide = 0;
     if (spans.length >= 4) {
@@ -2611,7 +2648,7 @@ function aamBoot(TUNE) {
       if (n.k < r[0] || n.k > r[1]) return null;
       var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : BT(n.k + 1);
       if (s > last) return null;                          // stopped before this note
-      var want = seq[i] + pt.key, hit = -1, onset = null, played = {};
+      var want = seq[i] + pt.key + soundOct(pt.key), hit = -1, onset = null, played = {};
       for (var q = 0; q < fr.length; q++) {
         var f = fr[q]; if (f.tick < s - early) continue; if (f.tick >= e) break;
         if (near(f, want)) {
@@ -2967,7 +3004,7 @@ function aamBoot(TUNE) {
     score.scrollTop = 0; setSnaps(); fitGlove();
     if (state.playing) { pagingStart(); markNow(curBar, true); }
   }
-  function notationShift() { var v = ((keyState.key + keyState.inst - NATIVE) % 12 + 12) % 12; return v > 6 ? v - 12 : v; }   // semitones to move the written notes, kept near the staff
+  function notationShift() { return shiftOf(keyState.key) + octAt(keyState.key); }   // semitones to move the written notes, kept near the staff
   function paint(per, sp) {
     var opts = { add_classes: true, responsive: "resize", staffwidth: staffW(per), visualTranspose: notationShift(),
       paddingleft: 0, paddingright: 0, paddingtop: 26, paddingbottom: sp.tail + 2, selectTypes: false };
@@ -3292,8 +3329,9 @@ function aamBoot(TUNE) {
     function draw() {                                      // the other keys, written out: once for each instrument and page width
       var per = perShown || (score.clientWidth < 560 ? 2 : 4), id = keyState.inst + "|" + per + "|" + state.view; if (id === drawn || more.hidden) return; drawn = id;
       cards.forEach(function (c, i) {
-        var v = ((order[i] + keyState.inst - NATIVE) % 12 + 12) % 12;
-        try { ABCJS.renderAbc(c.querySelector(".km-m"), abcFor(state.view, per), { responsive: "resize", staffwidth: staffW(per), visualTranspose: v > 6 ? v - 12 : v, paddingleft: 0, paddingright: 0, paddingtop: 4, paddingbottom: 4, selectTypes: false }); } catch (e) {}
+        var now = keyState.key; keyState.key = order[i];      // as it is written in that key, its own ending included
+        try { ABCJS.renderAbc(c.querySelector(".km-m"), abcFor(state.view, per), { responsive: "resize", staffwidth: staffW(per), visualTranspose: notationShift(), paddingleft: 0, paddingright: 0, paddingtop: 4, paddingbottom: 4, selectTypes: false }); } catch (e) {}
+        keyState.key = now;
       });
     }
     function sync() {
@@ -3820,13 +3858,14 @@ function aamBoot(TUNE) {
     });
     TUNE.sections.forEach(function (s) {
       [["rh", 0.72], ["lh", 0.5]].forEach(function (h) {
-        s[h[0]].forEach(function (e) {
-          var off = Math.abs(e[0] - Math.floor(e[0]) - 0.5) < 0.01;      // an off-beat eighth: late when the band swings
+        var both = s.full && h[0] === "rh";                  // an exercise with its own ending for the lowest key: both are laid out, the one for the key of the moment sounds
+        (both ? s.full.rh.map(function (e) { return [e, 1]; }).concat(s.low.rh.map(function (e) { return [e, 2]; })) : s[h[0]].map(function (e) { return [e, 0]; })).forEach(function (x) {
+          var e = x[0], off = Math.abs(e[0] - Math.floor(e[0]) - 0.5) < 0.01;      // an off-beat eighth: late when the band swings
           at(T0 + Math.round(e[0] * PPQ), function (time) {
             if (off && SW) time += SW / PPQ * secPerBeat();
-            if (state.demo !== s.id || !hands[h[0]]) return;
+            if (state.demo !== s.id || !hands[h[0]] || x[1] && (x[1] === 2) !== s.isLow()) return;
             var dyn = e[3] ? e[3] / 90 : 1;                    // the note's own loudness (90 = plain), so p and f in the music are heard
-            pno(e[1] + keyState.key, Math.max(0.12, e[2] * secPerBeat() * 0.95), time, SND ? Math.max(0.2, Math.min(1, (h[1] + 0.09) * dyn + jit(0.05))) : Math.min(1, h[1] * dyn), 1.4 * mixGain("lead"));   // the written part sits in front of the band
+            pno(e[1] + keyState.key + (h[0] === "rh" || IS_DUET ? soundOct(keyState.key) : 0), Math.max(0.12, e[2] * secPerBeat() * 0.95), time, SND ? Math.max(0.2, Math.min(1, (h[1] + 0.09) * dyn + jit(0.05))) : Math.min(1, h[1] * dyn), 1.4 * mixGain("lead"));   // the written part sits in front of the band
           });
         });
       });
@@ -3853,7 +3892,7 @@ function aamBoot(TUNE) {
     var T = Tone.Transport;
     if (cycleId !== null) { T.clear(cycleId); cycleId = null; }
     if (!state.cycle || (state.reps && state.pass >= state.reps)) return;
-    cycleId = T.scheduleOnce(function () { var k = ((keyState.key + state.cycle) % 12 + 12) % 12; keyState.key = k > 6 ? k - 12 : k; }, (BT(rng()[1] + 1) - 24) + "i");
+    cycleId = T.scheduleOnce(function () { var k = keyState.key, n = 0; do { k = ((k + state.cycle) % 12 + 12) % 12; if (k > 6) k -= 12; } while (!canKey(k) && ++n < 12); keyState.key = k; }, (BT(rng()[1] + 1) - 24) + "i");
   }
   function armEnd() {
     var T = Tone.Transport, le = BT(rng()[1] + 1);
@@ -3907,6 +3946,7 @@ function aamBoot(TUNE) {
   function modeNow() { var m = modeOver || window.AAM_MODE || "play"; return modeCan(m) ? m : "play"; }
   function modeSet(m) { modeOver = ""; window.AAM_MODE = m; modeShow(); }
   function modeShow() {
+    if (!ONE_START) return;
     var m = modeNow(), b = $("p-play"), take = !!(room && room.take), run = !!(learn && learn.on && !learn.done) || take || state.playing, IC = { play: '<path d="M7 4v16l13-8z"/>', learn: '<path d="M10 17.500V5.500L19 4v11.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="7.300" cy="17.800" rx="3" ry="2.400"/><ellipse cx="16.300" cy="15.800" rx="3" ry="2.400"/>', check: '<circle cx="12" cy="12" r="7"/>' };
     $("mode").hidden = !modeCan("learn") && !modeCan("check"); [].forEach.call($("mode").querySelectorAll("button"), function (x) { var k = x.getAttribute("data-mode"); x.hidden = !modeCan(k); x.setAttribute("aria-pressed", String(k === m)); });
     $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Record" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start recording" }[m]);
@@ -4043,7 +4083,9 @@ function aamBoot(TUNE) {
   if (mq.addEventListener) mq.addEventListener("change", layout); else mq.addListener(layout);
   $("p-gear").onclick = function () { openSheet(true); };
   $("done").onclick = $("backdrop").onclick = function () { openSheet(false); };
+  root.classList.toggle("one-start", ONE_START);
   $("p-play").onclick = function () {                    // the one start button: starts what is chosen above the music, stops whatever runs
+    if (!ONE_START) return $("play").onclick();
     if (learn && learn.on && !learn.done) return learnStop();
     if (room.take || rc.on || pt.on || pt.tail) return $("pt-stop").onclick();
     if (state.playing) return $("play").onclick();
@@ -6781,8 +6823,8 @@ function aamLibrary() {
     // so a newcomer holding the wrong pack is told how to get the right one.
     var steps = [[['[data-r="inst-btn"]', '[data-r="inst-name"]'], canPick ? "This music is set for <b>" + ilow + "</b>. Play a different instrument? Tap here to change it."
                     : "This booklet is written for <b>" + ilow + "</b>. Play a different instrument? Reply to the email your booklet came in and I will send you the right one."],
-                 [['[data-r="m-learn"]'], "Start with <b>Learn</b>, then tap the big button below. It listens through your microphone and waits for you, turning each note green when you play it right."],
-                 [['[data-r="p-play"]', '[data-r="play"]'], "Know the notes? Choose <b>Play</b>, tap here and play along in time."],
+                 [[ONE_START ? '[data-r="m-learn"]' : '[data-r="learn-btn"]'], "Start with <b>Learn</b>" + (ONE_START ? ", then tap the big button below" : "") + ". It listens through your microphone and waits for you, turning each note green when you play it right."],
+                 [['[data-r="p-play"]', '[data-r="play"]'], ONE_START ? "Know the notes? Choose <b>Play</b>, tap here and play along in time." : "Know the notes? Tap <b>Play</b> and play along in time."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Start <b>slow</b>. Raise the speed a little each day until it feels easy."],
                  [['[data-r="next-line"]'], "Finished this line? Tap <b>Next</b> for the next one in your booklet."],
                  [DEMO ? ['.demo-chips'] : ['[data-r="title"]'], DEMO ? "Tap a tune here to try another one." : "Or tap the <b>title</b> to see the whole list and jump to any line, by number or by name."]]
@@ -6790,8 +6832,8 @@ function aamLibrary() {
     // A first scan (17 Dec 2026): what to do with the piece that was just read, in the order to practice it.
     if (kind === "scan") steps = [[['[data-r="p-play"]', '[data-r="play"]'], "This is your piece. Tap <b>Play</b> to hear how it goes."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Too fast? Bring the <b>speed</b> down, then raise it a little each day."],
-                 [['[data-r="m-learn"]'], "<b>Learn</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
-                 [['[data-r="m-check"]'], "<b>Check me</b> records you and shows how much of the piece you got right."],
+                 [[ONE_START ? '[data-r="m-learn"]' : '[data-r="learn-btn"]'], "<b>" + (ONE_START ? "Learn" : "Learn the notes") + "</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
+                 [[ONE_START ? '[data-r="m-check"]' : '[data-r="pt-btn"]'], ONE_START ? "<b>Check me</b> records you and shows how much of the piece you got right." : "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
                  [['[data-r="fix-btn"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
     if (force) steps.splice(3, 0, [['[data-r="score"]', '[data-r="form"]'], "Tap a <b>bar</b> to start there. To loop a part, press and hold its first bar, then slide to its last."]);      // asked for in the settings: where the looping help used to be
     steps = steps.map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });

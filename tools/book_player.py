@@ -49,9 +49,33 @@ def scale_item(slug, title, page, order, pattern, alters, minor, desc, tempo=60)
     root = B.root_note(BASE)                                       # saxophone E♭4: twelve keys from here stay between low B♭ and high F
     rh = to_bars(pattern(root, alters).replace("\\break", ""))
     ck = concert(root.midi)
-    return dict(slug=PRE + slug, title=title, page=page, style="drone", keys=order, start_key=START[order],
+    return dict(slug=PRE + slug, title=title, page=page, style="drone", keys=order, start_key=START[order], low=low_ending(root, rh),
                 tempo=tempo, concert_key=ck + ("m" if minor else ""), hide=["chords", "solo", "names"], tab="Notes", desc=desc,
                 bars=[[ck + ("m6" if minor else "maj7")]] * len(rh), rh=rh)
+
+
+def low_ending(root, rh):
+    """The same exercise without the note below the root, for the key at the bottom of the instrument (B flat on saxophone, C on flute): the horn has no
+    note under it, so the line ends on the root, as the printed page does. Same number of bars. None when the exercise never goes below its root."""
+    toks = [t for b in rh for t in b.split()]; below = [i for i, t in enumerate(toks) if midi(t) < root.midi]
+    if not below: return None
+    assert below == [len(toks) - 2] and midi(toks[-1]) == root.midi, rh      # the note before the last one, and only that
+    r, out, eighths = root.ly(), toks[:-2], len(toks) - 2                     # everything before it is eighth notes
+    if midi(out[-1]) == root.midi: out, eighths = out[:-1], eighths - 1       # ... 2 1 (7) 1: the root it stood on becomes the last note
+    left = (8 - eighths % 8) % 8 or 8; total = 8 * len(rh) - eighths
+    one = {8: "1", 6: "2.", 4: "2", 3: "4.", 2: "4", 1: "8", 5: "8~ " + r + "2", 7: "4.~ " + r + "2"}
+    end = r + one[left] if left == total else r + one[left] + "~ " + r + one[total - left]
+    bars = to_bars_ties(" ".join(out) + " " + end); assert len(bars) == len(rh), (len(bars), len(rh))
+    return bars
+
+
+def to_bars_ties(ly):
+    bars, cur, t = [], [], 0.0
+    for tok in ly.split():
+        cur.append(tok); t += DUR[re.search(r"(\d+\.*)~?$", tok).group(1)]
+        if abs(t - 4) < 1e-9: bars.append(" ".join(cur)); cur, t = [], 0.0
+    assert not cur, ly
+    return bars
 
 
 def arp_item(slug, title, page, order):
