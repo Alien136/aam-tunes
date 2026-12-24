@@ -92,7 +92,7 @@
 @media (prefers-reduced-motion:reduce){#aam-sight .fam .scanbar,#aam-sight .fam .scan-n,#aam-sight .fam .cursor,#aam-sight .fam .flip i,#aam-sight .fam .star{animation:none}#aam-sight .fam .scan-n,#aam-sight .fam .star{opacity:1;transform:none}#aam-sight .fam .cursor{transform:translateX(70px)}}
 #aam-sight.one .acct{display:none}      /* one student is open: the teacher's own sign-out and delete buttons step aside */
 #aam-sight .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#e7f1f8}#aam-sight .tabs[hidden]{display:none}#aam-sight .tabs button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer;display:grid;place-items:center;text-align:center}#aam-sight .tabs [aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,24,29,.14)}
-#aam-sight .weeks{display:grid}#aam-sight .wk{border-top:1px solid var(--line)}#aam-sight .wk:first-child{border-top:0}
+#aam-sight .weeks{display:grid}#aam-sight .newh{grid-column:1/-1;padding:18px 0 6px}#aam-sight .newh h2{margin:0 0 4px}#aam-sight .newh p{margin:0}#aam-sight .wk{border-top:1px solid var(--line)}#aam-sight .wk:first-child{border-top:0}
 #aam-sight .wkh{all:unset;box-sizing:border-box;width:100%;min-height:56px;padding:8px 2px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}#aam-sight .wkh:focus-visible{outline:3px solid #1da1f2;outline-offset:2px;border-radius:8px}#aam-sight .wkh.st{border-top:1px solid var(--line)}#aam-sight .wkh.st:first-child{border-top:0}
 #aam-sight .wt{flex:1;min-width:0;display:grid;gap:1px}#aam-sight .wt b{font:600 15.5px/1.3 var(--body)}#aam-sight .wt small,#aam-sight .wl small,#aam-sight .slt small{display:block;font:500 13.5px/1.35 var(--body);color:var(--muted)}#aam-sight .wn{font:600 14.5px/1 var(--body);white-space:nowrap}#aam-sight .wn.all{color:var(--good)}
 #aam-sight .flag{font:600 12.5px/1.2 var(--body);padding:4px 8px;border-radius:999px;background:#fdf0d2;color:#6b4a06;white-space:nowrap;justify-self:start;margin-top:4px}#aam-sight .chev{flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);margin:0 4px}#aam-sight [aria-expanded="true"]>.chev{transform:rotate(225deg) translate(-2px,-2px)}#aam-sight .chev.side{transform:rotate(-45deg)}
@@ -527,15 +527,20 @@
   function daysOld(d) { return Math.round((Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5); }
   function studioDraw() {
     var L = studio.list, box = $("studio-l"); if (!L) return; box.innerHTML = "";
-    var now = L.filter(function (x) { return daysOld(x.date) <= 28; }), old = L.filter(function (x) { return now.indexOf(x) < 0; }), did = now.filter(function (x) { return x.secs >= 60; }).length;
-    $("studio-t").hidden = false; $("studio-t").textContent = !L.length ? "No planners sent yet. Each student shows up here with their first planner." : did + " of " + now.length + " practiced since their last planner.";
+    var fresh = L.filter(function (x) { return x.new; }), now = L.filter(function (x) { return !x.new && daysOld(x.date) <= 28; }), old = L.filter(function (x) { return !x.new && now.indexOf(x) < 0; }), did = now.filter(function (x) { return x.secs >= 60; }).length;
+    $("studio-t").hidden = false; $("studio-t").textContent = !L.length ? "Nobody has signed up yet. Each student shows up here as soon as they make an account." : now.length ? did + " of " + now.length + " practiced since their last planner." : "No planners in the last four weeks.";
     var row = function (x) {
       var b = mk("button", "wkh st"), t = mk("span", "wt"); t.appendChild(mk("b", "", x.name));
-      t.appendChild(mk("small", "", !x.account ? "No account yet" : !x.confirmed ? "Hasn't confirmed the email yet" : x.secs >= 60 ? x.days + (x.days === 1 ? " day, " : " days, ") + mins(x.secs) + ". Last played " + ago(x.last) : (x.seen ? "No practice yet" : "Hasn't opened the planner") + (x.last ? ". Last played " + ago(x.last) : ""))); b.appendChild(t);
+      t.appendChild(mk("small", "", x.new ? "Signed up " + (x.joined ? shortDate(x.joined) : "") + (!x.confirmed ? ". Hasn't confirmed the email yet" : x.secs >= 60 ? ". " + x.days + (x.days === 1 ? " day, " : " days, ") + mins(x.secs) + ". Last played " + ago(x.last) : ". No practice yet") : !x.account ? "No account yet" : !x.confirmed ? "Hasn't confirmed the email yet" : x.secs >= 60 ? x.days + (x.days === 1 ? " day, " : " days, ") + mins(x.secs) + ". Last played " + ago(x.last) : (x.seen ? "No practice yet" : "Hasn't opened the planner") + (x.last ? ". Last played " + ago(x.last) : ""))); b.appendChild(t);
       if (x.untouched && x.account && daysOld(x.date) >= 4) t.appendChild(mk("span", "flag", x.untouched + " not practiced")); if (x.items) b.appendChild(mk("span", "wn" + (x.done === x.items ? " all" : ""), x.done + " of " + x.items)); b.appendChild(mk("i", "chev side"));
       b.onclick = function () { studioOne(x, true); }; return b;
     };
     now.forEach(function (x) { box.appendChild(row(x)); });
+    if (fresh.length) {                                    // an account and no planner yet (24 Dec 2026: Briana signed up and was nowhere on this page)
+      var h = mk("div", "newh"); h.appendChild(mk("h2", "", "New: no planner yet (" + fresh.length + ")")); h.appendChild(mk("p", "muted", "Everyone who makes an account shows up here until their first planner.")); box.appendChild(h);
+      fresh.slice(0, 8).forEach(function (x) { box.appendChild(row(x)); });
+      if (fresh.length > 8) { var dm = mk("details", "older"); dm.appendChild(mk("summary", "", "Show " + (fresh.length - 8) + " more")); fresh.slice(8).forEach(function (x) { dm.appendChild(row(x)); }); box.appendChild(dm); }
+    }
     if (old.length) { var d = mk("details", "older"), sm = mk("summary", "", "No planner in four weeks (" + old.length + ")"); d.appendChild(sm); old.forEach(function (x) { d.appendChild(row(x)); }); box.appendChild(d); }
   }
   function studioBack() { studio.one = null; root.classList.remove("one"); $("one").hidden = true; $("one").innerHTML = ""; if (acctSignedIn()) $("prof").hidden = false; bandShow(true); }
@@ -544,7 +549,7 @@
     studio.one = x; studio.tab = "now"; weeksOpen.one = ""; weeksMore.one = 0; if (push) try { history.pushState({ aamStudent: 1 }, ""); } catch (e) {}
     $("prof").hidden = true; $("one").hidden = false; root.classList.add("one"); bandShow(false); oneDraw(null); $("one").scrollIntoView(); track("aam_studio_open", {});
     if (SAMPLE) return oneDraw(STUDIO_SAMPLE().one(x));
-    studioAsk("studio", { student: x.email }).then(function (r) { if (studio.one === x) oneDraw(r); }, function () { if (studio.one === x) oneDraw(null, "This student couldn't be loaded. Go back and try again."); });
+    studioAsk("studio", x.new ? { student: x.email } : { student: x.email, name: x.name }).then(function (r) { if (studio.one === x) oneDraw(r); }, function () { if (studio.one === x) oneDraw(null, "This student couldn't be loaded. Go back and try again."); });
   }
   function oneDraw(r, err) {
     var x = studio.one, box = $("one"), HW = window.AAM_ACCT && window.AAM_ACCT.hw, say = function (i) { return HW ? HW.say({ go: i.go, done: i.done, how: i.how, best: i.best, bpm: i.bpm, n: i.times, clean: i.clean, from: i.from, t: i.t, days: i.days }, i.heard, false) : ""; }; box.innerHTML = "";
@@ -554,7 +559,11 @@
     var lv = r.levels || {}, NAME = { theory: "Theory", ear: "Ear training", sight: "Sight-reading" }, chips = mk("p", "tools");
     Object.keys(NAME).forEach(function (k) { if (!lv[k]) return; var c = mk("span", "", NAME[k] + " "); c.appendChild(mk("b", "", "Level " + Math.max.apply(null, Object.keys(lv[k]).map(function (i) { return lv[k][i]; })))); chips.appendChild(c); }); if (chips.children.length) box.appendChild(chips);
     var weeks = r.weeks || [], w = weeks[0], pan = mk("div", "panel"), tabs = mk("div", "tabs"), body = mk("div"); body.style.cssText = "display:grid;gap:10px"; tabs.setAttribute("role", "tablist");
-    if (!w) { box.appendChild(mk("p", "muted", "No planner yet.")); return; }
+    if (!w) {                                              // signed up, no planner: what they have done on their own, and the address a planner has to go to
+      var A4 = { player: "Play-along", theory: "Theory", ear: "Ear training", sight: "Sight-reading" }, sum = {}, tot = 0, on = 0; (r.days || []).forEach(function (d) { var s = 0; Object.keys(A4).forEach(function (k) { sum[k] = (sum[k] || 0) + (d[k] || 0); s += d[k] || 0; }); tot += s; if (s >= 60) on++; });
+      pan.appendChild(mk("p", "", tot >= 60 ? on + (on === 1 ? " day, " : " days, ") + mins(tot) + " of practice so far: " + Object.keys(A4).filter(function (k) { return sum[k] >= 60; }).map(function (k) { return A4[k] + " " + mins(sum[k]); }).join(", ") + "." : "No practice yet."));
+      if ((r.books || []).length) pan.appendChild(mk("p", "muted", "Books: " + r.books.join(", ") + "."));
+      pan.appendChild(mk("p", "muted", "No planner yet. Send it to " + x.email + " and it lands in this account.")); pan.style.cssText = "display:grid;gap:10px"; box.appendChild(pan); return; }
     [["now", "This week"], ["hist", "History"]].forEach(function (t) { var b = mk("button", "", t[1]); b.setAttribute("role", "tab"); b.setAttribute("data-t", t[0]); b.onclick = function () { studio.tab = t[0]; draw(); }; tabs.appendChild(b); }); tabs.hidden = weeks.length < 2;
     var line = function (i, k) {
       var li = mk("div", "sl" + (i.done ? " done" : "")), top = mk("div", "slt"), m = mk("i", "", i.done ? "✓" : i.secs >= 60 ? "~" : "–"), t = mk("span", "", i.t), c = i.choice || null; m.setAttribute("aria-label", i.done ? "Done" : i.secs >= 60 ? "Started" : "Not started");
@@ -582,8 +591,8 @@
     var week = [L("F major scale", { done: true, how: "passed", go: T(100), goal: 100, clean: 80, from: 60, best: 92, bpm: 80, secs: 1260, days: [d(5), d(4), d(2), d(0)] }), L("Minuet, bars 1 to 8", { go: T(90), goal: 90, secs: 720, best: 62, bpm: 60, carried: 1 }), L("Long tones, 5 minutes", { go: { to: "scan" }, carried: 1, idle: 1, hint: "ask" }), L("When the Saints", { done: true, how: "passed", go: T(80), goal: 80, clean: 80, from: 60, best: 95, bpm: 80, secs: 540, hint: "", days: [d(3), d(2), d(1)] }), L("Your band part, page 1", { go: { to: "scan" } })];
     var hist = [7, 14, 21, 28, 35, 42].map(function (n, k) { return { id: "s-" + k, date: d(5 + n), title: "Lesson " + (11 - k), days: 4, secs: 2400 + 600 * k, items: [L("C major scale", { done: true, how: "passed", best: 90, bpm: 70 }), L("Hot Cross Buns", { done: true, how: "practiced", heard: 420 }), L("Sight-reading, two lines", { done: k % 2 === 0 })] }; });
     var S = function (name, o) { return Object.assign({ name: name, email: "", date: d(5), account: true, confirmed: true, seen: true }, o); };
-    return { students: [S("Maya", { done: 4, items: 5, days: 5, secs: 5760, last: d(0), untouched: 0 }), S("Leo", { done: 2, items: 5, days: 3, secs: 2520, last: d(2), untouched: 2 }), S("Nina", { done: 0, items: 4, days: 0, secs: 0, last: d(8), untouched: 4, seen: false }), S("Omar", { done: 0, items: 3, account: false, untouched: 3 }), S("Zoe", { done: 3, items: 4, date: d(40), days: 0, secs: 0, last: null })],
-      one: function (x) { return { account: x.account, levels: { theory: { alto: 6 }, ear: { alto: 3 }, sight: { sax: 12 } }, daily: { theory: {} }, weeks: [{ id: "s-now", date: d(5), title: "Lesson 12", seen: true, days: 3, secs: 2520, items: week }].concat(hist) }; } };
+    return { students: [S("Maya", { done: 4, items: 5, days: 5, secs: 5760, last: d(0), untouched: 0 }), S("Leo", { done: 2, items: 5, days: 3, secs: 2520, last: d(2), untouched: 2 }), S("Nina", { done: 0, items: 4, days: 0, secs: 0, last: d(8), untouched: 4, seen: false }), S("Omar", { done: 0, items: 3, account: false, untouched: 3 }), S("Zoe", { done: 3, items: 4, date: d(40), days: 0, secs: 0, last: null }), S("Ivy", { new: true, email: "ivy@example.com", date: null, joined: d(1), seen: false, done: 0, items: 0, days: 1, secs: 1740, last: d(0) })],
+      one: function (x) { return x.new ? { account: true, levels: { theory: { alto: 6 } }, days: [{ day: d(0), player: 1260, theory: 60, sight: 420 }], books: ["Saxophone Welcome Booklet · Alto"], weeks: [] } : { account: x.account, levels: { theory: { alto: 6 }, ear: { alto: 3 }, sight: { sax: 12 } }, daily: { theory: {} }, weeks: [{ id: "s-now", date: d(5), title: "Lesson 12", seen: true, days: 3, secs: 2520, items: week }].concat(hist) }; } };
   }
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {

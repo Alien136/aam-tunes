@@ -890,8 +890,8 @@ def ai_annotate(im, xml, effort=None, wait=None):
 
 # ---- Hairpins and words (24 Dec 2026, Alex: "I really want a student to be able to scan a piece and have it all come out correct with slurs and
 # dynamics etc"). The note reader gives slurs, p and f, dots and accents, but no hairpins and no words (rit., a tempo, dolce). A question of its own,
-# asked beside the note check so nothing waits for it and the note check's wording stays as it was tested. One-line parts only. AAM_INK=0 switches it off.
-INK_ON = os.environ.get("AAM_INK", "1") != "0"
+# asked beside the note check so nothing waits for it and the note check's wording stays as it was tested. One-line parts only. Off until AAM_INK=1 is set: it is one more paid question a page, and Alex decides when.
+INK_ON = os.environ.get("AAM_INK", "0") == "1"
 INK_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar. Use the MACHINE'S bar
 numbers. In each bar count its notes from left to right, 1, 2, 3 ... (rests are not counted; a tied note counts).
 
@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=31, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=32, ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1440,6 +1440,17 @@ def account_mail_route():
     return cors(jsonify(ok=True))
 
 
+def same_name(s):
+    """The first name: "Sasha" and "Sasha L." are one student."""
+    return (str(s or "").split() or [""])[0].lower()
+
+
+def joined(who):
+    """The day an account was made, or None."""
+    ms = getattr(getattr(who, "user_metadata", None), "creation_timestamp", None)
+    return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).date().isoformat() if ms else None
+
+
 def practice_days(x, uid, n):
     """A student's last n days with practice, newest first."""
     today, col = datetime.date.today(), x["db"].collection("users").document(uid).collection("days"); out = []
@@ -1493,7 +1504,8 @@ def choices(x, pid):
     return dict((d.to_dict() or {}).get("lines") or {}) if d.exists else {}
 
 
-def student_report(email, n):
+def student_report(email, n, whose=""):
+    """whose: only the planners made out to that student (brothers and sisters can share a parent's address)."""
     x = fbx()
     try: who = x["auth"].get_user_by_email(email); uid = who.uid
     except Exception: return dict(ok=True, account=False, days=[])
@@ -1513,7 +1525,7 @@ def student_report(email, n):
     sv = ((s.to_dict() or {}).get("sight") or {}) if s.exists else {}
     if sv.get("placed") and isinstance(sv.get("level"), dict): levels["sight"] = {str(k): int(v) + 1 for k, v in sv["level"].items() if isinstance(v, (int, float))}
     hw = None                                                 # the newest planner, line by line, with the minutes practiced on each since it was sent
-    ps = sorted(x["db"].collection("planners").where("email", "==", email).stream(), key=lambda d: (d.get("date") or "", d.id), reverse=True)
+    ps = sorted((d for d in x["db"].collection("planners").where("email", "==", email).stream() if not whose or same_name(d.get("student")) == same_name(whose)), key=lambda d: (d.get("date") or "", d.id), reverse=True)
     weeks = []                                                # the last planners, newest first: how each week went
     for k, p in enumerate(ps[:12]):
         ds, secs = played(out, p.get("date"), ps[k - 1].get("date") or "9999" if k else "9999"); rows = planner_lines(p, out)
@@ -1521,7 +1533,7 @@ def student_report(email, n):
             if i.isdigit() and int(i) < len(rows): rows[int(i)]["choice"] = c
         weeks.append({"id": p.id, "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "items": rows, "days": ds, "secs": secs})
     if weeks: hw = weeks[0]
-    return dict(ok=True, account=True, homework=hw, weeks=weeks, daily=daily, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)))
+    return dict(ok=True, account=True, homework=hw, weeks=weeks, daily=daily, days=out, books=books, levels=levels, confirmed=bool(getattr(who, "email_verified", False)), joined=joined(who))
 
 
 @app.route("/usage", methods=["POST"])
@@ -1552,20 +1564,21 @@ def studio():
 
 @app.route("/studio", methods=["POST", "OPTIONS"])
 def studio_route():
-    """Without a student: every student with a planner, one line each. With student=<email>: that student's last planners, line by line."""
+    """Without a student: every student with a planner, one line each, then every account that has none yet ("new"), newest first (24 Dec 2026, Alex:
+    "i dont see briana"). With student=<email> (and name): that student's last planners, line by line."""
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
     bad = studio()
     if bad: return bad
     x, one = fbx(), (request.form.get("student") or "").strip().lower()
     if one:
         if not EMAIL_RE.match(one): return no("That doesn't look like a student's address.")
-        return cors(jsonify(student_report(one, 90)))
+        return cors(jsonify(student_report(one, 90, (request.form.get("name") or "")[:80])))
     mine = {}
     for d in x["db"].collection("planners").stream():
-        e = d.get("email")
-        if e and (e not in mine or (d.get("date") or "", d.id) > (mine[e].get("date") or "", mine[e].id)): mine[e] = d
+        e = d.get("email"); k = (e, same_name(d.get("student")))      # two students on one parent's address are two rows
+        if e and (k not in mine or (d.get("date") or "", d.id) > (mine[k].get("date") or "", mine[k].id)): mine[k] = d
     out = []
-    for e, p in mine.items():
+    for (e, _), p in mine.items():
         try: who = x["auth"].get_user_by_email(e)
         except Exception: who = None
         days = practice_days(x, who.uid, 28) if who else []; rows = planner_lines(p, days); ds, secs = played(days, p.get("date")); on = [d["day"] for d in days if sum(d[k] for k in PLAYED) >= 60]
@@ -1573,7 +1586,16 @@ def studio_route():
                     "done": sum(1 for i in rows if i["done"]), "items": len(rows), "days": ds, "secs": secs, "last": on[0] if on else None, "ask": sum(1 for i in rows if i["hint"] == "ask"),
                     "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] not in (None, "none")), "chosen": len(choices(x, p.id))})
     out.sort(key=lambda r: (r["date"] or "", r["name"]), reverse=True)
-    return cors(jsonify(ok=True, students=out))
+    have, fresh = {e for e, _ in mine}, []
+    for u in x["auth"].list_users().iterate_all():
+        e = str(u.email or "").strip().lower()
+        if e and e not in have and not u.disabled and hashlib.sha256(e.encode()).hexdigest() not in TEACHERS: fresh.append((joined(u) or "", e, u))
+    fresh.sort(key=lambda t: t[:2], reverse=True)
+    for day, e, u in fresh[:60]:                              # the newest 60: each one costs a look at its last 28 days
+        days = practice_days(x, u.uid, 28); ds, secs = played(days, ""); on = [d["day"] for d in days if sum(d[k] for k in PLAYED) >= 60]; name = re.sub(r"\s+", " ", str(u.display_name or "")).strip()[:40]
+        out.append({"email": e, "name": e.split("@")[0] if name in ("", "there") else name, "new": True, "date": None, "joined": day or None, "account": True, "confirmed": bool(u.email_verified), "seen": False,
+                    "done": 0, "items": 0, "days": ds, "secs": secs, "last": on[0] if on else None, "ask": 0, "untouched": 0, "chosen": 0})
+    return cors(jsonify(ok=True, students=out, accounts=len(fresh)))
 
 
 @app.route("/studio-choice", methods=["POST", "OPTIONS"])

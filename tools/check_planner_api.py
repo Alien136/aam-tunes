@@ -62,7 +62,19 @@ class User:
     uid, email, email_verified, display_name = "u-has", "has@example.com", True, "Maya"
 
 
+class Meta:
+    def __init__(self, ms): self.creation_timestamp = ms
+
+
+class Acct:
+    def __init__(self, uid, email, name, day, verified=True, disabled=False): self.uid, self.email, self.display_name, self.email_verified, self.disabled, self.user_metadata = uid, email, name, verified, disabled, Meta(1766448000000 + day * 86400000)
+
+
+ACCTS = [Acct("u-t", "teacher@example.com", "Alex", 0), Acct("u-has", "Has@example.com", "Maya", 1), Acct("u-b", "bri@example.com", "Bri", 3), Acct("u-n", "nobody.known@example.com", "there", 2, False), Acct("u-off", "off@example.com", "Off", 4, True, True), Acct("u-x", None, None, 5)]
+
+
 class Auth:
+    def list_users(self): return type("Page", (), {"iterate_all": lambda self: iter(ACCTS)})()
     def get_user_by_email(self, email):
         if email != "has@example.com": raise LookupError("no user")
         return User()
@@ -193,7 +205,13 @@ expect(len(A.TEACHERS) == 1 and all(len(h) == 64 for h in A.TEACHERS), "one teac
 S = lambda tok, url="/studio", **k: c.post(url, data=dict(token=tok, **k))
 expect([S(t).status_code for t in ("", "nope", "good", "unconfirmed", "alex-unconfirmed")] == [401, 401, 403, 403, 403] and [S(t, "/studio-choice", id=p2, line="1", do="drop").status_code for t in ("", "good", "alex-unconfirmed")] == [401, 403, 403] and S("good", student="has@example.com").status_code == 403, "nobody but the teacher, signed in and confirmed, gets in")
 db.store["planners/2026-12-01-zz"] = {"email": "new@example.com", "student": "Leo K.", "date": "2026-12-01", "title": "Old", "items": [{"t": "a", "done": False}], "seen": False}
-st = S("alex").get_json()["students"]; me = st[0]
+db.store["planners/2026-11-01-sib"] = {"email": "new@example.com", "student": "Ana K.", "date": "2026-11-01", "title": "Old", "items": [{"t": "b", "done": True}], "seen": False}; db.store["users/u-b/days/" + day(0)] = {"player": 1260, "sight": 420}
+al = S("alex").get_json(); fresh = [x for x in al["students"] if x.get("new")]; expect([x["name"] for x in al["students"]] == ["Maya L.", "Leo K.", "Ana K.", "Bri", "nobody.known"] and al["accounts"] == 2, "every student shows: brother and sister on one address are two rows, and an account with no planner yet is there too, newest first; not the teacher, not a closed account (%s)" % [x["name"] for x in al["students"]])
+expect(fresh[0]["secs"] == 1680 and fresh[0]["days"] == 1 and fresh[0]["last"] == day(0) and fresh[0]["joined"] == "2025-12-26" and fresh[0]["date"] is None and fresh[1]["confirmed"] is False, "with the day they signed up and what they practiced (%s)" % fresh)
+expect([w["id"] for w in S("alex", student="new@example.com", name="Ana K.").get_json().get("weeks") or []] == [] , "an address with no account has no week to show"); db.store["planners/2026-11-02-sib"] = {"email": "has@example.com", "student": "Ana L.", "date": "2026-11-02", "title": "Old", "items": [], "seen": False}
+expect([w["id"] for w in S("alex", student="has@example.com", name="Maya").get_json()["weeks"]] == [p2, p1] and [w["id"] for w in S("alex", student="has@example.com", name="Ana L.").get_json()["weeks"]] == ["2026-11-02-sib"], "one student's page shows that student's planners, not a sister's on the same address")
+for k in ("planners/2026-11-01-sib", "planners/2026-11-02-sib"): del db.store[k]
+st = [x for x in S("alex").get_json()["students"] if not x.get("new")]; me = st[0]
 expect([x["name"] for x in st] == ["Maya L.", "Leo K."] and me["done"] == 0 and me["items"] == 4 and me["days"] == 1 and me["secs"] == 150 and me["last"] == day(1) and me["untouched"] == 2 and me["ask"] == 1 and st[1]["account"] is False, "the list: this week's lines, days, minutes, the last day, and what wasn't touched (%s)" % st)
 det = S("alex", student="has@example.com").get_json(); expect([w["id"] for w in det["weeks"]] == [p2, p1] and [i["hint"] for i in det["weeks"][0]["items"]] == ["keep", "keep", "keep", "ask"] and det["weeks"][1]["days"] == 1 and det["weeks"][1]["secs"] == 930 and [i["hint"] for i in det["weeks"][1]["items"]] == ["", "", "", "keep", ""], "one student: every week, with what to do with each line")
 expect(S("alex", "/studio-choice", id=p2, line="1", do="goal", bpm="90").get_json()["lines"] == {"1": {"do": "goal", "bpm": 90}} and S("alex", "/studio-choice", id=p2, line="3", do="drop").get_json()["ok"] and S("alex", "/studio-choice", id=p2, line="2", do="keep").get_json()["ok"], "Keep, New goal and Drop are kept")
