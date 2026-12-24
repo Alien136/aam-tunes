@@ -1864,6 +1864,9 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(circles === 2, "6/8: the count-in on the screen counts two, like the click (" + circles + " circles)");
     await page.click('[data-r="p-play"]'); await page.waitForTimeout(200);
     await page.context().close();
+    // one choice for a whole Welcome Booklet (24 Dec 2026)
+    page = await open({ viewport: { width: 1280, height: 800 } }, "sax-welcome-alto-major-chr"); await showChips(page); const w1 = await chip(page); await page.click('[data-r="eighths"]'); await page.goto(page.url().replace("sax-welcome-alto-major-chr", "sax-welcome-alto-thirds-major-chr")); await page.waitForTimeout(1700); await showChips(page);
+    expect(w1 === "Eighth notes: swing|true" && await chip(page) === "Eighth notes: even|false", "eighth notes: even on one page of the Welcome Booklet is even on the next (" + w1 + ", " + await chip(page) + ")"); await page.context().close();
     page = await open({ viewport: { width: 1280, height: 800 } }, "sax-welcome-alto-lick-1"); await showChips(page);
     expect(/^(Eighth notes: swing\|true|hidden)$/.test(await chip(page)), "eighth notes: a line from a jazz booklet starts swung, or has its band's style (" + await chip(page) + ")");
     await page.context().close();

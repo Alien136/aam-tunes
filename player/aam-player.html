@@ -1427,7 +1427,9 @@ function aamBoot(TUNE) {
   var NOBAND = STYLE !== "swing", FIXED = TUNE.time === "6/8" || !!METERS, JAZZY = /^(?:sax|flute|clarinet)-welcome-|jazz|blues|lick/.test(TUNE.slug || "");
   var EVEN = FIXED || !!TUNE.mine || (TUNE.feel ? TUNE.feel === "straight" : NOBAND ? !JAZZY : !SW);
   var SW_SWING = (BPB === 3 ? BAND.waltz : BAND.swing).sw;
-  try { var ev8 = JSON.parse(localStorage.getItem("aam-eighths") || "{}")[TUNE.slug]; if (NOBAND && !FIXED && (ev8 === "even" || ev8 === "swing")) EVEN = ev8 === "even"; } catch (e) {}
+  // One choice for a whole Welcome Booklet (24 Dec 2026): straight on one scale is straight on all of its exercises. Other pages keep their own.
+  var KEY8 = (/^(?:sax|flute|clarinet)-welcome-(?:(?:alto|tenor)-)?/.exec(TUNE.slug || "") || [TUNE.slug])[0];
+  try { var al8 = JSON.parse(localStorage.getItem("aam-eighths") || "{}"), ev8 = al8[KEY8] || al8[TUNE.slug]; if (NOBAND && !FIXED && (ev8 === "even" || ev8 === "swing")) EVEN = ev8 === "even"; } catch (e) {}
   if (NOBAND || FIXED) SW = EVEN ? 0 : SW_SWING;
   (function () {
     var c = $("eighths"); if (!c) return;
@@ -1436,8 +1438,8 @@ function aamBoot(TUNE) {
     var show8 = function () { c.textContent = EVEN ? "Eighth notes: even" : "Eighth notes: swing"; c.setAttribute("aria-pressed", EVEN ? "false" : "true"); };
     c.hidden = false; show8();
     c.onclick = function () {
-      EVEN = !EVEN; SW = EVEN ? 0 : SW_SWING; show8();
-      try { var all = JSON.parse(localStorage.getItem("aam-eighths") || "{}"); all[TUNE.slug] = EVEN ? "even" : "swing"; localStorage.setItem("aam-eighths", JSON.stringify(all)); } catch (e) {}
+      EVEN = !EVEN; SW = EVEN ? 0 : SW_SWING; show8(); AAM_TRACK.event("aam_eighths", { tune: TUNE.slug, how: EVEN ? "even" : "swing" });
+      try { var all = JSON.parse(localStorage.getItem("aam-eighths") || "{}"); all[KEY8] = EVEN ? "even" : "swing"; localStorage.setItem("aam-eighths", JSON.stringify(all)); } catch (e) {}
     };
   })();
   var DEF_REPS = 2;                                       // every line plays twice unless its file says otherwise (Alex, 22 Nov: once through is over too soon)
@@ -6919,7 +6921,7 @@ function aamLibrary() {
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
         var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); }, tempo: window.AAM_CHECK.tempo });
         if (got === "again") return; it = A.hw.get().items[i]; var goal = A.hw.goal(it), low = goal && d.bpm ? A.hw.steps(it).filter(function (x) { return x < d.bpm * 0.97; }).pop() : 0;
-        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Homework done ✓" : got === "passed" ? "Passed ★ Homework done." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
+        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Done for today ✓" : got === "passed" ? "Passed ★ Done for today." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
       });
       window.addEventListener("aam-hw-change", draw); window.addEventListener("aam-check-ready", draw);
       draw();

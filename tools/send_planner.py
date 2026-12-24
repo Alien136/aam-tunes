@@ -80,6 +80,7 @@ def parse_item(line):
         go = {"to": w[0]} if w[0] in ("scan", "none") else {"to": "app", "app": w[0]}
         for x in w[1:]:
             k, _, v = x.partition("=")
+            if x == "once" and w[0] != "none": go["once"] = True; continue
             if k not in {"scan": ("min", "pass", "times"), "none": ()}.get(w[0], ("times",)) or not v.isdigit(): sys.exit("Not understood after %s: %s" % (w[0], x))
             go[k] = int(v)
         return {"t": t, "go": go}
@@ -89,6 +90,7 @@ def parse_item(line):
     go = {"to": "tune", "slug": sl}
     for x in w[2:]:
         k, _, v = x.partition("=")
+        if x == "once": go["once"] = True; continue
         if k == "key" and re.match(r"^[A-G][b#]?m?$", v):
             full = json.load(open(os.path.join(os.path.dirname(INDEX), "tunes", (ix["tunes"][sl].get("file") or sl) + ".json"), encoding="utf-8"))
             if full.get("keys") not in ("chromatic", "fourths"): sys.exit("%s doesn't go through the keys, so it can't open in %s." % (sl, v))
@@ -96,11 +98,16 @@ def parse_item(line):
         elif k == "bpm" and v.isdigit() and 40 <= int(v) <= 240: go["bpm"] = int(v)
         elif k == "bars" and re.match(r"^\d+-\d+$", v): go["bars"] = v
         elif k in ("min", "pass", "times") and v.isdigit(): go[k] = int(v)
-        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80, bars=1-8, min=5, pass=80, times=3)" % x)
+        else: sys.exit("Not understood after the tune: %s (key=F, key=Bb, bpm=80, bars=1-8, min=5, pass=80, times=3, once)" % x)
     return {"t": t, "go": go}
 
 
 def how(i):
+    """How a line stands, and on how many days it was done (homework is for every day, 24 Dec 2026)."""
+    n = len(i.get("days") or []); return how0(i) + (", on %d day%s" % (n, "" if n == 1 else "s") if n and i["done"] else "")
+
+
+def how0(i):
     """How a homework line stands: Passed 92% at 75 bpm / Practiced 6 min heard, best take 58% / Marked by student / not done."""
     best = "%s%%%s" % (i["best"], " at %s bpm" % i["bpm"] if i.get("bpm") else "") if i.get("best") else ""
     if i.get("goal"):                                          # speed steps (24 Dec 2026): how far up to the goal tempo
@@ -122,6 +129,7 @@ def advice(i):
     c = i.get("choice")                                       # tapped on the Students page: that settles it
     if c: return "ALEX: " + {"keep": "keep it", "drop": "drop it", "goal": "keep it, new goal %s" % c.get("bpm")}.get(c.get("do"), "?")
     if goal_met(i): return "off the list: goal reached"
+    if i["done"] and 0 < len(i.get("days") or []) < 3: return "carry: done on %d day%s only" % (len(i["days"]), "" if len(i["days"]) == 1 else "s")
     if i["done"] and i.get("goal"): return "carry if the goal still stands: starts at %s" % (i.get("clean") or i.get("from") or "the first step")
     if i["done"]: return "off the list: done"
     if touched(i): return "carry: started"

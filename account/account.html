@@ -87,6 +87,7 @@
 #aam-sight .hw .pr.again { background: #fff; border: 1px solid var(--line); color: var(--accent-text); }
 #aam-sight .hw .how { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 2px 0 12px; }
 #aam-sight .hw .how a { min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #f7fbfe; color: var(--ink); font: 600 14px/1.25 var(--body); text-decoration: none; }
+#aam-sight .hw .aam-days { grid-column: 1 / -1; justify-content: flex-start; padding: 0 0 12px 34px; } #aam-sight .sl .aam-days { justify-content: flex-start; margin-top: 6px; }
 #aam-sight .plan .done { font-size: 13.5px; color: var(--good); font-weight: 600; }
 #aam-sight details.older > summary { cursor: pointer; color: var(--accent-text); font: 600 14px/1.4 var(--body); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 #aam-sight .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
@@ -413,21 +414,22 @@
   function links(box, list) { box.innerHTML = ""; list.forEach(function (x) { var a = document.createElement("a"); a.textContent = x[0]; a.href = WEB + x[1]; box.appendChild(a); }); }
   links($("lk-th"), [["Open theory", APPQ.th]]); links($("lk-ear"), [["Open ear training", APPQ.ear]]); links($("lk-mu"), [["All play-alongs", APPQ.mu], ["Scan a page of my music", "/play/?first=1" + (BT ? "&player=test&beta" : "")]]);
   $("t-si-go").href = WEB + APPQ.si; $("t-mu-go").href = WEB + APPQ.mu; $("t-mu-go").textContent = "Open"; $("t-mu-bar").parentNode.classList.add("none"); $("st-go").href = WEB + APPQ.si;
+  function hwNow(it) { var H = window.AAM_ACCT && window.AAM_ACCT.hw; return H && H.view ? H.view(it) : it; }      // today's view of a homework line: done means done today (24 Dec 2026)
   function drawNext() {                                    // one thing to do, ready to go: the first homework line that is left; no homework: today's question, then sight-reading
-    var box = $("next"), p = plans[0], items = p && p.items || [], HW = window.AAM_ACCT && window.AAM_ACCT.hw, left = items.map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return !x.it.done && !(x.it.go && x.it.go.to === "none"); }), x = left[0], done = items.filter(function (i) { return i.done; }).length;
+    var box = $("next"), p = plans[0], items = p && p.items || [], HW = window.AAM_ACCT && window.AAM_ACCT.hw, left = items.map(function (it, i) { return { it: hwNow(it), i: i }; }).filter(function (x) { return !x.it.done && !(x.it.go && x.it.go.to === "none"); }), x = left[0], done = items.filter(function (i) { return hwNow(i).done; }).length;
     var add = function (par, tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; par.appendChild(e); return e; }, act, st, open = !$("dr-hw").hidden; box.innerHTML = "";
     var head = add(box, "div"), h = add(head, "h2"), sub = add(head, "p"), href = "", label = "Start";
     if (x && HW) {
-      var ls = hwLinks(p, x.i, x.it), g = HW.goal(x.it), sp = g ? HW.steps(x.it) : [], at = g ? HW.up(x.it) || HW.speed(x.it) : 0, s = hwSecs(p, x.i); h.textContent = x.it.t;
-      sub.textContent = g ? "One clean take at " + at + " finishes it for this week." : s >= 60 ? mins(s) + " practiced so far." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
+      var dl = HW.daily && HW.daily(x.it), ls = hwLinks(p, x.i, x.it), g = HW.goal(x.it), sp = g ? HW.steps(x.it) : [], at = g ? HW.up(x.it) || HW.speed(x.it) : 0, s = dl ? hwDay(p, x.i) : hwSecs(p, x.i), days = dl ? HW.tally(x.it, p.date) : ""; h.textContent = x.it.t;
+      sub.textContent = g ? "One clean take at " + at + " finishes it for " + (dl ? "today." : "this week.") + (days ? " " + days + " so far." : "") : s >= 60 ? mins(s) + " practiced " + (dl ? "today." : "so far.") : days ? days + ". Keep it going." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
       if (g) { var row = add(box, "div", "sp"); sp.forEach(function (v) { var got = (x.it.clean || 0) >= v * 0.97; add(row, "span", (got ? "got" : v === at ? "at" : "") + (v === g && !got ? " goal" : ""), v + (got ? " ✓" : v === at ? " now" : v === g ? " goal" : "")); }); }
       href = ls.length === 1 ? ls[0][1] : ""; label = s >= 60 ? "Continue" : "Start";
-    } else if (items.length) { h.textContent = left.length ? "Your homework" : "All your homework is done!"; sub.textContent = "Keep going while you're warm."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
+    } else if (items.length) { h.textContent = left.length ? "Your homework" : "Today's homework is done!"; sub.textContent = "See you tomorrow. Still warm? One more thing."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
     else if (day.th || day.ear) { h.textContent = "Today's question"; sub.textContent = "One quick question at your level."; href = day.th || day.ear; label = "Answer"; }
     else { h.textContent = save.total ? "Sight-read one line" : "Find your reading level"; sub.textContent = save.total ? "You're on " + $("st-level").textContent.replace(/ of .*/, "").toLowerCase() + "." : "Play a short warm-up and see where you start."; href = WEB + APPQ.si; }
     act = add(box, "div", "act"); st = add(act, href ? "a" : "button", "st0", label); if (href) { st.href = href; } else { st.type = "button"; st.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); var how = root.querySelectorAll(".plan:not(.old) .hw li")[x ? x.i : 0], b = how && how.querySelector("button.pr"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }; }
     st.addEventListener("click", function () { track("aam_next_start", { to: x ? (x.it.go || {}).to || "choose" : "free" }); });
-    if (plans.length) { var dd = add(act, "button", "dd"); dd.type = "button"; dd.setAttribute("data-d", "hw"); dd.setAttribute("aria-controls", "dr-hw"); dd.setAttribute("aria-expanded", String(open)); add(dd, "span", "", "All homework, " + done + " of " + items.length + " done"); add(dd, "i", "cv").setAttribute("aria-hidden", "true"); }
+    if (plans.length) { var dd = add(act, "button", "dd"); dd.type = "button"; dd.setAttribute("data-d", "hw"); dd.setAttribute("aria-controls", "dr-hw"); dd.setAttribute("aria-expanded", String(open)); add(dd, "span", "", "All homework, " + done + " of " + items.length + " done today"); add(dd, "i", "cv").setAttribute("aria-hidden", "true"); }
   }
   // the teacher's own switch: students first, or the same board every student has
   var seg = "st"; try { seg = sessionStorage.getItem("aam-seg") || "st"; } catch (e) {}
@@ -471,16 +473,20 @@
     { t: "When the Saints Go Marching In, goal 100", go: { to: "tune", slug: "sax-beginner-alto-when-the-saints-go-marching-in", bpm: 100 } }, { t: "Your band part, the first page", go: { to: "scan" } }, { t: "Your concert piece, bars 1 to 8" },
     { t: "Ear training, one round", go: { to: "app", app: "ear" } }, { t: "Bring new reeds to the next lesson", go: { to: "none" } }] } : null;
   var SAMPLE_OLD = SAMPLE ? [7, 14, 21, 28, 35, 42].map(function (n, k) { return { id: "sample-" + (k + 2), date: isoDay(Date.now() - n * 864e5), title: "Saxophone lesson " + (12 - k) + " (sample)", seen: true, sample: true, items: [{ t: "C major scale", done: true, how: "passed", best: 90, bpm: 70, go: { to: "tune", slug: "sax-beginner-alto-hot-cross-buns" } }, { t: "Hot Cross Buns", done: true, go: { to: "tune", slug: "sax-beginner-alto-hot-cross-buns" } }, { t: "Sight-reading, two lines", done: k % 2 === 0, go: { to: "app", app: "sight" } }] }; }) : [];
-  if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { var w = was.items[i] || {}; x.done = !!w.done; ["how", "best", "bpm", "n", "clean", "from"].forEach(function (f) { if (w[f]) x[f] = w[f]; }); }); } catch (e) {} }
+  if (SAMPLE) { try { var was = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (was && was.id === SAMPLE.id) SAMPLE.items.forEach(function (x, i) { var w = was.items[i] || {}; x.done = !!w.done; ["how", "best", "bpm", "n", "clean", "from", "days", "nd", "pd"].forEach(function (f) { if (w[f]) x[f] = w[f]; }); }); } catch (e) {} }
   function hwSecs(p, i) {                                  // i: the line's number, or "3h" for the seconds the microphone heard them playing it
     if (p.sample) { var c = null; try { c = JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) {} return c && c.id === p.id ? +(c.secs || {})[i] || 0 : 0; }
     var k = p.id + "_" + i, q = {}; try { q = JSON.parse(localStorage.getItem("aam-hw-q") || "{}") || {}; } catch (e) {}
     return (practice || []).reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0) + Object.keys(q).reduce(function (n, d) { return n + (+q[d][k] || 0); }, 0);
   }
+  function hwDay(p, i) {                                   // the same, today only
+    var H = window.AAM_ACCT && window.AAM_ACCT.hw, h = H && H.get(); if (h && h.id === p.id && H.today) return H.today(i); return hwSecs(p, i);
+  }
   function hwKeep() {                                      // the tools read the newest planner from the device
     if (!window.AAM_ACCT || !window.AAM_ACCT.hw || !acct.user) return; if (!practice || !plansIn) return;
     var secs = {}; if (plans[0]) (plans[0].items || []).forEach(function (_, n) { [n, n + "h"].forEach(function (i) { var k = plans[0].id + "_" + i; secs[i] = plans[0].sample ? hwSecs(plans[0], i) : practice.reduce(function (n, o) { return n + (+(o.hw || {})[k] || 0); }, 0); }); });
-    window.AAM_ACCT.hw.keep(plans, secs);
+    var d0 = isoDay(Date.now()), t0 = practice.filter(function (o) { return o.day === d0; })[0] || {}, now = {}; if (plans[0] && !plans[0].sample) Object.keys(secs).forEach(function (i) { now[i] = +(t0.hw || {})[plans[0].id + "_" + i] || 0; });
+    window.AAM_ACCT.hw.keep(plans, secs, plans[0] && !plans[0].sample ? { d: d0, secs: now } : null);
   }
   function hwLinks(p, i, it) { var C = window.AAM_ACCT && window.AAM_ACCT.hw; return C ? C.links(p, i, it) : []; }      // what a line opens: one copy, in account/header.js
   window.addEventListener("aam-acct-ready", function () { if (plans.length) drawPlans(); drawToday(); });
@@ -500,21 +506,20 @@
     if (!p.seen) { var nw = document.createElement("span"); nw.className = "new"; nw.textContent = "New"; head.appendChild(nw); }
     box.appendChild(head);
     var items = p.items || [], done = document.createElement("span"); done.className = "done";
-    var count = function () { var n = items.filter(function (x) { return x.done; }).length; done.textContent = items.length ? (n === items.length ? "All homework done" : n + " of " + items.length + " done") : ""; };
+    var count = function () { var n = items.filter(function (x) { return hwNow(x).done; }).length; done.textContent = items.length ? (n === items.length ? "All done today" : n + " of " + items.length + " done today") : ""; };
     if (items.length) {
       var ul = document.createElement("ul"); ul.className = "hw";
-      items.forEach(function (it, i) {
-        var li = document.createElement("li"), lab = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
+      items.forEach(function (raw, i) {
+        var it = hwNow(raw), H0 = window.AAM_ACCT && window.AAM_ACCT.hw, dl = !!(H0 && H0.daily && H0.daily(raw)), li = document.createElement("li"), lab = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
         cb.type = "checkbox"; cb.checked = !!it.done; sp.textContent = it.t;
         var HW = window.AAM_ACCT && window.AAM_ACCT.hw;
         cb.onchange = function () {
-          if (cb.checked && HW && !HW.may(it, hwSecs(p, i)) && !((it.best || 0) >= HW.pass(it))) {      // 23 Dec 2026: a line is done by playing it, not by ticking it (the rules are in account/header.js)
-            cb.checked = false; $("prof-err").hidden = true; how1.textContent = "Tap Practice first. This one is done when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + HW.need(it) / 60 + (HW.need(it) === 60 ? " minute" : " minutes")) + "."; how1.hidden = false; return; }
-          how1.hidden = true; if (cb.checked) { if (it.go && it.go.to !== "none") it.how = (it.best || 0) >= HW.pass(it) ? "passed" : hwSecs(p, i + "h") >= HW.need(it) ? "practiced" : "self"; } else delete it.how;
-          it.done = cb.checked; count(); if (p.sample) { hwKeep(); return; }
-          acct.F.updateDoc(acct.F.doc(acct.db, "planners", p.id), { items: items }).then(function () { track("aam_planner_tick", { done: cb.checked }); }, function () { it.done = !cb.checked; cb.checked = it.done; count(); msg("That tick didn't save. Check your connection."); });
+          if (cb.checked && HW && !HW.may(it, dl ? hwDay(p, i) : hwSecs(p, i)) && !(HW.passed ? HW.passed(raw) : (it.best || 0) >= HW.pass(it))) {      // 23 Dec 2026: a line is done by playing it, not by ticking it (the rules are in account/header.js)
+            cb.checked = false; $("prof-err").hidden = true; how1.textContent = "Tap Practice first. This one is done " + (dl ? "for today " : "") + "when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + HW.need(it) / 60 + (HW.need(it) === 60 ? " minute" : " minutes")) + "."; how1.hidden = false; return; }
+          how1.hidden = true; var h = HW && HW.get(), on = cb.checked; if (!h || h.id !== p.id) { cb.checked = !on; msg("One moment, your homework is still loading. Try again."); return; }
+          HW.tick(i, on).then(function () { var k = HW.stored(i); if (k) ["done", "how", "days", "n", "nd", "pd"].forEach(function (f) { if (k[f] === undefined) delete raw[f]; else raw[f] = k[f]; }); track("aam_planner_tick", { done: on }); drawPlans(); }, function () { cb.checked = !on; msg("That tick didn't save. Check your connection."); });      // one copy of the rules: account/header.js
         };
-        var s = hwSecs(p, i), said = HW ? HW.say(it, hwSecs(p, i + "h"), true) : "", hm = document.createElement("span"), how1 = document.createElement("span"), w2 = document.createElement("span");
+        var s = hwSecs(p, i), said = HW ? HW.say(it, dl ? hwDay(p, i + "h") : hwSecs(p, i + "h"), true, p.date) : "", hm = document.createElement("span"), how1 = document.createElement("span"), w2 = document.createElement("span");
         hm.className = "hm"; hm.textContent = [it.carried && !it.done && !old ? "From last week" : "", old && it.moved ? "Moved to your new homework" : said, s >= 60 && it.how !== "practiced" ? mins(s) + " practiced" : ""].filter(Boolean).join(" · "); hm.hidden = !hm.textContent; how1.className = "hm no"; how1.hidden = true;
         w2.appendChild(sp); w2.appendChild(hm); w2.appendChild(how1); lab.appendChild(cb); lab.appendChild(w2);
         li.appendChild(lab);
@@ -530,6 +535,7 @@
           }
           li.appendChild(b); if (ls.length > 1) li.appendChild(how);
         }
+        if (dl && !old && HW.dots) li.appendChild(HW.dots(raw, p.date));      // the week in seven circles, on a row of its own
         ul.appendChild(li);
       });
       box.appendChild(ul);
@@ -616,7 +622,7 @@
     studioAsk("studio", { student: x.email }).then(function (r) { if (studio.one === x) oneDraw(r); }, function () { if (studio.one === x) oneDraw(null, "This student couldn't be loaded. Go back and try again."); });
   }
   function oneDraw(r, err) {
-    var x = studio.one, box = $("one"), HW = window.AAM_ACCT && window.AAM_ACCT.hw, say = function (i) { return HW ? HW.say({ go: i.go, done: i.done, how: i.how, best: i.best, bpm: i.bpm, n: i.times, clean: i.clean, from: i.from, t: i.t }, i.heard, false) : ""; }; box.innerHTML = "";
+    var x = studio.one, box = $("one"), HW = window.AAM_ACCT && window.AAM_ACCT.hw, say = function (i) { return HW ? HW.say({ go: i.go, done: i.done, how: i.how, best: i.best, bpm: i.bpm, n: i.times, clean: i.clean, from: i.from, t: i.t, days: i.days }, i.heard, false) : ""; }; box.innerHTML = "";
     var back = mk("button", "link", "‹ My students"); back.onclick = function () { if (history.state && history.state.aamStudent) history.back(); else studioBack(); }; box.appendChild(back); box.appendChild(mk("h1", "", x.name));
     if (!r) { box.appendChild(mk("p", "muted", err || "Loading…")); return; }
     if (!r.account) { box.appendChild(mk("p", "muted", "No account with this address yet. The planner is waiting and shows up when they sign up with it.")); return; }
@@ -627,7 +633,7 @@
     [["now", "This week"], ["hist", "History"]].forEach(function (t) { var b = mk("button", "", t[1]); b.setAttribute("role", "tab"); b.setAttribute("data-t", t[0]); b.onclick = function () { studio.tab = t[0]; draw(); }; tabs.appendChild(b); }); tabs.hidden = weeks.length < 2;
     var line = function (i, k) {
       var li = mk("div", "sl" + (i.done ? " done" : "")), top = mk("div", "slt"), m = mk("i", "", i.done ? "✓" : i.secs >= 60 ? "~" : "–"), t = mk("span", "", i.t), c = i.choice || null; m.setAttribute("aria-label", i.done ? "Done" : i.secs >= 60 ? "Started" : "Not started");
-      t.appendChild(mk("small", i.hint === "ask" ? "warn" : "", i.moved ? "Moved to the next planner" : i.hint === "ask" ? "Not practiced " + (i.idle + 1) + " weeks in a row. Your call." : [say(i), i.secs >= 60 ? mins(i.secs) : i.done ? "" : i.go && i.go.to !== "none" ? "not practiced in the app" : "no Practice button, so the app can't see it", i.carried ? "came back " + (i.carried === 1 ? "once" : i.carried + " times") : ""].filter(Boolean).join(" · "))); top.appendChild(m); top.appendChild(t); li.appendChild(top); if (i.moved) return li;
+      t.appendChild(mk("small", i.hint === "ask" ? "warn" : "", i.moved ? "Moved to the next planner" : i.hint === "ask" ? "Not practiced " + (i.idle + 1) + " weeks in a row. Your call." : [say(i), i.secs >= 60 ? mins(i.secs) : i.done ? "" : i.go && i.go.to !== "none" ? "not practiced in the app" : "no Practice button, so the app can't see it", i.carried ? "came back " + (i.carried === 1 ? "once" : i.carried + " times") : ""].filter(Boolean).join(" · "))); if (!i.moved && i.days && i.days.length && HW && HW.dots) t.appendChild(HW.dots(i, w.date)); top.appendChild(m); top.appendChild(t); li.appendChild(top); if (i.moved) return li;
       var tune = (i.go || {}).to === "tune", open = i.hint !== "", ch = mk("div", "ch"), step = mk("div", "step"), err1 = mk("p", "warn"), opts = open ? [["keep", "Keep"], ["goal", "New goal"], ["drop", "Drop"]] : [["", "Off the list"], ["goal", "New goal"]]; if (!tune) opts = opts.filter(function (o) { return o[0] !== "goal"; }); if (opts.length < 2) return li;
       var cur = function () { return c ? c.do : open ? (i.hint === "keep" ? "keep" : "none") : ""; }, bpm = c && c.bpm || (open ? i.goal || i.clean || 80 : Math.min(240, (i.goal || i.clean || 80) + 10)), timer = 0;
       var paint = function () { [].forEach.call(ch.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-c") === cur())); }); step.hidden = cur() !== "goal"; step.children[1].textContent = bpm + " bpm"; };
@@ -648,7 +654,7 @@
   }
   function STUDIO_SAMPLE() {                                // made-up students, for trying the page (?beta&sample=1)
     var d = function (n) { return isoDay(Date.now() - n * 864e5); }, T = function (bpm) { return { to: "tune", slug: "sax-beginner-alto-hot-cross-buns", bpm: bpm }; }, L = function (t, o) { return Object.assign({ t: t, done: false, secs: 0, heard: 0, carried: 0, idle: 0, hint: "keep" }, o); };
-    var week = [L("F major scale", { done: true, how: "passed", go: T(100), goal: 100, clean: 80, from: 60, best: 92, bpm: 80, secs: 1260 }), L("Minuet, bars 1 to 8", { go: T(90), goal: 90, secs: 720, best: 62, bpm: 60, carried: 1 }), L("Long tones, 5 minutes", { go: { to: "scan" }, carried: 1, idle: 1, hint: "ask" }), L("When the Saints", { done: true, how: "passed", go: T(80), goal: 80, clean: 80, from: 60, best: 95, bpm: 80, secs: 540, hint: "" }), L("Your band part, page 1", { go: { to: "scan" } })];
+    var week = [L("F major scale", { done: true, how: "passed", go: T(100), goal: 100, clean: 80, from: 60, best: 92, bpm: 80, secs: 1260, days: [d(5), d(4), d(2), d(0)] }), L("Minuet, bars 1 to 8", { go: T(90), goal: 90, secs: 720, best: 62, bpm: 60, carried: 1 }), L("Long tones, 5 minutes", { go: { to: "scan" }, carried: 1, idle: 1, hint: "ask" }), L("When the Saints", { done: true, how: "passed", go: T(80), goal: 80, clean: 80, from: 60, best: 95, bpm: 80, secs: 540, hint: "", days: [d(3), d(2), d(1)] }), L("Your band part, page 1", { go: { to: "scan" } })];
     var hist = [7, 14, 21, 28, 35, 42].map(function (n, k) { return { id: "s-" + k, date: d(5 + n), title: "Lesson " + (11 - k), days: 4, secs: 2400 + 600 * k, items: [L("C major scale", { done: true, how: "passed", best: 90, bpm: 70 }), L("Hot Cross Buns", { done: true, how: "practiced", heard: 420 }), L("Sight-reading, two lines", { done: k % 2 === 0 })] }; });
     var S = function (name, o) { return Object.assign({ name: name, email: "", date: d(5), account: true, confirmed: true, seen: true }, o); };
     return { students: [S("Maya", { done: 4, items: 5, days: 5, secs: 5760, last: d(0), untouched: 0 }), S("Leo", { done: 2, items: 5, days: 3, secs: 2520, last: d(2), untouched: 2 }), S("Nina", { done: 0, items: 4, days: 0, secs: 0, last: d(8), untouched: 4, seen: false }), S("Omar", { done: 0, items: 3, account: false, untouched: 3 }), S("Zoe", { done: 3, items: 4, date: d(40), days: 0, secs: 0, last: null })],

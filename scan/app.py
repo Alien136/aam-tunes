@@ -1181,17 +1181,18 @@ def clean_go(g):
     if not g: return None
     if not isinstance(g, dict): raise ValueError("go must be an object")
     to = g.get("to")
+    once = {"once": True} if g.get("once") else {}            # to do one time, not every day
     def rule(name, lo, hi, out):                              # how the line gets done: min (minutes), pass (% of the notes), times (rounds)
         if g.get(name):
             n = int(g[name])
             if not lo <= n <= hi: raise ValueError(name)
             out[name] = n
         return out
-    if to == "app" and g.get("app") in ("theory", "ear", "sight"): return rule("times", 1, 20, {"to": "app", "app": g["app"]})
+    if to == "app" and g.get("app") in ("theory", "ear", "sight"): return rule("times", 1, 20, dict({"to": "app", "app": g["app"]}, **once))
     if to == "none": return {"to": to}
-    if to == "scan": return rule("times", 1, 20, rule("min", 1, 60, rule("pass", 30, 100, {"to": to})))
+    if to == "scan": return rule("times", 1, 20, rule("min", 1, 60, rule("pass", 30, 100, dict({"to": to}, **once))))
     if to == "tune" and GO_RE.match(str(g.get("slug") or "")):
-        out = {"to": "tune", "slug": g["slug"]}
+        out = dict({"to": "tune", "slug": g["slug"]}, **once)
         if g.get("key"):
             if not re.match(r"^[A-G][b#]?m?$", str(g["key"])): raise ValueError("key")
             out["key"] = str(g["key"])
@@ -1462,9 +1463,13 @@ def played(days, start, end="9999"):
     return sum(1 for t in ds if t >= 60), sum(ds)
 
 
+DAYS_ENOUGH = 3                                               # days in the week after which a line counts as worked through
+
+
 def hint(i):
     """What to do with a line when the next planner is made (Alex's rules, 23 Dec 2026): keep, drop, ask (not touched two weeks running) or "" (nothing left to decide)."""
     if i["moved"]: return ""
+    if i["done"] and 0 < len(i["days"]) < DAYS_ENOUGH: return "keep"      # done on one or two days only: homework is for every day (24 Dec 2026)
     if i["done"]: return "keep" if i["goal"] and not (i["clean"] and i["clean"] >= i["goal"] * 0.97) else ""
     if i["secs"] >= 60 or not i["carried"] and (i["best"] or i["times"] or i["clean"]): return "keep"
     if i["to"] in (None, "none"): return "keep"               # no Practice button: the app can't see it, so it never counts against the student
@@ -1477,7 +1482,7 @@ def planner_lines(p, days):
     for n, i in enumerate(p.get("items") or []):
         g = i.get("go") if isinstance(i.get("go"), dict) else {}
         o = {"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "goal": g.get("bpm"), "to": g.get("to"), "clean": i.get("clean"), "from": i.get("from"),
-             "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in days), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in days)}
+             "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "days": [str(d) for d in i.get("days") or [] if re.match(r"^20\d\d-\d\d-\d\d$", str(d))][-90:], "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in days), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in days)}
         o["hint"] = hint(o); out.append(o)
     return out
 

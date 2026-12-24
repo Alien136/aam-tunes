@@ -14,6 +14,12 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
+## 24 December 2026 (test copy, after v1.15): homework for every day
+- **Changed** (Alex: "that exercise and homework is supposed to be everyday not just one time"): a homework line is done for today, not for the week. The next day it is open again, starts at 0 of its 5 minutes, and gives the same reward. Each line keeps the days it was done: seven circles from the lesson's day on My account and in the well-done pop-up, "4 days this week". Nothing is crossed off except things to bring or buy, and lines marked `once` in send_planner.py. Speeds, best scores and steps stay from day to day; "3 times" is counted per day.
+- **Changed**: a line done on one or two days only is suggested for the next planner again (service v31, not built yet). My students shows each line's days (also v31).
+- **Changed** (Alex, on the swung major scales): "Eighth notes: even / swing" stays in Practice settings, and one choice now covers a whole Welcome Booklet instead of one page. A second switch beside the instrument's name was tried and taken out: he found the setting and prefers it there.
+- Checks: `check_days.js` (19, a whole lesson week with the clock moved on), `check_features.js` group eighths.
+
 ## 24 December 2026 (test copy, after v1.15): the menu that slides away, one start button, more of the page from a scan
 - **Added** (Alex: "did you brainstorm ideas to have the X scrolling on the website as a whole and the app?"): on phones the site's menu bar slides away going down a page and comes back going up. In its place: Menu and one gold button, Book a free lesson (Start homework for a student with homework). Never beside the page's own booking button, over a form, on the booking page, or on the play-along. Computers keep the menu bar. The apps' folding bar moves the same way.
 - **Added**: "New homework is here" drops in from the top when a new planner has come. Seen once, or begun, it is gone. Not during a round.
