@@ -1502,3 +1502,33 @@ Everything needed to carry on from any conversation is in this repository and in
   15 minutes, then 60 minutes out); WPCode Lite 2.4.3 and Astra 4.14.5.
 - Page 3833 (scanner) now uses the free account; draft 3972 holds its old layout as a backup. The six blog posts link to lessons and the free tools.
 - `AAM_TEACHER_HASH` is supported but not set: see the project doc "Website security".
+
+
+## 2026-12-24 · Style pass (Thursday): the dots of the bullet lists are in the body font
+- Picked by rule 3, then rule 7: Thursday is a Player night, and no Player row can be worked (3.6, the one In progress, still waits
+  for the pop kit's repository; 1.6 and 3.7 wait on other rows; 3.5 and 6 are live; the rest are Ready for Alex or on Hold). No FIX
+  lines, Ideas inbox empty, no ticks, no new comments. The fix taken is finding 1 left open on 23 Dec.
+- The one fix: the `bullet` style in `tools/build_book.py` now has `bulletFontName="DJ"`. ReportLab draws a paragraph's bullet in
+  Helvetica unless told, so the dot of every bullet list was the only Helvetica in the books. Every bullet list in the series
+  uses this style or a child of it (`small` in `build_book.py` and `beginner_flute.py`), so the one line reaches the Welcome
+  Booklets, the Beginner Booklets, the Starter Pack, Book 2 and Christmas Tunes. The dot is DejaVu Sans's: a shade larger and
+  darker, same place, same slate.
+- Checked: nine books built before and after, one at a time (Welcome alto 27 pages, tenor 27, flute 29; Beginner alto 39, tenor 39,
+  flute 38; Book 2 alto 36, tenor 36; Christmas Tunes 11) and compared page by page at 70 dpi. Only the pages with a bullet list
+  differ: Welcome 3, 4 and 25 (flute 27); Beginner 3, 4 and 37; Book 2 3 and 34; Christmas Tunes 2. On each, a script measured
+  the differences: as many spots as the page has dots, none wider than a dot (so no word and no line moved). Welcome alto page 3
+  and Beginner alto page 37 looked at at 100 dpi. pdfplumber: no Helvetica character left in any of the nine; every dot is
+  DejaVu Sans 10 pt. `check_us_spelling.py` on the nine: clear. `check_welcome_blues.py`: clear.
+- NOT republished: the released books keep their PDFs; these pages join the list waiting for Alex's answer on republishing
+  (Needs Alex). The Flute Beginner and Flute Welcome Booklets are drafts: republish with the next change to them, or when Alex says.
+- Seen and left: the Chromatic Scale list (LilyPond) has amber dots, the ReportLab lists slate dots; the Beginner Booklets'
+  footer still reads "Edition 4 · November 2026" beside the name (the footers need Alex's word, as before). Still open: page
+  headings in title case or sentence case.
+- A slip caught before it cost anything: the first build script kept the wrong PDF of each build (the generators leave their
+  part files in `tools/out/` beside the book); the builds were run again, keeping the largest file, and the page counts read. When collecting a
+  build, copy the book's own file name, never "the PDF in tools/out".
+- Main as found (it includes the session commits of 23 and 24 Dec up to "closing the menu leaves the bar where it was": homework
+  by playing, speed steps, My students, My account on one screen, the sliding menu, one start button, scans with slurs, and the
+  v1.13 to v1.15 releases, none covered by the last nightly run): 649 feature checks clear (35 minutes). The release check was
+  run alone in 27 groups with `--only` (`be5-` first; 845 counted for the 842 tunes, three slugs matching two groups): clear. The demo-card walk, full-run only,
+  was not run (no demo file changed since it last passed).

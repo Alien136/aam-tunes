@@ -38,7 +38,7 @@ W, H = letter
 M = 54  # 0.75 in margins
 
 body = ParagraphStyle("body", fontName="DJ", fontSize=10.5, leading=15.5, textColor=HexColor(SLATE), spaceAfter=8)
-bullet = ParagraphStyle("bullet", parent=body, leftIndent=14, bulletIndent=2, spaceAfter=4)
+bullet = ParagraphStyle("bullet", parent=body, leftIndent=14, bulletIndent=2, spaceAfter=4, bulletFontName="DJ")   # the dot in the body font: ReportLab draws it in Helvetica unless told
 h2 = ParagraphStyle("h2", fontName="Pop-B", fontSize=13, leading=18, textColor=HexColor(SLATE), spaceBefore=10, spaceAfter=6)
 
 

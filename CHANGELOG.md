@@ -85,6 +85,7 @@ moves that block under the new version when Alex says "ship".
 ### Added
 
 ### Fixed
+- Bullet lists in the printed books (24 Dec 2026, generators only, not republished: the PDFs students download are unchanged): the dot in front of each line was the only thing in the books drawn in a font outside the house pair (Helvetica, ReportLab's own default). It is now in DejaVu Sans, the body font, and a shade rounder and darker. Welcome Booklets pages 3, 4 and the fingering chart's "How to read" box; Beginner Booklets and Book 2 the same pages; Christmas Tunes page 2. Same words, nothing moves.
 
 ### Prevented
 
