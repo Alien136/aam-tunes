@@ -1,6 +1,6 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
-## 24 Dec 2026: v1.16 (daily homework, piano scan slurs, one swing choice, range, student fixes). NOT in it: the start button and the site's sliding menu
+## 24 Dec 2026: v1.16 SHIPPED 23 Dec Pacific (daily homework, piano scan slurs, one swing choice, range, student fixes). NOT in it: the start button and the site's sliding menu
 - **One start button is held back** (Alex: "lets keep working on these"): `ONE_START` in the player. The test copy has it true; `tools/release.py` refuses until it is false in the release copy, or `--with-start`. A release copy also needs the old button checks: reverse `git diff 6ea82c7^ 32de6b7 -- tools/check_features.js tools/check_record.js` in the worktree.
 - **Sliding menu and homework pill**: still behind `BT` in account/header.js.
 - **Range**: `RANGES`, `fit`, `octAt`, `soundOct`, `canKey` in the player; `section.low` in a tune file is the ending for the lowest key (`low_ending` in tools/book_player.py).

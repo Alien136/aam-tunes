@@ -14,7 +14,7 @@ moves that block under the new version when Alex says "ship".
 - Every exercise that goes through the keys shows its key by name, all twelve keys to tap (in the printed page's order), "Stay in this key" or "All 12 keys", and the other keys written out underneath; a tap on any of them opens it. Before, one scale showed with no name and the key picker was hidden in Practice settings on phones.
 - Practice time on these exercises is filed with the key ("...-major-chr--bb"); My account and `send_planner.py --usage` print it as "Major scale in B flat". Scanned music still counts in the total without a name.
 
-## 24 December 2026 (test copy, after v1.15): notes the horn has, and a student's evening put right
+## 24 December 2026 (live, v1.16): notes the horn has, and a student's evening put right
 - **Fixed** (Alex: "the low Bb scale has a note she cannot play the low A"): the Welcome Booklets' scales, thirds and four-note patterns (30 exercises: alto, tenor, flute) end on the root in the key at the bottom of the instrument, as the printed page does. In any other tune a key that goes past the instrument moves an octave, or can't be chosen.
 - **Prevented**: `tools/check_range.js` opens every tune in every key and reads the notes drawn and heard; `publish_exercise.py` refuses an exercise that leaves the instrument in any key. Both run before every release.
 - **Fixed** (Alex, with a student on the line): a blocked microphone showed one sentence and a Try again that did nothing (Safari asks again only after a reload). Now: the steps for the student's own browser, Reload and try again, and they are back at the same place. While the browser is asking, the page says so, and Close really closes. No microphone, or another app using it, is said as such.
@@ -24,9 +24,9 @@ moves that block under the new version when Alex says "ship".
 - Hairpins and words on scans stay off until `AAM_INK=1` is set on the service.
 - Checks: `check_range.js`, `check_student.js` (59), `check_planner_api.py` (74), `check_account.js` (195).
 
-## 24 December 2026 (test copy, after v1.15): homework for every day
+## 24 December 2026 (live, v1.16): homework for every day
 - **Changed** (Alex: "that exercise and homework is supposed to be everyday not just one time"): a homework line is done for today, not for the week. The next day it is open again, starts at 0 of its 5 minutes, and gives the same reward. Each line keeps the days it was done: seven circles from the lesson's day on My account and in the well-done pop-up, "4 days this week". Nothing is crossed off except things to bring or buy, and lines marked `once` in send_planner.py. Speeds, best scores and steps stay from day to day; "3 times" is counted per day.
-- **Changed**: a line done on one or two days only is suggested for the next planner again (service v31, not built yet). My students shows each line's days (also v31).
+- **Changed**: a line done on one or two days only is suggested for the next planner again (service v32). My students shows each line's days.
 - **Changed** (Alex, on the swung major scales): "Eighth notes: even / swing" stays in Practice settings, and one choice now covers a whole Welcome Booklet instead of one page. A second switch beside the instrument's name was tried and taken out: he found the setting and prefers it there.
 - Checks: `check_days.js` (19, a whole lesson week with the clock moved on), `check_features.js` group eighths.
 
@@ -34,7 +34,6 @@ moves that block under the new version when Alex says "ship".
 - **Added** (Alex: "did you brainstorm ideas to have the X scrolling on the website as a whole and the app?"): on phones the site's menu bar slides away going down a page and comes back going up. In its place: Menu and one gold button, Book a free lesson (Start homework for a student with homework). Never beside the page's own booking button, over a form, on the booking page, or on the play-along. Computers keep the menu bar. The apps' folding bar moves the same way.
 - **Added**: "New homework is here" drops in from the top when a new planner has come. Seen once, or begun, it is gone. Not during a round.
 - **Added** (a student pressed Learn, heard nothing and pressed Play): one start button. Play, Learn and Check me above the music only choose; the big button below starts the chosen one, says which (Play, Learn, Record) and is Stop while anything runs. After Learn is finished Play is chosen by itself. Check me now works on any one-line tune, not only homework, and asks the same question: Record myself or With the band.
-- **Added**: piano scans keep slurs, dynamics, dots, accents and fermatas in both hands; p and f are heard.
 - **Added** (needs the scan service v31): hairpins and words (rit., a tempo, dolce) on one-line scans, from a question of its own to the AI model. Only known words of music are taken. Not tried on a real page yet.
 - Checks: `check_menu.js` (34), `check_start.js` (90), `check_ink.js` (16), `check_ink_service.py` (8).
 
@@ -104,6 +103,9 @@ moves that block under the new version when Alex says "ship".
 - Bullet lists in the printed books (24 Dec 2026, generators only, not republished: the PDFs students download are unchanged): the dot in front of each line was the only thing in the books drawn in a font outside the house pair (Helvetica, ReportLab's own default). It is now in DejaVu Sans, the body font, and a shade rounder and darker. Welcome Booklets pages 3, 4 and the fingering chart's "How to read" box; Beginner Booklets and Book 2 the same pages; Christmas Tunes page 2. Same words, nothing moves.
 
 ### Prevented
+
+## v1.16 · 2026-12-23
+- Homework for every day with the days counted; piano scans keep slurs, dynamics and signs in both hands; one even/swing choice for a whole Welcome Booklet; no key asks for a note the instrument does not have; the microphone, short-window and scanned-homework fixes; every account on My students. The one start button and the website's sliding menu are not in it.
 
 ## v1.15 · 2026-12-23
 - Ear training asks different intervals again; wrong answers with variety in theory and ear training; slurs, dynamics and signs from a scan on one-line parts; My account on one screen; the folding bar on phones. Details in the sections above.

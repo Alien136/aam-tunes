@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.15 · 2026-12-23 22:44 UTC (after b56c98a)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.16 · 2026-12-24 07:44 UTC (after d8de721)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -190,7 +190,37 @@
   var jget = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, jput = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   var hwNow = function (v) { try { if (v === undefined) return sessionStorage.getItem("aam-hw-now") || ""; if (v) sessionStorage.setItem("aam-hw-now", v); else sessionStorage.removeItem("aam-hw-now"); } catch (e) {} return ""; };      // the line whose Practice button was just pressed
   var keyN = function (k) { var m = /^([a-g])([b♭]|[s#♯])?/.exec(String(k || "").toLowerCase()); return m ? "k" + (({ c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 })[m[1]] + (!m[2] ? 0 : /[b♭]/.test(m[2]) ? 11 : 1)) % 12 : ""; };      // C♯ and D♭ are the same key here
-  var hwGet = function () { var h = signedHere() ? jget("aam-hw") : null; return h && h.id && h.items && h.items.length ? h : null; };
+  // Every day again (24 Dec 2026, Alex: "that exercise and homework is supposed to be everyday not just one time ... it needs to reset each day so when they do it again
+  // the next day they get the same reward and by the end of the week we can tally the number of days"). On the planner's item: days, the dates it was done; done: done at
+  // least once; how: the last time; n and nd: good times through, and the day they are of; pd: the day it was last passed. What the pages read is today's view (hwView):
+  // done means done today. Not every day: a line that opens nothing, a thing to bring or buy, and go.once.
+  function hwDaily(it) { var g = it && it.go; return g ? g.to !== "none" && !g.once : !!it && !/^\s*(please\s+)?(bring|buy|order|email|text|call|send|print|ask|pay|sign|get|pick up|book)\b/i.test(it.t || ""); }
+  function hwView(it) {
+    var o = {}, d = day(); Object.keys(it || {}).forEach(function (k) { o[k] = it[k]; }); if (!it || !hwDaily(it)) return o;
+    o.done = (it.days || []).indexOf(d) >= 0; if (!o.done) delete o.how; if (it.nd !== d) delete o.n; return o;
+  }
+  function hwRaw(it, c) {                                  // a change of today, written on the planner's own item
+    var d = day(), daily = hwDaily(it), set = function (f, v) { if (v === null || v === undefined) delete it[f]; else it[f] = v; };
+    Object.keys(c).forEach(function (f) { if (!daily || (f !== "done" && f !== "how")) set(f, c[f]); }); if (!daily) return it;
+    if (c.n) it.nd = d; else if ("n" in c) delete it.nd;
+    if ("done" in c) { var ds = (it.days || []).filter(function (x) { return x !== d; }); if (c.done) { ds.push(d); it.how = c.how || "self"; if (c.how === "passed") it.pd = d; } else delete it.how; ds = ds.sort().slice(-90); if (ds.length) it.days = ds; else delete it.days; it.done = ds.length > 0; }
+    return it;
+  }
+  function hwDays(it) { return (it.days || []).length; }      // done before the days were kept (24 Dec 2026): none are known, so none are said
+  function hwWeek(date) {                                  // the seven days of this lesson week, from the lesson's day: 2026-12-24, 2026-12-25, ...
+    var at = function (t, n) { var x = new Date(t + "T12:00:00"); x.setDate(x.getDate() + n); return day(x.getTime()); }, d = day(), s = /^\d{4}-\d\d-\d\d$/.test(date || "") && date <= d ? date : d; for (var k = 0; k < 200 && at(s, 7) <= d; k++) s = at(s, 7);
+    return [0, 1, 2, 3, 4, 5, 6].map(function (n) { return at(s, n); });
+  }
+  function hwInWeek(it, date) { var w = hwWeek(date); return (it.days || []).filter(function (x) { return w.indexOf(x) >= 0; }).length; }
+  function hwTally(it, date) {                             // "3 days this week"; a planner that has run longer: "3 days this week, 9 in all". Without a date (a past week, the teacher's page): "4 days"
+    if (!hwDaily(it)) return ""; var all = hwDays(it), n = date ? hwInWeek(it, date) : all, D = function (x) { return x + (x === 1 ? " day" : " days"); }; if (!all) return "";
+    return !date ? D(all) : !n ? D(all) + " in all" : D(n) + " this week" + (all > n ? ", " + all + " in all" : "");
+  }
+  function hwDots(it, date) {                              // the week as seven circles, the lesson's day first
+    hwCss(); var b = el("div", "aam-days"), t = day(); b.setAttribute("role", "img"); b.setAttribute("aria-label", "Done on " + (hwTally(it, date) || "0 days this week"));
+    hwWeek(date).forEach(function (d) { var on = (it.days || []).indexOf(d) >= 0, i = el("i", (on ? "on" : "") + (d === t ? " now" : "") + (d > t ? " later" : "")), L = "SMTWTFS".charAt(new Date(d + "T12:00:00").getDay()); i.appendChild(el("b", "", on ? "\u2713" : "")); i.appendChild(el("span", "", L)); b.appendChild(i); }); return b;
+  }
+  var hwGet = function () { var h = signedHere() ? jget("aam-hw") : null; if (!h || !h.id || !h.items || !h.items.length) return null; h.items = h.items.map(hwView); return h; };
   var hwKey = function (h, i) { return h.id + "_" + i; };
   var free = function (it) { return !it.go || it.go.to === "scan"; };                     // a line that names no tune: any tune or scan can be it
   function hwLine(tool, label) {                           // -> the line's number, or -1. label: the tune's slug, with "--<key>" on an exercise that goes through the keys
@@ -205,18 +235,33 @@
     return hit;
   }
   function hwAdd(tool, secs, label) {
-    var i = hwLine(tool, String(label || "")); if (i < 0) return;
+    var i = hwLine(tool, String(label || "")); if (i < 0) { if (tool === "player") hwLoose(label, secs); return; }
     var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(hwGet(), i); d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
+  }
+  // Minutes on a piece that is no homework line (yet): kept on this device by day, so that a student who practices first and says "this is my homework"
+  // afterwards gets them (24 Dec 2026: 11 minutes on a scanned Chaconne, and the Chaconne line still said 0).
+  function hwLoose(label, secs, heard) {
+    var b = String(label || "").replace(/--.*$/, ""), l = jget("aam-hw-loose") || {}, d = day(), e; if (!b || !(secs > 0)) return;
+    e = l[b] = l[b] || {}; e = e[d] = e[d] || [0, 0]; e[heard ? 1 : 0] += secs; var ks = Object.keys(l); while (ks.length > 40) delete l[ks.shift()]; jput("aam-hw-loose", l);
+  }
+  function hwCollect(slug, i) {                            // ...and here they go to the line, from the lesson's day on
+    var l = jget("aam-hw-loose") || {}, e = l[slug], h = hwGet(), now = 0; if (!e || !h) return; var q = jget("aam-hw-q") || {}, k = hwKey(h, i);
+    Object.keys(e).forEach(function (d) { if (d < h.date) return; var o = q[d] = q[d] || {}; if (e[d][0]) o[k] = (o[k] || 0) + e[d][0]; if (d === day()) now = e[d][1]; else if (e[d][1]) o[k + "h"] = (o[k + "h"] || 0) + e[d][1]; });
+    delete l[slug]; jput("aam-hw-loose", l); jput("aam-hw-q", q); fire("aam-hw-tick"); if (now) hwHear(i, now); ga("aam_hw_late", {});
   }
   function hwTotal(i) {                                    // seconds on this line: what the account had, and what this device has not sent yet
     var h = hwGet(), q = jget("aam-hw-q") || {}, k = h && hwKey(h, i); if (!h) return 0;
     return (+(h.secs || {})[i] || 0) + Object.keys(q).reduce(function (n, d) { return n + (+q[d][k] || 0); }, 0);
   }
+  function hwDay(i) {                                      // the same, today only: every day starts at 0 of 5 minutes
+    var h = hwGet(), q = jget("aam-hw-q") || {}, d = day(); if (!h) return 0; return (h.today && h.today.d === d ? +(h.today.secs || {})[i] || 0 : 0) + (+(q[d] || {})[hwKey(h, i)] || 0);
+  }
+  function hwSaved(h, d, i, n) { h.secs = h.secs || {}; h.secs[i] = (+h.secs[i] || 0) + n; if (d !== day()) return; if (!h.today || h.today.d !== d) h.today = { d: d, secs: {} }; h.today.secs[i] = (+h.today.secs[i] || 0) + n; }      // seconds the account has now
   var hwBusy = null;
   function hwFlush() {
     if (hwBusy) return hwBusy;
     var sq = jget("aam-hw-q") || {}, sh = jget("aam-hw"), any = 0; Object.keys(sq).forEach(function (d) { Object.keys(sq[d]).forEach(function (k) { if (k.indexOf("sample-") !== 0) return;      // minutes on the sample planner never leave the device
-      any = 1; if (sh && k.indexOf(sh.id + "_") === 0) { var i = k.slice(sh.id.length + 1); sh.secs = sh.secs || {}; sh.secs[i] = (+sh.secs[i] || 0) + sq[d][k]; } delete sq[d][k]; }); if (!Object.keys(sq[d]).length) delete sq[d]; });
+      any = 1; if (sh && k.indexOf(sh.id + "_") === 0) { var i = k.slice(sh.id.length + 1); hwSaved(sh, d, i, sq[d][k]); } delete sq[d][k]; }); if (!Object.keys(sq[d]).length) delete sq[d]; });
     if (any) { jput("aam-hw-q", sq); if (sh) jput("aam-hw", sh); }
     if (!user || !fb || navigator.onLine === false) return Promise.resolve();
     var q = jget("aam-hw-q") || {}, days = Object.keys(q); if (!days.length) return Promise.resolve();
@@ -225,7 +270,7 @@
       return o.F.setDoc(o.F.doc(o.db, "users", user.uid, "days", d), { hw: out, t: o.F.serverTimestamp() }, { merge: true }).then(function () {
         var now = jget("aam-hw-q") || {}, h = jget("aam-hw"); Object.keys(sent).forEach(function (k) {      // only what went in comes off: seconds counted meanwhile stay
           if (now[d]) { now[d][k] = (now[d][k] || 0) - sent[k]; if (now[d][k] <= 0) delete now[d][k]; }
-          if (h && k.indexOf(h.id + "_") === 0) { var i = k.slice(h.id.length + 1); h.secs = h.secs || {}; h.secs[i] = (+h.secs[i] || 0) + sent[k]; } });
+          if (h && k.indexOf(h.id + "_") === 0) { var i = k.slice(h.id.length + 1); hwSaved(h, d, i, sent[k]); } });
         if (now[d] && !Object.keys(now[d]).length) delete now[d]; jput("aam-hw-q", now); if (h) jput("aam-hw", h);
       });
     }); }, Promise.resolve()); }).catch(function () {}).then(function () { hwBusy = null; });
@@ -242,32 +287,39 @@
           var n = Math.max(1, Math.min(28, Math.round((Date.now() - new Date(p.date + "T00:00:00").getTime()) / 86400000) + 2)), list = []; for (var i = 0; i < n; i++) list.push(day(Date.now() - i * 86400000));
           return Promise.all(list.map(function (d) { return F.getDoc(F.doc(o.db, "users", u.uid, "days", d)).then(function (x) { return x.exists() ? x.data().hw || {} : {}; }, function () { return {}; }); })).then(function (rows) {
             var secs = {}; (p.items || []).forEach(function (_, i) { ["", "h"].forEach(function (x) { secs[i + x] = rows.reduce(function (a, r) { return a + (+r[p.id + "_" + i + x] || 0); }, 0); }); });
-            hwKeep(all, secs); return hwGet();
+            var now = {}; Object.keys(secs).forEach(function (i) { now[i] = +(rows[list.indexOf(day())] || {})[p.id + "_" + i] || 0; }); hwKeep(all, secs, { d: day(), secs: now }); return hwGet();
           });
         });
       });
     }).catch(function () { return hwGet(); });
   }
-  function hwKeep(all, secs) {                             // all: the planners, newest first
-    var p = all[0], slugs = []; if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
+  function hwKeep(all, secs, now) {                             // all: the planners, newest first
+    var p = all[0], slugs = [], h0 = jget("aam-hw"); if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
     all.slice(0, 12).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.go && it.go.to === "tune" && slugs.indexOf(it.go.slug) < 0) slugs.push(it.go.slug); }); });
-    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, slugs: slugs, at: Date.now() });
+    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried", "days", "nd", "pd"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, today: now || (h0 && h0.id === p.id ? h0.today : null), slugs: slugs, seen: !!p.seen, at: Date.now() }); fire("aam-hw-kept");
   }
   function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
     var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
-    var ks = Object.keys(m); while (ks.length > 80) delete m[ks.shift()]; jput("aam-hw-map", m); hwNow("");
+    var ks = Object.keys(m); while (ks.length > 80) delete m[ks.shift()]; jput("aam-hw-map", m); hwNow(""); if (i >= 0) hwCollect(slug, i);
   }
   var plain = function (t) { return " " + String(t || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim() + " "; };
   function hwOpen(slug, title) {                           // a tune was opened in the player -> { i } the line it is, { ask: [lines] } when it may be one, or null
     var h = hwGet(); if (!h) return null;
-    var i = hwLine("player", slug); if (i >= 0) return { i: i, sure: !free(h.items[i]) };
-    var m = (jget("aam-hw-map") || {})[slug], now = hwNow(), open = h.items.map(function (_, k) { return k; }).filter(function (k) { return free(h.items[k]) && !h.items[k].done; });
-    if (now) { var k = +now.slice(h.id.length + 1); if (now.indexOf(h.id + "_") === 0 && h.items[k] && free(h.items[k])) { hwSet(slug, k); return { i: k }; } }
+    var i = hwLine("player", slug); if (i >= 0) return { i: i, sure: !free(h.items[i]) && (jget("aam-hw-map") || {})[slug] !== hwKey(h, i) };      // sure: the teacher named this tune. Anything the student chose can be changed
+    var m = (jget("aam-hw-map") || {})[slug], now = hwNow(), own = slug.charAt(0) === "~", lines = h.items.map(function (_, k) { return k; }), open = lines.filter(function (k) { return free(h.items[k]); });
+    // the student's own page can be any line that is played, done today or not: the scan lines first, then the tunes
+    if (own) open = open.concat(lines.filter(function (k) { var g = h.items[k].go; return g && g.to === "tune"; }));
+    if (now) { var k = +now.slice(h.id.length + 1); if (now.indexOf(h.id + "_") === 0 && h.items[k] && (free(h.items[k]) || own)) { hwSet(slug, k); return { i: k }; } }
     if (m === "?") return open.length ? { ask: open } : null;
     if (m === h.id) return null;                            // "None of these", said once for this planner
     var t = plain(String(title || "").replace(/^\d+ · /, "")), same = t.length > 7 ? open.filter(function (k) { return plain(h.items[k].t).indexOf(t) >= 0; }) : [];
+    if (own && !same.length) {                             // "First Suite in Eb for Military Band 1. Chaconne" and "Audition piece (First Suite in E flat, Chaconne)": the words they share
+      var words = function (x) { return plain(x).split(" ").filter(function (w, n, a) { return w.length >= 4 && a.indexOf(w) === n && !/^(scan|page|pages|piece|part|play|player|practice|your|band|line|lines|music|with|from|times|minutes|measures|bars|song|tune|book|every|each|week|days|scale|major|minor|lesson)$/.test(w); }); }, W = words(title), best = 0, rank = {};
+      open.filter(function (k) { return free(h.items[k]); }).forEach(function (k) { var c = words(h.items[k].t).filter(function (w) { return W.indexOf(w) >= 0; }), n = c.length + (c.some(function (w) { return w.length >= 7; }) ? 1 : 0); rank[k] = n; if (n > best) best = n; });
+      same = best >= 2 ? Object.keys(rank).filter(function (k) { return rank[k] === best; }).map(Number) : [];
+    }
     if (same.length === 1) { hwSet(slug, same[0]); return { i: same[0] }; }
-    return slug.charAt(0) === "~" && open.length ? { ask: open } : null;      // the student's own scan: ask once
+    return own && open.length ? { ask: open } : null;      // the student's own scan: ask once
   }
   // How a line gets done (23 Dec 2026, Alex: "make sure students cant cheat the system"; "even if they fall off with the band that can still count as practicing"):
   //   passed     one take with enough of the notes right (80% unless the teacher set go.pass), at any speed; a finished round in theory, ear training or sight-reading
@@ -277,7 +329,8 @@
   var hwNeed = function (it) { return 60 * ((it.go || {}).min || 5); }, hwPass = function (it) { return (it.go || {}).pass || 80; };
   function hwHeard(i) { return hwTotal(i + "h"); }
   function hwMay(it, secs) { return !it.go || it.go.to === "none" || secs >= hwNeed(it); }
-  function hwSay(it, heard, you) {                         // what the student (you) or the teacher reads about a line that is done or tried
+  function hwSay(it, heard, you, date) { return [hwSay0(it, heard, you), hwTally(it, date)].filter(Boolean).join(" · "); }      // it: today's view with the planner's date, or a past week's line as it is stored
+  function hwSay0(it, heard, you) {                         // what the student (you) or the teacher reads about a line that is done or tried
     if ((it.go || {}).to === "app" && it.how !== "self") return it.done ? "Finished" + (it.best ? ", " + it.best + "%" : "") : it.best ? "Best round " + it.best + "%" + (it.best < 60 ? ", needs 60%" : "") : "";
     if (hwGoal(it)) { var far = hwFar(it); return (it.done ? it.how === "passed" ? "Done ✓ " : it.how === "practiced" ? "Practiced ✓ " + Math.floor((heard || 0) / 60) + " min · " : "Marked by " + (you ? "you" : "student") + " · " : it.n && hwReps(it) > 1 ? it.n + " of " + hwReps(it) + " times · " : "") + far; }
     var score = it.best ? it.best + "%" + (it.bpm ? " at " + it.bpm + " bpm" : "") : "";
@@ -308,19 +361,20 @@
   }
   function hwPut(i, change) {                              // one line of the planner: shows at once everywhere; taken back if the account can't be reached
     var h = hwGet(); if (!h || !h.items[i]) return Promise.reject(new Error("none"));
-    var F = ["done", "how", "best", "bpm", "n", "clean", "from"], was = {}, put = function (v) { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { F.forEach(function (f) { if (!(f in v)) return; if (v[f] === null || v[f] === undefined) delete n.items[i][f]; else n.items[i][f] = v[f]; }); jput("aam-hw", n); } fire("aam-hw-change"); };
-    Object.keys(change).forEach(function (f) { was[f] = h.items[i][f]; }); put(change); if (/^sample-/.test(h.id)) return Promise.resolve();
+    var was = JSON.stringify(jget("aam-hw").items[i]), put = function (make) { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { n.items[i] = make(n.items[i]); jput("aam-hw", n); } fire("aam-hw-change"); };
+    put(function (it) { return hwRaw(it, change); }); if (/^sample-/.test(h.id)) return Promise.resolve();
     return me().then(function (u) { if (!u) throw new Error("signed out"); return fb; }).then(function (o) {
       var ref = o.F.doc(o.db, "planners", h.id);
       return o.F.getDoc(ref).then(function (d) { var items = (d.data() || {}).items || [], it = items[i]; if (!it) throw new Error("gone");
-        Object.keys(change).forEach(function (f) { if (change[f] === null) delete it[f]; else it[f] = change[f]; }); return o.F.updateDoc(ref, { items: items }); });
-    }).catch(function (e) { put(was); throw e; });
+        hwRaw(it, change); return o.F.updateDoc(ref, { items: items }); });
+    }).catch(function (e) { put(function () { return JSON.parse(was); }); throw e; });
   }
+  function hwPassed(it) { return hwDaily(it) ? it.pd === day() : (it.best || 0) >= hwPass(it); }      // a good take of today (a tick taken off by mistake can go back on); yesterday's doesn't count for today
   function hwTick(i, on) {                                 // the student's own tick
     var h = hwGet(), it = h && h.items[i]; if (!it) return Promise.reject(new Error("none"));
     if (!on) return hwPut(i, { done: false, how: null });
-    var how = (it.best || 0) >= hwPass(it) ? "passed" : it.go && hwHeard(i) >= hwNeed(it) ? "practiced" : "self";
-    if (how === "self" && !hwMay(it, hwTotal(i))) return Promise.reject(new Error("early"));
+    var how = hwPassed(it) ? "passed" : it.go && hwDay(i + "h") >= hwNeed(it) ? "practiced" : "self";
+    if (how === "self" && !hwMay(it, hwDay(i))) return Promise.reject(new Error("early"));
     return hwPut(i, { done: true, how: how });
   }
   // "3 times" in the teacher's words means three good takes (go.times says it outright). "3 times a day" or "this week" is not that.
@@ -332,7 +386,7 @@
   function hwHear(i, secs) {                               // the microphone heard them playing this page
     var h = hwGet(), it = h && h.items[i]; if (!it || !(secs > 0)) return;
     var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(h, i) + "h"; d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
-    if (!it.done && it.go && hwHeard(i) >= hwNeed(it)) { ga("aam_hw_done", { how: "practiced" }); hwPut(i, { done: true, how: "practiced" }).catch(function () {}); hwCheer(i, { kind: "practiced" }); }
+    if (!it.done && it.go && hwDay(i + "h") >= hwNeed(it)) { ga("aam_hw_done", { how: "practiced" }); hwPut(i, { done: true, how: "practiced" }).catch(function () {}); hwCheer(i, { kind: "practiced" }); }
   }
   function hwTake(i, t) {                                  // a take was marked: t = { score, bpm, pass: it was the whole line, from its start; count: how many good times through; again: what Play it again does }
     var h = hwGet(), it = h && h.items[i]; if (!it) return "";
@@ -382,7 +436,7 @@
   // Check me (24 Dec 2026, Alex: "this info window is too big ... a popup that needs an answer in order to disappear because people shouldn't be able to
   // accidentally press away and get stuck"): over the page, closed only by one of its buttons. run: what "rec" and "band" do
   function hwPick(i, run) {
-    var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
+    var h = hwGet(), it = i < 0 ? {} : h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });      // -1: not homework, only the two ways to be checked
     var d = el("dialog", "aam-hwc pick"), need = hwNeed(it) / 60, min = need + (need === 1 ? " minute" : " minutes"), reps = hwReps(it);
     var btn = function (cls, k, label, small, fn) { var b = el("button", cls); b.setAttribute("data-c", k); b.appendChild(el("span", "", label)); if (small) b.appendChild(el("small", "", small)); b.onclick = fn; return b; };
     var fact = function (ul, bold, text) { var li = el("li"); li.appendChild(el("b", "", bold)); li.appendChild(document.createTextNode(text)); ul.appendChild(li); };
@@ -391,6 +445,7 @@
     var main = function () {
       title("How do you want to play it?"); var two = el("div", "two"), ul = el("ul"), row = el("div", "row");
       two.appendChild(btn("go", "rec", "Record myself", "Your own speed", start("rec"))); two.appendChild(btn("go alt", "band", "With the band", "Two bars of count-in", start("band"))); d.appendChild(two);
+      if (i < 0) { fact(ul, "You get: ", "every note marked, and a score."); fact(ul, "Private: ", "the recording stays on this device."); d.appendChild(ul); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row); return; }
       if (hwGoal(it) && !hwAtGoal(it)) fact(ul, "Gold star: ", "clean at " + hwGoal(it) + ". Any speed counts for this week.");
       fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all." : ".")); fact(ul, "Or: ", min + " of practice with the microphone on."); d.appendChild(ul);
       row.appendChild(btn("stay", "mic", "Microphone not working?", "", mic)); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row);
@@ -413,14 +468,16 @@
     [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
     var part = o.need > 1 && o.n < o.need, left = h.items.filter(function (x) { return !x.done; }).length, all = !part && !left, nx = part ? -1 : hwNext(i), d = el("dialog", "aam-hwc" + (part ? " part" : "") + (all ? " all" : ""));
     var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3 6 20.6l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
-    var title = part ? "That's " + o.n + " of " + o.need + "!" : all ? "All your homework is done!" : o.kind === "practiced" ? "Practiced and done!" : o.kind === "round" ? "Round finished!" : "You passed!";
+    var title = part ? "That's " + o.n + " of " + o.need + "!" : all ? hwDaily(it) ? "All done for today!" : "All your homework is done!" : o.kind === "practiced" ? "Done for today!" : o.kind === "round" ? "Round finished!" : "You passed!";
     var top = el("div", "big"); top.innerHTML = part ? "" : STAR; if (part) for (var k = 0; k < o.need; k++) { var c = el("i", k < o.n ? "on" + (k === o.n - 1 ? " new" : "") : ""); c.innerHTML = k < o.n ? STAR : String(k + 1); top.appendChild(c); }
     var climb = o.goal && !part, nextUp = climb && !o.won && !hwAtGoal(it) ? hwUp(it) : 0; if (climb) title = o.won ? "Goal speed reached!" : "Clean at " + o.at + "!";
-    var res = [o.score ? o.score + (o.kind === "round" ? "% right" : "% of the notes right") : "", o.kind === "practiced" ? Math.floor(hwHeard(i) / 60) + " minutes of playing" : "", o.bpm ? o.bpm + " bpm" : ""].filter(Boolean).join("  ·  ");
+    var res = [o.score ? o.score + (o.kind === "round" ? "% right" : "% of the notes right") : "", o.kind === "practiced" ? Math.floor(hwDay(i + "h") / 60) + " minutes of playing" : "", o.bpm ? o.bpm + " bpm" : ""].filter(Boolean).join("  ·  ");
     d.appendChild(top); var tt = el("h2", "", title); tt.id = "aam-hwc-t"; d.setAttribute("aria-labelledby", "aam-hwc-t"); d.appendChild(tt); d.appendChild(el("p", "what", it.t)); if (res) d.appendChild(el("p", "res", res));
     if (!part) { var row = el("div", "stars"); h.items.forEach(function (x, k) { var s = el("i", x.done ? "on" + (k === i ? " new" : "") : ""); s.innerHTML = STAR; row.appendChild(s); }); d.appendChild(row); d.appendChild(el("p", "count", all ? "Every line finished. Great week!" : (h.items.length - left) + " of " + h.items.length + " finished")); }
+    var daily = !part && hwDaily(it), dn = daily ? hwInWeek(it, h.date) : 0, fin = (h.items.length - left) + " of " + h.items.length + " finished today", dw = all ? "Every line finished today. See you tomorrow!" : fin;
+    if (daily) { d.querySelector(".stars").replaceWith(hwDots(it, h.date)); d.querySelector(".aam-days .now").classList.add("new"); d.querySelector(".count").textContent = "Day " + dn + " this week. " + dw; }      // the same reward every day, and the days add up
     if (climb) {                                           // the steps take the place of the homework stars; Try the next speed is the first button
-      d.querySelector(".stars").replaceWith(hwLadder(it, o.at)); d.querySelector(".count").textContent = o.won ? (it.from && it.from < o.goal ? "You started at " + it.from + ". " : "") + (o.goal === 120 ? "Next, go back to 60 with twice as many notes per beat." : all ? "Every line finished. Great week!" : "That's the gold star.") : o.first ? all ? "All your homework is done for the week. Now go for the star." : "This week's homework is done. Now go for the star." : it.from && it.from < o.at ? "You started at " + it.from + "." : "One step closer.";
+      d.insertBefore(hwLadder(it, o.at), d.querySelector(".aam-days, .stars")); if (!daily || !o.first) (d.querySelector(".aam-days, .stars") || el("i")).remove(); d.querySelector(".count").textContent = o.won ? (it.from && it.from < o.goal ? "You started at " + it.from + ". " : "") + (o.goal === 120 ? "Next, go back to 60 with twice as many notes per beat." : all ? dw : "That's the gold star.") : o.first ? all ? "All done for today. Now go for the star." : "Day " + dn + " this week. Done for today, now go for the star." : it.from && it.from < o.at ? "You started at " + it.from + "." : "One step closer.";
       if (!o.won) top.classList.add("small"); }
     var go = el("button", "go"), stay = el("button", "stay", part ? "Look at my notes" : all ? "Close" : "Stay on this one");
     if (part) { go.textContent = o.kind === "round" ? "Do another round" : "Play it again (" + (o.need - o.n) + " to go)"; go.onclick = function () { d.close(); if (o.again) o.again(); }; if (o.kind === "round") stay.hidden = true; }
@@ -443,7 +500,8 @@
     var m = jget("aam-hw-map") || {}, was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
     if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
     var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
-    return g.to === "scan" ? [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
+    var mine = 0; try { mine = +localStorage.getItem("aam-own-n") || 0; } catch (e) {}      // pages this device already has: no need to scan again
+    return g.to === "scan" ? mine ? [["Pick a page I already added", A + "/play/?hw=" + id + "&own=1" + t], scan] : [scan] : [scan, ["Find it in my play-alongs", A + "/play/?hw=" + id + t]];
   }
   function hwNext(i) {                                     // the next line that is not done and has something to open, going round to the top; -1: none left
     var h = hwGet(); if (!h) return -1;
@@ -462,6 +520,7 @@
       ".aam-hwd .x{" + B + "min-height:44px;padding:0 12px;display:flex;align-items:center;color:#0c6aa3;font-weight:600}" +
       ".aam-hwd ul{list-style:none;margin:0;padding:0 18px;overflow-y:auto;overscroll-behavior:contain}.aam-hwd li{margin:0;padding:6px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;border-bottom:1px solid #d6e6f2}.aam-hwd li:last-child{border:0}" +
       ".aam-hwd label{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;margin:0;cursor:pointer;font:inherit;color:inherit}.aam-hwd input{flex:none;width:22px;height:22px;margin:0;accent-color:#12805c}.aam-hwd li.done label>span>span{text-decoration:line-through;color:#5b7083}.aam-hwd small{display:block;margin-top:2px;color:#12805c;font:600 13px/1.3 " + F + "}" +
+      ".aam-days{display:flex;gap:7px;justify-content:center}.aam-days i{font-style:normal;display:grid;justify-items:center;gap:3px;color:#5b7083;font:600 11.5px/1 " + F + "}.aam-days b{width:26px;height:26px;border-radius:50%;border:1.5px solid #cfdbe5;display:grid;place-items:center;font:700 14px/1 " + F + ";color:#fff;background:#fff}.aam-days .on b{background:#12805c;border-color:#12805c}.aam-days .now b{box-shadow:0 0 0 2px #fff,0 0 0 4px #e2b552}.aam-days .now{color:#15181d}.aam-days .later b{border-style:dashed}.aam-hwc .aam-days{margin-top:6px}.aam-hwc .aam-days b{width:32px;height:32px;font-size:16px}.aam-hwc .aam-days .new b{animation:aam-star .6s .15s cubic-bezier(.2,1.5,.4,1) both}" +
       ".aam-hwd .go{" + B + "min-height:44px;padding:0 16px;border-radius:999px;background:#e2b552;color:#15181d;font:700 14px/1 " + F + ";display:inline-flex;align-items:center}.aam-hwd .go.again{background:#fff;border:1px solid #d6e6f2;color:#0c6aa3}.aam-hwd .here{color:#5b7083;font:600 13.5px/1.2 " + F + ";padding:0 6px}" +
       ".aam-hwd .how{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 8px}.aam-hwd .how[hidden]{display:none}.aam-hwd .how a{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;border:1px solid #d6e6f2;border-radius:12px;background:#f7fbfe;color:#15181d;font:600 14px/1.25 " + F + ";text-decoration:none}" +
       ".aam-hwd .ft{" + B + "display:flex;align-items:center;justify-content:center;min-height:48px;border-top:1px solid #d6e6f2;color:#0c6aa3;font-weight:600;padding-bottom:env(safe-area-inset-bottom)}.aam-hwd .err{margin:0;padding:8px 18px;color:#b3261e;font-size:14px}.aam-hwd :focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
@@ -489,12 +548,12 @@
     var old = document.querySelector(".aam-hwd"); if (old) old.remove();
     var d = el("dialog", "aam-hwd"), hd = el("div", "hd"), n = el("span"), x = el("button", "x", "Close"), ul = el("ul"), err = el("p", "err"), beta = /[?&]beta(=|&|$)/.test(location.search);
     d.setAttribute("aria-label", "Your homework"); hd.appendChild(el("b", "", "Your homework")); hd.appendChild(n); hd.appendChild(x); err.hidden = true;
-    var count = function () { var k = h.items.filter(function (it) { return it.done; }).length; n.textContent = k === h.items.length ? "All done" : k + " of " + h.items.length + " done"; };
+    var count = function () { var k = h.items.filter(function (it) { return it.done; }).length; n.textContent = k === h.items.length ? "All done today" : k + " of " + h.items.length + " done today"; };
     h.items.forEach(function (it, i) {
-      var li = el("li", it.done ? "done" : ""), lab = el("label"), cb = el("input"), w = el("span"); cb.type = "checkbox"; cb.checked = it.done; w.appendChild(el("span", "", it.t)); var m = mins(hwTotal(i)), sm = el("small"), say = function () { sm.textContent = [it.carried && !it.done ? "From last week" : "", hwSay(it, hwHeard(i), true) || (m ? "" : ""), m && it.how !== "practiced" ? m : ""].filter(Boolean).join(" · "); sm.hidden = !sm.textContent; }; say(); w.appendChild(sm);
+      var dl = hwDaily(it), li = el("li", it.done ? dl ? "today" : "done" : ""), lab = el("label"), cb = el("input"), w = el("span"); cb.type = "checkbox"; cb.checked = it.done; w.appendChild(el("span", "", it.t)); var m = mins(hwTotal(i)), sm = el("small"), say = function () { sm.textContent = [it.carried && !it.done ? "From last week" : "", hwSay(it, dl ? hwDay(i + "h") : hwHeard(i), true, h.date), m && it.how !== "practiced" ? m : ""].filter(Boolean).join(" · "); sm.hidden = !sm.textContent; }; say(); w.appendChild(sm);
       lab.appendChild(cb); lab.appendChild(w); li.appendChild(lab);
-      cb.onchange = function () { var on = cb.checked, set = function (v) { it.done = cb.checked = v; li.className = v ? "done" : ""; count(); }; set(on); err.hidden = true; if (on && !hwMay(it, hwTotal(i)) && !((it.best || 0) >= hwPass(it))) { set(false); err.textContent = "Tap Practice first. This one is done when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + hwNeed(it) / 60 + (hwNeed(it) === 60 ? " minute" : " minutes")) + "."; err.hidden = false; return; }
-        hwTick(i, on).then(function () { it.how = on ? (hwGet().items[i] || {}).how : ""; say(); }, function () { set(!on); err.textContent = "That tick didn't save. Check your connection."; err.hidden = false; }); };
+      cb.onchange = function () { var on = cb.checked, set = function (v) { it.done = cb.checked = v; li.className = v ? dl ? "today" : "done" : ""; count(); }; set(on); err.hidden = true; if (on && !hwMay(it, dl ? hwDay(i) : hwTotal(i)) && !hwPassed(it)) { set(false); err.textContent = "Tap Practice first. This one is done " + (dl ? "for today " : "") + "when you " + ((it.go || {}).to === "app" ? "finish a round" : "pass a take, or practice it for " + hwNeed(it) / 60 + (hwNeed(it) === 60 ? " minute" : " minutes")) + "."; err.hidden = false; return; }
+        hwTick(i, on).then(function () { it = (hwGet() || h).items[i] || it; h.items[i] = it; say(); }, function () { set(!on); err.textContent = "That tick didn't save. Check your connection."; err.hidden = false; }); };
       var ls = hwLinks(h, i, it);
       if (i === here) li.appendChild(el("span", "here", "You're here"));
       else if (ls.length) {
@@ -524,10 +583,10 @@
     var t = el("button", "t"), s = el("span", "s"), m = el("span"), app = (it.go || {}).to === "app", b = el("button", "d" + (it.done ? " nx" : o.check ? " ck" : "")), nx = hwNext(i), need = hwNeed(it) / 60, gate = !!it.go && it.go.to !== "none";
     s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'; s.appendChild(el("span", "", "Homework " + (i + 1) + " of " + h.items.length)); s.appendChild(m);
     var show = function () {
-      var n = Math.floor((o.check ? hwHeard(i) : hwTotal(i)) / 60), said = hwSay(it, hwHeard(i), true);
+      var dl = hwDaily(it), n = Math.floor((dl ? hwDay(o.check ? i + "h" : i) : o.check ? hwHeard(i) : hwTotal(i)) / 60), said = hwSay0(it, dl ? hwDay(i + "h") : hwHeard(i), true); if (dl && it.done && !(hwGoal(it) && hwAtGoal(it))) { m.textContent = "· done today ✓"; return; }
       if (hwGoal(it)) { m.textContent = "· " + (hwAtGoal(it) ? "goal reached ★" : it.done ? "done ✓" : hwReps(it) > 1 ? (it.n || 0) + " of " + hwReps(it) + " times" : Math.min(n, need) + "/" + need + " min"); return; }
       m.textContent = it.done ? (said ? "· " + said.replace(/( at \d+ bpm|, best take.*)$/, "") : "") : app ? (hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) : it.best ? "· " + said : "") : gate && o.check && hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) + " times" : gate ? "· " + Math.min(n, need) + "/" + need + " min" + (it.best ? " · " + it.best + "%" : "") : n ? "· " + n + " min" : "";
-      if (!it.done && !o.check && !app) b.classList.toggle("off", !hwMay(it, hwTotal(i)));
+      if (!it.done && !o.check && !app) b.classList.toggle("off", !hwMay(it, dl ? hwDay(i) : hwTotal(i)));
     };
     t.appendChild(s); t.appendChild(el("span", "p", it.t)); t.setAttribute("aria-label", "Homework list. Now: " + it.t); t.setAttribute("aria-haspopup", "dialog"); t.onclick = function () { hwSheet(i); };
     b.textContent = it.done ? (nx >= 0 ? "Next ›" : "See all") : o.check ? "Check me" : "Done"; if (it.done && nx >= 0) b.setAttribute("aria-label", "Next homework: " + h.items[nx].t); show();
@@ -544,6 +603,8 @@
     box.appendChild(t); if (o.extra) box.appendChild(o.extra); if (!app || it.done) box.appendChild(b); if (box.classList.contains("steps")) show(); box.__show = show;      // an app marks its own line when a round is finished
   }
   window.addEventListener("aam-hw-tick", function () { [].forEach.call(document.querySelectorAll(".aam-hwb"), function (b) { if (b.__show) b.__show(); }); });
+  var hwOn = day(); function hwMidnight() { if (day() === hwOn) return; hwOn = day(); fire("aam-hw-change"); }      // a page left open overnight: yesterday's ticks come off
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) hwMidnight(); }); window.addEventListener("aam-hw-tick", hwMidnight);
   // theory, ear training and sight-reading: the same bar above the app, when the newest planner has a line for it
   function hwAppBar() {
     if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere()) return;
@@ -724,7 +785,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }
@@ -742,37 +803,66 @@
 (function () {
   "use strict";
   if (window.__aamDock) return; window.__aamDock = true;
-  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : ""; if (!here) return;
+  var BT = /[?&]beta(=|&|$)/.test(location.search), Q = BT ? "?beta" : "", W = "https://alexattardmusic.com", path = location.pathname, ear = /[?&]ear(=|&|$)/.test(location.search), here = /^\/account/.test(path) ? "home" : /^\/theory/.test(path) ? (ear ? "ear" : "theory") : /^\/ear-training/.test(path) ? "ear" : /^\/sight/.test(path) ? "sight" : "";
+  // The rest of the website (test copy first): the menu bar slides away going down and comes back going up; in its place Menu and the one thing to do on that page. Not on the
+  // play-along and the scanner's form pages, which fill the screen themselves, and never in the page editor.
+  var OWN = /^\/(play|thank-you)(\/|$)/.test(path) || /elementor-preview|preview=true/.test(location.search), QUIET = /^\/(contact|events|starter-pack|student-login|scan|privacy-policy|gig)/.test(path), site = !here && BT && !OWN; if (!here && !site) return;
   var I = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
   var ITEMS = [["home", "Home", W + "/account/" + Q, I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/" + (BT ? "?player=test&beta" : ""), I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
     ["theory", "Theory", W + "/theory/" + Q, I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + (BT ? "/theory/?beta&ear" : "/ear-training/"), I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/" + Q, I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
   var css = document.createElement("style"); css.textContent =
-    "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked{padding-bottom:96px}}" +
+    "#aam-dock{display:none}@media (max-width:759px){#aam-dock.on{display:block;position:fixed;z-index:60;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;pointer-events:none;font-family:Inter,Figtree,system-ui,sans-serif}body.aam-docked:not(.aam-site-dock){padding-bottom:96px}}" +
     "#aam-dock *{box-sizing:border-box}#aam-dock nav{position:absolute;inset:0;pointer-events:auto;background:#15181d;border:1px solid #465160;border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 8px;overflow:hidden;box-shadow:0 10px 30px rgba(21,24,29,.28)}" +
     "#aam-dock a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;color:#c9d3de;text-decoration:none;font-size:11.5px;font-weight:600;line-height:1;-webkit-tap-highlight-color:transparent}#aam-dock nav a[aria-current]{color:#f0cd7d}#aam-dock a:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px;border-radius:999px}" +
     "#aam-dock .do{position:absolute;right:0;bottom:0;height:62px;min-width:132px;max-width:62%;padding:0 26px;border-radius:999px;background:#e2b552;color:#15181d;font-size:17px;font-weight:700;box-shadow:0 10px 30px rgba(21,24,29,.28);opacity:0;visibility:hidden;transform:scale(.8)}" +
     "#aam-dock.fold nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px;}#aam-dock.fold nav a:not(:first-child){display:none}#aam-dock.fold nav a:first-child{font-size:0;gap:0}#aam-dock.fold .do{opacity:1;visibility:visible;transform:none;pointer-events:auto}" +
+    "body.aam-site-dock .aamr-bar{display:none!important}#aam-dock.site:not(.fold) nav,#aam-dock.rest .do{opacity:0;visibility:hidden;transform:translateY(20px)}#aam-dock.site .mn{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:54px;height:54px;color:#fff;border-radius:999px;-webkit-tap-highlight-color:transparent}#aam-dock.site .mn:focus-visible{outline:3px solid #1da1f2;outline-offset:-3px}#aam-dock.site nav{right:calc(100% - 62px);padding:4px;grid-template-columns:54px}#aam-dock.site .do{min-width:180px;max-width:calc(100% - 74px);white-space:nowrap}@media (max-width:359px){#aam-dock.site .do{padding:0 18px}}body:has(#aam-hw-app:not([hidden])) #aam-new:not(.up){visibility:hidden;transform:translate(-50%,-160px)}" +
+    "@media (max-width:759px){.aam-slide.aam-off{transform:translateY(-102%)!important}@media (prefers-reduced-motion:no-preference){.aam-slide{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}}}" +
+    "#aam-new{all:unset;box-sizing:border-box;cursor:pointer;position:fixed;z-index:1001;left:50%;top:calc(var(--aam-top,64px) + 10px);transform:translate(-50%,-160px);visibility:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:0 20px;border-radius:999px;background:#1766a6;color:#fff;font:700 16px/1.2 Inter,Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(21,24,29,.3)}#aam-new.on{visibility:visible;transform:translate(-50%,0)}#aam-new.up{top:calc(10px + env(safe-area-inset-top))}#aam-new:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
+    "@media (prefers-reduced-motion:no-preference){#aam-new{transition:transform .28s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),visibility .28s}#aam-dock.site nav{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}" +
     "@media (prefers-reduced-motion:no-preference){#aam-dock nav{transition:right .22s cubic-bezier(.2,.8,.2,1)}#aam-dock .do{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}";
   document.head.appendChild(css);
   var box = document.createElement("div"); box.id = "aam-dock"; box.innerHTML = '<nav aria-label="Practice apps">' + ITEMS.map(function (x) { return '<a href="' + x[2] + '"' + (x[0] === here ? ' aria-current="page"' : "") + ">" + x[3] + "<span>" + x[1] + "</span></a>"; }).join("") + '</nav><a class="do" href="#"></a>'; document.body.appendChild(box);
+  if (site) { box.classList.add("site"); box.querySelector("nav").innerHTML = '<button type="button" class="mn" aria-label="Menu">' + I('<path d="M4 7h16M4 12h16M4 17h16"/>') + "</button>"; box.querySelector(".mn").onclick = function () { var m = bar() && bar().querySelector("details.mmenu > summary"); if (m) { hide(false); m.click(); } }; }
   var act = box.querySelector(".do"), home = box.querySelector("nav a");
-  home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
+  function bar() { return [].filter.call(document.querySelectorAll(".aam header.nav"), function (h) { return h.getClientRects().length; })[0] || null; }
+  function slider() { var e = bar(); while (e && e !== document.body && getComputedStyle(e).position !== "sticky") e = e.parentElement; return e && e !== document.body ? e : null; }      // the part of the menu bar that sticks to the top
+  function hide(f) { if (!BT) return; var e = slider(); if (!e) return; if (f && (e.querySelector(":focus-visible") || document.querySelector("dialog[open]"))) return; e.classList.add("aam-slide"); e.classList.toggle("aam-off", f); document.documentElement.style.setProperty("--aam-top", Math.round(e.offsetHeight) + "px"); if (pill) pill.classList.toggle("up", f); }
+  document.addEventListener("focusin", function (e) { if (e.target.closest && e.target.closest(".aam header.nav")) hide(false); });
+  if (home) home.addEventListener("click", function (e) { if (here === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
+  // "New homework is here" (from X's "new posts" pill): a planner this device has not shown yet. A tap opens it; My account shows it anyway, so being there counts as seen.
+  var pill = null, seenId = function (v) { try { if (v) localStorage.setItem("aam-hw-seen", v); else return localStorage.getItem("aam-hw-seen") || ""; } catch (e) {} return ""; };
+  function news(ok) {
+    if (!BT) return; var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), sample = h && /^sample-/.test(h.id); if (!h || sample && here !== "home" && !/[?&]pill/.test(location.search)) return;
+    if (here === "home") { if (ok) seenId(h.id); return; }
+    var fresh = h.id !== seenId() && !h.seen && !h.items.some(function (x, i) { var y = HW.stored(i) || x; return y.done || y.how || y.best; }) && Date.now() - new Date(h.date + "T00:00:00").getTime() < 15 * 864e5;
+    if (fresh && !pill) { pill = document.createElement("button"); pill.type = "button"; pill.id = "aam-new"; pill.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg><span role="status">New homework is here</span>'; document.body.appendChild(pill); hide(false);
+      pill.onclick = function () { seenId(h.id); location.href = W + "/account/?" + (BT ? "beta&" : "") + "open=hw"; }; void pill.offsetWidth; }
+    if (pill) pill.classList.toggle("on", !!(fresh && ok));
+  }
   function doing() {                                       // the gold button: the next homework line; nothing left: today's question
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
+    if (site && k < 0) { act.textContent = "Book a free lesson"; act.href = W + "/contact/#book"; return; }      // someone reading the website: the free lesson; a student with homework: the homework
+    var nx = here === "home" && k < 0 && document.querySelector("#aam-sight .next a.st0"); if (nx) { act.href = nx.href; act.textContent = /[?&]today/.test(nx.href) ? "Daily question" : /\/sight\//.test(nx.href) ? "Sight-read a line" : "Start homework"; return; }      // My account knows which question is left today: the same thing as its dark card
     act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
   }
   var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };
   function busy() {
     var q = function (s) { return document.querySelector(s); }; if (document.querySelector("dialog[open]")) return true;
+    if (site) return QUIET || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
     if (here === "home") return !seen(q('#aam-sight [data-r="prof"]')); if (here === "sight") return seen(q('#aam-sight [data-r="read"]')); return !!q("#aam-cards") && (seen(q('#aam-cards [data-c="game"]')) || !seen(q('#aam-cards [data-c="home"]')) && !!q('#aam-cards [data-c="home"]'));
   }
   var last = 0, on = null, timer = 0;
-  function show() { timer = 0; var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {} var v = me && !busy(); if (v) doing(); if (v !== on) { on = v; box.classList.toggle("on", v); document.body.classList.toggle("aam-docked", v); if (!v) fold(false); } }
-  function fold(f) { box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
+  function show() { timer = 0; var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {} var v = (me || site) && !busy(); news(me && !document.querySelector("dialog[open]") && (site || !busy())); if (v) doing(); if (v !== on) { on = v; box.classList.toggle("on", v); document.body.classList.toggle("aam-docked", v); document.body.classList.toggle("aam-site-dock", site); if (!v) fold(false); } }
+  function near() { return [].some.call(document.querySelectorAll('a[href*="/contact/"]'), function (a) { if (a === act || a.closest("header,dialog,#aam-dock")) return false; var r = a.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; }); }      // the page's own booking button is on the screen: one is enough
+  function fold(f) { if (site) box.classList.toggle("rest", f && act.textContent === "Book a free lesson" && near()); box.classList.toggle("fold", f); act.tabIndex = f ? 0 : -1; act.setAttribute("aria-hidden", String(!f)); }
+  var turn = 0, was = false;                               // where the finger turned: a small wobble changes nothing
   window.addEventListener("scroll", function () {
-    var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight; if (Math.abs(y - last) < 8) return;
-    fold(y > last && y > 60 && y < end - 24); last = y;
+    if (document.body.style.position === "fixed") return;      // the menu is open and the page is pinned behind it: that is not reading
+    var y = Math.max(0, window.scrollY), end = document.documentElement.scrollHeight - innerHeight, d = y - last; if (Math.abs(d) < 8) return;
+    if (d > 0 === last < turn) turn = last; last = y;
+    if (here === "home" && y > 60 && !was) doing(); var f = y > 60 && y < end - 24 && (y - turn > 20 ? true : turn - y > 12 ? false : was); if (f !== was) hide(f); was = f; fold(f);
   }, { passive: true });
   var later = function () { if (!timer) timer = setTimeout(show, 120); };
-  new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
+  new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("aam-hw-kept", later); document.addEventListener("focusin", later); document.addEventListener("focusout", later); window.addEventListener("pageshow", later); fold(false); later(); setTimeout(later, 1500);
 })();
