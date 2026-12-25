@@ -81,6 +81,10 @@ above, with these differences:
 - **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most seven. Only the CEO agent
   and a chat with Alex change it; a researcher or the auditor never sets `first`.
 
+**The map at the top** ("Who works on what", 25 Dec 2026) reads the collection `agents`, one entry per agent: `name`, `kind` (`find`, `make` or `check`), `order`, `units` (tool ids), `what` (one sentence that follows the
+name), `days` (0 is Sunday), `time` and `tz` (its real schedule), `trig` (its scheduled task), `last` ("Dec 24", Pacific date), `ok` (true, false, or left out when nobody knows) and `note` (why it failed). The CEO agent keeps
+`last`, `ok` and `note` true every day. Whoever adds, moves or switches off a scheduled agent changes its entry the same day.
+
 ## The assembly line
 
 Every card stands at one stop, worked out from its `stage` and Alex's decision: Ideas (`idea`, no decision), You said yes (`approved`, or he tapped Build it, Ship it on an idea, or
