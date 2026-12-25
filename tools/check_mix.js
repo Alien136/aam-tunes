@@ -1,4 +1,4 @@
-// Today's mix (theory/cards.html, test copy only) against a stand-in account core: ten cards planned from the saved scores, a missed card's family back two or
+// Today's mix (theory/cards.html, live since v1.18) against a stand-in account core: ten cards planned from the saved scores, a missed card's family back two or
 // three cards later in another form, three right in a row a step up, two misses in a row a step down, one sentence at the end, kept by day, and nothing of it
 // in a released copy or in ear training.   NODE_PATH=<playwright> node tools/check_mix.js [--shots dir] [--file <copy of cards.html>]
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
@@ -36,7 +36,7 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
   expect(home.first && home.go === "go" && /Start today's mix/.test(home.t) && home.days === 7 && home.on === 0, "a student with a level: Today's mix is the first card, with one button and the seven days of the week (" + JSON.stringify(home) + ")");
   expect(home.primary === 1 && /ghost/.test(home.play) && home.sw, "one first tap: until the mix is done the level's Play button steps back"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home.png") });
   let q = await run({ th: {} }); expect(!(await q.$(C("mix-card"))) && /Find your theory level/.test(await text(q)), "no level yet: the level test comes first, no mix"); await q.context().close();
-  q = await run({ th: { alto: 6 } }, { live: true }); expect(!(await q.$(C("mix-card"))) && await vis(q, "play") && !/ghost/.test(await q.getAttribute(C("play"), "class")), "a released copy has no mix: it waits for Alex (MIX)"); await q.context().close();
+  q = await run({ th: { alto: 6 } }, { live: true }); expect(!!(await q.$(C("mix-card"))), "a released copy has the mix (Alex, 25 Dec 2026)"); await q.context().close();
   q = await run({ th: { alto: 6 } }, { ear: true }); expect(!(await q.$(C("mix-card"))), "ear training has no mix"); await q.context().close();
 
   // ---- 2. no scores yet: the student's level only; today's question is the first card; never three right or two wrong in a row, so the step stays

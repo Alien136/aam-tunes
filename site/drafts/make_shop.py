@@ -50,10 +50,17 @@ SHELF = [("saxophone", "Saxophone", [
     book("aam-book-flute-beginner.webp", "Flute Beginner Booklet", "Your first notes to real tunes on flute, with a fingering chart.", "Cover of the Flute Beginner Booklet"),
     book("aam-book-flute-christmas.webp", "Christmas Tunes for Flute", "Eight carols, easiest first. A piano plays along with you in the app.", "Cover of Christmas Tunes for Flute")], ("Flute-768x766.jpg", "Flute")),
   ("piano", "Piano", [book("aam-book-graded-1.webp", "Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold. Hear each hand alone in the app.", "Cover of Graded Repertoire, Level 1: Baroque and Classical")], ("yamah-piano-768x663.jpg", "Piano"))]
-shop = page(top("Books that play along with you", "Print the page and scan its code. My practice app plays it with you, as slowly as you need.", '<div class="bk-chips">' + "".join(f'<a href="#{i}">{n}</a>' for i, n, *_ in SHELF) + "</div>"),
+shop = page(top("Books that play along with you", "Print the page and scan its code. My practice app plays it with you, as slowly as you need. When I improve a book, you get the new edition and your codes keep working.", '<div class="bk-chips">' + "".join(f'<a href="#{i}">{n}</a>' for i, n, *_ in SHELF) + "</div>"),
     "".join(f'<section class="bk-sec" id="{i}"><h2>{n}</h2><div class="bk-grid">{"".join(b)}{gear(i, *g)}</div></section>' for i, n, b, g in SHELF) + '<p style="font-size:15px;margin-top:40px;color:#5a626d">The gear pages link to Amazon. As an Amazon Associate I earn from qualifying purchases.</p>')
 # ---------- the gear pages
-MET = ("4hUFJa8", "Matrix-Metronome-238x300.jpg", "Matrix MR-800 metronome", "Loud enough to hear over the instrument. My practice app has a free one too.")
+# Alex, 25 Dec 2026: where he has his own book or free tool, it replaces the Amazon one. An item with five parts is his own: (picture or icon, title, text, address, words on the link)
+ICON = lambda g: "data:image/svg+xml," + __import__("urllib.parse").parse.quote('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 112"><rect width="104" height="112" rx="16" fill="#15181D"/><g fill="none" stroke="#E2B552" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + g + "</g></svg>")
+I_MET = ICON('<path d="M40 24h24l14 62H26z"/><path d="M31 66h42"/><path d="M52 66 72 30"/>'); I_CARD = ICON('<rect x="22" y="34" width="42" height="54" rx="7"/><path d="M40 24h36a7 7 0 0 1 7 7v42"/><path d="M34 52h18M34 62h18M34 72h18"/>')
+MET = (I_MET, "My metronome and tuner", "They’re free in my practice app. Open any tune and tap the metronome beside Play. The tuner tells you if you’re high or low.", B + "play/", "Open the free app")
+BOOK1 = (A26 + "aam-book-sax-beginner-alto.webp", "My Saxophone Beginner Booklet", "From your first sound to real tunes, a few new notes at a time. Scan the code on a page and the app plays it with you.", B + "starter-pack/", "Get the alto book free")
+FLUTE1 = (A26 + "aam-book-flute-beginner.webp", "My Flute Beginner Booklet", "Your first notes to real tunes, with a fingering chart. The app plays every line with you.", B + "shop/#flute", "Coming soon to my shop")
+CARDS = (I_CARD, "My theory cards", "Ten minutes a week keeps your eyes ahead of your hands. Short, free, and they start at your level.", B + "theory/", "Open the free cards")
+GR1 = (A26 + "aam-book-graded-1.webp", "My Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold, for when the first book is done. Hear each hand alone in the app.", B + "shop/#piano", "Coming soon to my shop")
 MS = ("3YcTdXE", "Hal-Leonard-Manuscript-paper-book-242x300.jpg", "Manuscript paper", "Write down the lines we play in lessons. A note you’ve written yourself is a note you can read.")
 BEAT = ("A steady beat", "Beginners slow down where it’s hard and rush where it’s easy. A click shows you where, so you can fix it.", [MET])
 G = {
@@ -63,11 +70,11 @@ G = {
      ("42g0Ttw", "Rico-Alto-Sax-reeds-257x300.jpg", "Rico reeds, size 2.5", "The reed makes the sound. This strength answers gentle air. Buy a box: they wear out."),
      ("42eXhbh", "Rovner-dark-ligature-300x251.jpg", "Rovner Dark ligature", "It holds the reed straight and even. A crooked reed squeaks.")]),
    ("A horn that’s comfortable to hold", "A saxophone is heavy for a beginner. If your thumb carries the weight, your fingers tighten and the notes stop coming.", [("4coBsKT", "DAddario-Neck-Strap-123x300.jpg", "Rico neck strap", "Set it so the mouthpiece comes to your mouth. You shouldn’t have to reach for it.")]),
-   ("Something to play tomorrow", "The first weeks go best when you always know the next line to practice.", [("3FNb9lg", "Accent-on-Achievement-225x300.jpg", "Accent on Achievement, Book 1", "One new idea at a time, with tunes in between. Many school bands use it."), MS]),
+   ("Something to play tomorrow", "The first weeks go best when you always know the next line to practice.", [BOOK1, MS]),
    BEAT,
    ("A horn that keeps working", "Moisture makes pads stick and leak, and a leaking pad sounds just like a beginner’s squeak.", [("42ss1GU", "Alto-Sax-Cleaning-Cloth-286x300.jpg", "Silk cleaning cloth", "Pull it through after every practice. It takes ten seconds.")]),
    ("The saxophone itself", "Renting is a good way to start. When you’re ready to buy, this is the one I recommend for a beginner.", [("4iN2qhC", "yamaha-280-300x300.jpg", "Yamaha YAS-280 alto saxophone", "It plays in tune, it feels solid, and repair shops know it well.")])],
-   [("4jyp2lW", "selmer-c-star-85x300.jpg", "Selmer C* mouthpiece (classical)"), ("4cFdHyu", "vandoren-3-blue-168x300.jpg", "Vandoren Blue Box, size 3"), ("42MT53O", "meyer-5-97x300.jpg", "Meyer 5 mouthpiece (jazz)"), ("4ilG9X3", "vandoren-v-16-alto-164x300.jpg", "Vandoren V16, size 3"), ("3Rk5BS4", "rubank-intermediate-225x300.jpg", "Rubank Intermediate Method"), ("4jsqdDu", "concert-and-contest-alto-223x300.jpg", "Concert and Contest Collection"), ("3XZ9QWN", "UM-book-232x300.jpg", "Universal Method for Saxophone"), ("4lDmEMS", "charlie-parker-omni-book-225x300.jpg", "Charlie Parker Omnibook")]),
+   [("4jyp2lW", "selmer-c-star-85x300.jpg", "Selmer C* mouthpiece (classical)"), ("4cFdHyu", "vandoren-3-blue-168x300.jpg", "Vandoren Blue Box, size 3"), ("42MT53O", "meyer-5-97x300.jpg", "Meyer 5 mouthpiece (jazz)"), ("4ilG9X3", "vandoren-v-16-alto-164x300.jpg", "Vandoren V16, size 3"), ("4jsqdDu", "concert-and-contest-alto-223x300.jpg", "Concert and Contest Collection"), ("3XZ9QWN", "UM-book-232x300.jpg", "Universal Method for Saxophone"), ("4lDmEMS", "charlie-parker-omni-book-225x300.jpg", "Charlie Parker Omnibook")]),
  "clarinet": ("Starting clarinet? Here’s what you need, and why.", "When beginners get stuck, it’s usually one of three things: it squeaks, their thumb hurts, or they don’t know what to practice. Everything on this list fixes one of those.", [
    ("A sound that comes out easily", "The clarinet squeaks more than any instrument I teach. A good mouthpiece and a fresh reed take most of that away.", [
      ("4cqbHtF", "Clark-W-Fobes-mouthpiece-102x300.jpg", "Clark W Fobes mouthpiece", "The biggest upgrade a beginner can make. Notes speak right away."),
@@ -78,15 +85,17 @@ G = {
    ("A clarinet that keeps working", "Water left inside swells the pads, and in a wooden clarinet it can crack the wood.", [("3RvfWuf", "Clarinet-silk-cloth-272x300.jpg", "Silk swab", "Pull it through after every practice.")]),
    ("The clarinet itself", "Renting is a good way to start. When you’re ready to buy, this is the one I recommend for a beginner.", [("3QYAdbq", "Yamaha-clarinet-300x236.jpg", "Yamaha YCL-255 clarinet", "It plays in tune and stands up to a school year in a backpack.")])], []),
  "flute": ("Starting flute? Here’s what you need, and why.", "A flute has no reed, so there’s less to buy. What a beginner needs is a flute that works, a way to keep it that way, and something good to play.", [
-   ("Something to play tomorrow", "On flute the first job is the sound. These give you a little tone work and a little music every day.", [("4liuTgR", "Accent-on-achievement-flute-225x300.jpg", "Accent on Achievement, Book 1", "One new idea at a time, with tunes in between. Many school bands use it."), ("4i09tlS", "Trevor-wye-flute-240x300.jpg", "Trevor Wye, Book 1", "For your tone. A few minutes a day once the first notes come easily."), MS]), BEAT,
+   ("Something to play tomorrow", "On flute the first job is the sound. These give you a little tone work and a little music every day.", [FLUTE1, ("4liuTgR", "Accent-on-achievement-flute-225x300.jpg", "Accent on Achievement, Book 1", "One new idea at a time, with tunes in between. Many school bands use it."), ("4i09tlS", "Trevor-wye-flute-240x300.jpg", "Trevor Wye, Book 1", "For your tone. A few minutes a day once the first notes come easily."), MS]), BEAT,
    ("A flute that keeps working", "The keys are light and bend easily, and moisture makes the pads stick.", [("3R5Sa83", "silk-flute-266x300.jpg", "Silk swab", "Dry the inside after every practice."), ("4lhhSEo", "cleaning-rod-300x300.jpg", "Cleaning rod", "It carries the swab all the way through."), ("4j0Cort", "71lHmKDX-TL._AC_SL1500_-300x233.jpg", "Polishing cloth", "Wipe off fingerprints before you close the case."), ("4i0G2jP", "Flute-case-300x172.jpg", "Protec case with shoulder strap", "Most dents happen on the way to school.")]),
    ("The flute itself", "Renting is a good way to start. When you’re ready to buy, this is the one I recommend for a beginner.", [("", "Flute-300x300.jpg", "Gemeinhardt 2SP", "A solid first flute that answers easily.")])], []),
  "piano": ("Starting piano? Here’s what you need, and why.", "Piano is the one instrument you can’t bring to a lesson, so what you have at home matters. After that it’s about having the right book for your age.", [
    ("Keys that feel like a piano", "Your fingers get strong by pressing real weight. On light keys you learn the notes but not the touch, and a real piano feels like a different instrument.", [("42tqqj6", "yamah-piano-300x259.jpg", "Yamaha Arius digital piano", "88 weighted keys, a stand and pedals, and headphones for the neighbors.")]),
    ("The right first book", "Children and adults don’t learn the same way. Start with the one written for you.", [("3EjHKie", "faber-prep-300x225.jpg", "Faber Primer Lesson Book", "For children starting from zero."), ("4cwVvXN", "faber-level-1-225x300.jpg", "Faber Lesson Book, Level 1", "The next step after the Primer."), ("42r0Rix", "adult-faber-225x300.jpg", "Faber Adult Piano Adventures, Book 1", "For adults. It moves faster, and the tunes aren’t nursery rhymes.")]),
-   ("Reading that keeps up with your hands", "Many beginners play by memory and get stuck when the music gets longer. Ten minutes of theory a week prevents that.", [("4cqBPEF", "Piano-theory-232x300.jpg", "Julie Johnson theory, Prep", "Short pages. Good from the first month."), ("3FZJ0Yj", "keyboard-theory-1-230x300.jpg", "Julie Johnson theory, Level 1", "When the Prep book is done."), MS]),
-   ("Fingers that do what you ask", "A few minutes of patterns before your pieces makes everything else easier.", [("4cuP87g", "junior-hanon-222x300.jpg", "Junior Hanon", "Slow and even. One page is enough.")]), BEAT], [])}
+   ("Reading that keeps up with your hands", "Many beginners play by memory and get stuck when the music gets longer. Ten minutes of theory a week prevents that.", [CARDS, MS]),
+   ("Fingers that do what you ask", "A few minutes of patterns before your pieces makes everything else easier.", [("4cuP87g", "junior-hanon-222x300.jpg", "Junior Hanon", "Slow and even. One page is enough.")]),
+   ("Real music, early", "Exercises get you ready. Pieces are why you started.", [GR1]), BEAT], [])}
 def item(x):
+    if len(x) == 5: return f'<a class="it" href="{x[3]}"><img loading="lazy" decoding="async" style="border-radius:10px" src="{x[0]}" alt=""><span style="display:block"><b>{x[1]}</b><span>{x[2]}</span><i>{x[4]}</i></span></a>'
     a, img, t, p = x; tag = (f'a class="it" href="https://amzn.to/{a}" target="_blank" rel="noopener sponsored"', "a") if a else ('div class="it"', "div")
     return f'<{tag[0]}><img loading="lazy" decoding="async" src="{A25}{img}" alt="{t}"><span style="display:block"><b>{t}</b><span>{p}</span>' + ("<i>See it on Amazon</i>" if a else "") + f"</span></{tag[1]}>"
 out = {"shop-books": shop}
@@ -96,19 +105,21 @@ for k, (h, p, needs, more) in G.items():
     out["gear-" + k] = page(top(h, p), body)
 # ---------- Events: prices in the visitor's currency
 out["events-currency"] = """<script>
-(function () {   // prices follow the visitor: dollars in the Americas, yen in Asia, euros everywhere else. Read from the clock setting of the device, nothing is sent or stored. The buttons change it by hand.
-  var P = { eur: ["€350", "€450", "€1,200", "€600"], usd: ["$380", "$480", "$1,300", "$650"], jpy: ["¥60,000", "¥78,000", "¥210,000", "¥105,000"] }, N = { usd: "US dollars", eur: "euros", jpy: "yen" };
+(function () {   // Prices follow the country of the visitor's connection (Alex, 25 Dec 2026: by IP, no buttons). Dollars in the Americas and the Gulf, yen in the rest of Asia, euros everywhere else.
+  // The country comes from Cloudflare's public trace page. Nothing is stored. Until it answers, or if it can't, the clock setting of the device decides.
+  var P = { eur: ["€350", "€450", "€1,200", "€600"], usd: ["$380", "$480", "$1,300", "$650"], jpy: ["¥60,000", "¥78,000", "¥210,000", "¥105,000"] };
+  var USD = " US CA MX PR VI GU BZ CR SV GT HN NI PA AR BO BR CL CO EC FK GF GY PY PE SR UY VE AG AI AW BB BL BM BQ BS CU CW DM DO GD GL GP HT JM KN KY LC MF MQ MS PM SX TC TT VC VG AE SA QA KW BH OM IL JO LB IQ YE ";
+  var JPY = " JP CN HK MO TW KR KP MN IN PK BD LK NP BT MV AF KZ KG TJ TM UZ TH VN LA KH MM MY SG ID PH BN TL ";
+  var of = function (c) { c = " " + c + " "; return USD.indexOf(c) >= 0 ? "usd" : JPY.indexOf(c) >= 0 ? "jpy" : "eur"; };
   var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
-  var now = /^(America|US|Canada)\\//.test(tz) || tz === "Pacific/Honolulu" ? "usd" : /^Asia\\//.test(tz) && !/Nicosia|Famagusta/.test(tz) ? "jpy" : "eur";
+  var guess = /^(America|US|Canada)\\//.test(tz) || tz === "Pacific/Honolulu" || /^Asia\\/(Dubai|Riyadh|Qatar|Kuwait|Bahrain|Muscat|Jerusalem|Amman|Beirut|Baghdad|Aden)$/.test(tz) ? "usd" : /^Asia\\//.test(tz) && !/Nicosia|Famagusta/.test(tz) ? "jpy" : "eur";
   function run() {
-    var box = document.querySelector("#packages"); if (!box || box.dataset.cur) return; box.dataset.cur = 1;
-    var spans = [].filter.call(box.querySelectorAll("span"), function (s) { return /^€[\\d,]+$/.test(s.textContent.trim()); }), links = box.querySelectorAll('a[href*="book-a-gig"]');
-    if (spans.length !== 4) return;
-    var bar = document.createElement("div"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Show prices in"); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px;color:#DDE1E7";
-    bar.innerHTML = "<span>Prices in</span>" + ["usd", "eur", "jpy"].map(function (c) { return '<button type="button" data-c="' + c + '" style="font:700 15px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid #E2B552;cursor:pointer;text-transform:none;letter-spacing:0">' + N[c].charAt(0).toUpperCase() + N[c].slice(1) + "</button>"; }).join("");
-    box.querySelector("h2").parentNode.insertBefore(bar, box.querySelector("h2").nextSibling.nextSibling);
-    function show(c) { spans.forEach(function (s, i) { s.textContent = P[c][i]; }); [].forEach.call(bar.querySelectorAll("button"), function (b) { var on = b.dataset.c === c; b.setAttribute("aria-pressed", on); b.style.background = on ? "#E2B552" : "transparent"; b.style.color = on ? "#15181D" : "#fff"; }); }
-    bar.onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.c); }; show(now);
+    var box = document.querySelector("#packages"); if (!box || box.dataset.cur) return;
+    var spans = [].filter.call(box.querySelectorAll("span"), function (s) { return /^€[\\d,]+$/.test(s.textContent.trim()); }); if (spans.length !== 4) return;
+    function show(c) { box.dataset.cur = c; spans.forEach(function (s, i) { s.textContent = P[c][i]; }); }
+    show(guess);
+    fetch("https://www.cloudflare.com/cdn-cgi/trace", { credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) { return r.text(); })
+      .then(function (t) { var m = /^loc=([A-Z]{2})$/m.exec(t); if (m && m[1] !== "XX" && m[1] !== "T1") show(of(m[1])); }).catch(function () {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
 })();

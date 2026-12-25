@@ -1,17 +1,19 @@
 <script>
-(function () {   // prices follow the visitor: dollars in the Americas, yen in Asia, euros everywhere else. Read from the clock setting of the device, nothing is sent or stored. The buttons change it by hand.
-  var P = { eur: ["€350", "€450", "€1,200", "€600"], usd: ["$380", "$480", "$1,300", "$650"], jpy: ["¥60,000", "¥78,000", "¥210,000", "¥105,000"] }, N = { usd: "US dollars", eur: "euros", jpy: "yen" };
+(function () {   // Prices follow the country of the visitor's connection (Alex, 25 Dec 2026: by IP, no buttons). Dollars in the Americas and the Gulf, yen in the rest of Asia, euros everywhere else.
+  // The country comes from Cloudflare's public trace page. Nothing is stored. Until it answers, or if it can't, the clock setting of the device decides.
+  var P = { eur: ["€350", "€450", "€1,200", "€600"], usd: ["$380", "$480", "$1,300", "$650"], jpy: ["¥60,000", "¥78,000", "¥210,000", "¥105,000"] };
+  var USD = " US CA MX PR VI GU BZ CR SV GT HN NI PA AR BO BR CL CO EC FK GF GY PY PE SR UY VE AG AI AW BB BL BM BQ BS CU CW DM DO GD GL GP HT JM KN KY LC MF MQ MS PM SX TC TT VC VG AE SA QA KW BH OM IL JO LB IQ YE ";
+  var JPY = " JP CN HK MO TW KR KP MN IN PK BD LK NP BT MV AF KZ KG TJ TM UZ TH VN LA KH MM MY SG ID PH BN TL ";
+  var of = function (c) { c = " " + c + " "; return USD.indexOf(c) >= 0 ? "usd" : JPY.indexOf(c) >= 0 ? "jpy" : "eur"; };
   var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
-  var now = /^(America|US|Canada)\//.test(tz) || tz === "Pacific/Honolulu" ? "usd" : /^Asia\//.test(tz) && !/Nicosia|Famagusta/.test(tz) ? "jpy" : "eur";
+  var guess = /^(America|US|Canada)\//.test(tz) || tz === "Pacific/Honolulu" || /^Asia\/(Dubai|Riyadh|Qatar|Kuwait|Bahrain|Muscat|Jerusalem|Amman|Beirut|Baghdad|Aden)$/.test(tz) ? "usd" : /^Asia\//.test(tz) && !/Nicosia|Famagusta/.test(tz) ? "jpy" : "eur";
   function run() {
-    var box = document.querySelector("#packages"); if (!box || box.dataset.cur) return; box.dataset.cur = 1;
-    var spans = [].filter.call(box.querySelectorAll("span"), function (s) { return /^€[\d,]+$/.test(s.textContent.trim()); }), links = box.querySelectorAll('a[href*="book-a-gig"]');
-    if (spans.length !== 4) return;
-    var bar = document.createElement("div"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Show prices in"); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px;color:#DDE1E7";
-    bar.innerHTML = "<span>Prices in</span>" + ["usd", "eur", "jpy"].map(function (c) { return '<button type="button" data-c="' + c + '" style="font:700 15px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid #E2B552;cursor:pointer;text-transform:none;letter-spacing:0">' + N[c].charAt(0).toUpperCase() + N[c].slice(1) + "</button>"; }).join("");
-    box.querySelector("h2").parentNode.insertBefore(bar, box.querySelector("h2").nextSibling.nextSibling);
-    function show(c) { spans.forEach(function (s, i) { s.textContent = P[c][i]; }); [].forEach.call(bar.querySelectorAll("button"), function (b) { var on = b.dataset.c === c; b.setAttribute("aria-pressed", on); b.style.background = on ? "#E2B552" : "transparent"; b.style.color = on ? "#15181D" : "#fff"; }); }
-    bar.onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.c); }; show(now);
+    var box = document.querySelector("#packages"); if (!box || box.dataset.cur) return;
+    var spans = [].filter.call(box.querySelectorAll("span"), function (s) { return /^€[\d,]+$/.test(s.textContent.trim()); }); if (spans.length !== 4) return;
+    function show(c) { box.dataset.cur = c; spans.forEach(function (s, i) { s.textContent = P[c][i]; }); }
+    show(guess);
+    fetch("https://www.cloudflare.com/cdn-cgi/trace", { credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) { return r.text(); })
+      .then(function (t) { var m = /^loc=([A-Z]{2})$/m.exec(t); if (m && m[1] !== "XX" && m[1] !== "T1") show(of(m[1])); }).catch(function () {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
 })();
