@@ -728,14 +728,14 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
 
   // ---------- Today's mix (Alex, 24 Dec 2026: "mix it, but also mix it while playing to the student's strengths and weaknesses"). TEST COPY ONLY until he says ship:
-  // MIX is on only while CARDS_VERSION says "test copy", so a release of the cards does not release it (to ship it: MIX = !EARS).
+  // MIX: Alex said ship on 25 Dec 2026 (v1.18). Not in ear training.
   // Ten cards, no clock, from every deck the instrument has (no sound decks). The plan comes from the saved scores: about half cards that went wrong before (mem.miss, heaviest first),
   // a third from decks the student knows (cleared, or below their level), the rest new at their level; with no scores yet, all ten at their level. It changes while they play:
   // a missed card's family comes back two or three cards later in another form (a note: the same note in another notes deck; a theory card: another card of its deck);
   // three right in a row moves the new cards one step up the ladder (and turns the next "known" card into a new one), two misses in a row one step down.
   // The theory level itself moves only in the decks' own rounds. One habit with the question of the day: if today's question is still open, it is the first card and is kept as answered.
   // Kept: mem.mx = { day: how many right }, 70 days, the best of the day.
-  var MIX = TESTING && !EARS, MIXN = 10, mixToday = function () { return dayKey() in (mem.mx || {}); };
+  var MIX = !EARS, MIXN = 10, mixToday = function () { return dayKey() in (mem.mx || {}); };
   var mixOk = function (m) { return DECK[m] ? !DECK[m].ear && (!DECK[m].insts || DECK[m].insts.indexOf(S.inst) >= 0) : MODES_FOR[S.inst].indexOf(m) >= 0; };
   function poolOf(m, l) { var a = S.mode, b = S.level, P; S.mode = m; S.level = l; try { P = DECK[m] ? DECK[m].pool(l) : pool(); } finally { S.mode = a; S.level = b; } return P; }
   var hasId = function (m, l, id) { return poolOf(m, l).some(function (p) { return (DECK[m] ? p.id : idOf(p)) === id; }); };

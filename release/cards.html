@@ -85,6 +85,8 @@
 #aam-cards .lbar { display: flex; gap: 5px; } #aam-cards .lbar i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } #aam-cards .lbar i.on { background: var(--good); }
 #aam-cards .link { min-height: 44px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: center; text-align: center; } #aam-cards .link[aria-expanded="true"] .chv { transform: rotate(180deg); } #aam-cards .link:focus-visible, #aam-cards .skills button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #aam-cards .skills { display: grid; gap: 6px; } #aam-cards .skills button { min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 15px/1.3 var(--body); } #aam-cards .skills button small { font: 500 14px var(--body); color: var(--muted); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#aam-cards .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; } #aam-cards .week i { height: 30px; border-radius: 8px; background: var(--bg); color: var(--muted); font: 600 12px/30px var(--body); font-style: normal; text-align: center; } #aam-cards .week i.on { background: var(--now); color: #fff; } #aam-cards .week i.now { box-shadow: inset 0 0 0 2px var(--now); }
+#aam-cards .mixdots { display: flex; gap: 7px; justify-content: center; } #aam-cards .mixdots i { width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--bad, #b3261e); background: #fff; } #aam-cards .mixdots i.on { border-color: var(--good); background: var(--good); }
 #aam-cards .ck { width: 15px; height: 15px; flex: none; } #aam-cards .placed { text-align: center; } #aam-cards .rose { display: grid; gap: 10px; text-align: center; padding: 10px 0 4px; } #aam-cards .prog { display: grid; gap: 6px; text-align: center; }
 #aam-cards .bar i.low { background: var(--bad); }
 #aam-cards .work.list .chip { min-height: 44px; } #aam-cards .lives { display: inline-flex; gap: 6px; align-items: center; } #aam-cards .lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); } #aam-cards .lives i.on { background: var(--bad); }
@@ -169,7 +171,7 @@ var FLUTE_BOX = [-2.1, 2.5, -0.95, 13.35];
 var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: both low keys"],"61":[["Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: low C♯ key"],"62":[["L1","L2","L3","R1","R2","R3","T"],"RH pinky up"],"63":[["Eb","L1","L2","L3","R1","R2","R3","T"],""],"64":[["Eb","L1","L2","L3","R1","R2","T"],""],"65":[["Eb","L1","L2","L3","R1","T"],""],"66":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"67":[["Eb","L1","L2","L3","T"],""],"68":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"69":[["Eb","L1","L2","T"],""],"70":[["Eb","L1","R1","T"],"B plus RH index"],"71":[["Eb","L1","T"],""],"72":[["Eb","L1"],"Thumb off"],"73":[["Eb"],"Only the RH pinky"],"74":[["L2","L3","R1","R2","R3","T"],"LH index up, pinky up"],"75":[["Eb","L2","L3","R1","R2","R3","T"],"LH index up"],"76":[["Eb","L1","L2","L3","R1","R2","T"],""],"77":[["Eb","L1","L2","L3","R1","T"],""],"78":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"79":[["Eb","L1","L2","L3","T"],""],"80":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"81":[["Eb","L1","L2","T"],""],"82":[["Eb","L1","R1","T"],"B plus RH index"],"83":[["Eb","L1","T"],""],"84":[["Eb","L1"],"Thumb off"],"85":[["Eb"],"Only the RH pinky"],"86":[["Eb","L2","L3","T"],"LH 2 and 3, no right-hand fingers"],"87":[["Eb","Gs","L1","L2","L3","R1","R2","R3","T"],"Every finger, plus the G♯ key"],"88":[["Eb","L1","L2","R1","R2","T"],""],"89":[["Eb","L1","L3","R1","T"],"LH middle finger up"],"90":[["Eb","L1","L3","R3","T"],"LH middle finger up"],"91":[["Eb","L1","L2","L3"],"Thumb off"]};
 /* FINGERINGS:END */
 (function () {
-  var CARDS_VERSION = "v1.17 · 2026-12-24 18:43 UTC (after 92b7fd0)";                          // stamped when a version is released
+  var CARDS_VERSION = "v1.18 · 2026-12-25 11:28 UTC (after e48d1ce)";                          // stamped when a version is released
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -190,7 +192,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // ---------- memory on this device: the last settings, best scores, the notes that go wrong
   var TESTING = CARDS_VERSION === "test copy", EARS = window.AAM_APP === "ear" || TESTING && /[?&]ear(=|&|$)/.test(location.search);       // the same engine as an ear trainer: its own page (ear/loader.html sets AAM_APP), decks, levels and scores. ?ear opens it on the test copy
   var KEY = EARS ? "aam-ear" : "aam-cards", BOOK = EARS ? "ear" : "theory", mem = { set: { inst: "piano", mode: EARS ? "hilo" : "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
-  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; mem.now = m0.now || {}; mem.qd = m0.qd || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
+  try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; mem.now = m0.now || {}; mem.qd = m0.qd || {}; mem.mx = m0.mx || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   if (EARS && !known) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"); if (c0 && c0.set) { mem.set.inst = c0.set.inst; mem.set.clef = c0.set.clef; known = true; } } catch (e) {}      // the instrument is already known from the theory cards
   var acctT = 0, pulled = false, pull = function () {}, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { if (pulled) window.AAM_ACCT.dataPut(BOOK, mem); else pull(); }, 3000); } };
@@ -205,7 +207,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       Object.keys(r.best || {}).forEach(function (k) { mem.best[k] = Math.max(mem.best[k] || 0, r.best[k] || 0); });
       Object.keys(r.miss || {}).forEach(function (k) { mem.miss[k] = Math.max(mem.miss[k] || 0, r.miss[k] || 0); });
       Object.keys(r.lv || {}).forEach(function (k) { if (!mem.lv[k]) mem.lv[k] = r.lv[k]; });
-      ["clr", "th", "now", "qd"].forEach(function (f) { mem[f] = mem[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
+      ["clr", "th", "now", "qd", "mx"].forEach(function (f) { mem[f] = mem[f] || {}; Object.keys(r[f] || {}).forEach(function (k) { mem[f][k] = Math.max(mem[f][k] || 0, r[f][k] || 0); }); });      // the theory level: the higher of the two devices
       if (!known && r.set && MODES_FOR[r.set.inst]) { Object.assign(mem.set, r.set); known = true; }      // a new device: the instrument and round come from the account
       try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} A.dataPut(BOOK, mem); if (!G && first && !dayOn) home(); else if (dayOn && !G) dayOpen();
     }); };
@@ -300,9 +302,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (n > 2 && k && !sorted && out.length && out.every(function (o) { return kind(o) && kind(o) !== k; })) { var alike = near.filter(function (o) { return kind(o) === k; }); if (alike.length) out[out.indexOf((other.length ? other : out)[0])] = alike[rnd(Math.min(3, alike.length))]; }
     return out;
   }
-  function makeCard(P, last, many) {
+  function makeCard(P, last, many, must) {                // must: this very note (Today's mix brings a missed card back)
     var K = KIND[S.mode], L = { n: many || LEVELS[S.level].n };
-    var w = P.map(function (n) { return idOf(n) === last ? 0 : 1 + 2 * (mem.miss[S.mode + "|" + idOf(n)] || 0); });   // notes that went wrong come back more often
+    var w = P.map(function (n) { return must ? +(idOf(n) === must) : idOf(n) === last ? 0 : 1 + 2 * (mem.miss[S.mode + "|" + idOf(n)] || 0); });   // notes that went wrong come back more often
     var tot = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * tot, i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var ans = P[i], seen = {}, near = []; seen[K.same(ans)] = 1;
     P.filter(function (n) { return n.clef === ans.clef; }).sort(function (x, y) { return Math.abs(x.m - ans.m) - Math.abs(y.m - ans.m) || Math.random() - 0.5; })
@@ -314,9 +316,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       cls: S.mode === "staff" || (S.mode === "key" && opts.length > 3) ? "pics" : "", opts: opts.map(face), at: opts.indexOf(ans), said: "It is " + said(ans) };
   }
   // the theory decks: one of the deck's cards, the missed ones more often, with its answers in their natural order
-  function makeTheory(P, last, many) {
+  function makeTheory(P, last, many, must) {
     var D = DECK[S.mode], l = S.level, n = many || LEVELS[l].n;
-    var w = P.map(function (c) { return c.id === last ? 0 : (+c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
+    var w = P.map(function (c) { return must ? +(c.id === must) : c.id === last ? 0 : (+c.w || 1) * (1 + 2 * (mem.miss[S.mode + "|" + c.id] || 0)); }), r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < P.length - 1 && (r -= w[i]) > 0) i++;
     var c = D.card(P[i], l), seen = {}, near = []; seen[c.right.k] = 1;
     c.wrong.forEach(function (o) { if (o && !seen[o.k]) { seen[o.k] = 1; near.push(o); } });
     var row = !c.mix && [c.right].concat(near).every(function (o) { return o.o != null; }), opts = shuffle([c.right].concat(traps(near, c.right, n, c.near || n + 2, row)));
@@ -665,7 +667,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       var z = btn("link", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
     }
     d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>" + WHAT + " Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
-    if (nx) { var p = btn("go", "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }
+    if (nx) { var p = btn("go" + (MIX && !mixToday() ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }      // one first tap: until today's mix is done, it is the button
     var m = btn("link", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>What's in Level " + l + "</span>" + CHV; d.appendChild(m);
     if (openSkills) d.appendChild(skillList(l)); return d;
   }
@@ -691,7 +693,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     track("aam_cards_test", { inst: S.inst }); testNext();
   }
   // ---------- the question of the day (Alex, 23 Dec 2026): one question at the student's own level, from My account (?today). No clock. What it was kept: right or not, by day.
-  var dayOn = false, dayKey = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var dayOn = false, dayKey = function (d) { d = d || new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
   function dayPick() {                                      // the same deck all day; two days in three from the student's level, else from the one below, so older things come back
     var h = 0; (dayKey() + S.inst + BOOK).split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); var l = theoryLevel(); if (l > 1 && h % 3 === 0) l--;
     var list = skills(l).filter(askable); if (!list.length) list = skills(l); return list[Math.floor(h / 7) % list.length];
@@ -720,8 +722,107 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     b.innerHTML = '<p class="ask">' + (ok === null ? "You've answered today's question" : was ? "Right! That's today's question" : "That's today's question") + '</p><p class="muted">' + (was || ok === null ? "A new one tomorrow." : "You'll meet this one again in your rounds. A new question tomorrow.") + "</p>";
     var link = function (cls, t, href, c) { var a = document.createElement("a"); a.className = cls; a.textContent = t; a.href = "https://alexattardmusic.com" + href; a.dataset.c = c; a.style.textDecoration = "none"; b.appendChild(a); };
     if (!(dayKey() in o)) link("go", EARS ? "Today's theory question" : "Today's ear training question", other, "day-other");
-    var nx = nextUp(); if (nx) { var p = btn("go ghost", "Practice: " + called(nx), function () { dayOn = false; playSkill(nx); }); p.dataset.c = "day-more"; b.appendChild(p); }
+    var nx = nextUp(); if (MIX && !mixToday()) { var mb = btn("go ghost", "Today's mix: 10 cards", function () { startMix(true); }); mb.dataset.c = "day-mix"; b.appendChild(mb); }      // one habit: the question, then the mix
+    else if (nx) { var p = btn("go ghost", "Practice: " + called(nx), function () { dayOn = false; playSkill(nx); }); p.dataset.c = "day-more"; b.appendChild(p); }
     link("link", "Back to my account", "/account/" + (TESTING ? "?beta" : ""), "day-back"); title("Question of the day"); show("placed");
+  }
+
+  // ---------- Today's mix (Alex, 24 Dec 2026: "mix it, but also mix it while playing to the student's strengths and weaknesses"). TEST COPY ONLY until he says ship:
+  // MIX: Alex said ship on 25 Dec 2026 (v1.18). Not in ear training.
+  // Ten cards, no clock, from every deck the instrument has (no sound decks). The plan comes from the saved scores: about half cards that went wrong before (mem.miss, heaviest first),
+  // a third from decks the student knows (cleared, or below their level), the rest new at their level; with no scores yet, all ten at their level. It changes while they play:
+  // a missed card's family comes back two or three cards later in another form (a note: the same note in another notes deck; a theory card: another card of its deck);
+  // three right in a row moves the new cards one step up the ladder (and turns the next "known" card into a new one), two misses in a row one step down.
+  // The theory level itself moves only in the decks' own rounds. One habit with the question of the day: if today's question is still open, it is the first card and is kept as answered.
+  // Kept: mem.mx = { day: how many right }, 70 days, the best of the day.
+  var MIX = !EARS, MIXN = 10, mixToday = function () { return dayKey() in (mem.mx || {}); };
+  var mixOk = function (m) { return DECK[m] ? !DECK[m].ear && (!DECK[m].insts || DECK[m].insts.indexOf(S.inst) >= 0) : MODES_FOR[S.inst].indexOf(m) >= 0; };
+  function poolOf(m, l) { var a = S.mode, b = S.level, P; S.mode = m; S.level = l; try { P = DECK[m] ? DECK[m].pool(l) : pool(); } finally { S.mode = a; S.level = b; } return P; }
+  var hasId = function (m, l, id) { return poolOf(m, l).some(function (p) { return (DECK[m] ? p.id : idOf(p)) === id; }); };
+  function mixPlan() {
+    var L = theoryLevel(), inst = S.inst + "|", weak = [], known = [], seen = {};
+    Object.keys(mem.miss).forEach(function (k) {
+      var i = k.indexOf("|"), m = k.slice(0, i), id = k.slice(i + 1); if (!MODES[m] || !mixOk(m)) return;
+      var l = [levelOf(m), 1, 2, 3, 4].filter(function (d) { return hasId(m, d, id); })[0]; if (l) weak.push({ m: m, l: l, id: id, w: mem.miss[k] });
+    });
+    weak = shuffle(weak).sort(function (a, b) { return b.w - a.w; });
+    var add = function (m, l) { if (MODES[m] && LEVELS[l] && mixOk(m) && !seen[m + l]) { seen[m + l] = 1; known.push([m, l]); } };
+    Object.keys(mem.clr).forEach(function (k) { if (k.indexOf(inst) === 0) add(k.slice(inst.length), +mem.clr[k]); });
+    for (var s = 1; s < L; s++) skills(s).forEach(function (x) { add(x[0], x[1]); });
+    var scores = weak.length || Object.keys(mem.clr).concat(Object.keys(mem.best)).some(function (k) { return k.indexOf(inst) === 0; });      // no scores yet: the student's level only
+    var day = !!mem.th[S.inst] && !(dayKey() in (mem.qd || {})), nw = Math.min(5, weak.length), nk = scores && known.length ? 3 : 0, plan = [], i;
+    for (i = 0; i < MIXN - (day ? 1 : 0); i++) plan.push(i < nw ? "weak" : i < nw + nk ? "known" : "new");
+    plan = shuffle(plan); i = plan.indexOf("known"); if (i > 0) { plan[i] = plan[0]; plan[0] = "known"; }      // it opens with something they know
+    if (day) plan.unshift("day");
+    return { plan: plan, weak: weak, known: known, nw: nw, nk: nk };
+  }
+  function startMix(acct) {                                 // acct: opened from the question of the day, so the end offers the way back to My account
+    audio(); loadPiano(); dayOn = false; topic = ""; guided = true; openLv = ""; pushOne(); var p = mixPlan(), l = theoryLevel();
+    G = { mix: true, acct: !!acct, was: S.mode, lv: S.level, plan: p.plan, weak: p.weak, known: p.known, step: l, from: l, back: [], log: [], kinds: [], used: {}, run: 0, bad: 0, fixed: {}, missed: {}, note: "", kind: "", hadMiss: false,
+      P: null, D: null, timed: false, of: MIXN, right: 0, asked: 0, t0: 0, last: "", wrongs: {}, lock: false, timer: null, wait: null, held: 0, card: null, shownAt: 0 };
+    show("game"); $("skip").hidden = true; $("fill").classList.remove("low"); $("fill").style.transform = "scaleX(0)"; $("clock").textContent = ""; if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+    track("aam_mix_start", { inst: S.inst, level: l, weak: p.nw, known: p.nk }); next();
+  }
+  function mixNext() {
+    if (G.asked >= G.of) return finish();
+    var i = G.asked, kind = G.plan[i], x, id = "", many = 0, tip = "", due = G.back.filter(function (b) { return b.at <= i; })[0];
+    var least = function (list) { var n = Math.min.apply(null, list.map(function (y) { return G.used[y[0] + y[1]] || 0; })); return any(list.filter(function (y) { return (G.used[y[0] + y[1]] || 0) === n; })); };
+    if (due) { G.back.splice(G.back.indexOf(due), 1); kind = "back"; x = [due.m, due.l]; id = due.id; if (due.not) G.last = due.not; tip = "One like the card you missed."; }
+    else if (kind === "day") { x = dayPick(); many = 4; tip = "Today's question comes first. Ten cards, no clock."; }
+    else if (kind === "weak" && G.weak.length) { var w = G.weak.shift(); x = [w.m, w.l]; id = w.id; }
+    else if (kind === "known" && G.known.length) x = least(G.known);
+    else {
+      kind = "new"; var list = skills(G.step).filter(function (y) { return mixOk(y[0]); }); if (!list.length) list = skills(G.from).filter(function (y) { return mixOk(y[0]); }); if (!list.length) list = [[FIRST, 1]];
+      var open = list.filter(function (y) { return !cleared(y[0], y[1]); }); x = least(open.length ? open : list);
+    }
+    G.used[x[0] + x[1]] = (G.used[x[0] + x[1]] || 0) + 1; S.mode = x[0]; S.level = x[1]; G.D = DECK[x[0]] || null; G.kind = kind; G.kinds.push(kind);
+    var c = G.D ? makeTheory(G.D.pool(x[1]), G.last, many, id) : makeCard(pool(), G.last, many, id); G.hadMiss = !!mem.miss[S.mode + "|" + c.id];
+    title("Today's mix", MODES[S.mode]); $("count").textContent = "Card " + (i + 1) + " of " + G.of;
+    deal(c, tip || G.note || (!i ? "Ten cards, no clock. Miss one and one like it comes back." : "")); G.note = ""; $("fill").style.transform = "scaleX(" + i / G.of + ")";
+  }
+  function mixMark(ok, c) {                                 // after each answer: what comes back, and whether the new cards get harder or easier
+    var m = S.mode, l = S.level, i = G.asked - 1; G.log.push(ok ? 1 : 0);
+    if (G.kind === "day" && !(dayKey() in (mem.qd || {}))) { mem.qd = mem.qd || {}; mem.qd[dayKey()] = ok ? 1 : 0; track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0, mix: 1 }); }
+    if (ok) {
+      G.bad = 0; G.run++; if (G.hadMiss || G.kind === "back") G.fixed[m] = 1;
+      if (G.run >= 3 && G.step < TOP) { G.step++; G.run = 0; G.note = "Three in a row. The new cards go a step harder."; var j = G.plan.indexOf("known", G.asked); if (j >= 0) G.plan[j] = "new"; }
+      return;
+    }
+    G.run = 0; G.bad++; G.missed[m] = 1;
+    if (i + 2 < G.of) {                                     // room for it to come back in this round; otherwise tomorrow's mix has it (mem.miss)
+      var f = { m: m, l: l, id: "", not: c.id }, taken = function (a) { return G.back.some(function (b) { return b.at === a; }); }, at = i + 2 + rnd(2);
+      if (!DECK[m] && c.note) { var others = MODES_FOR[S.inst].filter(function (o) { return o !== m && hasId(o, l, c.id); }); if (others.length) f = { m: any(others), l: l, id: c.id, not: "" }; }
+      if (at > G.of - 1 || taken(at)) at = at === i + 2 ? i + 3 : i + 2; if (at > G.of - 1) at = i + 2; f.at = at; G.back.push(f);
+    }
+    if (G.bad >= 2 && G.step > 1) { G.step--; G.bad = 0; G.note = "The new cards go a step easier."; }
+  }
+  function mixDone() {
+    var right = G.right, asked = G.asked, log = G.log, acct = G.acct, up = G.step - G.from, acc = asked ? Math.round(100 * right / asked) : 0;
+    var say = function (o) { var a = Object.keys(o).slice(0, 3).map(function (m) { return MODES[m].replace(/\?$/, ""); }); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+    var better = Object.keys(G.fixed).length ? "Better today: " + say(G.fixed) + "." : up > 0 ? "The new cards went " + (up > 1 ? up + " steps" : "a step") + " harder." : "", back = Object.keys(G.missed).length ? "Back tomorrow: " + say(G.missed) + "." : "Nothing to bring back tomorrow.";
+    clearInterval(G.timer); clearTimeout(G.wait); hush(); S.mode = G.was; S.level = G.lv; G = null;
+    if (asked < MIXN) { save(); return home(); }             // stopped early: nothing is kept for the day
+    mem.mx = mem.mx || {}; mem.mx[dayKey()] = Math.max(mem.mx[dayKey()] || 0, right); Object.keys(mem.mx).sort().slice(0, -70).forEach(function (d) { delete mem.mx[d]; });
+    save(); try { if (window.AAM_ACCT && signedHere() && pulled) window.AAM_ACCT.dataPut(BOOK, mem); } catch (e) {}
+    var b = $("placed"), nx = nextUp(); b.innerHTML = '<p class="lbl">Today\'s mix</p><p class="big" data-c="mix-score">' + right + '</p><p class="muted">right out of ' + asked + '</p><div class="mixdots" role="img" aria-label="' + right + " of " + asked + ' right">' +
+      log.map(function (r) { return '<i class="' + (r ? "on" : "") + '"></i>'; }).join("") + '</div><p class="ask" data-c="mix-line" style="font-size:17px">' + esc((better ? better + " " : "") + back) + "</p>";
+    if (acct) { var a = document.createElement("a"); a.className = "go"; a.textContent = "Back to my account"; a.href = "https://alexattardmusic.com/account/" + (TESTING ? "?beta" : ""); a.dataset.c = "mix-back"; a.style.textDecoration = "none"; b.appendChild(a); }
+    if (nx) { var p = btn("go" + (acct ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "mix-more"; b.appendChild(p); }
+    var h = btn("go ghost", "Home", function () { topic = ""; home(); }); h.dataset.c = "mix-home"; b.appendChild(h);
+    title("Today's mix"); show("placed"); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+    try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round("theory", acc); } catch (e) {}      // homework: a finished mix marks the theory line
+    track("aam_mix_done", { inst: S.inst, score: right, asked: asked, up: up });
+  }
+  if (TESTING) window.__aamMix = function () {              // for tools/check_mix.js, test copy only: where the round stands
+    return G && G.mix ? { kind: G.kind, kinds: G.kinds.slice(), plan: G.plan.slice(), step: G.step, from: G.from, back: G.back.map(function (b) { return { m: b.m, l: b.l, at: b.at, id: b.id }; }), mode: S.mode, level: S.level, id: G.card.id, at: G.card.at, n: G.card.opts.length, asked: G.asked, lock: G.lock, held: !!G.held,
+      decks: skills(G.step).map(function (x) { return x[0] + x[1]; }), mine: skills(G.from).map(function (x) { return x[0] + x[1]; }) } : null;
+  };
+  function mixCard() {                                      // the first thing on the home screen: one button, and the week
+    var d = el("lcard", ""), q = mem.mx || {}, done = mixToday(), t = new Date(), row = "", n = 0;
+    for (var i = 0; i < 7; i++) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + i), k = dayKey(x), on = k in q; if (on) n++; row += '<i class="' + (on ? "on" : "") + (k === dayKey() ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
+    d.dataset.c = "mix-card"; d.innerHTML = "<h2>Today's mix</h2><p class=\"muted\">" + (done ? q[dayKey()] + " of " + MIXN + " right today. A new mix tomorrow." : "10 cards from what you missed, what you know and something new. About 2 minutes.") +
+      '</p><div class="week" role="img" aria-label="' + n + (n === 1 ? " day" : " days") + ' this week">' + row + "</div>";
+    var b = btn(done ? "link" : "go", done ? "Play another mix" : "Start today's mix", function () { startMix(); }); b.dataset.c = "mix"; d.appendChild(b); return d;
   }
   var askable = function (x) { return !(EARS ? /^(swing.|enext1|escale1|esev1|ecad1|jprog1)$/ : /^(hear.|cad1|triad1|tones1)$/).test(x[0] + x[1]); };      // no sound cards in theory, and none with only two answers
   function testNext() {                                     // no sound cards, and none with only two answers
@@ -799,7 +900,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     else if (G || !$("done").hidden) { dropRound(); openTopic(topic); } else { topic = ""; openLv = ""; home(); }
   });
   function topicList() {
-    var box = $("decks"); box.innerHTML = ""; box.appendChild(levelCard());
+    var box = $("decks"); box.innerHTML = ""; if (MIX && mem.th[S.inst]) box.appendChild(mixCard()); box.appendChild(levelCard());
     TOPICS.forEach(function (t) {
       var d = document.createElement("div"); d.className = "deck topic"; d.dataset.topic = t[0];
       var sub = t[2] || (S.inst === "clarinet" ? "Name them fast" : S.inst === "piano" ? "Name them, find the key" : "Name them, find the fingering");
@@ -848,7 +949,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
 
   // ---------- a round
   var G = null, SPRINT = 60, CALM = 20, EAR = 10, guided = false;
-  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; if (G.day && !G.lock) { S.mode = G.was; S.level = G.lv; } } G = null; }
+  function dropRound() { hush(); if (G) { clearInterval(G.timer); clearTimeout(G.wait); if (G.test) S.mode = G.was; if (G.day && !G.lock || G.mix) { S.mode = G.was; S.level = G.lv; } } G = null; }
   function start(mode, path) {                              // path: opened from the theory level, so the next deck follows on and Back goes home
     if (typeof mode === "string") { S.mode = mode; guided = !!path; }
     S.level = levelOf(S.mode); topic = guided ? "" : topicOf(S.mode); openLv = ""; pushOne(); save();
@@ -867,7 +968,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     $("fill").style.transform = "scaleX(" + left / SPRINT + ")"; var s = Math.ceil(left); $("clock").textContent = s >= 60 ? "1:00" : "0:" + (s < 10 ? "0" : "") + s;
   }
   function next() {
-    if (G.test) return testNext();
+    if (G.test) return testNext(); if (G.mix) return mixNext();
     if (!G.timed && G.asked >= G.of) return finish();
     var c = G.D ? makeTheory(G.P, G.last) : makeCard(G.P, G.last); $("count").textContent = G.right + " right";
     deal(c, G.D && !G.asked ? G.D.tip(S.level) : "");
@@ -902,13 +1003,13 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (ok) { G.right++; if (!slow && mem.miss[k]) { mem.miss[k]--; if (!mem.miss[k]) delete mem.miss[k]; } }
     else { btns[i].classList.add("wrong"); mem.miss[k] = Math.min(5, (mem.miss[k] || 0) + 2); G.wrongs[c.id] = { c: c, x: ((G.wrongs[c.id] || {}).x || 0) + 1 }; }
     $("said").textContent = ok ? "Yes" : c.said; $("said").className = "said " + (ok ? "good" : "bad");
-    $("count").textContent = G.right + " right";
+    if (G.mix) mixMark(ok, c); else $("count").textContent = G.right + " right";
     if (c.auto) hush();
     if (G.D && !ok) { G.held = Date.now(); if (c.play) { $("hearit").hidden = false; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it"; } var hearAll = !!c.opts[0].p; $("said").appendChild(el("muted", hearAll ? "Tap any answer to hear it" : "Tap to go on")); if (hearAll) { $("skip").hidden = false; $("skip").textContent = "Next"; } return; }     // theory: the correction stays until the student moves on
     G.wait = setTimeout(function () { if (G) next(); }, ok ? (G.D ? 420 : 220) : 1100);
   }
   function finish() {
-    if (!G) return;
+    if (!G) return; if (G.mix) return mixDone();
     clearInterval(G.timer); clearTimeout(G.wait); hush();
     var now = G.held || Date.now(), secs = G.t0 ? Math.min(G.timed ? SPRINT : 1e9, (now - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;
     if (G.right > was) mem.best[bk] = G.right;

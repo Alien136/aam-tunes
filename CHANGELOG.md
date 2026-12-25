@@ -7,10 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-## 25 December 2026 (test copy): Today's mix in the theory cards
-- **Added** (test copy only; Alex in the Upgrade room: "mix it, but also mix it while playing to the student's strengths and weaknesses"): Theory cards open with Today's mix for a student who has a level. One button, ten cards, no clock, and the week's days. The ten come from the saved scores: about half are cards that went wrong before, a third from decks the student knows, the rest new at their level; with no scores yet, all ten at their level. It changes during the round: a missed card comes back two or three cards later in another form (the same note in another notes deck, or another card of that deck), three right in a row make the new cards a step harder, two misses in a row a step easier. The end says in one line what got better and what comes back tomorrow.
+## 25 December 2026 (live, v1.18): Today's mix in the theory cards
+- **Added** (Alex in the Upgrade room: "mix it, but also mix it while playing to the student's strengths and weaknesses"): Theory cards open with Today's mix for a student who has a level. One button, ten cards, no clock, and the week's days. The ten come from the saved scores: about half are cards that went wrong before, a third from decks the student knows, the rest new at their level; with no scores yet, all ten at their level. It changes during the round: a missed card comes back two or three cards later in another form (the same note in another notes deck, or another card of that deck), three right in a row make the new cards a step harder, two misses in a row a step easier. The end says in one line what got better and what comes back tomorrow.
 - **Added**: one habit with the question of the day. If today's question is still open it is the mix's first card and counts as answered; after the question from My account, the next button is Today's mix. A finished mix marks the theory homework line.
-- Not in a released copy and not in ear training until Alex says so (`MIX`). The theory level still moves only in the decks' own rounds.
+- Not in ear training (`MIX = !EARS`). The theory level still moves only in the decks' own rounds.
 - **Prevented**: `tools/check_mix.js` (41) holds each rule; on a copy with two rules broken it fails. `check_features.js --only cards` caught that its "home screen shows the new level" line read the first card on the page, which is now the mix; the line names the level card.
 
 ## 24 December 2026 (test copy): Funk, second draft
@@ -110,6 +110,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: "Create a free account" sat below the fold on the sign-in page. It is now in the sign-in card, under Sign in; the five apps are a short list beside it (under it on phones), and the page's title band steps aside until the student is signed in. Both forms and their buttons fit the first screen at 1640, 1366 x 650, 1280, 390 and 360 wide (checked in `check_account.js`).
 
 ## Unreleased
+
+### Added
+
+### Fixed
+
+### Prevented
+
+## v1.18 · 2026-12-25
 
 ### Added
 

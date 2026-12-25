@@ -1581,3 +1581,11 @@ Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melo
 
 ## 25 December 2026: the weekly article starts from the lessons
 Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK.md` rewritten: written Monday, a card in the Upgrade room, live Tuesday 9:20 am Pacific unless he stops it. The new scheduled task has the WordPress connection; the old one never had it and is switched off.
+
+## 25 December 2026: v1.18 and the Ready to ship cards
+- Today's mix is live in the theory cards (v1.18). Alex: "ship the other things in the ready to ship section".
+- Website, live: Events with packages (2677) and the gig form (3955, /book-a-gig/); prices follow the country of the connection, no buttons (`site/drafts/events-currency.html`). Shop by instrument (2697). On the gear pages Alex's own books, metronome, tuner and theory cards replace the Amazon ones (`site/drafts/make_shop.py`).
+  Old Shop in draft 4000, old Events in draft 3954.
+- The rule for his own things: wherever he has a book or free tool, it replaces the Amazon one. Flute keeps Accent on Achievement until his book can be bought; clarinet and piano have no first book of his yet.
+- Researchers for the player and for sight-reading run weekly now. The business auditor (`labs/RUNBOOK.md`) and the scanner researcher are written but not scheduled yet.
+
