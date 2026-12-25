@@ -4,7 +4,7 @@ Writes shop-v2.html (his books only, small covers, instrument buttons) and gear-
 The search box is built in and shows by itself from SEARCH_FROM books; add ?search=1 to the address to see it sooner."""
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
-from make_shop import HEAD, END, CSS, A25, A26, B, ask
+from make_shop import HEAD, END, CSS, A25, A26, B, PAY, ask
 SEARCH_FROM = 20
 # US dollars, set with Alex on 25 Dec 2026. A book without a price shows none.
 PRICE = {"Saxophone Beginner Booklet, tenor": 10, "Saxophone Book 2": 10, "Flute Beginner Booklet": 10, "Graded Repertoire, Level 1": 8, "Christmas Tunes for Flute": 6}
@@ -32,6 +32,7 @@ CSS2 = """
 .aamr .s2-go strong{font:600 22px/1 Fraunces,Georgia,serif}
 .aamr .s2-go a.b{background:#1766A6;color:#fff;text-decoration:none;border-radius:999px;padding:11px 20px;font-weight:700;font-size:16px;line-height:1.35}
 .aamr .s2-go a.q{color:#1766A6;font-weight:600;font-size:15px;padding:10px 0;text-decoration:underline;text-underline-offset:3px}
+.aamr .s2 p.s2-how{font-size:16px;line-height:1.5;color:#5a626d;max-width:680px;margin-top:22px}
 .aamr .s2-none{background:#fff;border-radius:14px;padding:22px;max-width:620px;margin-top:0}.aamr .s2-none p{font-size:17px;line-height:1.5;margin-bottom:14px}.aamr .s2-none a{color:#1766A6;font-weight:700}
 .aamr .s2-gear{border-top:1px solid #E1D9C7;margin-top:44px;padding-top:26px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
 .aamr .s2-gear h2{font-size:22px;line-height:1.2;margin-bottom:4px}.aamr .s2-gear p{font-size:16px;line-height:1.5;max-width:560px}
@@ -45,8 +46,8 @@ CSS2 = """
 wrap = lambda h, p, body: HEAD + CSS + CSS2 + "</style>\n" + f'<div class="s2-top aamr-top"><div class="s2"><h1>{h}</h1><p>{p}</p></div></div><div class="s2-body"><div class="s2">{body}</div></div>' + END
 # picture, title, who it is for, instruments (for the buttons), text, button, small second link
 BOOKS = [
- ("aam-book-sax-beginner-alto.webp", "Saxophone Beginner Booklet", "Alto or tenor sax, from your first note", "saxophone", "Your first sound to real tunes, a few new notes at a time.", ("Get the alto book free", B + "starter-pack/"), ask("Saxophone Beginner Booklet, tenor", f"Tenor edition, ${PRICE['Saxophone Beginner Booklet, tenor']}")),
- ("aam-book-sax-book2-alto.webp", "Saxophone Book 2", "Alto or tenor sax, after the first book", "saxophone", "Higher, lower and faster: low B♭ to high F, sixteenth notes and ten keys.", ask("Saxophone Book 2"), None),
+ ("aam-book-sax-beginner-alto.webp", "Saxophone Beginner Booklet", "Alto or tenor sax, from your first note", "saxophone", "Your first sound to real tunes, a few new notes at a time.", ("Get the alto book free", B + "starter-pack/"), (f"Tenor edition, ${PRICE['Saxophone Beginner Booklet, tenor']}", PAY["Saxophone Beginner Booklet, tenor"])),
+ ("aam-book-sax-book2-alto.webp", "Saxophone Book 2", "Alto or tenor sax, after the first book", "saxophone", "Higher, lower and faster: low B♭ to high F, sixteenth notes and ten keys.", ("Buy the alto book", PAY["Saxophone Book 2"]), ("Buy the tenor book", PAY["Saxophone Book 2, tenor"])),
  ("aam-book-blues-1.webp", "Blues Études, Vol. 1", "Alto, tenor or flute, for jazz players", "saxophone flute", "Eight written solos over the blues, in the style of the bebop and hard bop players.", ask("Blues Études, Vol. 1", "Tell me when it’s ready"), None),
  ("aam-book-flute-beginner.webp", "Flute Beginner Booklet", "Flute, from your first note", "flute", "Your first notes to real tunes, with a fingering chart.", ask("Flute Beginner Booklet"), None),
  ("aam-book-flute-christmas.webp", "Christmas Tunes for Flute", "Flute, once you know a few notes", "flute", "Eight carols, easiest first. A piano plays along with you in the app.", ask("Christmas Tunes for Flute"), None),
@@ -79,6 +80,7 @@ shop = wrap("Books that play along with you", "Print the page, scan its code, an
   '<div class="s2-bar" role="group" aria-label="Choose your instrument">' + "".join(f'<button type="button" data-f="{k}" aria-pressed="{"false" if k else "true"}">{n}</button>' for k, n in NAMES) +
   '<div class="s2-q" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" placeholder="Search the books" aria-label="Search the books" autocomplete="off"></div></div>'
   '<ul class="s2-list">' + "".join(li(b) for b in BOOKS) + "</ul>"
+  '<p class="s2-how">You get the PDF and the code for my practice app right after you pay. Prices are in US dollars. Sales tax or VAT is added at checkout where it applies.</p>'
   f'<div class="s2-none" id="s2-clarinet" hidden><p>My clarinet book isn’t ready yet. Until then, take a photo of any clarinet page and my free scanner plays it for you, as slowly as you need.</p><a href="{B}scan/">Scan your music</a></div>'
   f'<div class="s2-none" id="s2-nothing" hidden><p>No book matches that. Try an instrument or a style, or tell me what you’re looking for.</p><a href="{B}get-a-book/">Ask me for a book</a></div>'
   f'<div class="s2-gear"><div><h2>Need an instrument, reeds or a case?</h2><p>I keep a short list of the gear I’d buy for a beginner, and why.</p></div><a href="{B}shop/gear/">See the gear I recommend</a></div>' + JS)

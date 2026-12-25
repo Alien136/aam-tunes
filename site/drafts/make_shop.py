@@ -41,7 +41,13 @@ page = lambda t, body: HEAD + CSS + "</style>\n" + t + '<div style="background:#
 # ---------- the shop
 def book(img, t, p, alt, go=None): return f'<div class="bk"><img class="cv" loading="lazy" decoding="async" src="{A26}{img}" alt="{alt}"><div><h3>{t}</h3><p>{p}</p>' + (f'<a class="go" href="{go[1]}">{go[0]}</a>' if go else '<span class="soon">Coming soon</span>') + "</div></div>"
 # Until the checkout (Stripe) is on, a book button opens the request form, which emails Alex. To sell a book for real, put its Stripe Payment Link in PAY: nothing else changes.
-PAY = {}
+PAY = {  # Stripe Payment Links, made 25 Dec 2026 (Managed Payments on). After paying, the buyer sees the book's download link and code; those live only in Stripe.
+    "Flute Beginner Booklet": "https://buy.stripe.com/bJedRb2v9aNs5n6gAg24000",
+    "Christmas Tunes for Flute": "https://buy.stripe.com/aFa00l1r58Fk6ra1Fm24001",
+    "Graded Repertoire, Level 1": "https://buy.stripe.com/eVq9AVglZ9JodTC4Ry24002",
+    "Saxophone Book 2": "https://buy.stripe.com/dRmdRb6LpdZE5n6gAg24003",
+    "Saxophone Book 2, tenor": "https://buy.stripe.com/eVq8wRglZf3I5n63Nu24004",
+    "Saxophone Beginner Booklet, tenor": "https://buy.stripe.com/7sY6oJd9Nf3I2aUbfW24005"}
 def ask(name, words="Get this book"): return ("Buy this book", PAY[name]) if name in PAY else (words, B + "get-a-book/?book=" + __import__("urllib.parse").parse.quote(name))
 def gear(i, img, name): return f'<div class="bk gear"><span class="pic"><img loading="lazy" decoding="async" src="{A25}{img}" alt="{name}"></span><div><h3>{name} gear</h3><p>What a beginner really needs, and why.</p><a class="go" href="{B}shop/{i}-gear/">See the gear</a></div></div>'
 SHELF = [("saxophone", "Saxophone", [
