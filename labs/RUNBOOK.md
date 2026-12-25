@@ -87,7 +87,7 @@ name), `days` (0 is Sunday), `time` and `tz` (its real schedule), `trig` (its sc
 
 ## The assembly line
 
-Every card stands at one stop, worked out from its `stage` and Alex's decision: Ideas (`idea`, no decision), You said yes (`approved`, or he tapped Build it, Ship it on an idea, or
+Every card stands at one stop, worked out from its `stage` and Alex's decision: Ideas (`idea`, no decision), With the team (`approved`, or he tapped Build it, Ship it on an idea, or
 Change it), Being built (`building`), Ready to ship (`ready`), Live (`shipped`). `parked` or Not now takes it off the line. Whoever starts building a card sets `building`; whoever puts it
 in the test copy or a draft sets `ready` with new pictures and deletes the old decision, so it waits for Alex again; `shipped` only after it was seen working on the live site.
 A card without pictures is fine for `building` and `shipped`.
