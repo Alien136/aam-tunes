@@ -20,6 +20,7 @@ The room also holds the rest of the business. The business auditor (below) looks
 |---|---|---|
 | `website` | Pages of alexattardmusic.com | The live page and the draft page at 390 x 780, admin bar hidden |
 | `blog` | New posts, and older posts to improve (`blog/RUNBOOK.md`) | The top of the post at 390 x 780 |
+| `marketing` | Welcome emails, social posts, ads, listening pages | A page of the draft. Nothing is ever posted or sent by an agent |
 | `shop` | The Shop page, books and gear | The live page beside the new one. Never show a play-along code |
 | `account` | My account, homework, planners, My students | The sample account only, never a real student |
 
@@ -69,6 +70,16 @@ above, with these differences:
 - **Pictures.** The live page if you can open it in a browser here, otherwise a drawing in the site's own style from the page sources in `site/`, and say in `proof` that it is drawn.
 - Never sign in, fill in a form, or change the website. Security weaknesses never go in the room's cards or in this repository: tell Alex in the final reply that there is one to talk about in a chat.
 - `by: "Auditor"`.
+
+## One hub for every agent (Alex, 25 Dec 2026)
+
+"I want this upgrade room to be the main hub that I command the agent team from." Alex answers in the room and nowhere else. Who does what with his taps:
+
+- App cards (`scanner`, `player`, `theory`, `sight`, `ear`, `account`): the nightly Builder.
+- `marketing` and `shop` cards: the CEO agent, every morning. It copies his answer to the team's work list (the Board) and turns whatever there needs his yes into a card. `board` on a card is its row number there.
+- `website` and `blog` cards: built and put live in a chat with Alex, because they need his WordPress sign-in.
+- **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most seven. Only the CEO agent
+  and a chat with Alex change it; a researcher or the auditor never sets `first`.
 
 ## The assembly line
 

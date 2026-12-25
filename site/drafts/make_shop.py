@@ -40,16 +40,19 @@ top = lambda h, p, x="": f'<div class="aamr-staffbg aamr-top" style="color:#fff;
 page = lambda t, body: HEAD + CSS + "</style>\n" + t + '<div style="background:#FBF7EE;color:#15181D;padding:0 clamp(20px,4vw,40px) 72px"><div class="bk-wrap">' + body + "</div></div>" + END
 # ---------- the shop
 def book(img, t, p, alt, go=None): return f'<div class="bk"><img class="cv" loading="lazy" decoding="async" src="{A26}{img}" alt="{alt}"><div><h3>{t}</h3><p>{p}</p>' + (f'<a class="go" href="{go[1]}">{go[0]}</a>' if go else '<span class="soon">Coming soon</span>') + "</div></div>"
+# Until the checkout (Stripe) is on, a book button opens the request form, which emails Alex. To sell a book for real, put its Stripe Payment Link in PAY: nothing else changes.
+PAY = {}
+def ask(name, words="Get this book"): return ("Buy this book", PAY[name]) if name in PAY else (words, B + "get-a-book/?book=" + __import__("urllib.parse").parse.quote(name))
 def gear(i, img, name): return f'<div class="bk gear"><span class="pic"><img loading="lazy" decoding="async" src="{A25}{img}" alt="{name}"></span><div><h3>{name} gear</h3><p>What a beginner really needs, and why.</p><a class="go" href="{B}shop/{i}-gear/">See the gear</a></div></div>'
 SHELF = [("saxophone", "Saxophone", [
     book("aam-book-sax-beginner-alto.webp", "Saxophone Beginner Booklet", "From your first sound to real tunes, a few new notes at a time. The alto starter edition is free.", "Cover of the Saxophone Beginner Booklet", ("Get the alto book free", B + "starter-pack/")),
-    book("aam-book-sax-book2-alto.webp", "Saxophone Book 2", "You can play tunes already. Now go higher, lower and faster: low B♭ to high F, sixteenth notes and ten keys.", "Cover of Saxophone Book 2"),
-    book("aam-book-blues-1.webp", "Blues Études, Vol. 1", "Eight written solos over the blues, in the style of the bebop and hard bop players. For alto, tenor or flute.", "Contents page of Blues Études, Volume 1")], ("yamaha-280.jpg", "Saxophone")),
+    book("aam-book-sax-book2-alto.webp", "Saxophone Book 2", "You can play tunes already. Now go higher, lower and faster: low B♭ to high F, sixteenth notes and ten keys.", "Cover of Saxophone Book 2", ask("Saxophone Book 2")),
+    book("aam-book-blues-1.webp", "Blues Études, Vol. 1", "Eight written solos over the blues, in the style of the bebop and hard bop players. For alto, tenor or flute.", "Contents page of Blues Études, Volume 1", ask("Blues Études, Vol. 1", "Tell me when it’s ready"))], ("yamaha-280.jpg", "Saxophone")),
   ("clarinet", "Clarinet", ['<div class="bk"><div><h3>Your own music</h3><p>My clarinet book isn’t ready yet. Until then, take a photo of any clarinet page and my free scanner plays it for you, as slowly as you need.</p><a class="go" href="' + B + 'scan/">Scan your music</a></div></div>'], ("Yamaha-clarinet-768x605.jpg", "Clarinet")),
   ("flute", "Flute", [
-    book("aam-book-flute-beginner.webp", "Flute Beginner Booklet", "Your first notes to real tunes on flute, with a fingering chart.", "Cover of the Flute Beginner Booklet"),
-    book("aam-book-flute-christmas.webp", "Christmas Tunes for Flute", "Eight carols, easiest first. A piano plays along with you in the app.", "Cover of Christmas Tunes for Flute")], ("Flute-768x766.jpg", "Flute")),
-  ("piano", "Piano", [book("aam-book-graded-1.webp", "Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold. Hear each hand alone in the app.", "Cover of Graded Repertoire, Level 1: Baroque and Classical")], ("yamah-piano-768x663.jpg", "Piano"))]
+    book("aam-book-flute-beginner.webp", "Flute Beginner Booklet", "Your first notes to real tunes on flute, with a fingering chart.", "Cover of the Flute Beginner Booklet", ask("Flute Beginner Booklet")),
+    book("aam-book-flute-christmas.webp", "Christmas Tunes for Flute", "Eight carols, easiest first. A piano plays along with you in the app.", "Cover of Christmas Tunes for Flute", ask("Christmas Tunes for Flute"))], ("Flute-768x766.jpg", "Flute")),
+  ("piano", "Piano", [book("aam-book-graded-1.webp", "Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold. Hear each hand alone in the app.", "Cover of Graded Repertoire, Level 1: Baroque and Classical", ask("Graded Repertoire, Level 1"))], ("yamah-piano-768x663.jpg", "Piano"))]
 shop = page(top("Books that play along with you", "Print the page and scan its code. My practice app plays it with you, as slowly as you need. When I improve a book, you get the new edition and your codes keep working.", '<div class="bk-chips">' + "".join(f'<a href="#{i}">{n}</a>' for i, n, *_ in SHELF) + "</div>"),
     "".join(f'<section class="bk-sec" id="{i}"><h2>{n}</h2><div class="bk-grid">{"".join(b)}{gear(i, *g)}</div></section>' for i, n, b, g in SHELF) + '<p style="font-size:15px;margin-top:40px;color:#5a626d">The gear pages link to Amazon. As an Amazon Associate I earn from qualifying purchases.</p>')
 # ---------- the gear pages
@@ -58,9 +61,9 @@ ICON = lambda g: "data:image/svg+xml," + __import__("urllib.parse").parse.quote(
 I_MET = ICON('<path d="M40 24h24l14 62H26z"/><path d="M31 66h42"/><path d="M52 66 72 30"/>'); I_CARD = ICON('<rect x="22" y="34" width="42" height="54" rx="7"/><path d="M40 24h36a7 7 0 0 1 7 7v42"/><path d="M34 52h18M34 62h18M34 72h18"/>')
 MET = (I_MET, "My metronome and tuner", "They’re free in my practice app. Open any tune and tap the metronome beside Play. The tuner tells you if you’re high or low.", B + "play/", "Open the free app")
 BOOK1 = (A26 + "aam-book-sax-beginner-alto.webp", "My Saxophone Beginner Booklet", "From your first sound to real tunes, a few new notes at a time. Scan the code on a page and the app plays it with you.", B + "starter-pack/", "Get the alto book free")
-FLUTE1 = (A26 + "aam-book-flute-beginner.webp", "My Flute Beginner Booklet", "Your first notes to real tunes, with a fingering chart. The app plays every line with you.", B + "shop/#flute", "Coming soon to my shop")
+FLUTE1 = (A26 + "aam-book-flute-beginner.webp", "My Flute Beginner Booklet", "Your first notes to real tunes, with a fingering chart. The app plays every line with you.", *ask("Flute Beginner Booklet")[::-1])
 CARDS = (I_CARD, "My theory cards", "Ten minutes a week keeps your eyes ahead of your hands. Short, free, and they start at your level.", B + "theory/", "Open the free cards")
-GR1 = (A26 + "aam-book-graded-1.webp", "My Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold, for when the first book is done. Hear each hand alone in the app.", B + "shop/#piano", "Coming soon to my shop")
+GR1 = (A26 + "aam-book-graded-1.webp", "My Graded Repertoire, Level 1", "Twelve real pieces by Haydn, Beethoven, Mozart, Handel and Petzold, for when the first book is done. Hear each hand alone in the app.", *ask("Graded Repertoire, Level 1")[::-1])
 MS = ("3YcTdXE", "Hal-Leonard-Manuscript-paper-book-242x300.jpg", "Manuscript paper", "Write down the lines we play in lessons. A note you’ve written yourself is a note you can read.")
 BEAT = ("A steady beat", "Beginners slow down where it’s hard and rush where it’s easy. A click shows you where, so you can fix it.", [MET])
 G = {
@@ -85,7 +88,7 @@ G = {
    ("A clarinet that keeps working", "Water left inside swells the pads, and in a wooden clarinet it can crack the wood.", [("3RvfWuf", "Clarinet-silk-cloth-272x300.jpg", "Silk swab", "Pull it through after every practice.")]),
    ("The clarinet itself", "Renting is a good way to start. When you’re ready to buy, this is the one I recommend for a beginner.", [("3QYAdbq", "Yamaha-clarinet-300x236.jpg", "Yamaha YCL-255 clarinet", "It plays in tune and stands up to a school year in a backpack.")])], []),
  "flute": ("Starting flute? Here’s what you need, and why.", "A flute has no reed, so there’s less to buy. What a beginner needs is a flute that works, a way to keep it that way, and something good to play.", [
-   ("Something to play tomorrow", "On flute the first job is the sound. These give you a little tone work and a little music every day.", [FLUTE1, ("4liuTgR", "Accent-on-achievement-flute-225x300.jpg", "Accent on Achievement, Book 1", "One new idea at a time, with tunes in between. Many school bands use it."), ("4i09tlS", "Trevor-wye-flute-240x300.jpg", "Trevor Wye, Book 1", "For your tone. A few minutes a day once the first notes come easily."), MS]), BEAT,
+   ("Something to play tomorrow", "On flute the first job is the sound. These give you a little tone work and a little music every day.", [FLUTE1, ("4i09tlS", "Trevor-wye-flute-240x300.jpg", "Trevor Wye, Book 1", "For your tone. A few minutes a day once the first notes come easily."), MS]), BEAT,
    ("A flute that keeps working", "The keys are light and bend easily, and moisture makes the pads stick.", [("3R5Sa83", "silk-flute-266x300.jpg", "Silk swab", "Dry the inside after every practice."), ("4lhhSEo", "cleaning-rod-300x300.jpg", "Cleaning rod", "It carries the swab all the way through."), ("4j0Cort", "71lHmKDX-TL._AC_SL1500_-300x233.jpg", "Polishing cloth", "Wipe off fingerprints before you close the case."), ("4i0G2jP", "Flute-case-300x172.jpg", "Protec case with shoulder strap", "Most dents happen on the way to school.")]),
    ("The flute itself", "Renting is a good way to start. When you’re ready to buy, this is the one I recommend for a beginner.", [("", "Flute-300x300.jpg", "Gemeinhardt 2SP", "A solid first flute that answers easily.")])], []),
  "piano": ("Starting piano? Here’s what you need, and why.", "Piano is the one instrument you can’t bring to a lesson, so what you have at home matters. After that it’s about having the right book for your age.", [
@@ -103,6 +106,18 @@ for k, (h, p, needs, more) in G.items():
     body = '<p style="font-size:15px;color:#5a626d;padding-top:26px">As an Amazon Associate I earn from qualifying purchases.</p>' + "".join(f'<section class="nd"><h2>{t}</h2><p>{w}</p><div class="bk-grid">{"".join(item(x) for x in it)}</div></section>' for t, w, it in needs)
     if more: body += '<section class="nd"><h2>When you’re ready for more</h2><p>Not for your first year. These are for the day your teacher says it’s time.</p><div class="more">' + "".join(f'<a href="https://amzn.to/{a}" target="_blank" rel="noopener sponsored"><img loading="lazy" decoding="async" src="{A25}{i}" alt="{t}">{t}</a>' for a, i, t in more) + "</div></section>"
     out["gear-" + k] = page(top(h, p), body)
+# ---------- the page behind "Get this book": the contact page's layout with the book form. BOOKFORM becomes the form's number when it goes into WordPress
+c = json.load(open(D + "/../contact.json")); top_, steps_ = c[0]["elements"][0]["elements"][0]["settings"], c[1]["elements"][0]["elements"][0]["settings"]
+SWAP = [("Book your free trial lesson", "Get a book"), ('<span class="aamr-pl">Saxophone, clarinet, flute or piano. </span>30 minutes, online, one to one.', "Tell me which one you’d like. I’ll email you the price and how to get it."),
+  ("We pick a time that suits you.", "With the price and how to pay."), ("We meet online", "Your book comes as a PDF"), ("You leave with a first practice plan.", "Print it, scan its code, and the app plays along with you.")]
+for box in (top_, steps_):
+    for a, b in SWAP: box["html"] = box["html"].replace(a, b)
+    box["html"] = re.sub(r'<p style="font-family:Fraunces[^>]*border-left:3px solid #E2B552[^>]*>.*?</p>', "", box["html"])
+    assert "lesson" not in re.sub(r"<style>.*?</style>", "", box["html"], flags=re.S).lower() and "Raeceen" not in box["html"]
+for w in c[0]["elements"][1]["elements"]:
+    if w.get("widgetType") == "fluent-form-widget": w["settings"]["form_list"] = "BOOKFORM"
+    if w.get("widgetType") == "menu-anchor": w["settings"]["anchor"] = "form"
+json.dump(c, open(D + "/get-a-book.json", "w"), ensure_ascii=False)
 # ---------- Events: prices in the visitor's currency
 out["events-currency"] = """<script>
 (function () {   // Prices follow the country of the visitor's connection (Alex, 25 Dec 2026: by IP, no buttons). Dollars in the Americas and the Gulf, yen in the rest of Asia, euros everywhere else.
