@@ -218,9 +218,34 @@ expect(S("alex", "/studio-choice", id=p2, line="1", do="goal", bpm="90").get_jso
 expect([S("alex", "/studio-choice", **k).status_code for k in (dict(id=p2, line="0", do="goal", bpm="90"), dict(id=p2, line="1", do="goal", bpm="900"), dict(id=p2, line="9", do="keep"), dict(id=p2, line="-1", do="keep"), dict(id="../x/y/zzz", line="0", do="keep"), dict(id=p2, line="0", do="burn"))] == [400] * 6, "what makes no sense is refused")
 w3 = use()["weeks"][0]; expect([SP.advice(i) for i in w3["items"]][1:] == ["ALEX: keep it, new goal 90", "ALEX: keep it", "ALEX: drop it"] and SP.chosen(w3) == ["2 bpm=90", "3"], "the planner tool reads them (%s)" % SP.chosen(w3))
 S("alex", "/studio-choice", id=p2, line="3", do=""); expect("3" not in db.store["choices/" + p2]["lines"], "a choice can be taken back"); c.post("/planner-delete", data=dict(code=CODE, id=p2)); expect("choices/" + p2 not in db.store, "and goes with its planner"); del db.store["planners/2026-12-01-zz"]
+# enrollment and the studio policies (25 Dec 2026)
+A._tries.clear(); A.POLICIES or sys.exit("no policies.json")
+PLAN = dict(first="Maya", day="2", time="16:00", len="30", every="1", price="40", start="2027-01-12"); post = lambda url, **d: c.post(url, data=d); T_ = dict(token="alex")
+expect(post("/enroll-new", **PLAN).status_code in (400, 401, 403) and post("/enroll-new", token="good", **PLAN).status_code in (401, 403) and post("/enroll-list", token="good").status_code in (401, 403) and post("/enroll-delete", token="good", id="x").status_code in (401, 403), "only the teacher's sign-in can make, list or delete invitations")
+expect(post("/enroll-new", **T_, **dict(PLAN, start="2027-01-13")).status_code == 400 and post("/enroll-new", **T_, **dict(PLAN, time="25:00")).status_code == 400 and post("/enroll-new", **T_, **dict(PLAN, first=" ")).status_code == 400 and post("/enroll-new", **T_, **dict(PLAN, price="nan")).status_code == 400, "a wrong day, time, name or price is refused")
+r = post("/enroll-new", **T_, **PLAN).get_json(); K, I = r["key"], r["id"]
+expect(len(K) == 32 and K not in json.dumps(db.store, default=str) and "enroll/" + I in db.store, "the invitation is stored without its key")
+expect(post("/enroll-open", key="x" * 32).status_code == 404 and post("/enroll-open", key="../" + K).status_code == 404, "a made-up link opens nothing")
+r = post("/enroll-open", key=K).get_json(); expect(r["plan"]["first"] == "Maya" and r["policies"]["version"] == A.POLICIES["version"] and len(r["policies"]["sections"]) == 15 and not r["accepted"], "the family's link shows the plan and the policies")
+FAM = dict(key=K, adult="0", first="Maya", last="Lopez", pfirst="Ana", plast="Lopez-Ruiz", email="Ana@Example.com", phone="(925) 555-0100", sign="ana lopez ruiz", agree="1", version=A.POLICIES["version"])
+bad = [post("/enroll-accept", **dict(FAM, **x)).status_code for x in (dict(agree=""), dict(sign="Maya Lopez"), dict(email="no"), dict(phone="12"), dict(plast=""), dict(version="old"))]
+expect(bad == [400, 400, 400, 400, 400, 409] and not db.store["enroll/" + I]["accept"], "nothing is recorded without the tick, the right signature, an email, a phone, a parent or today's policies (%s)" % bad)
+n = len(box); r = post("/enroll-accept", **FAM).get_json(); d = db.store["enroll/" + I]
+expect(r["ok"] and d["accept"] == {"version": A.POLICIES["version"], "sha": A.POLICY_SHA, "sign": "ana lopez ruiz", "at": "SERVER_TIME"} and d["family"]["email"] == "ana@example.com" and d["family"]["pfirst"] == "Ana" and len(box) == n, "accepting records the name, the version, the text's fingerprint and the server's time, and mails nobody")
+r = post("/enroll-open", key=K).get_json(); expect(r["accepted"] and "family" not in r and "Lopez" not in json.dumps(r), "an accepted link never shows the family's details")
+expect(post("/enroll-accept", **dict(FAM, sign="Ana Lopez Ruiz", phone="999 999 9999")).get_json().get("already") and db.store["enroll/" + I]["family"]["phone"] == "(925) 555-0100", "an accepted record can't be changed from the link")
+expect(post("/enroll-delete", **T_, id=I).status_code == 400 and "enroll/" + I in db.store and post("/enroll-new", **T_, id=I).status_code == 400, "an accepted record can't be deleted or replaced")
+r2 = post("/enroll-new", **T_, **dict(PLAN, first="Leo")).get_json(); r3 = post("/enroll-new", **T_, id=r2["id"]).get_json()
+expect(post("/enroll-open", key=r2["key"]).status_code == 404 and post("/enroll-open", key=r3["key"]).get_json()["plan"]["first"] == "Leo", "a new link for the same invitation stops the old one")
+L = {x["first"]: x for x in post("/enroll-list", **T_).get_json()["list"]}; expect(L["Maya"]["state"] == "accepted" and L["Maya"]["current"] and L["Leo"]["state"] == "opened" and L["Leo"]["family"] is None, "the teacher sees who accepted and who hasn't")
+sha, A.POLICY_SHA = A.POLICY_SHA, "newer"; expect(not [x for x in post("/enroll-list", **T_).get_json()["list"] if x["first"] == "Maya"][0]["current"], "a changed policy shows who accepted an older one"); A.POLICY_SHA = sha
+db.store["enroll/" + r3["id"]]["made"] -= 31 * 86400; expect(post("/enroll-open", key=r3["key"]).status_code == 404 and post("/enroll-delete", **T_, id=r3["id"]).status_code == 200, "an unused link stops after 30 days and can be deleted")
+A._tries.clear(); A.ENROLL_MAIL = True; r4 = post("/enroll-new", **T_, **PLAN).get_json(); n = len(box); r = post("/enroll-accept", **dict(FAM, key=r4["key"], pfirst="Ana & Bo", sign="Ana & Bo Lopez-Ruiz")); m = json.dumps(box[-1], default=str); expect(r.get_json().get("mailed") and len(box) == n + 1 and "Ana &amp; Bo" in m and "30 days' written notice" in m, "with the mail switched on the family gets the full policies by email"); A.ENROLL_MAIL = False
+
 # limits (23 Dec 2026)
 n = len(box); expect(c.post("/pass", data=dict(email="stranger@example.com")).status_code == 410 and len(box) == n, "the old emailed scanner link is closed: nothing is mailed to anyone")
 def ask(url, who, first="", **data): return c.post(url, data=data, headers={"X-Forwarded-For": (first + ", " if first else "") + who}).status_code
+A._tries.clear(); expect([ask("/enroll-open", "203.0.113.77", key="y" * 32) for i in range(61)][-1] == 429, "guessing links is stopped")
 A.MAILS_PER_DAY = 90; A._asked.clear(); A._tries.clear()
 got = [ask("/account-mail", "203.0.113.7", "10.0.0.%d" % i, kind="reset", email="p%d@example.com" % i) for i in range(16)]
 expect(got[:12] == [200] * 12 and got[12:] == [429] * 4, "one computer can't ask for emails to many people, even with a made-up address in front (%s)" % got)

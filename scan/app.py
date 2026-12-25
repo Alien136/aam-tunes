@@ -13,7 +13,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, datetime, hashlib, hmac, io, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.parse, urllib.request
+import base64, datetime, hashlib, hmac, io, json, os, re, secrets, shutil, subprocess, tempfile, threading, time, urllib.parse, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=32, ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=33, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1617,6 +1617,153 @@ def studio_choice_route():
     if do: got[str(k)] = {"do": "goal", "bpm": bpm} if do == "goal" else {"do": do}
     x["db"].collection("choices").document(pid).set({"lines": got})
     return cors(jsonify(ok=True, lines=got))
+
+
+# ---- Enrollment (25 Dec 2026, Alex: "lets build the infrastructure to have students accept that policy before they start class"). The teacher makes an
+# invitation on My students (first name, weekly time, price); it gives a private link, alexattardmusic.com/welcome/#<key>, that he sends himself. The family
+# sees what was agreed and the studio policies, fills in who they are and accepts. The policy text comes from here (policies.json), so the record says exactly
+# which text they saw. Records live in Firestore enroll/<fingerprint of the key>; the rules refuse that collection to every browser.
+ENROLL_DAYS = 30                                              # an invitation nobody used stops working after this
+ENROLL_MAIL = os.environ.get("AAM_ENROLL_MAIL", "") == "1"    # the family's own copy by email: off until Alex switches it on
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "policies.json"), encoding="utf-8") as _f: POLICIES = json.load(_f)
+    POLICY_SHA = hashlib.sha256(json.dumps(POLICIES["sections"], ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+except Exception: POLICIES, POLICY_SHA = None, None
+
+
+def tidy(v, n): return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f<>]", " ", str(v or ""))).strip()[:n]
+
+
+def when(v):
+    """A stored moment as text (UTC), whatever Firestore hands back."""
+    return v.isoformat() if hasattr(v, "isoformat") else (str(v) if v else None)
+
+
+def enroll_ref(key):
+    key = str(key or "").strip()
+    return fbx()["db"].collection("enroll").document(hashlib.sha256(("aam-enroll:" + key).encode()).hexdigest()[:40]) if re.match(r"^[A-Za-z0-9_-]{32}$", key) else None
+
+
+def enroll_old(d): return not d.get("accept") and time.time() - float(d.get("made") or 0) > ENROLL_DAYS * 86400
+
+
+def enroll_plan():
+    """The lesson time and price in the request -> a dict, or ValueError with words for the page."""
+    f = request.form; first = tidy(f.get("first"), 40)
+    if not first: raise ValueError("Type the student's first name.")
+    try: day, ln, every, price = int(f.get("day")), int(f.get("len")), int(f.get("every") or 1), round(float(f.get("price")), 2)
+    except (TypeError, ValueError): raise ValueError("Pick the day, the length and the price.")
+    if not (0 <= day <= 6 and ln in (30, 45, 60) and every in (1, 2) and 0 <= price <= 500): raise ValueError("Pick the day, the length and the price.")
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", f.get("time") or ""): raise ValueError("Pick a start time.")
+    try: start = datetime.date.fromisoformat(f.get("start") or "")
+    except ValueError: raise ValueError("Pick the first lesson's date.")
+    if (start.weekday() + 1) % 7 != day: raise ValueError("The first lesson's date is not on that day of the week.")
+    return {"first": first, "day": day, "time": f.get("time"), "len": ln, "every": every, "price": price, "start": start.isoformat()}
+
+
+@app.route("/enroll-new", methods=["POST", "OPTIONS"])
+def enroll_new_route():
+    """The teacher's: a new invitation, or with id=<one not accepted yet> a fresh link for it (the old link stops)."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    bad = studio()
+    if bad: return bad
+    if not POLICIES: return no("The studio policies are missing on the server.", 503)
+    col, old = fbx()["db"].collection("enroll"), None
+    if request.form.get("id"):
+        old = col.document(tidy(request.form.get("id"), 40)); d = old.get()
+        if not d.exists: return no("That invitation is gone.", 404)
+        if d.get("accept"): return no("They have already accepted.")
+        plan = {k: d.get(k) for k in ("first", "day", "time", "len", "every", "price", "start")}
+    else:
+        try: plan = enroll_plan()
+        except ValueError as e: return no(str(e))
+    key = secrets.token_urlsafe(24); ref = enroll_ref(key)
+    ref.set(dict(plan, made=time.time(), opened=False, family=None, accept=None))
+    if old: old.delete()
+    return cors(jsonify(ok=True, id=ref.id, key=key, days=ENROLL_DAYS))
+
+
+@app.route("/enroll-list", methods=["POST", "OPTIONS"])
+def enroll_list_route():
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    bad = studio()
+    if bad: return bad
+    out = []
+    for d in fbx()["db"].collection("enroll").stream():
+        a, f = d.get("accept") or None, d.get("family") or {}
+        row = {k: d.get(k) for k in ("first", "day", "time", "len", "every", "price", "start", "made")}
+        row.update(id=d.id, state="accepted" if a else "old" if enroll_old(d) else "opened" if d.get("opened") else "waiting", family=f if a else None)
+        if a: row.update(at=when(a.get("at")), sign=a.get("sign"), version=a.get("version"), current=a.get("sha") == POLICY_SHA)
+        out.append(row)
+    out.sort(key=lambda r: (r["state"] == "accepted", -(r["made"] or 0)))
+    return cors(jsonify(ok=True, list=out, version=(POLICIES or {}).get("version")))
+
+
+@app.route("/enroll-delete", methods=["POST", "OPTIONS"])
+def enroll_delete_route():
+    """Takes back an invitation. An accepted agreement is a record and stays."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    bad = studio()
+    if bad: return bad
+    ref = fbx()["db"].collection("enroll").document(tidy(request.form.get("id"), 40) or "x"); d = ref.get()
+    if not d.exists: return no("That invitation is gone.", 404)
+    if d.get("accept"): return no("They have accepted the policies. That record stays.")
+    ref.delete(); return cors(jsonify(ok=True))
+
+
+def enroll_find():
+    """The invitation behind the family's link -> (reference, record), or (None, the refusal)."""
+    if over("enroll", 60): return None, no("Too many tries. Wait a while, then open the link again.", 429)
+    ref = enroll_ref(request.form.get("key")); d = ref.get() if ref else None
+    if not d or not d.exists or enroll_old(d): return None, no("This link doesn't work any more. Ask Alex for a new one.", 404)
+    return ref, d
+
+
+@app.route("/enroll-open", methods=["POST", "OPTIONS"])
+def enroll_open_route():
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    ref, d = enroll_find()
+    if ref is None: return d
+    if not POLICIES: return no("The studio policies couldn't be loaded. Try again later.", 503)
+    if not d.get("opened"): ref.update({"opened": True})
+    a = d.get("accept") or None                               # an accepted link shows that it is done, never the family's details
+    return cors(jsonify(ok=True, plan={k: d.get(k) for k in ("first", "day", "time", "len", "every", "price", "start")}, policies=POLICIES, accepted=when(a.get("at")) if a else None))
+
+
+def enroll_mail(plan, fam, sign):
+    """The family's copy: what they agreed to, word for word."""
+    esc = lambda t: str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    hello = "Hi %s," % (fam["first"] if fam["adult"] else fam["pfirst"]); line = "You accepted the Alex Attard Music studio policies. This is your copy (version %s, accepted by %s)." % (POLICIES["version"], sign)
+    text = "\n\n".join([hello, line] + ["%s\n%s" % (s["h"], "\n".join(s["p"])) for s in POLICIES["sections"]] + ["Alex Attard\nhttps://alexattardmusic.com"])
+    html = "<div style=\"font:16px/1.55 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#15181D;max-width:600px\"><p>%s</p><p>%s</p>%s<p>Alex Attard<br><a href=\"https://alexattardmusic.com\">alexattardmusic.com</a></p></div>" % (
+        esc(hello), esc(line), "".join("<h3 style=\"margin:20px 0 4px;font-size:17px\">%s</h3>%s" % (esc(s["h"]), "".join("<p style=\"margin:0 0 6px\">%s</p>" % esc(p) for p in s["p"])) for s in POLICIES["sections"]))
+    return mail(ACCT_FROM, fam["email"], "Your copy of the studio policies", text, html)
+
+
+@app.route("/enroll-accept", methods=["POST", "OPTIONS"])
+def enroll_accept_route():
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    ref, d = enroll_find()
+    if ref is None: return d
+    if d.get("accept"): return cors(jsonify(ok=True, already=True))
+    f = request.form; adult = f.get("adult") == "1"
+    fam = {"adult": adult, "first": tidy(f.get("first"), 40), "last": tidy(f.get("last"), 60), "pfirst": "" if adult else tidy(f.get("pfirst"), 40), "plast": "" if adult else tidy(f.get("plast"), 60),
+           "email": str(f.get("email") or "").strip().lower()[:254], "phone": re.sub(r"[^\d+() .-]", "", str(f.get("phone") or "")).strip()[:30]}
+    if not fam["first"] or not fam["last"]: return no("Type the student's first and last name.")
+    if not adult and not (fam["pfirst"] and fam["plast"]): return no("Type the parent or guardian's first and last name.")
+    if not EMAIL_RE.match(fam["email"]): return no("That email address doesn't look right.")
+    if len(re.sub(r"\D", "", fam["phone"])) < 7: return no("That phone number looks too short.")
+    if f.get("agree") != "1": return no("Tick the box to say you have read and agree to the studio policies.")
+    if not POLICIES or f.get("version") != POLICIES["version"]: return no("The policies were just updated. Reload this page, read them again, then accept.", 409)
+    sign = tidy(f.get("sign"), 110); flat = lambda t: re.sub(r"[^\w]", "", t, flags=re.UNICODE).casefold(); name = (fam["first"] + fam["last"]) if adult else (fam["pfirst"] + fam["plast"])
+    if flat(sign) != flat(name): return no("Sign with your full name, the same as you typed above.")
+    ref.update({"family": fam, "accept": {"version": POLICIES["version"], "sha": POLICY_SHA, "sign": sign, "at": fbx()["fs"].SERVER_TIMESTAMP}})
+    mailed = False
+    if ENROLL_MAIL and MS_KEY:
+        try: mailed = bool(enroll_mail(d, fam, sign))
+        except Exception as e: print("enroll mail failed (%s)" % type(e).__name__, flush=True)
+    return cors(jsonify(ok=True, mailed=mailed))
+
 
 
 @app.route("/pass", methods=["POST", "OPTIONS"])

@@ -139,6 +139,10 @@
 #aam-sight .fam .star.s2{animation-delay:.35s}#aam-sight .fam .star.s3{animation-delay:.7s}
 @keyframes ah-star{0%,10%{transform:scale(0)}25%{transform:scale(1.25)}35%,85%{transform:scale(1)}100%{transform:scale(0)}}
 @media (prefers-reduced-motion:reduce){#aam-sight .fam .scanbar,#aam-sight .fam .scan-n,#aam-sight .fam .cursor,#aam-sight .fam .flip i,#aam-sight .fam .star{animation:none}#aam-sight .fam .scan-n,#aam-sight .fam .star{opacity:1;transform:none}#aam-sight .fam .cursor{transform:translateX(70px)}}
+#aam-sight .nws{display:grid;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}#aam-sight .nws[hidden],#aam-sight .nws [hidden]{display:none}#aam-sight .nwt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}#aam-sight .nwt h2{margin:0}
+#aam-sight .nws form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}#aam-sight .nws label{display:grid;gap:4px;font:600 14.5px/1.3 var(--body);min-width:0}#aam-sight .nws input,#aam-sight .nws select{width:100%;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:500 16px var(--body);background:#fff;color:var(--ink)}#aam-sight .nws form>.all{grid-column:1/-1;margin:0}
+#aam-sight .nwl{border-top:1px solid var(--line);padding-top:4px}#aam-sight .nwl .tag{font:600 13.5px/1.2 var(--body);padding:5px 10px;border-radius:999px;background:#fdf0d2;color:#6b4a06;white-space:nowrap}#aam-sight .nwl .tag.ok{background:#dff1e4;color:#1d5c34}#aam-sight .nwb{display:grid;gap:8px;padding:0 2px 14px}#aam-sight .nwb p{margin:0}
+#aam-sight .nwk{display:grid;gap:10px;background:#e7f1f8;border-radius:12px;padding:14px}#aam-sight .nwk p{margin:0}#aam-sight .nwk input{font-size:14px}#aam-sight .nwx{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 #aam-sight.one .acct{display:none}      /* one student is open: the teacher's own sign-out and delete buttons step aside */
 #aam-sight .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#e7f1f8}#aam-sight .tabs[hidden]{display:none}#aam-sight .tabs button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer;display:grid;place-items:center;text-align:center}#aam-sight .tabs [aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,24,29,.14)}
 #aam-sight .weeks{display:grid}#aam-sight .newh{grid-column:1/-1;padding:18px 0 6px}#aam-sight .newh h2{margin:0 0 4px}#aam-sight .newh p{margin:0}#aam-sight .wk{border-top:1px solid var(--line)}#aam-sight .wk:first-child{border-top:0}
@@ -183,6 +187,7 @@
       <p class="err" data-r="prof-err" role="alert" hidden></p>
       <div class="panel" data-r="studio" hidden>
                 <p class="muted" data-r="studio-t" role="status">Loading your students…</p>
+        <div class="nws" data-r="nws" hidden></div>
         <div class="weeks" data-r="studio-l"></div>
       </div>
       <div class="board" data-r="board">
@@ -590,16 +595,51 @@
       .then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error(r && r.error || "?"); return r; });
   }
   function studioOpen() {
-    if (SAMPLE) { studio.list = STUDIO_SAMPLE().students; $("seg").hidden = false; drawSeg(); return studioDraw(); }
+    if (SAMPLE) { studio.list = STUDIO_SAMPLE().students; $("seg").hidden = false; drawSeg(); nwAsk(); return studioDraw(); }
     var em = String(acct.user && acct.user.email || "").trim().toLowerCase(); if (!em || !window.crypto || !crypto.subtle) return;
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(em)).then(function (h) {
       h = [].map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); if ((window.AAM_TEACHERS || TEACHERS).indexOf(h) < 0) return;
       $("seg").hidden = false; drawSeg(); studioDraw(); if (Date.now() - studio.at < 60000 && studio.list) return; studio.at = Date.now();
-      studioAsk("studio").then(function (r) { studio.list = r.students; studioDraw(); }, function () { if (!studio.list) { $("studio-t").hidden = false; $("studio-t").textContent = "Your students couldn't be loaded. Check your connection, then reload the page."; studio.at = 0; } });
+      nwAsk(); studioAsk("studio").then(function (r) { studio.list = r.students; studioDraw(); }, function () { if (!studio.list) { $("studio-t").hidden = false; $("studio-t").textContent = "Your students couldn't be loaded. Check your connection, then reload the page."; studio.at = 0; } });
     });
   }
   function ago(d) { if (!d) return ""; var n = Math.round((new Date(isoDay(Date.now()) + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5); return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(d + "T12:00:00").getDay()] : shortDate(d); }
   function daysOld(d) { return Math.round((Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5); }
+  // ---- New students (25 Dec 2026, Alex: "have students accept that policy before they start class"). He makes a link, sends it himself, and sees here who has accepted.
+  var nw = { list: null, form: false, open: "", link: null, err: "" }, WELCOME = "https://alexattardmusic.com/welcome/", WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function nwAsk() { if (SAMPLE) { nw.list = nw.list || STUDIO_SAMPLE().enroll; return nwDraw(); } return studioAsk("enroll-list").then(function (r) { nw.list = r.list; nwDraw(); }, function () { nwDraw(); }); }   // an older service has no such list: the box stays hidden
+  function clock12(t) { var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3) + (h < 12 ? " AM" : " PM"); }
+  function nwPlan(x) { return (x.every === 2 ? "Every 2 weeks, " : "") + WD[x.day] + " at " + clock12(x.time) + " Pacific, " + (x.len === 60 ? "1 hour" : x.len + " minutes") + ", $" + x.price + " a lesson, from " + shortDate(x.start); }
+  function nwDraw() {
+    var box = $("nws"), L = nw.list; box.hidden = !L; if (!L) return; box.innerHTML = ""; var top = mk("div", "nwt"), add = mk("button", nw.form ? "link" : "go", nw.form ? "Close" : "New student"); top.appendChild(mk("h2", "", "Studio policies")); add.type = "button"; add.onclick = function () { nw.form = !nw.form; nw.err = ""; nw.link = null; nwDraw(); }; top.appendChild(add); box.appendChild(top);
+    var wait = L.filter(function (x) { return x.state !== "accepted"; }).length, older = L.filter(function (x) { return x.state === "accepted" && !x.current; }).length;
+    box.appendChild(mk("p", "muted", !L.length ? "Send every new family a link before the first lesson. They see their time and price, read your policies and accept them." : (wait ? wait + (wait === 1 ? " hasn't" : " haven't") + " accepted yet." : "Everyone here has accepted.") + (older ? " " + older + " accepted an older version." : "")));
+    if (nw.link) { var k = mk("div", "nwk"), i = mk("input"), url = WELCOME + "#" + nw.link.key, row = mk("div", "nwx"), cp = mk("button", "go", "Copy the link"), words = "Hi! Here is " + nw.link.first + "'s lesson time and my studio policies. Please read and accept them before the first lesson: " + url;
+      i.readOnly = true; i.value = url; i.setAttribute("aria-label", "Link for " + nw.link.first); i.onfocus = function () { i.select(); }; cp.type = "button"; cp.onclick = function () { var ok = function () { cp.textContent = "Copied"; }; i.focus(); i.select(); if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { document.execCommand("copy"); ok(); }); else { document.execCommand("copy"); ok(); } };
+      k.appendChild(mk("p", "", "The link for " + nw.link.first + " is ready. Only this family should get it. It works for 30 days.")); k.appendChild(i); row.appendChild(cp);
+      [["Text it", "sms:?&body=" + encodeURIComponent(words)], ["Email it", "mailto:?subject=" + encodeURIComponent("Before the first lesson") + "&body=" + encodeURIComponent(words)]].forEach(function (z) { var a = mk("a", "link", z[0]); a.href = z[1]; row.appendChild(a); }); k.appendChild(row); box.appendChild(k); }
+    if (nw.form) box.appendChild(nwForm());
+    var ul = mk("div", "nwl"); L.forEach(function (x) {
+      var on = nw.open === x.id, b = mk("button", "wkh"), t = mk("span", "wt"), ok = x.state === "accepted"; b.type = "button"; b.setAttribute("aria-expanded", String(on)); t.appendChild(mk("b", "", ok && x.family ? x.family.first + " " + x.family.last : x.first)); t.appendChild(mk("small", "", WD[x.day] + " at " + clock12(x.time))); b.appendChild(t);
+      b.appendChild(mk("span", "tag" + (ok && x.current ? " ok" : ""), ok ? x.current ? "Accepted" : "Older version" : x.state === "old" ? "Link ran out" : x.state === "opened" ? "Opened" : "Waiting")); b.appendChild(mk("i", "chev" + (on ? "" : " side"))); b.onclick = function () { nw.open = on ? "" : x.id; nwDraw(); }; ul.appendChild(b); if (!on) return;
+      var d = mk("div", "nwb"); d.appendChild(mk("p", "", nwPlan(x)));
+      if (ok) { var f = x.family || {}; d.appendChild(mk("p", "", (f.adult ? "" : "Parent: " + f.pfirst + " " + f.plast + ". ") + f.email + ", " + f.phone)); d.appendChild(mk("p", "muted", "Signed “" + x.sign + "” on " + (x.at ? shortDate(isoDay(new Date(x.at).getTime())) : "") + ", policies of " + shortDate(x.version) + ".")); }
+      else { var z = mk("div", "nwx"), re = mk("button", "link", "Make a new link"), rm = mk("button", "link", "Delete"); re.type = rm.type = "button"; re.onclick = function () { nwSend("enroll-new", { id: x.id }, x.first); }; rm.onclick = function () { nwSend("enroll-delete", { id: x.id }); }; z.appendChild(re); z.appendChild(rm); d.appendChild(z); d.appendChild(mk("p", "muted", "A new link stops the old one.")); if (nw.err && !nw.form) d.appendChild(mk("p", "warn", nw.err)); }
+      ul.appendChild(d);
+    }); if (L.length) box.appendChild(ul);
+  }
+  function nwForm() {
+    var f = mk("form"), F = {}, put = function (n, label, e) { var l = mk("label", "", label); l.appendChild(e); F[n] = e; e.name = n; f.appendChild(l); return e; }, sel = function (o, v) { var e = mk("select"); o.forEach(function (x) { var q = mk("option", "", x[1]); q.value = x[0]; e.appendChild(q); }); e.value = v; return e; }, inp = function (t, v) { var e = mk("input"); e.type = t; e.value = v || ""; return e; }, v = nw.v || {};
+    put("first", "Student's first name", inp("text", v.first)).maxLength = 40; put("start", "First lesson", inp("date", v.start)); put("time", "Start, Pacific time", inp("time", v.time || "16:00")); put("len", "Length", sel([["30", "30 minutes"], ["45", "45 minutes"], ["60", "1 hour"]], v.len || "30")); put("every", "How often", sel([["1", "Every week"], ["2", "Every 2 weeks"]], v.every || "1")); var pr = put("price", "Price per lesson, $", inp("number", v.price || "40")); pr.min = 0; pr.max = 500; pr.step = "0.01";
+    F.len.onchange = function () { if (F.len.value !== "45") pr.value = F.len.value === "60" ? "70" : "40"; else pr.value = ""; };
+    var e = mk("p", "warn all", nw.err), go = mk("button", "go all", "Make the link"); e.setAttribute("role", "alert"); e.hidden = !nw.err; f.appendChild(e); f.appendChild(go); f.noValidate = true; go.type = "submit";
+    f.onsubmit = function (q) { q.preventDefault(); var d = {}; Object.keys(F).forEach(function (k) { d[k] = F[k].value.trim(); }); nw.v = d; if (!d.start) { nw.err = "Pick the first lesson's date."; return nwDraw(); } d.day = String(new Date(d.start + "T12:00:00").getDay()); go.disabled = true; nwSend("enroll-new", d, d.first); }; return f;
+  }
+  function nwSend(path, d, first) {
+    nw.err = ""; var good = function (r) { if (path === "enroll-new") { nw.link = { key: r.key, first: first }; nw.form = false; nw.v = null; nw.open = ""; } else nw.link = null; };
+    if (SAMPLE) { if (path === "enroll-new" && !d.first && !d.id) { nw.err = "Type the student's first name."; return nwDraw(); } if (path === "enroll-delete") nw.list = nw.list.filter(function (x) { return x.id !== d.id; }); else if (!d.id) nw.list.unshift({ id: "n" + nw.list.length, first: d.first, day: +d.day, time: d.time, len: +d.len, every: +d.every, price: +d.price, start: d.start, state: "waiting" }); good({ key: "SAMPLE-link-that-opens-nothing-00" }); return nwDraw(); }
+    studioAsk(path, d).then(function (r) { good(r); nwAsk(); }, function (e) { nw.err = e && e.message && e.message.length > 3 ? e.message : "That didn't save. Check your connection, then try again."; nwDraw(); });
+  }
   function studioDraw() {
     var L = studio.list, box = $("studio-l"); if (!L) return; box.innerHTML = "";
     var fresh = L.filter(function (x) { return x.new; }), now = L.filter(function (x) { return !x.new && daysOld(x.date) <= 28; }), old = L.filter(function (x) { return !x.new && now.indexOf(x) < 0; }), did = now.filter(function (x) { return x.secs >= 60; }).length;
@@ -666,12 +706,13 @@
     var week = [L("F major scale", { done: true, how: "passed", go: T(100), goal: 100, clean: 80, from: 60, best: 92, bpm: 80, secs: 1260, days: [d(5), d(4), d(2), d(0)] }), L("Minuet, bars 1 to 8", { go: T(90), goal: 90, secs: 720, best: 62, bpm: 60, carried: 1 }), L("Long tones, 5 minutes", { go: { to: "scan" }, carried: 1, idle: 1, hint: "ask" }), L("When the Saints", { done: true, how: "passed", go: T(80), goal: 80, clean: 80, from: 60, best: 95, bpm: 80, secs: 540, hint: "", days: [d(3), d(2), d(1)] }), L("Your band part, page 1", { go: { to: "scan" } })];
     var hist = [7, 14, 21, 28, 35, 42].map(function (n, k) { return { id: "s-" + k, date: d(5 + n), title: "Lesson " + (11 - k), days: 4, secs: 2400 + 600 * k, items: [L("C major scale", { done: true, how: "passed", best: 90, bpm: 70 }), L("Hot Cross Buns", { done: true, how: "practiced", heard: 420 }), L("Sight-reading, two lines", { done: k % 2 === 0 })] }; });
     var S = function (name, o) { return Object.assign({ name: name, email: "", date: d(5), account: true, confirmed: true, seen: true }, o); };
-    return { students: [S("Maya", { done: 4, items: 5, days: 5, secs: 5760, last: d(0), untouched: 0 }), S("Leo", { done: 2, items: 5, days: 3, secs: 2520, last: d(2), untouched: 2 }), S("Nina", { done: 0, items: 4, days: 0, secs: 0, last: d(8), untouched: 4, seen: false }), S("Omar", { done: 0, items: 3, account: false, untouched: 3 }), S("Zoe", { done: 3, items: 4, date: d(40), days: 0, secs: 0, last: null }), S("Ivy", { new: true, email: "ivy@example.com", date: null, joined: d(1), seen: false, done: 0, items: 0, days: 1, secs: 1740, last: d(0) })],
+    var N = function (id, first, last, state, o) { return Object.assign({ id: id, first: first, day: 2, time: "16:00", len: 30, every: 1, price: 40, start: "2027-01-12", state: state, family: state === "accepted" ? { adult: false, first: first, last: last, pfirst: "Ana", plast: last, email: "family@example.com", phone: "(555) 010-0100" } : null, at: d(2) + "T18:00:00Z", sign: "Ana " + last, version: "2026-12-25", current: true }, o); };
+    return { enroll: [N("e1", "Theo", "", "waiting"), N("e2", "Ivy", "", "opened", { day: 4, time: "17:30", start: "2027-01-14", len: 60, price: 70 }), N("e3", "Maya", "Lopez", "accepted")], students: [S("Maya", { done: 4, items: 5, days: 5, secs: 5760, last: d(0), untouched: 0 }), S("Leo", { done: 2, items: 5, days: 3, secs: 2520, last: d(2), untouched: 2 }), S("Nina", { done: 0, items: 4, days: 0, secs: 0, last: d(8), untouched: 4, seen: false }), S("Omar", { done: 0, items: 3, account: false, untouched: 3 }), S("Zoe", { done: 3, items: 4, date: d(40), days: 0, secs: 0, last: null }), S("Ivy", { new: true, email: "ivy@example.com", date: null, joined: d(1), seen: false, done: 0, items: 0, days: 1, secs: 1740, last: d(0) })],
       one: function (x) { return x.new ? { account: true, levels: { theory: { alto: 6 } }, days: [{ day: d(0), player: 1260, theory: 60, sight: 420 }], books: ["Saxophone Welcome Booklet · Alto"], weeks: [] } : { account: x.account, levels: { theory: { alto: 6 }, ear: { alto: 3 }, sight: { sax: 12 } }, daily: { theory: {} }, weeks: [{ id: "s-now", date: d(5), title: "Lesson 12", seen: true, days: 3, secs: 2520, items: week }].concat(hist) }; } };
   }
   function msg(err, ok) { $("prof-err").hidden = !err; $("prof-err").textContent = err || ""; $("prof-ok").hidden = !ok; $("prof-ok").textContent = ok || ""; }
   function drawProfile() {
-    var inn = acctSignedIn(); if (!inn && studio.one) studioBack(); if (!inn) { studio.list = null; studio.at = 0; $("seg").hidden = true; drawSeg(); $("studio-l").innerHTML = ""; } $("prof").hidden = !inn || !!studio.one;
+    var inn = acctSignedIn(); if (!inn && studio.one) studioBack(); if (!inn) { studio.list = null; studio.at = 0; $("seg").hidden = true; drawSeg(); $("studio-l").innerHTML = ""; nw.list = nw.link = null; nw.form = false; $("nws").hidden = true; $("nws").innerHTML = ""; } $("prof").hidden = !inn || !!studio.one;
     root.classList.toggle("out", !inn); root.classList.toggle("in", inn && !studio.one); if (inn) { $("fam").hidden = true; root.classList.remove("pair"); bandShow(true); }
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";

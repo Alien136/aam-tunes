@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 WORKDIR /app
 # works whether the build is started from this folder or from the top of the repository
 COPY . /src
-RUN d=/src; if [ -f /src/scan/app.py ]; then d=/src/scan; fi; cp "$d/app.py" "$d/requirements.txt" /app/ && cp "$d/selftest.png" /app/ 2>/dev/null; rm -rf /src
+RUN d=/src; if [ -f /src/scan/app.py ]; then d=/src/scan; fi; cp "$d/app.py" "$d/requirements.txt" "$d/policies.json" /app/ && cp "$d/selftest.png" /app/ 2>/dev/null; rm -rf /src
 RUN pip install --no-cache-dir -r requirements.txt
 # the reader's models are downloaded into the image, so a page is not kept waiting for them
 RUN homr --init

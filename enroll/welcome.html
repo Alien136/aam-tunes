@@ -1,0 +1,90 @@
+<!-- Alex Attard Music · NEW FAMILY PAGE (/welcome/). A family opens it from the private link Alex sends; the key is after the # so it is never sent to a web server's log.
+     It shows what was agreed and the studio policies (both come from scan/app.py), takes the family's details and records that they accept. ?sample=1 shows a made-up one. -->
+<div id="aam-welcome" class="aamw"><style>
+.aamw{--ink:#15181d;--soft:#536471;--line:#dfe3e8;--blue:#1766a6;--gold:#e2b552;color:var(--ink);background:#fbf7ee;font:400 17px/1.6 Figtree,system-ui,sans-serif;padding:0 20px 72px}
+.aamw *{box-sizing:border-box}.aamw [hidden]{display:none!important}.aamw h1,.aamw h2,.aamw h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.2;margin:0;color:inherit}
+.aamw .w{max-width:680px;margin:0 auto;display:grid;gap:28px}
+.aamw .top{background:var(--ink);color:#fff;margin:0 -20px 28px;padding:44px 20px 36px}.aamw .top .w{gap:12px}.aamw .top h1{font-size:clamp(32px,6vw,44px)}.aamw .top p{margin:0;color:#dde1e7;max-width:52ch}
+.aamw .deal{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 28px;margin:14px 0 0}.aamw .deal div{border-top:3px solid var(--gold);padding-top:10px}.aamw dt{font-size:15px;color:#c9ced6}.aamw dd{margin:0;font-weight:600;font-size:19px;line-height:1.35}.aamw dd small{display:block;font-weight:400;font-size:15px;color:#c9ced6}
+.aamw h2{font-size:26px;margin-bottom:12px}.aamw .key{margin:0;padding:0;list-style:none;display:grid;gap:12px}.aamw .key li{padding-left:18px;border-left:3px solid var(--gold);margin:0}
+.aamw .pol{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 20px 18px;max-height:420px;overflow:auto;-webkit-overflow-scrolling:touch}.aamw .pol h3{font-size:18px;margin:20px 0 4px}.aamw .pol p{margin:0 0 8px;font-size:16px}.aamw .pol:focus-visible{outline:3px solid var(--blue)}
+.aamw form{display:grid;gap:18px}.aamw .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}.aamw label{display:grid;gap:6px;font-weight:600;font-size:16px}
+.aamw input[type=text],.aamw input[type=email],.aamw input[type=tel]{width:100%;min-height:50px;border:1px solid #aeb7c1;border-radius:10px;padding:0 14px;font:400 17px Figtree,system-ui,sans-serif;color:var(--ink);background:#fff}.aamw input:focus-visible,.aamw button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.aamw fieldset{border:0;margin:0;padding:0}.aamw legend{font-weight:600;font-size:16px;padding:0;margin-bottom:6px}.aamw .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.aamw .who label{display:flex;align-items:center;gap:10px;border:1px solid #aeb7c1;border-radius:10px;background:#fff;min-height:50px;padding:0 14px;cursor:pointer}.aamw .who label:has(:checked){border:2px solid var(--blue);padding:0 13px}
+.aamw .ok{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.aamw .ok input,.aamw .who input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--blue)}.aamw .ok input{margin-top:2px}
+.aamw .hint{font-weight:400;font-size:15px;color:var(--soft)}.aamw .err{margin:0;color:#a02c1f;font-weight:600}
+.aamw .go{justify-self:start;display:inline-flex;align-items:center;min-height:54px;padding:0 30px;border:0;border-radius:999px;background:var(--blue);color:#fff!important;font:700 17px Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none}.aamw .go[disabled]{opacity:.6}
+.aamw .st{margin:0;padding-left:22px}.aamw .st li{margin:0 0 12px}.aamw .note{background:#fdf0d2;border-radius:10px;padding:10px 14px;font-size:15px}
+</style>
+<div class="top"><div class="w"><h1 data-w="h">Welcome to the family</h1><p data-w="lead" role="status">Loading your lesson details…</p><dl class="deal" data-w="deal" hidden></dl></div></div>
+<div class="w" data-w="main" hidden>
+  <p class="note" data-w="sample" hidden style="margin:0">This is a preview with a made-up student. Nothing you type here is sent.</p>
+  <section><h2>The main points</h2><ul class="key">
+    <li>Your weekly time is held for you alone.</li>
+    <li>Tuition is billed on the 1st of each month and due within 7 days. After that there is a $15 late fee.</li>
+    <li>Paying from a bank account has no fee. Credit cards have a 3% fee from January 1, 2027.</li>
+    <li>Cancel with 24 hours' notice or more and you get a make-up credit, good for 60 days, for a time that is open. Same-day cancellations and no-shows are billed.</li>
+    <li>To stop lessons, give 30 days' notice by email.</li></ul></section>
+  <section><h2>Studio policies</h2><div class="pol" data-w="pol" tabindex="0" role="region" aria-label="Studio policies, full text"></div></section>
+  <section><h2>Your details</h2><form data-w="form" novalidate>
+    <fieldset><legend>Who is taking lessons?</legend><div class="who"><label><input type="radio" name="adult" value="0"> My child</label><label><input type="radio" name="adult" value="1"> I am</label></div></fieldset>
+    <div class="two"><label>Student's first name<input type="text" name="first" autocomplete="off" maxlength="40"></label><label>Student's last name<input type="text" name="last" autocomplete="off" maxlength="60"></label></div>
+    <div class="two" data-w="par"><label>Your first name<input type="text" name="pfirst" autocomplete="given-name" maxlength="40"></label><label>Your last name<input type="text" name="plast" autocomplete="family-name" maxlength="60"></label></div>
+    <div class="two"><label>Email<input type="email" name="email" autocomplete="email" maxlength="254"></label><label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="30"></label></div>
+    <label class="ok"><input type="checkbox" name="agree" value="1"> <span>I have read and agree to the studio policies.</span></label>
+    <label>Sign with your full name<input type="text" name="sign" autocomplete="off" maxlength="110"><span class="hint">Typing your name here counts as your signature.</span></label>
+    <p class="err" data-w="err" role="alert" hidden></p>
+    <button class="go" type="submit" data-w="go">Accept and reserve my time</button>
+  </form></section>
+</div>
+<div class="w" data-w="done" hidden><section><h2 tabindex="-1" data-w="done-h">What happens next</h2><ol class="st"><li>Make your free account. Your weekly homework and practice apps are there.</li><li>Alex sends you the link for your first lesson.</li><li>Have your instrument ready in a quiet room, with a laptop or tablet that can see your hands.</li></ol><a class="go" href="https://alexattardmusic.com/account/">Make my free account</a></section></div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById("aam-welcome"), API = window.AAM_ENROLL_API || "https://aam-tunes-793937527349.us-west1.run.app/", $ = function (n) { return root.querySelector('[data-w="' + n + '"]'); };
+  var SAMPLE = /[?&]sample=1(&|$)/.test(location.search) || !!window.AAM_ENROLL_SAMPLE, key = location.hash.slice(1), form = $("form"), plan = null, version = "", busy = false;
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], PT = "America/Los_Angeles";
+  function ask(path, data) {
+    var fd = new FormData(); fd.append("key", key); Object.keys(data || {}).forEach(function (k) { fd.append(k, data[k]); });
+    return fetch(API + path, { method: "POST", body: fd, referrerPolicy: "no-referrer" }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) { var e = new Error(r && r.error || ""); e.said = !!(r && r.error); throw e; } return r; });
+  }
+  function read(ms, z) { var o = {}; new Intl.DateTimeFormat("en-US", { timeZone: z, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(ms).forEach(function (x) { o[x.type] = +x.value; }); return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute); }
+  function moment(d, t) { var w = Date.parse(d + "T" + t + ":00Z"), g = w; for (var i = 0; i < 2; i++) g += w - read(g, PT); return g; }        // a Pacific wall clock to a real moment
+  function el(tag, text) { var e = document.createElement(tag); if (text != null) e.textContent = text; return e; }
+  function show(r) {
+    plan = r.plan; version = r.policies.version; var ms = moment(plan.start, plan.time), here = Intl.DateTimeFormat().resolvedOptions().timeZone || PT, T = function (z, o) { return new Intl.DateTimeFormat("en-US", Object.assign({ timeZone: z }, o)).format(ms); }, hm = { hour: "numeric", minute: "2-digit" };
+    if (r.accepted) return done(true);
+    $("lead").textContent = "Your weekly lesson time with Alex Attard is set aside for " + plan.first + ". Check the details, read the studio policies and accept them below. It takes about five minutes.";
+    var dl = $("deal"), add = function (t, d, s) { var b = el("div"), dd = el("dd", d); if (s) dd.appendChild(el("small", s)); b.appendChild(el("dt", t)); b.appendChild(dd); dl.appendChild(b); }; dl.textContent = "";
+    var other = read(ms, here) !== read(ms, PT);
+    add(plan.every === 2 ? "Every 2 weeks" : "Every week", DAYS[plan.day] + " at " + T(PT, hm), "Pacific time" + (other ? ". For you: " + T(here, { weekday: "long" }) + " at " + T(here, hm) : ""));
+    add("First lesson", T(PT, { month: "long", day: "numeric" }), plan.len === 60 ? "1 hour, online" : plan.len + " minutes, online");
+    add("Tuition", "$" + (plan.price % 1 ? plan.price.toFixed(2) : plan.price) + " per lesson", "Billed monthly"); dl.hidden = false;
+    var box = $("pol"); box.textContent = ""; r.policies.sections.forEach(function (s) { box.appendChild(el("h3", s.h)); s.p.forEach(function (p) { box.appendChild(el("p", p.replace(/^- /, "• "))); }); });
+    form.first.value = plan.first; $("sample").hidden = !SAMPLE; $("main").hidden = false; who();
+  }
+  function who() { var a = form.querySelector("[name=adult]:checked"); $("par").hidden = !!a && a.value === "1"; }
+  function err(m) { $("err").textContent = m || ""; $("err").hidden = !m; }
+  function done(before) {
+    $("h").textContent = before ? "You're all set" : "Your time is reserved"; $("lead").textContent = before ? "The studio policies are accepted for this student. Nothing more to do here." : "Thank you. The studio policies are accepted and " + (plan ? DAYS[plan.day] + " is yours." : "your time is yours.");
+    $("deal").hidden = true; $("main").hidden = true; $("done").hidden = false; if (!before) { $("done-h").focus({ preventScroll: true }); root.scrollIntoView(); }
+  }
+  form.addEventListener("change", who);
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); if (busy) return; err(); var v = {}, a = form.querySelector("[name=adult]:checked"); ["first", "last", "pfirst", "plast", "email", "phone", "sign"].forEach(function (n) { v[n] = form[n].value.trim(); });
+    var stop = function (n, m) { err(m); var f = n && form[n]; if (f && f.focus) f.focus(); };
+    if (!a) return stop("", "Choose who is taking lessons: your child, or you."); v.adult = a.value; var kid = v.adult === "0";
+    if (!v.first) return stop("first", "Type the student's first name."); if (!v.last) return stop("last", "Type the student's last name.");
+    if (kid && !v.pfirst) return stop("pfirst", "Type your own first name."); if (kid && !v.plast) return stop("plast", "Type your own last name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) return stop("email", "Type your email address."); if (v.phone.replace(/\D/g, "").length < 7) return stop("phone", "Type your phone number.");
+    if (!form.agree.checked) return stop("agree", "Tick the box to say you have read and agree to the studio policies."); if (!v.sign) return stop("sign", "Sign with your full name.");
+    var flat = function (t) { return t.toLowerCase().replace(/[\s.,'’-]/g, ""); }, name = kid ? v.pfirst + " " + v.plast : v.first + " " + v.last; if (flat(v.sign) !== flat(name)) return stop("sign", "Sign with your full name as you typed it above: " + name + ".");
+    v.sign = name; v.agree = "1"; v.version = version; if (SAMPLE) return done();
+    busy = true; $("go").disabled = true; $("go").textContent = "Saving…";
+    ask("enroll-accept", v).then(function () { done(); }, function (x) { err(x.said ? x.message : "That didn't go through. Check your connection, then tap the button again."); }).then(function () { busy = false; $("go").disabled = false; $("go").textContent = "Accept and reserve my time"; });
+  });
+  if (SAMPLE) show({ plan: { first: "Maya", day: 2, time: "16:00", len: 30, every: 1, price: 40, start: "2027-01-12" }, policies: window.AAM_ENROLL_POLICIES || { version: "sample", sections: [{ h: "Studio policies", p: ["The full text shows here."] }] } });
+  else if (!/^[A-Za-z0-9_-]{32}$/.test(key)) $("lead").textContent = "This page opens from the private link Alex sends you. If you have one, tap it again. If not, reply to his message and he'll send it.";
+  else ask("enroll-open").then(show, function (x) { $("lead").textContent = x.said ? x.message : "Your details couldn't be loaded. Check your connection, then reload this page."; });
+})();
+</script>
