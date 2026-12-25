@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 25 December 2026 (test copy): Today's mix in the theory cards
+- **Added** (test copy only; Alex in the Upgrade room: "mix it, but also mix it while playing to the student's strengths and weaknesses"): Theory cards open with Today's mix for a student who has a level. One button, ten cards, no clock, and the week's days. The ten come from the saved scores: about half are cards that went wrong before, a third from decks the student knows, the rest new at their level; with no scores yet, all ten at their level. It changes during the round: a missed card comes back two or three cards later in another form (the same note in another notes deck, or another card of that deck), three right in a row make the new cards a step harder, two misses in a row a step easier. The end says in one line what got better and what comes back tomorrow.
+- **Added**: one habit with the question of the day. If today's question is still open it is the mix's first card and counts as answered; after the question from My account, the next button is Today's mix. A finished mix marks the theory homework line.
+- Not in a released copy and not in ear training until Alex says so (`MIX`). The theory level still moves only in the decks' own rounds.
+- **Prevented**: `tools/check_mix.js` (41) holds each rule; on a copy with two rules broken it fails. `check_features.js --only cards` caught that its "home screen shows the new level" line read the first card on the page, which is now the mix; the line names the level card.
+
 ## 24 December 2026 (test copy): Funk, second draft
 - **Added** (test copy only, `beta: true`): a Funk band style. A dark, damped electric bass (`dark: true`: treble off, bottom up) in short and muted sixteenths, ghost notes on the snare, kick and bass together, short chords, and space. First use of the electric bass. Alex decides by ear.
 

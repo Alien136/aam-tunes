@@ -1563,3 +1563,19 @@ Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melo
   The old versions are kept in the drafts they came from (4001 to 4004, 3998, 4012 to 4016, titles end "old version, 24 Dec 2026, backup").
 - Held: Shop (until a book can be bought) and Events (Alex confirms the prices).
 
+## 2026-12-25 · Today's mix in the theory cards (TEST COPY, not released; Upgrade room card theory-todays-mix)
+- Picked by the Upgrade room rule 2b: the approved app card with a `next` and the lowest rank (5), ahead of clarinet sight-reading (6) and Scans that match the page (6.5).
+- `theory/cards.html`: `MIX = TESTING && !EARS`. A release of the cards does not release it; to ship it set `MIX = !EARS` (and decide about ear training separately).
+- `mixPlan()` builds ten slots from the scores: `weak` (keys of `mem.miss` found in a pool of this instrument, heaviest first, 5 at most), `known` (decks in `mem.clr` and every ladder
+  step below the level, 3), `new` (the decks of `G.step`, not yet cleared first). No miss, best or cleared deck for the instrument: all `new`. If today's question (`mem.qd`) is open it
+  is slot 1 (`day`, `dayPick()`, four answers) and its answer is written to `mem.qd`.
+- In the round (`mixNext`, `mixMark`, hooks in `next`, `answer`, `finish`, `dropRound`): a miss puts a `back` entry 2 or 3 cards on (a note: the same id in another notes deck; a theory
+  card: its deck with `last` set, so another card); `G.run` 3 = `G.step` + 1 and the next `known` slot turns `new`; `G.bad` 2 = `G.step` - 1. `S.mode` and `S.level` are put back at the end.
+  `makeCard` and `makeTheory` take a fourth argument `must` (the id to deal). Sound decks (`ear: true`) are left out.
+- Kept: `mem.mx = { "YYYY-MM-DD": right }`, best of the day, 70 days, merged from the account like `qd`. Only a finished mix is kept. `mem.th` and `mem.clr` are not touched.
+- Events: `aam_mix_start`, `aam_mix_done`; `aam_day_done` carries `mix: 1` when the question was answered inside a mix.
+- `window.__aamMix()` (test copy only) tells `tools/check_mix.js` where the round stands. The check takes `--file <copy>` to try a broken copy, and `--shots <dir>`.
+- Checks: `check_mix.js` 41, `check_today.js` 31 (the theory page after the question now offers the mix), `check_features.js --only cards` 78, `check_ear.js`, `audit_choices.js --gate`
+  (220 decks and levels), `check_cards_account.js`: clear. Not run: the release check and the other feature groups (the player, `index.json` and `tunes/` did not change).
+- Open: My account's own page does not show the mix yet (it shows the two questions of the day); a student who keeps missing one note can meet it three times in a round.
+
