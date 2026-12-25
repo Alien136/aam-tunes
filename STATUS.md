@@ -1579,3 +1579,5 @@ Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melo
   (220 decks and levels), `check_cards_account.js`: clear. Not run: the release check and the other feature groups (the player, `index.json` and `tunes/` did not change).
 - Open: My account's own page does not show the mix yet (it shows the two questions of the day); a student who keeps missing one note can meet it three times in a round.
 
+## 25 December 2026: the weekly article starts from the lessons
+Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK.md` rewritten: written Monday, a card in the Upgrade room, live Tuesday 9:20 am Pacific unless he stops it. The new scheduled task has the WordPress connection; the old one never had it and is switched off.
