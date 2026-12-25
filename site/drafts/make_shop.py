@@ -108,8 +108,8 @@ for k, (h, p, needs, more) in G.items():
     out["gear-" + k] = page(top(h, p), body)
 # ---------- the page behind "Get this book": the contact page's layout with the book form. BOOKFORM becomes the form's number when it goes into WordPress
 c = json.load(open(D + "/../contact.json")); top_, steps_ = c[0]["elements"][0]["elements"][0]["settings"], c[1]["elements"][0]["elements"][0]["settings"]
-SWAP = [("Book your free trial lesson", "Get a book"), ('<span class="aamr-pl">Saxophone, clarinet, flute or piano. </span>30 minutes, online, one to one.', "Tell me which one you’d like. I’ll email you the price and how to get it."),
-  ("We pick a time that suits you.", "With the price and how to pay."), ("We meet online", "Your book comes as a PDF"), ("You leave with a first practice plan.", "Print it, scan its code, and the app plays along with you.")]
+SWAP = [("Book your free trial lesson", "Get a book"), ('<span class="aamr-pl">Saxophone, clarinet, flute or piano. </span>30 minutes, online, one to one.', "Tell me which one you’d like. I’ll email you how to pay, and then your book."),
+  ("We pick a time that suits you.", "With a simple way to pay."), ("We meet online", "Your book comes as a PDF"), ("You leave with a first practice plan.", "Print it, scan its code, and the app plays along with you.")]
 for box in (top_, steps_):
     for a, b in SWAP: box["html"] = box["html"].replace(a, b)
     box["html"] = re.sub(r'<p style="font-family:Fraunces[^>]*border-left:3px solid #E2B552[^>]*>.*?</p>', "", box["html"])
