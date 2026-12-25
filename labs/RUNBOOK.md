@@ -1,6 +1,6 @@
 # The tool researchers: runbook
 
-Five researchers, one per tool, one run a week each. A researcher finds the next upgrade worth making for its tool, shows it working or drawn on the real
+Five researchers, one per tool, one run a week each, and one auditor for the business side. A researcher finds the next upgrade worth making for its tool, shows it working or drawn on the real
 app, and puts it in Alex's Upgrade room, where he decides. It never changes an app, never pushes to this repository, and never ships.
 The room's address is in the scheduled task, not here (this repository is public).
 
@@ -14,7 +14,7 @@ The room's address is in the scheduled task, not here (this repository is public
 | `sight` | Sight-reading | `sight/sight.html`, `release/sight.html`, `tools/sight_curriculum.py` | Would a teacher call the line musical? Is the next level the right step? |
 | `ear` | Ear training | the ear part of `theory/cards.html`, `ear/loader.html` | Does it help someone play by ear on their horn? |
 
-The room also holds the rest of the business. These have no weekly researcher yet; their cards come from chats with Alex and from the product and blog teams:
+The room also holds the rest of the business. The business auditor (below) looks after these; cards also come from chats with Alex and from the product and blog teams:
 
 | id | Part | Pictures |
 |---|---|---|
@@ -53,6 +53,22 @@ blocks) and this file. What is already built, tried or rejected there is not a n
 8. **Put it in the room.** Publish the pictures as files `shots/<tool>-<idea>-before.webp` and `-after.webp` (sound: `sound/<name>.mp3`), patch mode, nothing else changed,
    never `index.html`. Then write `ideas/<tool>-<short-name>`. Never touch another tool's ideas.
 9. **Final reply** (it becomes Alex's phone notification), three lines at most: the idea in one plain sentence, what you answered, and "Upgrade room" with its link.
+
+## The business auditor (Alex, 25 Dec 2026)
+
+"An agent to critic and audit parts of the business and put in ideas to this room so I can comment and move the ideas forward." Two runs a week, one part a run. It follows "A run, in order"
+above, with these differences:
+
+- **Which part.** `website`, `shop`, `account` or `blog`: the one whose newest card with `by: "Auditor"` is oldest, or that has none. A thought Alex left for one of these parts goes first.
+- **Audit as a person, not as a checklist.** Take one visitor and walk the whole way on the live site: a parent with a ten-year-old and a rented saxophone; an adult coming back after twenty years;
+  a student who wants a book; a family that just booked a trial; someone who found an article in Google. Write down every place that person would hesitate, get lost, distrust it or give up, and every place
+  where the site sends them to someone else for a thing Alex offers himself.
+- **Then name the weakest link**: the one place that costs the most students, book buyers or sign-ups. That is the card. A second card only if it is a small, sure fix.
+- **Evidence** first from Analytics numbers already in the project's STATUS.md and from the newest "AAM player events" email, then from three or more good competitors' pages that you opened.
+- **Check what shipped.** Once a run, take one `shipped` card that is four weeks old or more and look at its `measure`. Write what happened in `did`, one honest sentence. If nobody can know, say what to count.
+- **Pictures.** The live page if you can open it in a browser here, otherwise a drawing in the site's own style from the page sources in `site/`, and say in `proof` that it is drawn.
+- Never sign in, fill in a form, or change the website. Security weaknesses never go in the room's cards or in this repository: tell Alex in the final reply that there is one to talk about in a chat.
+- `by: "Auditor"`.
 
 ## The assembly line
 
