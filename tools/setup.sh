@@ -15,7 +15,7 @@ python3 -c "import reportlab, pypdf, PIL, qrcode, cryptography" 2>/dev/null || m
 fc-list 2>/dev/null | grep -qi poppins || miss="$miss font:Poppins"
 fc-list 2>/dev/null | grep -qi dejavu || miss="$miss font:DejaVu"
 
-[ -d tools/node_modules/abcjs ] || (cd tools && npm install --silent >/dev/null 2>&1)
+[ -d tools/node_modules/abcjs ] && [ -d tools/node_modules/pdfjs-dist ] || (cd tools && npm install --silent >/dev/null 2>&1)
 [ -d tools/node_modules/abcjs ] || miss="$miss node-packages"
 node -e "require('playwright')" 2>/dev/null || miss="$miss playwright"
 

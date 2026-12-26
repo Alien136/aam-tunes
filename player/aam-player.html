@@ -189,7 +189,7 @@
 #aam-play .lib-mine-b { text-align: center; padding: 0 12px; }
 #aam-play .lib-scan .lib-scan-go[disabled] { opacity: .55; }
 #aam-play .scan-wait { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 28px; text-align: center; background: #fff; color: var(--ink, #1c2b3a); }
-#aam-play .scan-wait[hidden] { display: none; }
+#aam-play .scan-wait[hidden] { display: none; } #aam-play .scan-fail button { min-height: 52px; min-width: 200px; border-radius: 14px; border: 0; background: var(--now); color: var(--now-ink); font: 700 17px var(--body); margin-top: 8px; }
 /* The guided first scan (17 Dec 2026): what someone sees when they arrive by the mailed link. Two steps, one button each. */
 #aam-play .first { position: fixed; inset: 0; z-index: 2147482000; background: #fff; color: var(--ink, #1c2b3a); overflow: auto; display: grid; justify-items: center; align-content: start; padding: 20px 20px 40px; }
 #aam-play .first[hidden], #aam-play .first section[hidden], #aam-play .first button[hidden] { display: none; }
@@ -218,6 +218,13 @@
 #aam-play .pick-lines button[aria-pressed="true"], #aam-play .pick-lines button[aria-pressed="true"]:hover, #aam-play .pick-lines button[aria-pressed="true"]:active { border-color: #b97a08; background: rgba(226, 181, 82, .38); }
 #aam-play .pick-lines button[aria-pressed="true"] i { border-color: #b97a08; background: #b97a08 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
 #aam-play .pick-lines button:focus-visible { outline: 3px solid #1766a6; outline-offset: 1px; }
+#aam-play .pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+#aam-play .pdf-grid button, #aam-play .pdf-grid button:hover, #aam-play .pdf-grid button:active { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 6px 6px 8px; min-height: 0; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: inherit; font: 700 14px/1.2 var(--body); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#aam-play .pdf-grid canvas, #aam-play .pdf-grid span { display: block; width: 100%; height: auto; } #aam-play .pdf-grid span { aspect-ratio: 17 / 22; background: #eef1f4; border-radius: 4px; }
+#aam-play .pdf-grid button[aria-pressed="true"], #aam-play .pdf-grid button[aria-pressed="true"]:hover, #aam-play .pdf-grid button[aria-pressed="true"]:active { border-color: #b97a08; background: rgba(226, 181, 82, .3); }
+#aam-play .pdf-grid i { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #1766a6; background: #fff; box-sizing: border-box; }
+#aam-play .pdf-grid button[aria-pressed="true"] i { border-color: #b97a08; background: #b97a08 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+#aam-play .pdf-grid button:focus-visible { outline: 3px solid #1766a6; outline-offset: 1px; } #aam-play .pick-bar .pick-go[disabled] { opacity: .45; }
 #aam-play .pick-bar { position: sticky; bottom: 0; width: min(560px, 100%); display: grid; gap: 2px; padding: 12px 0 14px; background: linear-gradient(rgba(255,255,255,0), #fff 14px); }
 #aam-play .pick-bar .pick-go { min-height: 58px; border-radius: 14px; border: 0; background: var(--now); color: var(--now-ink); font: 700 18px var(--body); text-align: center; padding: 0 14px; }
 #aam-play .pick-bar .pick-cancel { border: 0; background: none; min-height: 44px; font: 600 15px var(--body); color: var(--accent-text, #0b5f97); text-decoration: underline; justify-self: center; }
@@ -814,7 +821,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         </div>
         <div class="lib-add" data-r="lib-add">
           <div class="add-tiles">
-            <button type="button" data-r="scan-btn" aria-expanded="false" hidden><b>Scan a page</b><small>Take a photo, hear it play</small></button>
+            <button type="button" data-r="scan-btn" aria-expanded="false" hidden><b>Scan a page</b><small>A photo or a PDF: hear it play</small></button>
             <button type="button" data-r="code-btn" aria-expanded="false"><b>Enter a code</b><small>Printed on page 1 of your booklet</small></button>
             <button type="button" data-r="mine-btn" hidden><b>Add a file</b><small>MusicXML from a notation app</small></button>
           </div>
@@ -842,10 +849,10 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
                 <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span> <button type="button" data-r="scan-free-code">I have a code</button></div>
               </div>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
-              <button type="button" class="lib-scan-go" data-r="scan-go">Take or choose a photo</button>
+              <button type="button" class="lib-scan-go" data-r="scan-go">Add a photo or PDF</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
-              <input type="file" data-r="scan-file" accept="image/*" multiple hidden>
-              <small>Music you own, one line of notes or a piano part: one photo for each page, flat and evenly lit, filling the photo. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The photos are read by the scanner and by an AI model (Anthropic's Claude) and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <input type="file" data-r="scan-file" accept="image/*,application/pdf,.pdf" multiple hidden>
+              <small>Music you own, one line of notes or a piano part: a PDF, or one photo for each page, flat and evenly lit, filling the photo. From a PDF you choose the pages. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The pages are read by the scanner and by an AI model (Anthropic's Claude) and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
             </div>
             <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
@@ -1321,7 +1328,7 @@ function aamBoot(TUNE) {
   var FIRSTK = []; for (var pj = 0; pj < PN; pj++) FIRSTK[pj] = SEQ ? SEQ.indexOf(pj) : pj;
   var PULSE = TUNE.time === "6/8" && BPB === 3 ? [0, 1.5] : TUNE.time === "2/2" && BPB === 4 ? [0, 2] : null;   // where the click falls: the dotted quarter in 6/8, the half note in cut time (Book 2)
   // Bars need not all be the same length: a piece may change meter (Alex's audition piece, 6 Dec 2026: 3/4, 6/8, 2/4, 3/8). TUNE.meters lists
-  // [bar, quarter-note beats in a bar, kind] from each change on; kind is "6/8", "3/8", "9/8", "12/8", "2/2", or "" for beats that are quarter notes.
+  // [bar, quarter-note beats in a bar, kind] from each change on; kind is "6/8", "3/8", "9/8", "12/8", "2/2", "3/2", "5/4", "6/4", "7/4", or "" for beats that are quarter notes.
   // BL: the beats in each bar. BKIND: its kind. B0: the beats before it. BT(k): the tick bar k starts on. barOfTick(t): the bar at a tick.
   // A tune with no meters has every bar BPB long, and BT(k) is (k + LEAD) * BAR as it always was.
   var METERS = Array.isArray(TUNE.meters) && TUNE.meters.length ? TUNE.meters : null, BL = [], BKIND = [], B0 = [0];
@@ -1339,7 +1346,7 @@ function aamBoot(TUNE) {
     return lo;
   };
   var pulsesOf = function (len, kind) {                    // where the click falls in a bar: the dotted quarter in 6/8 (and 3/8, 9/8, 12/8), the half note in cut time, else every beat
-    var o = [], q; if (kind === "2/2") return [0, 2];
+    var o = [], q; if (kind === "2/2") return [0, 2]; if (kind === "3/2") return [0, 2, 4];
     if (/\/8$/.test(kind)) { for (q = 0; q < len - 0.01; q += 1.5) o.push(q); return o; }
     for (q = 0; q < len - 0.01; q++) o.push(q); return o;
   };
@@ -4264,7 +4271,7 @@ function aamBoot(TUNE) {
         var r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "fx-hit"); r.setAttribute("x", t.x0); r.setAttribute("width", Math.max(1, t.x1 - t.x0)); r.setAttribute("y", 0); r.setAttribute("height", vb.height); r.setAttribute("data-tok", i);
         r.addEventListener("click", function () { tapTok(i); }); svg.appendChild(r);
       });
-      var q = F.beats(M, k), u = /\/8$/.test(q.kind) ? [2, "eighth notes"] : q.kind === "2/2" ? [0.5, "beats"] : [1, "beats"], tb = q.total * u[0], nb = q.bpb * u[0];
+      var q = F.beats(M, k), u = /\/8$/.test(q.kind) ? [2, "eighth notes"] : /\/2$/.test(q.kind) ? [0.5, "beats"] : [1, "beats"], tb = q.total * u[0], nb = q.bpb * u[0];
       $("fx-bar").textContent = "Bar " + (k + TUNE.first_bar) + " of " + M.bars.length + (q.sig ? " \u00b7 " + (q.sig === "2/2" ? "cut time" : q.sig) : "");
       if (M.piano) { $("fx-rh").setAttribute("aria-pressed", String(!hand)); $("fx-lh").setAttribute("aria-pressed", String(!!hand)); }
       var bt = $("fx-beats"); bt.textContent = num(tb) + " of " + num(nb) + " " + u[1] + (q.ok ? "" : tb > nb ? ": too many" : ": too few"); bt.classList.toggle("bad", !q.ok); stage.classList.toggle("bad", !q.ok);
@@ -4685,7 +4692,7 @@ var AAM_MINE = (function () {
         Object.keys(vs).forEach(function (v) { pairInk(M.bars.map(function (b) { return { it: (b.h[h] || []).map(function (q) { return q.vk && q.vk[v]; }).filter(Boolean) }; })).forEach(function (x, it) { pink.set(it, x); }); }); });
     }
     var pianoBar = function (b, k, newKey) {
-      var BU = Math.round(b.bpb * 48), grp = /\/8$/.test(b.kind) ? 72 : 48, res = ["", ""], mk = "";
+      var BU = Math.round(b.bpb * 48), res = ["", ""], mk = "";
       if (b.rough) flag(k);
       [0, 1].forEach(function (h) {
         var st = HS[h], before = newKey ? {} : st.alt, hand = b.h[h] || [];
@@ -4726,11 +4733,12 @@ var AAM_MINE = (function () {
             pre += sg1.filter(function (x, j, a) { return a.indexOf(x) === j; }).sort(function (x, y) { return (x === ".") - (y === "."); }).join("");
             return pre + lens.map(function (l, j) { return wrap(j ? bare : names) + l + (j < lens.length - 1 || tieOn ? "-" : ""); }).join("") + post;
           };
+          var wide = b.kind === "6/4" ? 144 : b.kind === "3/2" ? 96 : 0, grp = /\/8$/.test(b.kind) ? 72 : wide && segs.every(function (x) { return x.s % 24 === 0 && x.u % 24 === 0; }) ? wide : 48;      // running eighths in 6/4 are beamed by the half bar, in 3/2 by the half note
           while (i < segs.length) {
             var sg = segs[i];
             if (sg.s % 6 === 0 && sg.u % 6 === 0) {
               var n32 = sg.u / 6, lens = L32[n32] !== undefined ? [L32[n32]] : pieces(n32).map(function (v) { return L32[v]; });
-              if (s && !/ $/.test(s) && (sg.s % grp === 0 || sg.u >= 48 || !sg.n)) s += " ";             // notes are beamed beat by beat
+              if (s && !/ $/.test(s) && (sg.s % grp === 0 || sg.u >= 48 || !sg.n || (grp > 72 && i && !segs[i - 1].n))) s += " ";             // notes are beamed beat by beat
               s += put(sg, lens, !!sg.tie); i++; continue;
             }
             var done = false;
@@ -4796,8 +4804,9 @@ var AAM_MINE = (function () {
         }
       }
       if (pad) { s = rests(pad) + " "; t = pad; pieces(Math.round(pad * 8)).forEach(function () { map.push(-1); }); }
+      var wide = (time === "6/4" || time === "3/2") && items.every(function (x) { return !x.trip && !x.tup && Math.abs(x.d * 2 - Math.round(x.d * 2)) < 0.01; }) ? (time === "6/4" ? 3 : 2) : 0;      // running eighths: beamed by the half bar in 6/4, by the half note in 3/2
       for (var i = 0; i < items.length; i++) {
-        var it = items[i], idx = b.it.indexOf(it), grp = /\/8$/.test(time) ? 1.5 : 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
+        var it = items[i], idx = b.it.indexOf(it), grp = /\/8$/.test(time) ? 1.5 : wide || 1, onBeat = Math.abs(t / grp - Math.round(t / grp)) < 0.01;
         if ((it.trip || it.tup) && !trip) {                   // the notes of a triplet (or of five in the time of four), written together
           var na = it.tup ? it.tup[0] : 3, g = items.slice(i, i + na);
           var whole = g.length === na && g.every(function (x) { return it.tup ? (x.tup && x.tup[0] === it.tup[0] && x.tup[1] === it.tup[1] && x.w === it.w) : x.trip === it.trip; });
@@ -4811,7 +4820,7 @@ var AAM_MINE = (function () {
             flag(k);                                          // written as a plain note of about its length
           } else { s += (s && !/ $/.test(s) ? " " : "") + (it.tup ? "(" + na + ":" + it.tup[1] + ":" + na : "(3"); trip = na; }
         }
-        if (!trip && s && !/ $/.test(s) && (onBeat || it.d >= 1 || it.rest)) s += " ";             // notes are beamed beat by beat
+        if (!trip && s && !/ $/.test(s) && (onBeat || it.d >= 1 || it.rest || (wide && i && items[i - 1].rest))) s += " ";             // notes are beamed beat by beat
         var lens;
         if (trip) lens = [it.tup || mixed ? L32[it.w] : TRIP[it.trip]];
         else {
@@ -5289,8 +5298,8 @@ var AAM_MINE = (function () {
     var lastLive = measures.length - 1, sigNow = "";
     var sigOf = function (tm) {                              // a time signature as the player counts it: quarter-note beats in a bar, and its kind
       var nb = +one(tm, "beats"), bt = +one(tm, "beat-type"), sig = nb + "/" + bt, comp = bt === 8 && [3, 6, 9, 12].indexOf(nb) >= 0;
-      var n = bt === 4 && [2, 3, 4].indexOf(nb) >= 0 ? nb : comp ? nb / 2 : sig === "2/2" ? 4 : 0;       // 6/8 counts two dotted quarters, cut time two half notes
-      return { bpb: n, kind: comp || sig === "2/2" ? sig : "", sig: sig };
+      var n = bt === 4 && nb >= 2 && nb <= 7 ? nb : comp ? nb / 2 : sig === "2/2" ? 4 : sig === "3/2" ? 6 : 0;       // 6/8 counts two dotted quarters, cut time two half notes
+      return { bpb: n, kind: comp || bt === 2 || nb > 4 ? sig : "", sig: sig };      // 5/4, 6/4, 7/4 and 3/2 since 26 Dec 2026 (Liszt's Liebestraum No. 3 is in 6/4: read for 3 1/2 minutes, then refused)
     };
     // A scanner misreads time signatures and misses some (Alex's audition page, 6 Dec 2026: a 2/4 bar read as 3/4, a 3/4 and a 2/4 not seen at all), but it
     // reads the notes well, and the notes say how long each bar is. So for a scan the meters are settled first, from both: a signature that was read
@@ -5372,15 +5381,16 @@ var AAM_MINE = (function () {
       var forLen = function (L, from, to) {
         if (L === 3) { var v = three(from, to); return v > 0 ? M("6/8") : v < 0 ? M("3/4") : recent[3] ? { bpb: 3, kind: recent[3].kind, sig: recent[3].sig, guess: true } : M("3/4"); }
         if (L === 4) return recent[4] ? { bpb: 4, kind: recent[4].kind, sig: recent[4].sig, guess: true } : M("4/4");
+        if (L === 6 && recent[6]) return { bpb: 6, kind: recent[6].kind, sig: recent[6].sig, guess: true };      // six beats: the 6/4, 3/2 or 12/8 the piece has had, else 12/8
         return M({ 1.5: "3/8", 2: "2/4", 4.5: "9/8", 6: "12/8" }[L]);
       };
       plan = [];
       for (var mi = 0; mi < n; mi++) {
         var sg = sigs[mi], j, L = tots[mi];
-        if (sg && !sg.bpb) { if (!cur) throw plain("This music is in " + sg.sig + ". For now the player reads 2/4, 3/4, 4/4, cut time, 3/8, 6/8, 9/8 and 12/8."); badSig.push(sg.sig); sg = null; }
+        if (sg && !sg.bpb) { if (!cur) throw plain("This music is in " + sg.sig + ". For now the player reads 2/4 to 7/4, cut time, 3/2, 3/8, 6/8, 9/8 and 12/8."); badSig.push(sg.sig); sg = null; }
         if (sg) {
           var end = mi + 1; while (end < n && !(sigs[end] && sigs[end].bpb) && end < mi + 6) end++;
-          var cnt = {}, best = null; for (j = mi; j < end; j++) if (fits(tots[j])) cnt[tots[j]] = (cnt[tots[j]] || 0) + 1;
+          var cnt = {}, best = null; for (j = mi; j < end; j++) if (fits(tots[j]) || near(tots[j], sg.bpb)) cnt[tots[j]] = (cnt[tots[j]] || 0) + 1;
           Object.keys(cnt).forEach(function (k) { if (best === null || cnt[k] > cnt[best]) best = k; });
           if (best !== null && +best !== sg.bpb && cnt[best] > (cnt[sg.bpb] || 0) && !(mi === 0 && end - mi < 2)) { cur = forLen(+best, mi, end); inferred++; } else cur = sg;
         } else if (cur && mi > 0 && fits(L) && L !== cur.bpb) {
@@ -5508,7 +5518,7 @@ var AAM_MINE = (function () {
           if (tm && !loose) {                                 // a file from a notation app says its meters exactly (a scan's are settled above)
             // a piece may change meter: each bar keeps its own length, and the new time signature is drawn at its bar (it used to be refused, and a scan was cut into parts)
             var sgn = sigOf(tm);
-            if (!sgn.bpb) throw plain("This music is in " + sgn.sig + ". For now the player reads 2/4, 3/4, 4/4, cut time, 3/8, 6/8, 9/8 and 12/8.");
+            if (!sgn.bpb) throw plain("This music is in " + sgn.sig + ". For now the player reads 2/4 to 7/4, cut time, 3/2, 3/8, 6/8, 9/8 and 12/8.");
             bpb = sgn.bpb; time = sgn.kind; sigNow = sgn.sig;
           }
           if (piano) [].forEach.call(el.querySelectorAll("clef"), function (c) { var h = (+c.getAttribute("number") || 1) >= 2 ? 1 : 0, sg = one(c, "sign"); if (sg === "G" || sg === "F") pclef[h] = sg === "G" ? "treble" : "bass"; });      // a hand may change clef: the bar is drawn in the clef its first note is read in
@@ -6636,7 +6646,7 @@ function aamLibrary() {
         });
         sList.appendChild(row);
       });
-      sGo.textContent = pages.length ? "Add another page" : addTo ? "Take or choose the next page" : "Take or choose a photo"; sGo.className = pages.length ? "lib-mine-b" : "lib-scan-go";
+      sGo.textContent = pages.length ? "Add another page" : addTo ? "Add the next page: photo or PDF" : "Add a photo or PDF"; sGo.className = pages.length ? "lib-mine-b" : "lib-scan-go";
       sRead.hidden = !pages.length; sRead.textContent = addTo ? "Read and add " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages") : "Read " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages");
     };
     var clearPages = function () { pages.forEach(function (pg) { URL.revokeObjectURL(pg.url); }); pages = []; drawPages(); };
@@ -6664,11 +6674,109 @@ function aamLibrary() {
         img.src = url;
       });
     };
+    // ---------- A PDF (Alex, 26 Dec 2026: "the scanner app does not accept pdfs"). Each page chosen is drawn on this device as a picture the size the
+    // reader likes, and from there it is a page like any photo: the service never sees the PDF. pdf.js is fetched only when a PDF is chosen, and only
+    // the exact file whose fingerprint is written here runs. isEvalSupported stays false: with it on, this version runs code hidden in a PDF's fonts.
+    var PDFJS = ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/", "https://unpkg.com/pdfjs-dist@3.11.174/"], pdfLib = null;
+    var isPdf = function (f) { return /pdf/i.test(f.type || "") || /\.pdf$/i.test(f.name || ""); };
+    var plain = function (t) { var e = new Error(t); e.plain = true; return e; };
+    var pdfJs = function () {
+      if (pdfLib) return pdfLib;
+      var get = function (file, mark, i) {
+        return fetch(PDFJS[i] + "legacy/build/" + file, { integrity: mark }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+          .then(function (b) { return URL.createObjectURL(new Blob([b], { type: "text/javascript" })); }).catch(function (e) { if (i + 1 < PDFJS.length) return get(file, mark, i + 1); throw e; });
+      };
+      pdfLib = Promise.all([get("pdf.min.js", "sha384-OemFRmhjDZwhIKuUld0HJozkF2YErsgDaCL41trxGQZt4/WgnopJQqQl2DvDZ07Z", 0), get("pdf.worker.min.js", "sha384-sS8B4COeBqzQV9DaPpp5cbpF+xz2jPcFbN3L8FL3/dx0RMC6WLUwTUOFm0iFb1lw", 0)]).then(function (u) {
+        return new Promise(function (res, rej) {
+          var s = document.createElement("script"); s.src = u[0]; s.onerror = function () { rej(new Error("pdf.js")); };
+          s.onload = function () { if (!window.pdfjsLib) return rej(new Error("pdf.js")); window.pdfjsLib.GlobalWorkerOptions.workerSrc = u[1]; res(window.pdfjsLib); }; document.head.appendChild(s);
+        });
+      });
+      pdfLib.catch(function () { pdfLib = null; });          // no connection just now: the next try asks again
+      return pdfLib;
+    };
+    var pdfDraw = function (doc, n, side) {                 // page n as a canvas, its longer side `side` pixels
+      return doc.getPage(n).then(function (p) {
+        var v = p.getViewport({ scale: 1 }), c = document.createElement("canvas"); v = p.getViewport({ scale: side / Math.max(v.width, v.height) });
+        c.width = Math.round(v.width); c.height = Math.round(v.height);
+        return p.render({ canvasContext: c.getContext("2d"), viewport: v, background: "#fff" }).promise.then(function () { p.cleanup(); return c; });
+      });
+    };
+    var empty = function (c) {                               // nothing drawn on it (a blank page, or one this browser could not draw)
+      var t = document.createElement("canvas"); t.width = 160; t.height = 160; var x = t.getContext("2d"); x.drawImage(c, 0, 0, 160, 160);
+      for (var d = x.getImageData(0, 0, 160, 160).data, i = 0; i < d.length; i += 4) if (d[i] < 235) return false;
+      return true;
+    };
+    // f: the PDF; most: how many pages may be taken; one: the free page of the day. -> the pages, ready to read ([] when cancelled)
+    var pdfPages = function (f, most, one) {
+      var box = document.createElement("div"), doc = null, task = null, gone = false, see = null;
+      box.className = "pick wide"; box.setAttribute("data-r", "pdf"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Choose pages from the PDF");
+      box.innerHTML = '<div class="pick-in"><h2 data-r="pdf-h" tabindex="-1">Opening your PDF…</h2><p data-r="pdf-p" role="status"></p><div class="pdf-grid" data-r="pdf-grid"></div></div>' +
+        '<div class="pick-bar"><button type="button" class="pick-go" data-r="pdf-go" hidden></button><button type="button" class="pick-cancel" data-r="pdf-cancel">Cancel</button></div>';
+      var q = function (r) { return box.querySelector('[data-r="' + r + '"]'); }, h2 = q("pdf-h"), say = q("pdf-p"), grid = q("pdf-grid"), goB = q("pdf-go");
+      box.addEventListener("click", function (e) { e.stopPropagation(); });      // not a tap outside the library
+      $("lib").closest("#aam-play").appendChild(box); try { h2.focus({ preventScroll: true }); } catch (e) {}
+      var name = String(f.name || "PDF").replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim();
+      var end = function () { gone = true; if (see) see.disconnect(); if (task) try { task.destroy(); } catch (e) {} if (box.parentNode) box.parentNode.removeChild(box); };
+      var stop = new Promise(function (res) { q("pdf-cancel").onclick = function () { res([]); }; box.addEventListener("keydown", function (e) { if (e.key === "Escape") res([]); e.stopPropagation(); }); });
+      var take = function (list) {                           // the chosen pages, drawn large one after the other
+        var out = [], all = doc.numPages, chain = Promise.resolve();
+        goB.hidden = true; grid.hidden = true; h2.textContent = list.length === 1 ? "Getting your page ready…" : "Getting your pages ready…"; say.textContent = "";
+        list.forEach(function (n, k) {
+          chain = chain.then(function () {
+            if (gone) return;
+            if (list.length > 1) say.textContent = (k + 1) + " of " + list.length;
+            return pdfDraw(doc, n, 2600).then(function (c) {
+              if (empty(c)) throw plain((all > 1 ? "Page " + n + " of that PDF" : "That PDF") + " came out blank. If you can see music on it, take a screenshot of the page and add that.");
+              return new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.92); }).then(function (b) { c.width = c.height = 1; if (!b) throw new Error("page"); out.push({ file: { name: name + (all > 1 ? ", page " + n : "") }, blob: b, url: URL.createObjectURL(b), title: name }); });
+            });
+          });
+        });
+        return chain.then(function () { return out; });
+      };
+      var choose = function () {                             // more than one page: which ones?
+        return new Promise(function (res) {
+          var on = {}, count = function () { return Object.keys(on).length; }, N = doc.numPages;
+          h2.textContent = most === 1 ? "Which page do you want?" : "Which pages do you want?";
+          say.textContent = one ? "Free scanning reads one page a day. Tap the page to read." : most === 1 ? "Tap the page to read." : "Tap the pages to read, up to " + most + ".";
+          var label = function () { var c = count(); goB.disabled = !c; goB.textContent = !c ? (most === 1 ? "Choose a page" : "Choose pages") : c === 1 ? "Use this page" : "Use these " + c + " pages"; };
+          var draw = function (bt) { var n = +bt.getAttribute("data-page"); if (bt.drawn || gone) return; bt.drawn = 1; line = line.then(function () { return gone ? null : pdfDraw(doc, n, 420).then(function (c) { var s = bt.querySelector("span"); if (s) bt.replaceChild(c, s); }); }).catch(function () {}); }, line = Promise.resolve();
+          if (window.IntersectionObserver) see = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { see.unobserve(e.target); draw(e.target); } }); }, { root: box, rootMargin: "300px" });
+          for (var n = 1; n <= N; n++) (function (n) {
+            var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("data-page", n); bt.setAttribute("aria-pressed", "false"); bt.setAttribute("aria-label", "Page " + n);
+            bt.innerHTML = "<span></span><i></i><b>Page " + n + "</b>";
+            bt.onclick = function () {
+              if (on[n]) delete on[n];
+              else { if (most === 1) on = {}; else if (count() >= most) { say.textContent = "That is " + most + " pages, the most for now. Tap one again to swap it."; return; } on[n] = 1; }
+              [].forEach.call(grid.children, function (b) { b.setAttribute("aria-pressed", String(!!on[b.getAttribute("data-page")])); }); label();
+            };
+            grid.appendChild(bt); if (see) see.observe(bt); else draw(bt);
+          })(n);
+          label(); goB.hidden = false; goB.onclick = function () { if (count()) res(Object.keys(on).map(Number).sort(function (a, b) { return a - b; })); };
+        });
+      };
+      var work = Promise.all([pdfJs().catch(function () { throw plain("The PDF opener could not be loaded. Check your connection and try again, or add a screenshot of the page."); }), new Response(f).arrayBuffer()]).then(function (a) {
+        if (gone) return [];
+        task = a[0].getDocument({ data: new Uint8Array(a[1]), isEvalSupported: false, enableXfa: false, cMapUrl: PDFJS[0] + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFJS[0] + "standard_fonts/", verbosity: 0 });
+        return task.promise.then(function (d) { doc = d; return d.numPages === 1 ? [1] : choose(); }, function (e) {
+          throw plain(e && e.name === "PasswordException" ? "That PDF is locked with a password. Save a copy without the password, or add a screenshot of the page." : "That PDF could not be opened. Add a screenshot or a photo of the page instead.");
+        }).then(take);
+      });
+      work.catch(function () {});
+      return Promise.race([work, stop]).then(function (out) { end(); if (out.length) AAM_TRACK.event("aam_scan_pdf", { pages: doc.numPages, taken: out.length }); return out; }, function (e) { end(); throw e && e.plain ? e : plain("That PDF could not be read. Add a screenshot or a photo of the page instead."); });
+    };
     // While pages are read, a screen covers the player: on a phone, leaving the browser for another app freezes this page and cuts the answer off
     // (Alex, 6 Dec 2026). The screen is kept awake where the phone allows it, and a page that has been read is kept, so a second try carries on.
     var wait = document.createElement("div"); wait.className = "scan-wait"; wait.setAttribute("data-r", "scan-wait"); wait.setAttribute("role", "status"); wait.hidden = true;
-    wait.innerHTML = '<i aria-hidden="true"></i><b></b><em>Keep this page open until it finishes.</em><span>Switching to another app or locking the phone stops the reading. Each page takes about a minute.</span>';
+    wait.innerHTML = '<i aria-hidden="true"></i><b></b><em>Keep this page open until it finishes.</em><span>Switching to another app or locking the phone stops the reading. A page takes from half a minute to four minutes.</span>';
     $("lib").closest("#aam-play").appendChild(wait);
+    // A page that was not added says so on the same full screen, until it is closed (Alex, 26 Dec 2026: he and a friend each waited 3 1/2 minutes, and the
+    // reason was one small line in the menu: "it loaded i waited and it crashed out and didnt produce anything").
+    var fail = document.createElement("div"); fail.className = "scan-wait scan-fail"; fail.setAttribute("data-r", "scan-fail"); fail.setAttribute("role", "alertdialog"); fail.setAttribute("aria-label", "The page was not added"); fail.hidden = true;
+    fail.innerHTML = '<b>That page wasn\u2019t added</b><span></span><button type="button" class="pick-go">OK</button>';
+    fail.addEventListener("click", function (e) { e.stopPropagation(); }); fail.addEventListener("keydown", function (e) { if (e.key === "Escape") fail.hidden = true; e.stopPropagation(); });
+    fail.querySelector("button").onclick = function () { fail.hidden = true; };
+    $("lib").closest("#aam-play").appendChild(fail);
     var lock = null, away = false;
     document.addEventListener("visibilitychange", function () { if (document.hidden && !wait.hidden) away = true; });
     var waiting = function (on, text) {
@@ -6792,10 +6900,17 @@ function aamLibrary() {
     };
     sFile.onchange = function () {                          // photos join the list; nothing is sent yet
       var files = [].slice.call(sFile.files || []); sFile.value = ""; if (!files.length) return;
-      var room = 8 - pages.length;
-      files.slice(0, room).forEach(function (f) { pages.push({ file: f, url: URL.createObjectURL(f) }); });
-      err.textContent = files.length > room ? "Only 8 pages at a time: read these first, then add the rest to the tune." : pages.length > 1 ? "Check the pages are in order, then tap Read." : "";
-      drawPages();
+      var over = false, chain = Promise.resolve(), full = "Only 8 pages at a time: read these first, then add the rest to the tune.";
+      err.textContent = "";
+      files.forEach(function (f) {                          // in the order chosen; a PDF asks for its pages first
+        chain = chain.then(function () {
+          var room = 8 - pages.length; if (room < 1) { over = true; return; }
+          if (!isPdf(f)) { pages.push({ file: f, url: URL.createObjectURL(f) }); return; }
+          var free = /^pass:/.test(scanCode());
+          return pdfPages(f, free ? 1 : room, free).then(function (got) { got.forEach(function (pg) { pages.push(pg); }); if (got.length && !sName.value.trim() && !sName.disabled) sName.value = got[0].title.slice(0, 60); });
+        });
+      });
+      chain.then(function () { err.textContent = over ? full : pages.length > 1 ? "Check the pages are in order, then tap Read." : ""; }, function (e) { err.textContent = e && e.plain ? e.message : full; }).then(drawPages);
     };
     sRead.onclick = function () {
       if (!pages.length) return;
@@ -6809,21 +6924,29 @@ function aamLibrary() {
         chain = chain.then(function () {
           if (pg.xml) { xmls.push(pg.xml); return; }          // read on an earlier try
           var say = todo.length > 1 ? "Reading page " + (base + k + 1) + " (" + (k + 1) + " of " + todo.length + ")" : "Reading the page";
-          waiting(true, say + "…"); err.textContent = say + ". This takes " + (pg.keep && pg.keep.length === 1 ? "less than a minute" : "about a minute" + (todo.length > 1 ? " for each page" : "")) + "…";
+          waiting(true, say + "…"); err.textContent = say + ". This takes " + (pg.keep && pg.keep.length === 1 ? "less than a minute" : "up to four minutes" + (todo.length > 1 ? " for each page" : "")) + "…";
           return (pg.blob ? Promise.resolve(pg.blob) : smaller(pg.file)).then(function (b) { return send(b, 6, pg.keep); }).then(function (j) {
             // the measures chosen travel with the page's reading (<aam-pick>), so the piece is cut the same way every time it is read again
-            pg.xml = pg.pick ? String(j.musicxml).replace("</score-partwise>", "<aam-pick>" + JSON.stringify({ v: 1, lines: pg.pick }) + "</aam-pick></score-partwise>") : j.musicxml; xmls.push(pg.xml); });
+            pg.xml = pg.pick ? String(j.musicxml).replace("</score-partwise>", "<aam-pick>" + JSON.stringify({ v: 1, lines: pg.pick }) + "</aam-pick></score-partwise>") : j.musicxml; pg.back = j.back || null; xmls.push(pg.xml); });
         });
       });
       var done = function () { waiting(false); sGo.disabled = false; sRead.disabled = false; sMore.disabled = false; };
+      var allRead = false, giveBack = function () {          // read, but it could not become a piece: a free page is not used up by that
+        var rs = allRead && passKept() ? todo.map(function (pg) { return pg.back; }).filter(Boolean) : []; if (!rs.length) return;
+        var why = err.textContent; Promise.all(rs.map(function (b) { var fd = new FormData(); fd.append("pass", passKept()); fd.append("receipt", b); fd.append("why", why); return fetch(SCAN_URL + "-back", { method: "POST", body: fd }).then(function (r) { return r.json(); }); })).then(function (a) {
+          if (!a.every(function (j) { return j && j.ok; })) return; var more = why + " This didn\u2019t use up your free page: you can scan another one today.";
+          if (err.textContent === why) err.textContent = more; if (fErr.textContent === why) fErr.textContent = more; if (!fail.hidden) fail.querySelector("span").textContent = more; }).catch(function () {});
+      };
       chain.then(function () {
-        var nm = sName.value.trim() || "Scanned page";
+        allRead = true; var nm = sName.value.trim() || "Scanned page";
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
         var mdl = r.model || (AAM_MINE.srcOf && AAM_MINE.srcOf(r.slug)) || {}, flN = (mdl.bars || []).filter(function (b) { return b.fl; }).length;
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
         if (!first.hidden) { try { localStorage.setItem("aam-scan-tour", "1"); } catch (e) {} AAM_TRACK.event("aam_first_scan", { step: "read" }); }      // the piece opens with its pointers
         return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
-      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { fErr.textContent = err.textContent; clearPages(); } });
+      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { fErr.textContent = err.textContent; clearPages(); }
+        giveBack();
+        if (err.textContent) { fail.querySelector("span").textContent = err.textContent; fail.hidden = false; try { fail.querySelector("button").focus({ preventScroll: true }); } catch (e2) {} AAM_TRACK.event("aam_scan_failed", { why: err.textContent.slice(0, 60) }); } });
     };
     // ---------- The guided first scan (Alex, 17 Dec 2026: the menu icon, the scroll, the small link and the form's long text are no way to meet
     // someone new). It covers the player, asks one thing on each step, and hands the photo to the same reading as the form. On a phone the big
@@ -6833,10 +6956,10 @@ function aamLibrary() {
       '<section data-r="first-1"><h2>What do you play?</h2><p>Your piece is set up for your instrument.</p><div class="first-grid">' +
       [].map.call(sInst.options, function (o) { return '<button type="button" data-inst="' + esc(o.value) + '"' + (o.value ? "" : ' class="wide"') + ' aria-pressed="false">' + esc(o.textContent) + "</button>"; }).join("") + "</div></section>" +
       '<section data-r="first-2" hidden><h2>Now take a photo of one page</h2><p data-r="first-for"></p><ul class="first-tips"><li>Lay the page flat, in good light.</li><li>Fill the photo with the music.</li><li>Printed music reads best.</li></ul>' +
-      '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or screenshot</button>' +
-      '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*" hidden>' +
+      '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or PDF</button>' +
+      '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*,application/pdf,.pdf" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
-      "<small>Use music you own. One page a day, free. The photo is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
+      "<small>Use music you own. One page a day, free. The page is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
       '<section data-r="first-mail" hidden><h2>Make your free account</h2><p>It gives you one free page a day and saves your practice on every device. Under 13? Ask a parent to set it up.</p>' +
       '<a class="first-big" data-r="first-new">Create my free account</a><a class="first-alt" data-r="first-in">I have an account: sign in</a>' +
       '<button type="button" class="first-alt" data-r="first-back2">Change instrument</button></section></div>';
@@ -6869,7 +6992,9 @@ function aamLibrary() {
       var f = (inp.files || [])[0]; inp.value = ""; if (!f) return;
       if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Sign in to your free account to turn it on."; return; }
       clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = "My piece";
-      pages = [{ file: f, url: URL.createObjectURL(f) }]; AAM_TRACK.event("aam_first_scan", { step: "photo" }); sRead.onclick();
+      var read = function (pg) { pages = [pg]; AAM_TRACK.event("aam_first_scan", { step: "photo" }); sRead.onclick(); };
+      if (!isPdf(f)) return read({ file: f, url: URL.createObjectURL(f) });
+      pdfPages(f, 1, /^pass:/.test(scanCode())).then(function (got) { if (!got.length) return; if (got[0].title) sName.value = got[0].title.slice(0, 60); read(got[0]); }).catch(function (e) { fErr.textContent = e.message; });
     };
     fq("first-cam-file").onchange = function () { firstTake(this); }; fq("first-pick-file").onchange = function () { firstTake(this); };
     rm.onclick = function () {

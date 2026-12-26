@@ -29,6 +29,9 @@ if r.returncode != 0:
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_student.js")] + FROM, cwd=ROOT)      # the menus and the homework bar never disappear, a blocked microphone is answered, a scanned piece gets its credit
 if r.returncode != 0:
     sys.exit("NOT released: a student check failed (above).")
+for f, what in (("check_pdf.js", "a PDF can't be scanned"), ("check_meters.js", "a time signature or the scan's error screen is broken")):
+    if subprocess.run(["node", os.path.join(ROOT, "tools", f)] + FROM, cwd=ROOT).returncode != 0:
+        sys.exit("NOT released: %s (above)." % what)
 r = subprocess.run(["node", os.path.join(ROOT, "tools", "check_features.js")] + FROM, cwd=ROOT)      # tuner, Learn mode, cloud, contents search, PDF download, play bar
 if r.returncode != 0:
     sys.exit("NOT released: a feature check failed (above).")

@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 26 December 2026 (test copy): the scanner takes PDFs, and music in 6/4
+- **Added** (Alex: "the scanner app does not accept pdfs"): "Add a photo or PDF" in the scan form and in the guided first scan. A PDF with several pages shows them all, and the student taps the ones to read (up to 8; one with a free page a day). The PDF stays on the device: each chosen page is sent as a picture, like a photo. A locked, broken or blank PDF is said in words.
+- **Fixed** (Alex and a friend, both on Liszt's Liebestraum No. 3): a page in 6/4 was read for three and a half minutes and then thrown away. 5/4, 6/4, 7/4 and 3/2 now open, play and click; running eighths in 6/4 share a beam by the half bar. MusicXML files too.
+- **Fixed**: a page that can't be added says why on the full screen, until OK. It was one small line in the menu.
+- **Fixed** (scan service v34, live only after a Cloud Build): a piano page skips the second, line-by-line reading. On that page the first reading had 202 of 204 notes right in 27 seconds; the second took it to 183 seconds and spoiled the last line.
+- **Fixed** (Alex, about a friend with a new account whose one free page was spent on that 6/4 tune; player in the test copy, service v34): a free page that was read but could not open in the player is given back, and the person is told so. Twice a day at most.
+- **Prevented**: `tools/check_pdf.js` (28) and `tools/check_meters.js` (27, with the Liebestraum page against a checked score) run before every release.
+
 ## 26 December 2026 (test copy): clarinet sight-reading
 - **Added** (test copy only; Alex in the Upgrade room: "We need clarinet and piano sight-reading"): Clarinet joins alto, tenor and flute on the sight-reading page, with its own 80 levels. The notes start on open G, F and E, go down through the low register to low E (level 13), cross the break to B and C at level 14, reach the top of the staff by level 24, and end on high F. B flat in the staff (the throat note) waits for the key of B flat at level 31. Keys, rhythms, time signatures and dynamics arrive at the same levels as for the other instruments. The microphone hears the clarinet a whole step below what is written. No fingering help yet.
 - A release of the sight-reading page does not release it: `CLARINET_LIVE` in `sight/sight.html` stays false until Alex has checked the note order.

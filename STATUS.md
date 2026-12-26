@@ -1634,3 +1634,10 @@ Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK
 ## Every agent knows why (26 Dec 2026)
 Alex: "every agent should understand what we are doing this for and why their job is important." The four runbooks (`labs`, `blog`, `video`, `BUILDER.md`) now open with why that job matters and point to the skill
 `aam-business-plan`, which holds the reason, the order of work, each agent's part and the rules. Prices, targets and Alex's answers stay in the private plan doc, never here. "Do first" in the Upgrade room is five things at most.
+
+## 2026-12-26 · PDFs and 6/4 in the scanner (TEST COPY, not released; service v34 not built)
+- PDFs: `pdfPages(file, most, one)` in the player's scan block. pdf.js 3.11.174 (legacy build, for older iPads) is fetched from jsDelivr, then unpkg, only when a PDF is chosen, with its sha384 checked; `isEvalSupported: false` must stay (this version can run code hidden in a font otherwise). A page is drawn at 2600 px and put in `pg.blob`, so `/lines` and `/scan` get the same bytes. `tools/package.json` has pdfjs-dist for the checks.
+- Meters: `sigOf` takes x/4 from 2 to 7 and 3/2; all but 2, 3 and 4 have a kind ("6/4") and go through `TUNE.meters`, as 12/8 did. 5/8 and 7/8 are still refused.
+- `scan-fail`: the full-screen message for any scan that ends in an error.
+- `lines_pass` returns at once for `<staves>` 2 or more. Truth: `tools/tests/mymusic/liebestraum-64.*` (our own engraving, checked against two editions).
+- Free page back: a free `/scan` answer carries `back` (a receipt, per running copy); the player posts it to `/scan-back` with the pass and its own error text when the piece could not be made. The log line "a page read but not opened in the player" says why: look there first when someone says a scan "did nothing".

@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=33, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=34, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2221,6 +2221,12 @@ def recover_staves(xml, src, boxes, work, deadline):
 def lines_pass(xml, src, work, deadline):
     """Missing staves put back, then every line read again on its own: (xml, note)."""
     boxes = read_boxes(os.path.join(work, "page.txt"))
+    # Not on a piano page (26 Dec 2026, Liszt's Liebestraum No. 3, p. 1, against a checked score): the page reading had 202 of 204 notes right in 27 s; with every
+    # line read again it took 183 s and the last line came out wrong (161 right). On our own engraving: 203 of 204 both ways, 26 s and 162 s.
+    if re.search(r"<staves>\s*[2-9]", xml):
+        try: json.dump(boxes, open(os.path.join(work, "boxes.json"), "w"))
+        except Exception: pass
+        return xml, "lines: piano page"
     xml, boxes, rec = recover_staves(xml, src, boxes, work, deadline)
     try: json.dump(boxes, open(os.path.join(work, "boxes.json"), "w"))      # for the bar repair (ai_repair): which strip of the photo each line is
     except Exception: pass
@@ -2612,6 +2618,32 @@ def selftest():
     return cors(app.response_class(run(), mimetype="application/json"))
 
 
+# A free page that was read but could not become a piece in the player is given back (26 Dec 2026, Alex: a friend's one free page went on a tune in
+# 6/4 the player refused, and then he was locked out for the day: "if that was a normal customer we for sure would have left a bad taste"). A free
+# reading carries a receipt; the player sends it here when the piece could not be made. Twice a day for one address, so it is no way to free scanning.
+_receipts = {}                                                # receipt -> (day, address hash), per running copy like the counts
+_given = {}                                                   # (day, address hash) -> pages given back
+
+
+@app.route("/scan-back", methods=["POST", "OPTIONS"])
+def scan_back():
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    if over("back", 20): return no("Too many tries. Wait a while.", 429)
+    em = read_pass(str(request.form.get("pass") or "")); day = time.strftime("%Y-%m-%d", time.gmtime())
+    h = "free:" + hashlib.sha256(em.encode()).hexdigest() if em else None
+    why = re.sub(r"[^A-Za-z0-9 ./,'-]", "", str(request.form.get("why") or ""))[:90]
+    with _lock:
+        for k in [k for k, v in _receipts.items() if v[0] != day]: del _receipts[k]
+        for k in [k for k in _given if k[0] != day]: del _given[k]
+        rc = str(request.form.get("receipt") or "")
+        ok = bool(h) and _receipts.get(rc) == (day, h) and _given.get((day, h), 0) < 2
+        if ok:
+            del _receipts[rc]; _given[(day, h)] = _given.get((day, h), 0) + 1
+            for k in ((day, h), (day, "free:all")): _used[k] = max(0, _used.get(k, 1) - 1)
+    print("a page read but not opened in the player (%s): %s" % ("given back" if ok else "not given back", why), flush=True)      # the player's own words: never the music, never the address
+    return cors(jsonify(ok=ok))
+
+
 @app.route("/scan", methods=["POST", "OPTIONS"])
 def scan():
     if request.method == "OPTIONS": return cors(app.response_class(status=204))
@@ -2749,7 +2781,11 @@ def scan():
                   " (lined up)" if a_marks else (" (counted, annotate: %s)" % a_err),
                   ("%d flagged %s" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True))) if flags else "no"), flush=True)      # counts only: never the music
             done.append(1)
-            yield json.dumps(dict(ok=True, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
+            back = None
+            if free:
+                back = secrets.token_hex(12)
+                with _lock: _receipts[back] = (day, h)
+            yield json.dumps(dict(ok=True, back=back, musicxml=xml, bars=bars, notes=notes, marks=bool(marks), checked=bool(flags), seconds=round(time.time() - t0, 1)))
         except Exception as e:
             print("reading failed: %s" % str(e)[:200].replace("\n", " "), flush=True)
             yield json.dumps(dict(ok=False, error="The reader had a problem with that page. Try once more; if it happens again, tell your teacher."))

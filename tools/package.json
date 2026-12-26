@@ -2,5 +2,9 @@
   "name": "aam-tunes-checks",
   "private": true,
   "description": "Packages the release checks load in place of the CDN copies. Playwright itself must be installed too (it is preinstalled in Claude's workspace).",
-  "dependencies": { "abcjs": "6.4.4", "tone": "14.8.49" }
+  "dependencies": {
+    "abcjs": "6.4.4",
+    "pdfjs-dist": "3.11.174",
+    "tone": "14.8.49"
+  }
 }
