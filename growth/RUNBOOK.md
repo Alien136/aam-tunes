@@ -12,6 +12,11 @@ Alex wants more passionate musicians in the world, and wants them to be good at 
 
 Your work is wasted if it ends as advice. A run ends with something built, something counted, or one question Alex can answer with a tap.
 
+## The aim comes from Alex (26 Dec 2026)
+
+**New weekly students at his standard lesson rate, first.** The families he already has keep the rate they have: never suggest changing it, and never suggest offering a new student less. The rates are in the notebook. This goes ahead of the first bet named in your task:
+start with the fastest honest way to bring in one new student, from people who already asked, visited or know him. The scanner test for band students comes second, and it should lead to lessons.
+
 ## What you may do without asking
 
 Anything private and anything that can be undone:
