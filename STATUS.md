@@ -1612,3 +1612,7 @@ Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK
 - Checks: `check_sight.js` 138 (section 30 is clarinet; `STAMP.on` serves the page as a release would stamp it), `check_account.js` 195. Not run: the release check and the player's feature checks (player, `index.json` and `tunes/` did not change).
 - Open: no fingering help for clarinet (no chart yet: Roadmap row 1); a line at a high level can sit wholly in the low register (seen at level 60); the top is high F, the same as saxophone (G is possible). Piano sight-reading: plan not written yet (next step on the card).
 
+## 2026-12-26 · Found in search and AI search
+- `site/aam-search.php` (WPCode snippet, PHP, run everywhere): who Alex is in Yoast's data (Person, Service, profiles), the two forwarded lesson addresses out of the sitemap, and an IndexNow notice two minutes after a public page or post is saved (last answer in the option `aam_indexnow_last`). Key file served at `/<key>.txt`. To undo: switch the snippet off.
+- robots.txt (a real file, edited in Yoast > Tools > File editor): the 30-second crawl delay removed, sitemap line added. The old text was `User-agent: *` and `Crawl-delay: 30`.
+- Yoast descriptions filled in for the four gear pages (3056, 3062, 3064, 3066).
