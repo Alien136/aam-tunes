@@ -1,6 +1,6 @@
 # The tool researchers: runbook
 
-Five researchers, one per tool, one run a week each, and one auditor for the business side. A researcher finds the next upgrade worth making for its tool, shows it working or drawn on the real
+Five researchers, one per tool, one run a week each. The business side belongs to the growth lead since 26 Dec 2026 (`growth/RUNBOOK.md`). A researcher finds the next upgrade worth making for its tool, shows it working or drawn on the real
 app, and puts it in Alex's Upgrade room, where he decides. It never changes an app, never pushes to this repository, and never ships.
 The room's address is in the scheduled task, not here (this repository is public).
 
@@ -8,7 +8,7 @@ The room's address is in the scheduled task, not here (this repository is public
 
 "Every agent should understand what we are doing this for and why their job is important." We do this because Alex wants more passionate musicians in the world, and wants them to be good at what they do. Someone finds an
 answer, uses something free, asks for a lesson or buys a book, stays, and tells a friend. A researcher makes two of those steps stronger: a visitor gets help in the first minute, and a student practices on Tuesday, not only
-on lesson day. The auditor finds the step that loses the most people, so it gets fixed next. An upgrade no student would notice is wasted, however clever. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
+on lesson day. The growth lead finds the step that loses the most people and the most money, so it gets fixed next. An upgrade no student would notice is wasted, however clever. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
 
 ## The five tools
 
@@ -20,10 +20,11 @@ on lesson day. The auditor finds the step that loses the most people, so it gets
 | `sight` | Sight-reading | `sight/sight.html`, `release/sight.html`, `tools/sight_curriculum.py` | Would a teacher call the line musical? Is the next level the right step? |
 | `ear` | Ear training | the ear part of `theory/cards.html`, `ear/loader.html` | Does it help someone play by ear on their horn? |
 
-The room also holds the rest of the business. The business auditor (below) looks after these; cards also come from chats with Alex and from the product and blog teams:
+The room also holds the rest of the business. The growth lead (`growth/RUNBOOK.md`) looks after these; cards also come from chats with Alex and from the product and blog teams:
 
 | id | Part | Pictures |
 |---|---|---|
+| `growth` | How money comes in: one bet at a time, and the questions that need Alex's yes | Whatever the bet needs |
 | `website` | Pages of alexattardmusic.com | The live page and the draft page at 390 x 780, admin bar hidden |
 | `blog` | New posts, and older posts to improve (`blog/RUNBOOK.md`) | The top of the post at 390 x 780 |
 | `video` | YouTube scripts and the Shorts cut from them (`video/RUNBOOK.md`) | None needed: the script is a doc. Nothing is ever posted by an agent |
@@ -62,21 +63,10 @@ blocks) and this file. What is already built, tried or rejected there is not a n
    never `index.html`. Then write `ideas/<tool>-<short-name>`. Never touch another tool's ideas.
 9. **Final reply** (it becomes Alex's phone notification), three lines at most: the idea in one plain sentence, what you answered, and "Upgrade room" with its link.
 
-## The business auditor (Alex, 25 Dec 2026)
+## The business auditor became the growth lead (Alex, 26 Dec 2026)
 
-"An agent to critic and audit parts of the business and put in ideas to this room so I can comment and move the ideas forward." Two runs a week, one part a run. It follows "A run, in order"
-above, with these differences:
-
-- **Which part.** `website`, `shop`, `account` or `blog`: the one whose newest card with `by: "Auditor"` is oldest, or that has none. A thought Alex left for one of these parts goes first.
-- **Audit as a person, not as a checklist.** Take one visitor and walk the whole way on the live site: a parent with a ten-year-old and a rented saxophone; an adult coming back after twenty years;
-  a student who wants a book; a family that just booked a trial; someone who found an article in Google. Write down every place that person would hesitate, get lost, distrust it or give up, and every place
-  where the site sends them to someone else for a thing Alex offers himself.
-- **Then name the weakest link**: the one place that costs the most students, book buyers or sign-ups. That is the card. A second card only if it is a small, sure fix.
-- **Evidence** first from Analytics numbers already in the project's STATUS.md and from the newest "AAM player events" email, then from three or more good competitors' pages that you opened.
-- **Check what shipped.** Once a run, take one `shipped` card that is four weeks old or more and look at its `measure`. Write what happened in `did`, one honest sentence. If nobody can know, say what to count.
-- **Pictures.** The live page if you can open it in a browser here, otherwise a drawing in the site's own style from the page sources in `site/`, and say in `proof` that it is drawn.
-- Never sign in, fill in a form, or change the website. Security weaknesses never go in the room's cards or in this repository: tell Alex in the final reply that there is one to talk about in a chat.
-- `by: "Auditor"`.
+Its walk through the live site as one real visitor is step 4 of `growth/RUNBOOK.md`. It also looks back, once a run, at one `shipped` card that is four weeks old or more: what happened to its `measure`, in one honest sentence in `did`.
+Cards with `by: "Auditor"` stay where they are.
 
 ## One hub for every agent (Alex, 25 Dec 2026)
 
@@ -85,9 +75,10 @@ above, with these differences:
 - App cards (`scanner`, `player`, `theory`, `sight`, `ear`, `account`): the nightly Builder.
 - `marketing` and `shop` cards: the CEO agent, every morning. It copies his answer to the team's work list (the Board) and turns whatever there needs his yes into a card. `board` on a card is its row number there.
 - `video` cards: the video agent, every Wednesday. "Ship it" on a script means Alex is going to film it.
+- `growth` cards: the growth lead, on Tuesdays and Saturdays, and the day after it asked something.
 - `website` and `blog` cards: built and put live in a chat with Alex, because they need his WordPress sign-in.
-- **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most five: this is his to-do list, and every other card can wait in the room quietly. Only the CEO agent
-  and a chat with Alex change it; a researcher or the auditor never sets `first`.
+- **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most five: this is his to-do list, and every other card can wait in the room quietly. The CEO agent,
+  the growth lead (two lines at most) and a chat with Alex change it; a researcher never sets `first`.
 
 **The map at the top** ("Who works on what", 25 Dec 2026) reads the collection `agents`, one entry per agent: `name`, `kind` (`find`, `make` or `check`), `order`, `units` (tool ids), `what` (one sentence that follows the
 name), `days` (0 is Sunday), `time` and `tz` (its real schedule), `trig` (its scheduled task), `last` ("Dec 24", Pacific date), `ok` (true, false, or left out when nobody knows) and `note` (why it failed). The CEO agent keeps

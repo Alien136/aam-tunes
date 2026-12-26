@@ -1,5 +1,10 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 26 Dec 2026: the growth lead (Alex: "build the growth lead and add it to the upgrade room")
+- `growth/RUNBOOK.md`: one agent owns the money that comes in. It took over the business auditor's scheduled task (Tuesday and Saturday, 2:19 pm Pacific), so the team is no bigger. First bet: would band students or their parents pay for the scanner.
+- It may do anything private or undoable without asking, and may order one test-copy change at a time from the builder. Prices, money, messages and anything live need Alex's yes.
+- Upgrade room: tool `growth`, and its bet at the very top (`agents/growth-lead`, field `now`).
+
 ## 26 Dec 2026: Home page with five apps, one review at the top, free book for alto sax only (SHIPPED 8:50 am Pacific)
 - `python3 site/drafts/make_home_five.py LIVE.json site/drafts/home-five.json` made it from the old Home (page 3739, main block 4bd0dee). Films: `tools/lab/film_home.js` (the released apps, double size) then `tools/lab/film_home_cut.py`; files in site/media/home-*.
 - To go back: copy `site/drafts/home-before-five-apps.json` onto page 3739 as `_elementor_data` and clear Elementor's saved output.

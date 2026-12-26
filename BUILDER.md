@@ -51,6 +51,7 @@ Alex decides what gets built in his Upgrade room, a private artifact with a smal
 2. Take the first of these that is an app card (`tool` is `scanner`, `player`, `theory`, `sight`, `ear` or `account`):
    a. a card at `building` with a `next` field: do that next step;
    b. a card at `approved` with a `next` field, lowest `rank` first (he said yes in the room and the first step is written there), or a card he tapped **Build it** (`say: "build"`), lowest `rank` first;
+      An `approved` card with `by: "Growth lead"` counts too: Alex let the growth lead order one test-copy change at a time (26 Dec 2026). It comes after every card he tapped himself.
    c. a card he tapped **Change it** (`say: "change"`): what his note asks is the job.
    Never pick a card at `ready` that he answered **Ship it**: shipping happens only in a chat with him. Never pick `website`, `blog` or `shop` cards.
 3. When you start, set `stage: "building"` and copy his note into `changed`. If the job is bigger than one night, do a complete, checked part, and write the exact next step in `next`.
