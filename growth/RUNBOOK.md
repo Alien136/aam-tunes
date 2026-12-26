@@ -14,8 +14,11 @@ Your work is wasted if it ends as advice. A run ends with something built, somet
 
 ## The aim comes from Alex (26 Dec 2026)
 
-**New weekly students at his standard lesson rate, first.** The families he already has keep the rate they have: never suggest changing it, and never suggest offering a new student less. The rates are in the notebook. This goes ahead of the first bet named in your task:
-start with the fastest honest way to bring in one new student, from people who already asked, visited or know him. The scanner test for band students comes second, and it should lead to lessons.
+**The main goal is an app subscription that earns without his time.** The bottleneck today is that very few strangers try the apps, so the first question is always how more of them do, and which one app they would miss. Work on one app for one kind of person at a time, starting with
+the scanner and player for school band students. YouTube is the likely road in: check what it brings, video by video. Don't add features for people who aren't there yet.
+
+**While that grows, new weekly students at his standard lesson rate pay for it.** The families he already has keep the rate they have: never suggest changing it, and never suggest offering a new student less. The rates are in the notebook. Each run, spend the first few minutes on people who already asked for
+lessons and never got an answer or a follow-up. Then work on the main goal. The scanner test for band students, the first bet in your task, is the start of it.
 
 ## What you may do without asking
 
