@@ -87,6 +87,8 @@ async function learnRun(page, slug, ms, fresh) {          // start Learn mode an
   }
   return { said, green, done: /every note/.test(said[said.length - 1] || "") };
 }
+const okFail = page => page.evaluate(() => { const e = document.querySelector('#aam-play [data-r="scan-fail"]'); if (e && !e.hidden) e.querySelector("button").click(); });      // a scan that failed says so on the full screen until OK (26 Dec 2026)
+const scanRead = async page => { await okFail(page); await page.click('[data-r="scan-read"]'); };
 const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S+\. This note|Right note, wrong octave)/;
 
 (async () => {
@@ -993,7 +995,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const tc = await page.evaluate(() => ({ store: localStorage.getItem("aam-scan-code"), kept: !document.querySelector('[data-r="scan-kept"]').hidden, field: !document.querySelector('[data-r="scan-code-lab"]').hidden }));
       expect(tc.store === null && tc.kept && !tc.field, "Scan a page: opened with the teacher code in the link, the form does not ask for a code, and the teacher code is not kept on the device (" + JSON.stringify(tc) + ")");
       await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(100);
-      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["five-four.musicxml", /in 5\/4/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
+      const REFUSED = [["not-music.xml", /not a MusicXML score/], ["five-eight.musicxml", /in 5\/8/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
       for (const [f, re] of REFUSED) {
         await page.setInputFiles('[data-r="mine-file"]', FX(f)); await page.waitForTimeout(400);
         const said = await page.textContent('[data-r="mine-err"]');
@@ -1048,10 +1050,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
       const listed = await page.evaluate(() => ({ n: document.querySelectorAll('[data-r="scan-pages"] .scan-page').length, lab: (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent, read: document.querySelector('[data-r="scan-read"]').textContent.trim(), go: document.querySelector('[data-r="scan-go"]').textContent.trim() }));
       expect(asked === null && listed.n === 1 && listed.lab === "Page 1" && listed.read === "Read this page" && listed.go === "Add another page", "Scan a page: a chosen photo waits in a numbered list and nothing is sent until Read is tapped (" + JSON.stringify(listed) + ")");
-      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(1500);
+      await scanRead(page); await page.waitForTimeout(1500);
       expect(/code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === before, "Scan a page: the reader's refusal is shown in its own words and nothing is kept");
       reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-reply.musicxml"), "utf8"), bars: 4, notes: 24, seconds: 1 }) };
-      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);                    // the page is still in the list after the refusal: Read again
+      await scanRead(page); await page.waitForTimeout(3000);                    // the page is still in the list after the refusal: Read again
       const sc = (await mineOf(page)).find(x => x.title === "Band part") || { sections: [{ abc: { rh: [] }, rh: [[]] }], notation: {} };
       expect(asked && asked.method === "POST" && /name="code"\r\n\r\nTEST-?0000/.test(asked.body) && /name="image"; filename="page.jpg"/.test(asked.body) && /image\/jpeg/.test(asked.body),
         "Scan a page: the photo is sent as a JPEG with the typed code");
@@ -1065,7 +1067,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.fill('[data-r="scan-name"]', "Hard page");
       const kept1 = await page.evaluate(() => ({ lab: document.querySelector('[data-r="scan-code-lab"]').hidden, kept: !document.querySelector('[data-r="scan-kept"]').hidden, said: document.querySelector('[data-r="scan-kept"]').textContent.trim(), store: localStorage.getItem("aam-scan-code") }));
       expect(kept1.lab && kept1.kept && /remembered on this device/.test(kept1.said) && kept1.store === "TEST0000", "Scan a page: once the reader has taken a code, the form does not ask for it again on this device (" + JSON.stringify(kept1) + ")");
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(3000);
       const hp = (await mineOf(page)).filter(x => /^Hard page/.test(x.title)), h1 = hp[0] || { sections: [{ abc: { rh: [] }, desc: "" }], bars: [] }, hr = h1.sections[0].abc.rh;
       expect(hp.length === 1 && h1.title === "Hard page" && (h1.meter || []).join("/") === "3/4" && JSON.stringify(h1.meters) === '[[0,3,""],[6,3,"6/8"]]' && /Time signatures: 3\/4 from bar 1, 6\/8 from bar 7/.test(h1.sections[0].desc) && (await page.textContent('[data-r="title"]')).trim() === "Hard page",
         "Scan a page: a page that changes meter is one tune, with the new time signature at its bar (" + hp.map(x => x.title + " " + JSON.stringify(x.meters)).join(", ") + ")");
@@ -1079,7 +1081,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         await page.reload(); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800); await openForm();
         const saved = reply; reply = { status: 403, body: JSON.stringify({ ok: false, error: "That play-along code was not recognised, so the page was not read." }) };
         const nBefore = (await mineOf(page)).length;
-        await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(1500);
+        await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(1500);
         const c2 = await codeUi();
         expect(c2.field && !c2.kept && c2.store === null && /code was not recognised/.test(await page.textContent('[data-r="mine-err"]')) && (await mineOf(page)).length === nBefore, "Scan a page: a remembered code the reader refuses is forgotten and the field comes back (" + JSON.stringify(c2) + ")");
         reply = saved; await page.evaluate(() => localStorage.setItem("aam-scan-code", "TEST0000")); await page.reload(); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(800);
@@ -1102,13 +1104,13 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const wrong = await names(); await page.click('[data-r="scan-pages"] .scan-page:nth-child(2) [data-act="up"]'); await page.waitForTimeout(150); const right = await names();
       expect(wrong === "Page 1=aam-second.jpg Page 2=aam-first.jpg" && right === "Page 1=aam-first.jpg Page 2=aam-second.jpg" && (await page.textContent('[data-r="scan-read"]')).trim() === "Read these 2 pages",
         "Scan a page: the pages are numbered in a list and an arrow moves a page to its right place before anything is sent (" + wrong + " -> " + right + ")");
-      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3500);
+      await scanRead(page); await page.waitForTimeout(3500);
       const tp = (await mineOf(page)).filter(x => x.title === "Two pages"), tp0 = tp[0] || { bars: [], sections: [{ desc: "" }], tempo_presets: [] };
       expect(sent === 2 && tp.length === 1 && tp0.bars.length === 28 && tp0.time === "6/8" && /Read from 2 pages/.test(tp0.sections[0].desc),
         "Scan a page: two photos chosen together are read one after another and become one tune; the meter the scanner guessed at the top of page 2 is not believed (" + sent + " sent, " + tp0.bars.length + " bars, " + tp0.time + ")");
       expect(tp0.tempo_presets[0] === 90 && (await page.textContent('[data-r="p-bpm"]')).trim() === "60", "Scan a page: a scan with no tempo opens at 60 clicks a minute (the dotted quarter in 6/8)");
       await openScan("Grow"); queue = [pageReply("scan-p1.musicxml")];
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(3000);
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
       const moreTxt = await page.evaluate(() => { const b = document.querySelector('[data-r="scan-more"]'); return b && !b.hidden ? b.textContent.trim() : "hidden"; });
       queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(200);
@@ -1116,13 +1118,13 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
       const nextLab = await page.evaluate(() => (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent + " | " + document.querySelector('[data-r="scan-read"]').textContent.trim());
       expect(nextLab === "Page 2 | Read and add this page", "Scan a page: a page added to a one-page tune is shown as Page 2 (" + nextLab + ")");
-      await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      await scanRead(page); await page.waitForTimeout(3000);
       const gr = (await mineOf(page)).filter(x => x.title === "Grow");
       expect(/Add the next page to this tune \(it has 1\)/.test(moreTxt) && gr.length === 1 && gr[0].bars.length === 28 && (await page.textContent('[data-r="title"]')).trim() === "Grow",
         "Scan a page: \"Add the next page\" on a scanned tune reads one more photo and the tune grows from 14 bars to 28, still one tune (" + moreTxt + "; " + gr.map(x => x.bars.length).join(",") + ")");
       // bars in another clef are the piano's cue: left as rests, and the rest of the page is still read
       await openScan("Clef"); queue = [pageReply("scan-clef.musicxml")];
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(3000);
       const cf = (await mineOf(page)).filter(x => x.title === "Clef"), c0 = cf[0] || { bars: [], sections: [{ desc: "", abc: { rh: [] } }] };
       expect(cf.length === 1 && c0.bars.length === 14 && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[2]) && /^[z\d\s\/]+$/.test(c0.sections[0].abc.rh[3]) && /[a-gA-G]/.test(c0.sections[0].abc.rh[4]) && /another clef/.test(c0.sections[0].desc),
         "Scan a page: bars in another clef (a piano cue) are left as rests and the page is still read (bar 3: " + c0.sections[0].abc.rh[2] + "; bar 5: " + c0.sections[0].abc.rh[4] + ")");
@@ -1157,7 +1159,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(mc.length === 1 && /^\[M:3\/4\] /.test(mc[0].sections[0].abc.rh[1]), "Meters: a file that goes from 4/4 to 3/4 is taken as one tune (it was refused)");
       // a scanner misreads and misses time signatures: the bar lengths settle them (a 2/4 bar read as 3/4; a 2/4 and a 6/8 not seen at all)
       await openScan("Sigs"); queue = [pageReply("scan-meters.musicxml")];
-      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(3000);
       const sg = (await mineOf(page)).filter(x => x.title === "Sigs")[0] || { sections: [{ desc: "" }], bars: [] };
       expect(JSON.stringify(sg.meters) === '[[0,3,""],[2,2,""],[3,3,"6/8"],[5,2,""],[8,3,"6/8"]]' && sg.bars.length === 11 && !/hard to read/.test(sg.sections[0].desc) && /the lengths of the bars decided/.test(sg.sections[0].desc),
         "Scan a page: a time signature the scanner misread or missed is worked out from the lengths of the bars, and no bar is left rough (" + JSON.stringify(sg.meters) + ")");
@@ -1166,12 +1168,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         "Scan a page: in 6/8 a dot that makes the bar too long is left off (an accent read as a dot), and no triplet is invented beside it (bar 11: " + dotBar + ")");
       // a waiting screen covers the player while pages are read; an answer that is cut off (the phone left the page) keeps the pages already read
       await openScan("Cut"); queue = [Object.assign({ delay: 900 }, pageReply("scan-p1.musicxml")), { status: 200, body: "     " }]; sent = 0;
-      await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await page.click('[data-r="scan-read"]'); await page.waitForTimeout(500);
+      await page.setInputFiles('[data-r="scan-file"]', [FX("page.jpg"), FX("page.jpg")]); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(500);
       const during = await page.evaluate(() => { const w = document.querySelector('[data-r="scan-wait"]'), r = w.getBoundingClientRect(); return { shown: !w.hidden && r.width >= innerWidth && r.height >= innerHeight, text: w.textContent }; });
       await page.waitForTimeout(3000);
       const afterCut = await page.evaluate(() => ({ wait: document.querySelector('[data-r="scan-wait"]').hidden, err: document.querySelector('[data-r="mine-err"]').textContent, kept: [].map.call(document.querySelectorAll('[data-r="scan-pages"] .scan-page small'), x => x.textContent).join("|") }));
       const none = (await mineOf(page)).filter(x => x.title === "Cut").length, sent1 = sent;
-      queue = [pageReply("scan-p2.musicxml")]; sent = 0; await page.click('[data-r="scan-read"]'); await page.waitForTimeout(3000);
+      queue = [pageReply("scan-p2.musicxml")]; sent = 0; await scanRead(page); await page.waitForTimeout(3000);
       const ct = (await mineOf(page)).filter(x => x.title === "Cut");
       expect(during.shown && /Reading page 1 \(1 of 2\)/.test(during.text) && /Keep this page open/.test(during.text) && afterCut.wait,
         "Scan a page: a waiting screen covers the player while pages are read and says to keep the page open (" + JSON.stringify(during).slice(0, 160) + ")");
