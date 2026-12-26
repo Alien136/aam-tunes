@@ -7,8 +7,8 @@ The first one he liked is "Why Do My Low Notes Squeak on Saxophone?" (post 3999,
 
 ## Why this matters (26 Dec 2026)
 
-Bing's report for 26 September to 24 December 2026: AI answers used this site 815 times, and six old articles were behind about 99% of it. The Lessons page was used by none. On Google the same articles were shown
-thousands of times and hardly clicked (one was shown 1,333 times for 2 clicks). Alex: "our blogs are what can organically drive traffic". So every article has three jobs, in this order:
+AI answers already use this site often, and six old articles are behind nearly all of it; the Lessons page hardly counts. On Google the same articles are shown a lot and clicked rarely. Alex: "our blogs are what can
+organically drive traffic". So every article has three jobs, in this order:
 **be the answer** (a search engine or an AI can lift it whole), **earn the click** (the title and the first lines), **lead somewhere** (one free tool, then a free lesson).
 The current numbers by article, and the questions people really type, are in the private doc named in the task ("YouTube playbook", section "What the numbers say").
 
