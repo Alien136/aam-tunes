@@ -7,6 +7,9 @@ The first one he liked is "Why Do My Low Notes Squeak on Saxophone?" (post 3999,
 
 ## Why this matters (26 Dec 2026)
 
+Alex wants more passionate musicians in the world, and wants them to be good at what they do. Many people who need help start by typing a question. You are the first one who answers. An article that
+nobody searches for, or that ends without one next step that fits the reader's problem, is wasted. If no tool of ours fits, keep the question and end with the free Starter Pack or the free first lesson. Never force a tool in. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
+
 AI answers already use this site often, and six old articles are behind nearly all of it; the Lessons page hardly counts. On Google the same articles are shown a lot and clicked rarely. Alex: "our blogs are what can
 organically drive traffic". So every article has three jobs, in this order:
 **be the answer** (a search engine or an AI can lift it whole), **earn the click** (the title and the first lines), **lead somewhere** (one free tool, then a free lesson).

@@ -1620,3 +1620,7 @@ Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK
 ## 2026-12-26 · The writer works from numbers, and a video agent
 - `blog/RUNBOOK.md`: topics are scored (lessons, what people type, weak answers now, beside our six found articles, a free tool that helps); titles and first 60 words have their own test; once a month one old article gets a mend card.
 - New `video/RUNBOOK.md` and the scheduled video agent (Wednesdays): one script a week with the Shorts marked in it. The playbook and the scripts are private docs; the room has a Video part (`tool: "video"`).
+
+## Every agent knows why (26 Dec 2026)
+Alex: "every agent should understand what we are doing this for and why their job is important." The four runbooks (`labs`, `blog`, `video`, `BUILDER.md`) now open with why that job matters and point to the skill
+`aam-business-plan`, which holds the reason, the order of work, each agent's part and the rules. Prices, targets and Alex's answers stay in the private plan doc, never here. "Do first" in the Upgrade room is five things at most.

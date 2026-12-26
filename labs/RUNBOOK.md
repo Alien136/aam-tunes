@@ -4,6 +4,12 @@ Five researchers, one per tool, one run a week each, and one auditor for the bus
 app, and puts it in Alex's Upgrade room, where he decides. It never changes an app, never pushes to this repository, and never ships.
 The room's address is in the scheduled task, not here (this repository is public).
 
+## Why your job matters (Alex, 26 Dec 2026)
+
+"Every agent should understand what we are doing this for and why their job is important." We do this because Alex wants more passionate musicians in the world, and wants them to be good at what they do. Someone finds an
+answer, uses something free, asks for a lesson or buys a book, stays, and tells a friend. A researcher makes two of those steps stronger: a visitor gets help in the first minute, and a student practices on Tuesday, not only
+on lesson day. The auditor finds the step that loses the most people, so it gets fixed next. An upgrade no student would notice is wasted, however clever. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
+
 ## The five tools
 
 | id | Tool | Files (test copy, live copy) | Always ask |
@@ -80,7 +86,7 @@ above, with these differences:
 - `marketing` and `shop` cards: the CEO agent, every morning. It copies his answer to the team's work list (the Board) and turns whatever there needs his yes into a card. `board` on a card is its row number there.
 - `video` cards: the video agent, every Wednesday. "Ship it" on a script means Alex is going to film it.
 - `website` and `blog` cards: built and put live in a chat with Alex, because they need his WordPress sign-in.
-- **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most seven. Only the CEO agent
+- **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most five: this is his to-do list, and every other card can wait in the room quietly. Only the CEO agent
   and a chat with Alex change it; a researcher or the auditor never sets `first`.
 
 **The map at the top** ("Who works on what", 25 Dec 2026) reads the collection `agents`, one entry per agent: `name`, `kind` (`find`, `make` or `check`), `order`, `units` (tool ids), `what` (one sentence that follows the

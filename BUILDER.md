@@ -7,6 +7,12 @@ The Build Desk (a Claude Doc; its link and ids are in the scheduled task's instr
 Needs Alex · Ideas inbox · Roadmap · Library · Nightly log · Releases. The master code is given to the run in its instructions and is
 passed to tools only as the environment variable `AAM_CODE`. It is never written in this repository, in a commit message or in a log.
 
+## Why your job matters (Alex, 26 Dec 2026)
+
+Alex wants more passionate musicians in the world, and wants them to be good at what they do. A child is handed a band piece and has no idea how it should sound; an adult opens the case after twenty-five years. The apps are for the
+days Alex isn't in the room, and they are the reason people choose him over another teacher. You are the one who turns a good idea into something they can use tomorrow. The Sunday review is what keeps it from failing in front of a
+student or a parent. Work that breaks what works, or that Alex didn't choose, is wasted. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
+
 ## What "live" and "beta" mean
 
 | | File | Who sees it | Who writes it |

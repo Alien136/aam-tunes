@@ -6,6 +6,11 @@ videos that direct traffic to the site. we can also cut up these youtube videos 
 What it knows lives in a private doc, the **YouTube playbook** (its link is in the task, never in this repository). Alex edits it, so read it fresh every time: his order of the next ten videos, his words and his changes win over this file.
 The model for a script is "Video 1 script: Why does my saxophone squeak?" (linked in the task): its length, its voice, its layout and its ready-to-paste part.
 
+## Why your job matters
+
+Alex wants more passionate musicians in the world, and wants them to be good at what they do. A video is where a stranger first hears him play and decides to trust him. That trust is what turns a viewer into someone who tries
+a free tool, and later asks for a lesson. A script he can't film in an hour is wasted, however good it reads. The whole plan is in the skill `aam-business-plan`: load it first with the Skill tool. If it isn't there yet, say so in your final reply and carry on.
+
 ## A run, in order
 
 1. **Read the playbook, the room and the blog.** The Upgrade room's `ideas` with tool `video` or `blog`, the `decisions` on the `video` ones, and `thoughts` with tool `video`. `labs/RUNBOOK.md` explains the fields. Answer his
