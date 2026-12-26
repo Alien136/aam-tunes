@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, ".."), arg = (k, d) => { const i = process.
 const FILE = path.resolve(ROOT, arg("--file", "sight/sight.html")), SHOTS = arg("--shots", ""), RELEASED = { on: false };
 const NM = [path.join(__dirname, "node_modules"), process.env.AAM_NODE_MODULES || ""].find(d => d && fs.existsSync(path.join(d, "abcjs")));
 if (!NM) { console.error("abcjs not found: run `npm install` in tools/ or set AAM_NODE_MODULES."); process.exit(2); }
-const problems = [], ok = [];
+const problems = [], ok = [], STAMP = { on: false };   // STAMP.on: serve the page as a release would stamp it
 const expect = (cond, what) => { (cond ? ok : problems).push(what); if (!cond) console.log("  FAIL: " + what); };
 const PAGE = "https://alexattardmusic.com/sight-reading/";
 
@@ -16,7 +16,7 @@ async function wire(ctx) {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "sight/loader.html"), "utf8") });
     if (u.hostname === "raw.githubusercontent.com") {
-      if (u.pathname.endsWith("/sight/sight.html")) return route.fulfill({ body: fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H });
+      if (u.pathname.endsWith("/sight/sight.html")) return route.fulfill({ body: STAMP.on ? fs.readFileSync(FILE, "utf8").replace('var SIGHT_VERSION = "test copy";', 'var SIGHT_VERSION = "v9.9 check";') : fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H });
       if (u.pathname.endsWith("/release/sight.html")) return RELEASED.on ? route.fulfill({ body: fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H }) : route.fulfill({ status: 404, body: "", headers: H });
     }
     if (u.hostname === "www.gstatic.com" && /^\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });   // Firebase stand-ins
@@ -305,6 +305,39 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     const fb2 = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(fb2.users["kid@example.com"].pass === "newpass123", "the new password is saved");
     await page.context().close();
+
+    // 30. clarinet (25 Dec 2026, test copy only until Alex has checked the note order)
+    page = await open(b, { viewport: { width: 320, height: 640 } });
+    await page.click(R("know"));
+    const cb = await page.evaluate(() => { const bs = [...document.querySelectorAll('#aam-sight [data-r="inst"] button')]; return { names: bs.map(x => x.textContent), fit: bs.every(x => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().height <= 50), wide: document.documentElement.scrollWidth <= window.innerWidth + 1 }; });
+    expect(cb.names.join() === "Alto sax,Tenor sax,Flute,Clarinet" && cb.fit && cb.wide, "clarinet: the test copy offers Clarinet, and four instruments fit a small phone (" + JSON.stringify(cb) + ")");
+    await page.click(R("inst") + " button:nth-child(4)");
+    expect(/Level 1 of 80/.test(await txt(page, "lv-name")) && /^G, F and E$/.test(await txt(page, "lv-book")), "clarinet: level 1 is G, F and E (" + await txt(page, "lv-book") + ")");
+    const cl = await page.evaluate(() => {
+      const S = document.getElementById("aam-sight").__sight, L = S.levels.clarinet, bad = [], firstAt = {}; let lines = 0;
+      L.forEach((lv, li) => { lv.pitches.forEach(p => { if (!(p in firstAt)) firstAt[p] = li + 1; });
+        for (let k = 1; k <= 5; k++) { const ln = S.make("clarinet", li, lv.bars, 300 + k), ps = ln.notes.filter(x => !x.rest).map(x => x.midi); lines++;
+          if (!ps.length || ps.some(p => lv.pitches.indexOf(p) < 0)) bad.push("level " + (li + 1) + " line " + k + " uses a note the level has not taught");
+          if (ln.below !== 2) bad.push("level " + (li + 1) + " is not read a whole step down");
+          if (ln.bars.length !== lv.bars) bad.push("level " + (li + 1) + " has " + ln.bars.length + " bars"); } });
+      return { n: L.length, lines, bad, lo: Math.min(...L[79].pitches), hi: Math.max(...L[79].pitches), brk: Math.min(...Object.keys(firstAt).filter(p => +p >= 71).map(p => firstAt[p])), throat: firstAt[70], lowE: firstAt[52], names: L.every((l, i) => !/Upper E$|New note: C$|B, A and G/.test(l.name) || i > 12) };
+    });
+    expect(cl.n === 80 && cl.lines === 400 && !cl.bad.length, "clarinet: 80 levels, and five lines of every level use only the notes taught so far (" + (cl.bad.slice(0, 3).join("; ") || cl.lines + " lines") + ")");
+    expect(cl.lo === 52 && cl.hi === 89 && cl.lowE === 13 && cl.brk === 14 && cl.throat === 31, "clarinet: low E to high F; low E by level 13, the break at level 14, B flat in the staff at level 31 (" + JSON.stringify([cl.lo, cl.hi, cl.lowE, cl.brk, cl.throat]) + ")");
+    await page.context().close();
+    for (const [lvl, what] of [[13, "the low notes, down to a sounding D"], [14, "over the break"]]) {
+      page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&i=clarinet&l=" + lvl + "&b=8&n=4");
+      const info = await S(page, "({ lo: Math.min.apply(null, S.line().notes.filter(x => !x.rest).map(x => x.midi)), hi: Math.max.apply(null, S.line().notes.filter(x => !x.rest).map(x => x.midi)), below: S.line().below })");
+      r = await takeOnce(page, CLEAN);
+      expect(r && r.score >= 85 && info.below === 2, "clarinet: a clean take of a level " + lvl + " line is heard a whole step down, " + what + " (written " + info.lo + " to " + info.hi + ", " + (r ? r.score : "none") + "%)");
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "clarinet-" + lvl + ".png") });
+      await page.context().close();
+    }
+    STAMP.on = true;                                       // a released copy: no Clarinet, and a device that chose it in the test copy opens as before
+    page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "clarinet", level: { clarinet: 5, sax: 2 }, placed: true, cv: 2, total: 3, days: {}, hist: {}, best: {}, stars: {} })); });
+    const rel = await page.evaluate(() => ({ names: [...document.querySelectorAll('#aam-sight [data-r="inst"] button')].map(x => x.textContent).join(), v: document.getElementById("aam-sight").__sight.version, lv: document.querySelector('#aam-sight [data-r="lv-name"]').textContent }));
+    expect(rel.v === "v9.9 check" && rel.names === "Alto sax,Tenor sax,Flute" && /Level 3 of 80/.test(rel.lv), "clarinet: a released copy does not offer it, and a save that chose it opens on alto sax (" + JSON.stringify(rel) + ")");
+    STAMP.on = false; await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
   process.exit(problems.length ? 1 : 0);

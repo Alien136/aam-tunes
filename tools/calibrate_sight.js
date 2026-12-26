@@ -15,7 +15,7 @@ const FILE = path.resolve(ROOT, arg("--file", "sight/sight.html")), LINES = +arg
     const S = document.getElementById("aam-sight").__sight, out = {};
     Object.keys(S.bands).forEach(k => delete S.bands[k]);    // score the engine's own lines, not ones already picked to fit a band
     Object.keys(S.levels).forEach(set => {
-      const inst = set === "flute" ? "flute" : "alto";
+      const inst = set === "sax" ? "alto" : set;                 // an instrument that reads this set of levels (flute, clarinet)
       out[set] = S.levels[set].map((lv, li) => {
         const v = [];
         for (let k = 1; k <= N; k++) { const L = S.make(inst, li, 8, 7000 + k), rg = S.tempoRange(li, L.M, set), t = Math.round((rg[0] + 0.6 * (rg[1] - rg[0])) / 2) * 2; /* the level's usual tempo: 60% of the way up its range */ v.push(S.difficulty(L, t, t).value); }

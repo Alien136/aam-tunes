@@ -227,7 +227,7 @@
   ["days", "level", "stars", "best", "hist", "names"].forEach(function (f) { if (!save[f] || typeof save[f] !== "object") save[f] = {}; });
   var SECTIONS = /*@SECTIONS@*/[];
   var LEVEL_NAMES = /*@LEVEL_NAMES@*/{};
-  var INST_NAME = { alto: "Alto sax", tenor: "Tenor sax", flute: "Flute" };
+  var INST_NAME = { alto: "Alto sax", tenor: "Tenor sax", flute: "Flute", clarinet: "Clarinet" };
   var dayKey = function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   function streak() {                                     // the sight page's rule: days in a row, up to two missed days a week are rest days
     var d = new Date(), n = 0, rest = {}, k;
@@ -642,7 +642,7 @@
     if (!inn) return;
     var nm = acctName(acct.user); $("hi").textContent = nm ? "Hi " + nm : "Hi!"; $("mail").textContent = acct.user.email || "";
     if (document.activeElement !== $("name")) $("name").value = nm;
-    var inst = save.inst || "alto", set = inst === "flute" ? "flute" : "sax", names = LEVEL_NAMES[set] || [], i = Math.max(0, Math.min(names.length - 1, +(save.level[set]) || 0));
+    var inst = save.inst || "alto", set = inst !== "alto" && inst !== "tenor" && LEVEL_NAMES[inst] ? inst : "sax", names = LEVEL_NAMES[set] || [], i = Math.max(0, Math.min(names.length - 1, +(save.level[set]) || 0));
     $("st-level").textContent = save.placed || save.total ? "Level " + (i + 1) + " of " + names.length : "No level yet";
     var has = !!(save.placed || save.total), inSec = i % 10 + 1;
     $("st-sec").textContent = has ? names[i] : "Play a warm-up on the sight-reading page to find your level.";

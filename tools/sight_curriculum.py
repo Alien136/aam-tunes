@@ -16,7 +16,7 @@ SECTIONS = ["First notes", "Keys of G and F", "The whole staff", "Flat keys and 
             "Compound time and high notes", "Sixteenths and far keys", "Every key", "Up to speed"]
 
 # Written pitches (MIDI) and the names students read. Each instrument's ladder: level -> notes added at that level.
-NAME = {58: "Low B♭", 59: "Low B", 60: "Low C", 61: "Low C♯", 62: "Low D", 63: "Low E♭", 64: "E", 65: "F", 66: "F♯", 67: "G",
+NAME = {52: "Low E", 53: "Low F", 54: "Low F♯", 55: "Low G", 56: "Low G♯", 57: "Low A", 58: "Low B♭", 59: "Low B", 60: "Low C", 61: "Low C♯", 62: "Low D", 63: "Low E♭", 64: "E", 65: "F", 66: "F♯", 67: "G",
         68: "G♯", 69: "A", 70: "B♭", 71: "B", 72: "C", 73: "C♯", 74: "D", 75: "E♭", 76: "Upper E", 77: "Upper F",
         78: "Upper F♯", 79: "Upper G", 80: "Upper G♯", 81: "Upper A", 82: "Upper B♭", 83: "Upper B", 84: "Upper C",
         85: "High C♯", 86: "High D", 87: "High E♭", 88: "High E", 89: "High F", 90: "High F♯", 91: "High G",
@@ -26,7 +26,19 @@ COMMON = {1: [71, 69, 67], 2: [72], 3: [74], 5: [65, 64], 6: [62], 11: [66], 13:
 NOTES = {
     "sax": {**COMMON, 37: [59, 58], 46: [85, 86], 47: [87], 52: [88, 89]},        # written range low B♭ to high F
     "flute": {**COMMON, 37: [85, 86], 46: [87, 88], 47: [89, 90], 52: [91, 92, 93]},  # low C up to high A
+    # Clarinet (25 Dec 2026; Alex checks the order): open G and down through the low register to low E, over the break at
+    # level 14, the top of the staff by level 24, B♭ in the staff (the throat note) only with the key of B♭, then up to high F.
+    # The sharps and flats arrive at the same levels as for the other instruments, so the keys do too.
+    "clarinet": {1: [67, 65, 64], 2: [62], 3: [60], 5: [69, 59], 6: [57, 55], 11: [66, 54], 13: [53, 52], 14: [71, 72],
+                 16: [58], 17: [74, 76], 18: [77], 22: [61, 73], 23: [78, 79], 24: [81], 31: [63, 75, 70], 34: [56, 68, 80],
+                 36: [83], 37: [82, 84], 46: [85, 86], 47: [87], 52: [88, 89]},
 }
+# Level names that differ for an instrument (the rest come from LADDER; where LADDER names sax and flute, clarinet reads sax).
+NAMES = {"clarinet": {1: "G, F and E", 2: "New note: Low D", 3: "New note: Low C", 5: "New notes: A and Low B",
+                      6: "New notes: Low A and Low G", 13: "New notes: Low F and Low E", 14: "Over the break: B and C",
+                      16: "Low B♭ and the key of F", 17: "New notes: D and Upper E", 18: "Upper F and octave leaps",
+                      23: "New notes: Upper F♯ and Upper G", 24: "New note: Upper A", 36: "New note: Upper B",
+                      37: "New notes: Upper B♭ and Upper C"}}
 
 W, DH, H, DQ, Q, DE, E, T, S = 4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 0.5, 0.3333, 0.25
 
@@ -161,7 +173,8 @@ def build(inst):
             name, now, nowm, focus = "Section check", [], [], []
         else:
             name = row.get("name", "")
-            name = name.get(inst, name) if isinstance(name, dict) else name
+            name = (name.get(inst) or name["sax"]) if isinstance(name, dict) else name
+            name = NAMES.get(inst, {}).get(n, name)
             now = row.get("now") or row.get("keys") or acc["keys"][-3:]
             nowm = row.get("nowm") or (["4/4"] if n < 61 else [])
             focus = row["focus"] if "focus" in row else [x for x in acc["lens"] if x not in prev_lens]
