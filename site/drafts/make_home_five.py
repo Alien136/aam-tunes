@@ -11,9 +11,11 @@ APPS = [("scan", "Scan", "Your sheet music plays.", "Open the scanner", "scan/",
         ("hear", "Hear", "Train your ear.", "Open ear training", "ear-training/", "Ear training: which melody do you hear?"),
         ("know", "Know", "Notes, keys and chords.", "Open theory cards", "theory/", "Theory cards: which note is this?")]
 CSS = '''<style id="aamr-five">
+/* the site adds its own menu and footer to every page; on Home a rule keyed to .home hides the page's copies, so a draft needs the same */
+body:not(.home) .elementor-element-409ca849,body:not(.home) .elementor-element-3b73ae3d{display:none!important}
 .aamr .aamr-rev{margin:0;max-width:600px;font-size:16px;line-height:1.45;color:#fff}.aamr .aamr-rev .s{color:#E2B552;letter-spacing:1.5px;font-size:14px;display:block;margin-bottom:2px}.aamr .aamr-rev .b{color:#C9CED6;font-size:15px}
-.aamr .aamr-h2r h2{font-size:clamp(23px,2vw,27px);line-height:1.15;text-align:center;margin:0;color:#fff;text-wrap:balance}
-.aamr .aamr-h2r{max-width:430px}.aamr.aamr.aamr .aamr-h2r .aamr-step{padding:0 4px}
+.aamr .aamr-h2r h2{font-size:23px;line-height:1.15;text-align:center;margin:0;color:#fff;text-wrap:balance}
+.aamr .aamr-h2r{max-width:405px}.aamr.aamr.aamr .aamr-h2r .aamr-step{padding:0 4px}
 .aamr .aamr-app{display:block;text-decoration:none;color:#fff;border-radius:20px;background:#22272E;overflow:hidden;height:100%;box-sizing:border-box!important}
 .aamr .aamr-app video{display:block;width:100%;aspect-ratio:390/470;object-fit:cover;background:#E8F4FE;pointer-events:none}
 .aamr .aamr-app .c{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 14px;min-height:44px}
