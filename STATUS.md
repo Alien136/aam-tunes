@@ -1,5 +1,10 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## 27 Dec 2026: Home page with five apps, one review at the top, free book for alto sax only (DRAFT 4076, waiting for Alex)
+- `python3 site/drafts/make_home_five.py LIVE.json site/drafts/home-five.json` changes only the main block (widget 4bd0dee) of the live Home (page 3739, last changed 22 Dec). Films: `tools/lab/film_home.js` (the released apps, double size) then `tools/lab/film_home_cut.py`; files in site/media/home-*.
+- To ship: check that Home has not changed since 22 Dec, copy the draft's `_elementor_data` onto page 3739, clear Elementor's saved output, check signed out at 390 and 1280, then move draft 4076 to the Trash.
+- After an app gets a new look, film it again (one app: add its name to the command).
+
 ## 24 Dec 2026: v1.16 SHIPPED 23 Dec Pacific (daily homework, piano scan slurs, one swing choice, range, student fixes). NOT in it: the start button and the site's sliding menu
 - **One start button is held back** (Alex: "lets keep working on these"): `ONE_START` in the player. The test copy has it true; `tools/release.py` refuses until it is false in the release copy, or `--with-start`. A release copy also needs the old button checks: reverse `git diff 6ea82c7^ 32de6b7 -- tools/check_features.js tools/check_record.js` in the worktree.
 - **Sliding menu and homework pill**: still behind `BT` in account/header.js.
