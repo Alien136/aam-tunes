@@ -20,6 +20,7 @@ The room also holds the rest of the business. The business auditor (below) looks
 |---|---|---|
 | `website` | Pages of alexattardmusic.com | The live page and the draft page at 390 x 780, admin bar hidden |
 | `blog` | New posts, and older posts to improve (`blog/RUNBOOK.md`) | The top of the post at 390 x 780 |
+| `video` | YouTube scripts and the Shorts cut from them (`video/RUNBOOK.md`) | None needed: the script is a doc. Nothing is ever posted by an agent |
 | `marketing` | Welcome emails, social posts, ads, listening pages | A page of the draft. Nothing is ever posted or sent by an agent |
 | `shop` | The Shop page, books and gear | The live page beside the new one. Never show a play-along code |
 | `account` | My account, homework, planners, My students | The sample account only, never a real student |
@@ -77,6 +78,7 @@ above, with these differences:
 
 - App cards (`scanner`, `player`, `theory`, `sight`, `ear`, `account`): the nightly Builder.
 - `marketing` and `shop` cards: the CEO agent, every morning. It copies his answer to the team's work list (the Board) and turns whatever there needs his yes into a card. `board` on a card is its row number there.
+- `video` cards: the video agent, every Wednesday. "Ship it" on a script means Alex is going to film it.
 - `website` and `blog` cards: built and put live in a chat with Alex, because they need his WordPress sign-in.
 - **Do first** is the short list at the top of the room: every card with a number in `first`, plus `who` ("You" or "Team") and `ask` (one short sentence: exactly what to do). At most seven. Only the CEO agent
   and a chat with Alex change it; a researcher or the auditor never sets `first`.

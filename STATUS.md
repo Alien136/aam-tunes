@@ -1616,3 +1616,7 @@ Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK
 - `site/aam-search.php` (WPCode snippet, PHP, run everywhere): who Alex is in Yoast's data (Person, Service, profiles), the two forwarded lesson addresses out of the sitemap, and an IndexNow notice two minutes after a public page or post is saved (last answer in the option `aam_indexnow_last`). Key file served at `/<key>.txt`. To undo: switch the snippet off.
 - robots.txt (a real file, edited in Yoast > Tools > File editor): the 30-second crawl delay removed, sitemap line added. The old text was `User-agent: *` and `Crawl-delay: 30`.
 - Yoast descriptions filled in for the four gear pages (3056, 3062, 3064, 3066).
+
+## 2026-12-26 · The writer works from numbers, and a video agent
+- `blog/RUNBOOK.md`: topics are scored (lessons, what people type, weak answers now, beside our six found articles, a free tool that helps); titles and first 60 words have their own test; once a month one old article gets a mend card.
+- New `video/RUNBOOK.md` and the scheduled video agent (Wednesdays): one script a week with the Shorts marked in it. The playbook and the scripts are private docs; the room has a Video part (`tool: "video"`).
