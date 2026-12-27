@@ -12,7 +12,7 @@ moves that block under the new version when Alex says "ship".
 ## 27 December 2026 (test copy): Play in the middle of the metronome's dial
 - **Changed** (Alex): Play is the center of the dial, the number above it and the time signature below, all on one line. The number is centered by what the eye sees, not by its boxes. The bezel is untouched.
 - **Added** (Alex: "I love the one on the right"): the seven tempo names around the dial, where a teacher's metronome has them; the one that is playing is white. Close to the bezel, with a shorter tail on the hand to make room.
-- **Added** (Alex): the site's gold saxophone under the 92, where a watch has its maker's mark. Play is 30% larger.
+- **Added** (Alex): the site's gold saxophone under ANDANTE, inside the ring of tempo names, where a watch has its maker's mark. Play is 30% larger.
 
 ## 27 December 2026 (test copy): the bottom bar feels pressed
 - **Changed** (Alex: "make it look like we are pressing it - make the orangish color fill in slowly"): a place in the bottom bar gives under the finger, a warm light comes up, and gold rises through the word and the icon while the old place runs empty. Slide off and it runs empty again.

@@ -46,7 +46,7 @@
 #aam-met.ld .read,#aam-met.ld .sig,#aam-met.ld .play{position:absolute;z-index:1;left:50%;transform:translate(-50%,-50%)}#aam-met.ld .play{top:var(--c);width:var(--play);height:var(--play)}#aam-met.ld .play svg{width:24px;height:24px}#aam-met.ld .read{top:calc(var(--c) - var(--u)*20.5)}#aam-met.ld .sig{top:calc(var(--c) + var(--u)*21.2);grid-template-columns:44px 60px 44px;grid-template-rows:38px 38px}#aam-met.ld .sig .staff{width:60px;height:50px}
 #aam-met.ld .word{font-size:17px;line-height:22px;min-height:22px;letter-spacing:.05em;color:#c5ced8}#aam-met.ld .word svg{display:none}
 #aam-met .arc{display:none}#aam-met.la .arc{display:block;position:absolute;top:0;left:50%;width:var(--d);height:auto;aspect-ratio:1;transform:translateX(-50%);z-index:1;pointer-events:none;overflow:visible}#aam-met .arc text{font:400 8.6px var(--num);letter-spacing:.09em;fill:#c5ced8}#aam-met.la .body{--rest:182px;--n:48px;--play:62px}#aam-met.la .word{display:none}#aam-met.la .read{top:calc(var(--c) - var(--u)*17)}#aam-met.la .sig{top:calc(var(--c) + var(--u)*18.4)}
-#aam-met.lw .body{--rest:182px;--n:49px;--play:76px}#aam-met.lw .play svg{width:29px;height:29px}#aam-met.lw .word{display:none}#aam-met.lw .read{top:calc(var(--c) - var(--u)*17.8)}#aam-met.lw .sig{top:calc(var(--c) + var(--u)*18.9);grid-template-columns:38px 52px 38px;grid-template-rows:34px 34px}#aam-met.lw .sig .staff{width:52px;height:44px}
+#aam-met.lw .body{--rest:182px;--n:49px;--play:76px}#aam-met.lw .play svg{width:29px;height:29px}#aam-met.lw .word{display:none}#aam-met.lw .read{top:calc(var(--c) - var(--u)*17.2)}#aam-met.lw .sig{top:calc(var(--c) + var(--u)*18.9);grid-template-columns:38px 52px 38px;grid-template-rows:34px 34px}#aam-met.lw .sig .staff{width:52px;height:44px}
 /* 2. the pendulum */
 #aam-met.lp .body{grid-template-columns:1fr auto 1fr;align-items:center;row-gap:6px}#aam-met.lp .ring{grid-column:1/4;width:calc(100% + 32px);margin:0 -16px;height:max(210px,min(400px,calc(var(--vh,100svh) - 276px)))}#aam-met.lp .read{justify-self:start;display:grid;justify-items:start}#aam-met.lp .num{--n:62px;margin-left:-2px}#aam-met.lp .sig{justify-self:end;margin-right:-14px;grid-template-columns:40px 62px 40px}#aam-met.lp .play{order:2}#aam-met.lp .read{order:1}#aam-met.lp .sig{order:3}
 /* 3. the rule */
@@ -263,15 +263,15 @@
     var NAMED = [[0, 60, "LARGO", -126], [60, 66, "LARGHETTO", -81], [66, 76, "ADAGIO", -44], [76, 108, "ANDANTE", 0], [108, 120, "MODERATO", 47], [120, 168, "ALLEGRO", 85], [168, 999, "PRESTO", 126]];
     function names() {
       var C = W / 2, R = C - 1, D = PI / 180, px = R * .0535, sp = px * .13, near = R * .616, mid = near, sv = seen; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.font = type(px, 500); var cap = px * .7;
-      NAMED.forEach(function (n, k) { mid = n[3] ? near : R * TOP;
+      NAMED.forEach(function (n, k) {
         var mine = Math.max(0, Math.min(1, Math.min(sv - n[0], n[1] - sv) / .6 + (sv >= n[0] && sv < n[1] ? 1 : 0))), low = Math.abs(n[3]) > 95, w = 0, L = n[2].split("").map(function (l, i, all) { var a = c.measureText(all.slice(0, i + 1).join("")).width; return a; }), full = L[L.length - 1] + sp * (L.length - 1), r = low ? mid + cap / 2 : mid - cap / 2;
         c.fillStyle = "rgb(" + [132 + 123 * mine, 143 + 112 * mine, 154 + 101 * mine].map(Math.round) + ")";
         n[2].split("").forEach(function (l, i) { var x = (L[i] - c.measureText(l).width / 2 + sp * i - full / 2) / mid, a = n[3] * D + (low ? -x : x); c.save(); c.translate(C + Math.sin(a) * r, C - Math.cos(a) * r); c.rotate(low ? a + PI : a); c.fillText(l, 0, 0); c.restore(); });
         if (k) { var b = toA(n[0]) * D, s = Math.sin(b), q = -Math.cos(b); c.strokeStyle = ink(.6); c.lineWidth = 1; c.beginPath(); c.moveTo(C + s * R * .702, C + q * R * .702); c.lineTo(C + s * R * .674, C + q * R * .674); c.stroke(); }
       }); c.textBaseline = "middle"; logo(C, C - R * LOGO[0], R * LOGO[1]);
     }
-    var TOP = .541, LOGO = [.634, .108];      // ANDANTE stands a little lower than the others, under the mark, like the name on a watch
-    // The website's own mark, the gold saxophone, under the 92, where a watch has its maker's (27 Dec 2026, Alex). Drawn after the site icon, in polished gold. x, y: its middle; h: how tall
+    var LOGO = [.527, .076];      // the mark: how far above the middle, how tall. All seven names keep one circle; the mark stands inside it, between ANDANTE and the number (Alex, 27 Dec 2026)
+    // The website's own mark, the gold saxophone, under ANDANTE, where a watch has its maker's (27 Dec 2026, Alex). Drawn after the site icon, in polished gold. x, y: its middle; h: how tall
     var SAX = window.Path2D ? ["M246 206l27 16c-15 18-36 28-55 28-10-1-15-6-14-11 18-6 31-22 42-33z", "M252 205c0-10 9-16 18-21 22-16 33-45 52-67 13-14 25-21 38-21 20 0 35 13 44 28l140 266c-27 18-39 42-37 68 3 27 11 42 21 64 17 43 29 88 31 119L354 176c-6-10-16-12-24-4-15 18-26 33-38 41-15 8-32 6-40-8z", "M526 500c74 38 184 36 252-6-20 38-16 91-11 136 6 50 16 90 15 135-5 46-41 73-87 73-26-2-46-12-60-32 24-16 28-50 13-71-9-13-20-13-31-17 20-20 16-68-30-75h-14c-7-52-24-106-47-143z"].map(function (d) { return new Path2D(d); }) : null;
     function logo(x, y, h) {
       if (!SAX) return; var k = h / 742, dark = "#161b20", g = c.createLinearGradient(260, 100, 760, 840), oval = function (cx, cy, rx, ry, a, st, w) { c.beginPath(); c.ellipse(cx, cy, rx, ry, a, 0, 7); if (w) { c.lineWidth = w; c.strokeStyle = dark; c.stroke(); } c.fillStyle = st; c.fill(); };
