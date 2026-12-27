@@ -693,7 +693,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await withMic(wav("lvl-pick", [sil(20)]), { ...devices["iPhone 13"] }, async page => {      // the student's own choice, on a phone
       await page.addInitScript(() => { window.__ev = []; window.gtag = function (a, n, p) { if (a === "event") window.__ev.push(n + ":" + (p && p.how || "")); }; });
       await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1800); await learnTap(page); await page.waitForTimeout(400);
-      await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300); await page.click('[data-r="learn-lvl"]'); await page.waitForTimeout(200);      // the level lives in the settings sheet now
+      await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300); await page.evaluate(() => { const r = document.querySelector('[data-r="tune-w-i"]'); if (!r) return document.querySelector('[data-r="learn-lvl"]').click(); r.value = 1; r.dispatchEvent(new Event("input", { bubbles: true })); }); await page.waitForTimeout(200);      // the level lives in the settings sheet now
       const a = await page.evaluate(() => { const bar = document.querySelector('[data-r="learn-bar"]'), r = bar.getBoundingClientRect(), bs = [].slice.call(bar.querySelectorAll("button")).filter(b => !b.hidden).map(b => b.getBoundingClientRect());
         return { label: document.querySelector('[data-r="learn-lvl"]').textContent, msg: document.querySelector('[data-r="learn-msg"]').textContent, kept: localStorage.getItem("aam-lvl"), fits: bs.every(b => b.left >= r.left - 0.5 && b.right <= r.right + 0.5 && b.width > 40) && r.right <= innerWidth + 0.5, ev: window.__ev }; });
       expect(a.label === "Learn level: Forgiving" && a.kept === "easy", "levels: tapping the level button changes Strict to Forgiving and keeps the choice on the device (" + a.label + ", " + a.kept + ")");
@@ -861,7 +861,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.click('[data-r="tour-btn"]'); await page.waitForTimeout(500);
     expect(await page.evaluate(() => !!document.querySelector(".tour") && /1 of 7/.test(document.querySelector(".tour").textContent) && !document.querySelector('[data-r="sheet"]').classList.contains("open")), "settings: \"Show me around\" closes the settings and starts the tour");
     await page.context().close();
-    for (const [slug, tools, groups] of [["f-blues-alto", "Tuner|Key: D", "Sound|Practice"], ["sax-beginner-alto-hot-cross-buns", "Tuner", "Sound|Practice|Learn"]]) {      // Practice settings as one list (22 Dec 2026)
+    for (const [slug, tools, groups] of [["f-blues-alto", "Tuner|Key: D", "Sound|Practice"], ["sax-beginner-alto-hot-cross-buns", "Tuner", "Sound|Practice|Listening"]]) {      // Practice settings as one list (22 Dec 2026)
       const st = await open({ ...devices["iPhone 13"], viewport: { width: 393, height: 660 } }, slug); await st.evaluate(() => [].forEach.call(document.querySelectorAll(".tour"), t => t.remove()));
       await st.click('[data-r="p-gear"]'); await st.waitForTimeout(400);
       const v = await st.evaluate(() => { const vis = e => e.getClientRects().length > 0, t = q => [...document.querySelectorAll(q)].filter(vis).map(e => e.textContent.trim()).join("|"), sh = document.querySelector('[data-r="sheet"]').getBoundingClientRect(), f = document.querySelector(".set-foot").getBoundingClientRect();

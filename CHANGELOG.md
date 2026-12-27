@@ -9,6 +9,16 @@ moves that block under the new version when Alex says "ship".
 
 ## 27 December 2026 (live): the dial metronome
 - **Changed** (Alex: "ship the one in beta right now"): /metronome/ is the dial. Turn the steel ring or tap a number; the scale is the traditional one, 40 to 208, with the Italian name under the number. A time signature with plus and minus above and below, beat squares in the site's yellow, a blue play button. Songs, timer, tap, quiet bars and the practice lesson are gone from the page; songs people saved stay in their accounts.
+## 27 December 2026 (test copy): what one live lesson showed
+- **Changed** (Alex): a homework line is no longer finished by playing it once. It needs 5 minutes on it that day, and a line that names parts of a study (arpeggios, then the lick chorus) needs every part. A line the teacher set for "3 times" goes by the times; with a pass mark of 95% they have to be back to back, and a slip starts the row again. Theory, ear and reading lines need the minutes too.
+- **Changed** (Alex): after a passed take the first button asks for more: "Go for 100%" under 95%, then "Try 10 faster". The next part or the next homework is under it.
+- **Fixed** (Alex): the listener took an F natural for an F sharp. A note now has to be at its pitch for a fair part of its length, and a slide through it doesn't count.
+- **Added** (Alex): a slider in the player's settings, Listening, for how far off a note may be: Relaxed, Easy, Medium, Close, Exact. A right note that is out of tune is shown in amber with how many cents flat or sharp it was.
+- **Fixed** (Alex): on a scan, a short first bar was drawn with extra rests in front that neither the photo nor Fix notes had. The page shows the bar as printed now, and Fix notes says how long the count goes on first.
+- **Fixed** (Alex): two fermatas on a scan that Fix notes didn't show. Fix notes shows a note's signs now, with a button to remove them, and two fermatas in one bar of a photo are taken as a misread and left out.
+- **Added** (Alex): after a wrong answer in theory and ear training a little card says what it is, how to work it out on this very question, and what the picked answer would have been. In ear training both can be heard. The sprint's clock waits. Not in the level tests.
+- **Fixed**: two saves to the account at the same moment could undo each other, so a finished line could open again the next day.
+- **Prevented**: every lesson card for every wrong answer is read by a check (tools/check_why.js); new checks for the homework rule (tools/check_well.js), the listener and the scan.
 
 ## 27 December 2026 (test copy): the level path and a bigger start button
 - **Added** (Alex, after watching a new student finish one level test and stop there): each level test now ends with the way to the next one, theory, then ear training, then sight-reading, and after the last with today's practice. My account starts a new student on it. Homework from the teacher stays on top. Piano leaves out sight-reading.

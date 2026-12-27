@@ -172,7 +172,7 @@
   function hwDaily(it) { var g = it && it.go; return g ? g.to !== "none" && !g.once : !!it && !/^\s*(please\s+)?(bring|buy|order|email|text|call|send|print|ask|pay|sign|get|pick up|book)\b/i.test(it.t || ""); }
   function hwView(it) {
     var o = {}, d = day(); Object.keys(it || {}).forEach(function (k) { o[k] = it[k]; }); if (!it || !hwDaily(it)) return o;
-    o.done = (it.days || []).indexOf(d) >= 0; if (!o.done) delete o.how; if (it.nd !== d) delete o.n; return o;
+    o.done = (it.days || []).indexOf(d) >= 0; if (!o.done) delete o.how; if (it.nd !== d) delete o.n; if (it.tk !== d) delete o.tk; if ((it.pp || {}).d !== d) delete o.pp; return o;
   }
   function hwRaw(it, c) {                                  // a change of today, written on the planner's own item
     var d = day(), daily = hwDaily(it), set = function (f, v) { if (v === null || v === undefined) delete it[f]; else it[f] = v; };
@@ -211,7 +211,7 @@
   }
   function hwAdd(tool, secs, label) {
     var i = hwLine(tool, String(label || "")); if (i < 0) { if (tool === "player") hwLoose(label, secs); return; }
-    var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(hwGet(), i); d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
+    var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(hwGet(), i); d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick"); hwTime(i);
   }
   // Minutes on a piece that is no homework line (yet): kept on this device by day, so that a student who practices first and says "this is my homework"
   // afterwards gets them (24 Dec 2026: 11 minutes on a scanned Chaconne, and the Chaconne line still said 0).
@@ -271,7 +271,7 @@
   function hwKeep(all, secs, now) {                             // all: the planners, newest first
     var p = all[0], slugs = [], h0 = jget("aam-hw"); if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
     all.slice(0, 12).forEach(function (x) { (x.items || []).forEach(function (it) { if (it.go && it.go.to === "tune" && slugs.indexOf(it.go.slug) < 0) slugs.push(it.go.slug); }); });
-    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried", "days", "nd", "pd"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, today: now || (h0 && h0.id === p.id ? h0.today : null), slugs: slugs, seen: !!p.seen, at: Date.now() }); fire("aam-hw-kept");
+    jput("aam-hw", { id: p.id, date: p.date, title: p.title, items: (p.items || []).map(function (it) { var o = { t: it.t, done: !!it.done, go: it.go || null }; ["how", "best", "bpm", "n", "clean", "from", "carried", "days", "nd", "pd", "tk", "pp", "pn"].forEach(function (f) { if (it[f]) o[f] = it[f]; }); var was = hwGoal(it) && hwBefore(all, it); if (was) o.prev = was; return o; }), secs: secs || {}, today: now || (h0 && h0.id === p.id ? h0.today : null), slugs: slugs, seen: !!p.seen, at: Date.now() }); fire("aam-hw-kept");
   }
   function hwSet(slug, i) {                                // this tune or scan is that line (-1: none of them; -2: ask again)
     var h = hwGet(), m = jget("aam-hw-map") || {}; if (!h) return; m[slug] = i === -2 ? "?" : i < 0 ? h.id : hwKey(h, i);
@@ -298,11 +298,21 @@
   }
   // How a line gets done (23 Dec 2026, Alex: "make sure students cant cheat the system"; "even if they fall off with the band that can still count as practicing"):
   //   passed     one take with enough of the notes right (80% unless the teacher set go.pass), at any speed; a finished round in theory, ear training or sight-reading
-  //   practiced  the microphone heard them play this page for go.min minutes (5)
+  //              AND go.min minutes (5) on the line today (27 Dec 2026, Alex: "they cant get the homework crossed off by just playing it once"; the minutes don't apply when the teacher set how many times).
+  //              A line that names parts of a study ("arpeggios, then the lick chorus") needs every part: pn, their names; pp, today's takes by part; tk, the day the takes were all there and only minutes were missing.
+  //              In a row: with go.times and a pass mark of 95 or more the takes must follow each other, and a take below the mark starts the row again (Alex: "3x back to back no mistakes").
+  //   practiced  the microphone heard them play this page for go.min minutes (5); twice as long when the line has parts
   //   self       marked by the student: only after go.min minutes on the line (piano, a microphone that doesn't work). A line that opens nothing can always be ticked.
   // On the planner's items: how, best (score), bpm, n (rounds). Heard seconds are filed beside the practice seconds as "<planner>_<line>h".
-  var hwNeed = function (it) { return 60 * ((it.go || {}).min || 5); }, hwPass = function (it) { return (it.go || {}).pass || 80; };
+  var hwNeed = function (it) { var m = (it.go || {}).min; return 60 * (m === 0 ? 0 : m || 5); }, hwPass = function (it) { return (it.go || {}).pass || 80; };
   function hwHeard(i) { return hwTotal(i + "h"); }
+  function hwRow(it) { return hwReps(it) > 1 && hwPass(it) >= 95; }                       // the takes must be back to back
+  function hwLeft(i, it) { return (it.go || {}).to === "tune" || (it.go || {}).to === "app" || (it.go || {}).to === "scan" || !it.go ? hwReps(it) > 1 && !(it.go || {}).min ? 0 : Math.max(0, hwNeed(it) - hwDay(i)) : 0; }      // seconds still to practice today
+  function hwPartsOk(it) { var pp = it.pp || {}; return (it.pn || []).filter(function (x) { return (pp[x.id] || {}).ok; }).length; }
+  function hwTime(i) {                                     // the minutes are full, and the takes were there already: now it is done
+    var h = hwGet(), it = h && h.items[i]; if (!it || it.done || !it.tk || hwLeft(i, it) > 0) return;
+    ga("aam_hw_done", { how: "passed" }); hwPut(i, { done: true, how: "passed", tk: null }).catch(function () {}); hwWell(i, { kind: "time" });
+  }
   function hwMay(it, secs) { return !it.go || it.go.to === "none" || secs >= hwNeed(it); }
   function hwSay(it, heard, you, date) { return [hwSay0(it, heard, you), hwTally(it, date)].filter(Boolean).join(" · "); }      // it: today's view with the planner's date, or a past week's line as it is stored
   function hwSay0(it, heard, you) {                         // what the student (you) or the teacher reads about a line that is done or tried
@@ -310,6 +320,7 @@
     if (hwGoal(it)) { var far = hwFar(it); return (it.done ? it.how === "passed" ? "Done ✓ " : it.how === "practiced" ? "Practiced ✓ " + Math.floor((heard || 0) / 60) + " min · " : "Marked by " + (you ? "you" : "student") + " · " : it.n && hwReps(it) > 1 ? it.n + " of " + hwReps(it) + " times · " : "") + far; }
     var score = it.best ? it.best + "%" + (it.bpm ? " at " + it.bpm + " bpm" : "") : "";
     if (it.done && it.how === "passed") return "Passed ★" + (score ? " " + score : "");
+    if (!it.done && it.pp && (it.pn || []).length) return hwPartsOk(it) + " of " + it.pn.length + " parts played well" + (score ? " · Best take " + score : "");
     if (it.done && it.how === "practiced") return "Practiced ✓ " + Math.floor((heard || 0) / 60) + " min" + (score ? ", best take " + score : "");
     if (it.done) return it.go && it.go.to !== "none" ? "Marked by " + (you ? "you" : "student") + (score ? ", best take " + score : "") : "";
     return [it.n && hwReps(it) > 1 ? it.n + " of " + hwReps(it) + " times" : "", score ? "Best take " + score : ""].filter(Boolean).join(" · ");
@@ -334,15 +345,16 @@
     var g = hwGoal(it), c = hwClean(it); if (!g) return ""; if (hwAtGoal(it)) return "Goal reached ★ " + g + " bpm"; if (!c) return "Goal " + g + " bpm";
     return (it.from && it.from < c ? "Started at " + it.from + ", now " + c : "Clean at " + c) + ", goal " + g;
   }
-  function hwPut(i, change) {                              // one line of the planner: shows at once everywhere; taken back if the account can't be reached
+  function hwPut(i, change) {                              // one line of the planner: shows at once everywhere; taken back if the account can't be reached. One after the other: two at once would each write the whole list, and the second would undo the first (27 Dec 2026: the minutes and a take finishing together)
     var h = hwGet(); if (!h || !h.items[i]) return Promise.reject(new Error("none"));
     var was = JSON.stringify(jget("aam-hw").items[i]), put = function (make) { var n = jget("aam-hw"); if (n && n.id === h.id && n.items[i]) { n.items[i] = make(n.items[i]); jput("aam-hw", n); } fire("aam-hw-change"); };
     put(function (it) { return hwRaw(it, change); }); if (/^sample-/.test(h.id)) return Promise.resolve();
-    return me().then(function (u) { if (!u) throw new Error("signed out"); return fb; }).then(function (o) {
+    var send = function () { return me().then(function (u) { if (!u) throw new Error("signed out"); return fb; }).then(function (o) {
       var ref = o.F.doc(o.db, "planners", h.id);
       return o.F.getDoc(ref).then(function (d) { var items = (d.data() || {}).items || [], it = items[i]; if (!it) throw new Error("gone");
         hwRaw(it, change); return o.F.updateDoc(ref, { items: items }); });
-    }).catch(function (e) { put(function () { return JSON.parse(was); }); throw e; });
+    }); };
+    return (hwPut.q = (hwPut.q || Promise.resolve()).catch(function () {}).then(send)).catch(function (e) { put(function () { return JSON.parse(was); }); throw e; });
   }
   function hwPassed(it) { return hwDaily(it) ? it.pd === day() : (it.best || 0) >= hwPass(it); }      // a good take of today (a tick taken off by mistake can go back on); yesterday's doesn't count for today
   function hwTick(i, on) {                                 // the student's own tick
@@ -361,26 +373,34 @@
   function hwHear(i, secs) {                               // the microphone heard them playing this page
     var h = hwGet(), it = h && h.items[i]; if (!it || !(secs > 0)) return;
     var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(h, i) + "h"; d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
-    if (!it.done && it.go && hwDay(i + "h") >= hwNeed(it)) { ga("aam_hw_done", { how: "practiced" }); hwPut(i, { done: true, how: "practiced" }).catch(function () {}); hwCheer(i, { kind: "practiced" }); }
+    hwTime(i); it = hwGet().items[i]; if (!it.done && it.go && hwNeed(it) && hwDay(i + "h") >= hwNeed(it) * ((it.pn || []).length > 1 ? 2 : 1)) { ga("aam_hw_done", { how: "practiced" }); hwPut(i, { done: true, how: "practiced" }).catch(function () {}); hwCheer(i, { kind: "practiced" }); }
   }
-  function hwTake(i, t) {                                  // a take was marked: t = { score, bpm, pass: it was the whole line, from its start; count: how many good times through; again: what Play it again does }
+  function hwFaster(bpm, top) { if (!(bpm > 0)) return 0; var b = Math.round(bpm / 5) * 5, cap = Math.max(120, top || 0); return b + 10 <= cap ? b + 10 : b + 4 < cap ? cap : 0; }      // Alex's own rule: clean, then ten faster
+  function hwTake(i, t) {                                  // a take was marked: t = { score, bpm, pass: it was the whole line, from its start; count: how many good times through; again: what Play it again does; part, parts: which part of the study it was, of which the line names; go(id): opens a part; top: the tune's own tempo }
     var h = hwGet(), it = h && h.items[i]; if (!it) return "";
-    var ok = t.pass && t.score >= hwPass(it), was = it.done && it.how === "passed", need = hwReps(it), c = {}, goal = hwGoal(it), old = hwClean(it), star = hwAtGoal(it), up = 0; if (t.pass && t.score > (it.best || 0)) { c.best = t.score; c.bpm = t.bpm || null; }
+    var ok = t.pass && t.score >= hwPass(it), was = it.done, need = hwReps(it), row = hwRow(it), c = {}, goal = hwGoal(it), old = hwClean(it), star = hwAtGoal(it), up = 0, P = t.parts && t.parts.length > 1 ? t.parts : null, n = 0, taken = false; if (t.pass && t.score > (it.best || 0)) { c.best = t.score; c.bpm = t.bpm || null; }
     if (ok && goal && t.bpm > 0) {                         // a clean take at a speed: the step, and every one below it
       var v = Math.min(300, Math.round(t.bpm)); hwSteps(it).concat(goal).forEach(function (x) { if (Math.abs(t.bpm - x) <= x * 0.03) v = x; });
       if (v > (it.clean || 0)) { c.clean = v; if (!it.from) c.from = v; } if (v > old) up = v;
     }
-    if (ok && !was) { c.n = Math.min(need, (it.n || 0) + Math.max(1, t.count || 1)); if (c.n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "passed", score: t.score }); } }
-    if (Object.keys(c).length) hwPut(i, c).catch(function () {}); if (!ok) return "";
+    var more = ok ? Math.max(1, t.count || 1) : 0;
+    if (P) {
+      if (JSON.stringify(it.pn || []) !== JSON.stringify(P)) c.pn = P; if (t.pass && P.some(function (x) { return x.id === t.part; })) {
+        var pp = JSON.parse(JSON.stringify(it.pp || {})), e = pp[t.part] = pp[t.part] || {}; pp.d = day(); if (!e.ok) e.n = ok ? Math.min(need, (e.n || 0) + more) : row ? 0 : e.n || 0; if (e.n >= need) e.ok = true; if (t.score > (e.b || 0)) e.b = t.score; if (ok && t.bpm > (e.f || 0)) e.f = Math.round(t.bpm);
+        c.pp = pp; n = e.n; taken = P.every(function (x) { return (pp[x.id] || {}).ok; }); }
+    } else if (ok && !was) { n = c.n = Math.min(need, (it.n || 0) + more); taken = n >= need; } else if (ok) { n = need; taken = true; } else if (row && t.pass && it.n && !was) c.n = null;
+    var left = hwLeft(i, it), fin = taken && !was && left <= 0; if (taken && !was && !fin) c.tk = day();
+    if (fin) { c.done = true; c.how = "passed"; c.tk = null; ga("aam_hw_done", { how: "passed", score: t.score }); }
+    if (Object.keys(c).length) hwPut(i, c).catch(function () {}); if (!ok) return row && t.pass ? "row" : "";
     it = hwGet().items[i] || it; var won = goal && !star && hwAtGoal(it); if (goal) ga("aam_hw_step", { bpm: c.clean || 0, goal: goal, reached: won ? 1 : 0 });
-    if (was && !(goal && (up || won))) return "again";
-    hwCheer(i, { kind: "passed", score: t.score, bpm: t.bpm, n: c.n || need, need: was ? 1 : need, again: t.again, goal: goal, at: goal ? up || Math.round(t.bpm || 0) : 0, won: won, first: !was, tempo: t.tempo }); return was ? "step" : c.done ? "passed" : "more";
+    hwWell(i, { kind: "take", score: t.score, bpm: t.bpm, n: Math.min(n, need), need: need, row: row, again: t.again, goal: goal, at: goal ? up || Math.round(t.bpm || 0) : 0, won: won, first: fin, was: was, tempo: t.tempo, part: P ? t.part : "", go: t.go, taken: taken, top: t.top });
+    return was ? up ? "step" : "again" : fin ? "passed" : n < need ? "more" : taken ? "time" : "part";
   }
   function hwRound(tool, score) {                          // theory, ear training, sight-reading: a round was finished
     var i = hwLine(tool), h = hwGet(), it = h && h.items[i]; if (!it || it.done) return;
     var fair = score >= 60, need = hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
-    if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
-    if (fair) hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need });
+    var wait = fair && n >= need && hwLeft(i, it) > 0; if (wait) c.tk = day(); else if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
+    if (fair) { if (wait) hwWell(i, { kind: "round", score: Math.round(score), n: need, need: 1, taken: true }); else hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need }); }
   }
   // The first Practice on a line with a goal tempo asks where to start. do: { tempo(bpm), learn() or null }
   function hwBegin(i, run) {
@@ -422,7 +442,8 @@
       two.appendChild(btn("go", "rec", "Record myself", "Your own speed", start("rec"))); two.appendChild(btn("go alt", "band", "With the band", "Two bars of count-in", start("band"))); d.appendChild(two);
       if (i < 0) { fact(ul, "You get: ", "every note marked, and a score."); fact(ul, "Private: ", "the recording stays on this device."); d.appendChild(ul); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row); return; }
       if (hwGoal(it) && !hwAtGoal(it)) fact(ul, "Gold star: ", "clean at " + hwGoal(it) + ". Any speed counts for this week.");
-      fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all." : ".")); fact(ul, "Or: ", min + " of practice with the microphone on."); d.appendChild(ul);
+      fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (hwRow(it) ? ", " + reps + " times in a row" : reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all" : "") + ". Go for 100%.");
+      if (hwNeed(it) && !(reps > 1 && !(it.go || {}).min)) fact(ul, "Done for today: ", ((it.pn || []).length > 1 ? "every part passed, and " : "a pass, and ") + min + " of playing."); d.appendChild(ul);
       row.appendChild(btn("stay", "mic", "Microphone not working?", "", mic)); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row);
     };
     var mic = function () {
@@ -433,6 +454,38 @@
     };
     main(); d.addEventListener("cancel", function (e) { e.preventDefault(); }); d.addEventListener("close", function () { d.remove(); });
     document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true });
+  }
+  // After every good take (27 Dec 2026, Alex, watching a student: "its asking the student to move on to the next homework instead of asking if they want to speed it up ... we should make kids strive for 100%"). The first
+  // button always asks for a little more: again until the times are there, then 100%, then ten faster (or the next step to the teacher's goal). The next part, or the next homework, is under it.
+  // o.kind: take | round | time (the minutes just filled up)
+  function hwWell(i, o) {
+    hwCheer.t && clearTimeout(hwCheer.t);
+    if (busyTool() || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy())) { hwCheer.t = setTimeout(function () { hwWell(i, o); }, 250); return; }
+    hwCheer.t = null; var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
+    var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3 6 20.6l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
+    var open = h.items.filter(function (x) { return !x.done; }).length, fin = o.kind === "time" || o.first, all = fin && !open, row = o.need > 1 && o.n < o.need, pn = it.pn || [], pp = it.pp || {}, partsLeft = pn.length > 1 ? pn.filter(function (x) { return !(pp[x.id] || {}).ok; }) : [], left = it.done ? 0 : hwLeft(i, it), mine = pn.filter(function (x) { return x.id === o.part; })[0];
+    var fast = o.kind !== "take" || row ? 0 : o.goal ? (hwAtGoal(it) ? 0 : hwUp(it)) : hwFaster(o.bpm, o.top), clean = o.score >= 95;
+    var title = all ? "All done for today!" : o.kind === "time" ? "Done for today!" : row ? "Clean! " + o.n + " of " + o.need + (o.row ? " in a row" : "") : o.need > 1 && o.row && !o.was ? o.need + " in a row!" : o.won ? "Goal speed reached!" : fin ? "Done for today!" : o.kind === "round" ? "Good round!" : o.score >= 100 ? "Perfect!" : clean ? "Clean!" : "You passed!"; if (o.goal && !o.won && !all && !row && o.at) title = (clean ? "Clean" : "Passed") + " at " + o.at + "!";
+    var d = el("dialog", "aam-hwc well" + (fin ? "" : " part") + (all ? " all" : "")), top = el("div", "big" + (fin ? "" : " small")); if (o.need > 1 && o.kind === "take") for (var k = 0; k < o.need; k++) { var c = el("i", k < o.n ? "on" + (k === o.n - 1 ? " new" : "") : ""); c.innerHTML = k < o.n ? STAR : String(k + 1); top.appendChild(c); } else top.innerHTML = STAR;
+    var tt = el("h2", "", title); tt.id = "aam-hwc-t"; d.setAttribute("aria-labelledby", "aam-hwc-t"); d.appendChild(top); d.appendChild(tt);
+    d.appendChild(el("p", "what", mine ? mine.name : it.t)); var res = [o.score ? o.score + (o.kind === "round" ? "% right" : "% of the notes right") : "", o.bpm ? Math.round(o.bpm) + " bpm" : ""].filter(Boolean).join("  ·  "); if (res) d.appendChild(el("p", "res", res));
+    if (o.goal) d.appendChild(hwLadder(it, o.at));
+    if (pn.length > 1) { var ps = el("ul", "ps"); pn.forEach(function (x) { var y = (pp[x.id] || {}).ok, l = el("li", y ? "on" : ""); l.appendChild(el("i", "", y ? "\u2713" : "")); l.appendChild(document.createTextNode(x.name)); ps.appendChild(l); }); d.appendChild(ps); }
+    if (!it.done && hwNeed(it) && !(hwReps(it) > 1 && !(it.go || {}).min)) { var need = hwNeed(it), got = Math.min(need, hwDay(i)), tm = el("div", "tm"), bar = el("div", "tb"), f = el("i"); f.style.width = Math.round(100 * got / need) + "%"; bar.appendChild(f); tm.appendChild(bar); tm.appendChild(el("span", "", left > 0 ? Math.floor(got / 60) + " of " + need / 60 + " minutes. " + (partsLeft.length ? "Every part and the minutes, then it's done for today." : Math.ceil(left / 60) + (left > 60 ? " more minutes" : " more minute") + " and it's done for today.") : need / 60 + " minutes done. " + partsLeft.length + (partsLeft.length === 1 ? " part to go." : " parts to go."))); d.appendChild(tm); }
+    if (fin && hwDaily(it)) { d.appendChild(hwDots(it, h.date)); var nw = d.querySelector(".aam-days .now"); if (nw) nw.classList.add("new"); d.appendChild(el("p", "count", "Day " + hwInWeek(it, h.date) + " this week. " + (all ? "Every line finished today. See you tomorrow!" : (h.items.length - open) + " of " + h.items.length + " finished today"))); }
+    var btns = [], add = function (k, label, small, fn) { btns.push([k, label, small, fn]); };
+    if (row) add("again", "Play it again (" + (o.need - o.n) + " to go)", "", function () { if (o.again) o.again(); });
+    else if (o.kind === "take" && !clean && o.again) add("again", "Go for 100%", "Same speed, every note", o.again);
+    else if (fast && o.tempo) add("up", "Try " + fast + " bpm", clean ? "You have it clean. A little faster?" : "", function () { ga("aam_hw_climb", { bpm: fast }); o.tempo(fast); });
+    else if (o.kind === "round" && left > 0) add("more", "Another round", "", function () {});
+    else if (o.kind === "take" && !it.done && left > 0 && o.again && !partsLeft.length) add("again", "Play it again", "", o.again);
+    var nx = hwNext(i); if (!row && partsLeft.length && o.go) { var nxt = partsLeft[0]; add("part", nxt.name, "Next part", function () { o.go(nxt.id); }); }
+    else if (it.done) { if (nx >= 0) add("next", h.items[nx].t, "Next homework", function () { hwGo(i); }); else add("list", "See my homework", "", function () { hwSheet(i); }); }
+    btns.slice(0, 2).forEach(function (x, k) { var b = el("button", "go" + (k ? " alt" : "")); b.setAttribute("data-c", x[0]); if (x[2] && /^Next/.test(x[2])) b.appendChild(el("small", "", x[2])); b.appendChild(el("span", "", x[1])); if (x[2] && !/^Next/.test(x[2])) b.appendChild(el("small", "", x[2])); b.onclick = function () { d.close(); x[3](); }; d.appendChild(b); });
+    var stay = el("button", "stay", o.kind === "take" ? "Look at my notes" : "Close"); stay.onclick = function () { d.close(); if (o.goal && o.tempo && o.at) o.tempo(o.at); }; d.appendChild(stay);
+    var calm = false; try { calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (!calm && (fin || o.won || o.score >= 100)) { var cf = el("div", "conf"), C = ["#e2b552", "#0c77ba", "#12805c", "#1da1f2", "#f0d48a"]; for (var q = 0; q < (all ? 70 : 38); q++) { var b = el("b"); b.style.cssText = "left:" + Math.random() * 100 + "%;background:" + C[q % 5] + ";--x:" + (Math.random() * 120 - 60) + "px;--r:" + Math.round(Math.random() * 900 - 450) + "deg;animation-delay:" + (Math.random() * 0.45).toFixed(2) + "s;animation-duration:" + (1.5 + Math.random() * 1.1).toFixed(2) + "s"; cf.appendChild(b); } d.appendChild(cf); setTimeout(function () { cf.remove(); }, 3400); }
+    d.addEventListener("close", function () { d.remove(); }); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true }); ga("aam_hw_cheer", { kind: o.kind, all: all ? 1 : 0, part: fin ? 0 : 1 });
   }
   // Well done (23 Dec 2026, Alex: "we should show the student that they passed ... reward them with something or give them an animation ... than allow them to
   // click the next one"). It waits until they have stopped playing. A star for every line of the homework; Next says what comes next.
@@ -509,6 +562,7 @@
       ".aam-hwc.pick{padding:20px 18px 10px}.aam-hwc.pick h2{font-size:21px}.aam-hwc.pick .two{display:grid;gap:10px;width:100%}.aam-hwc.pick .go{margin-top:0;background:#0c77ba;color:#fff}.aam-hwc.pick .go.alt{background:#fff;color:#0c6aa3;border:2px solid #0c77ba}.aam-hwc.pick .go small{font-weight:500}.aam-hwc.pick ul{list-style:none;margin:4px 0 0;padding:0;width:100%;display:grid;gap:4px;text-align:left;font-size:14.5px}.aam-hwc.pick li{margin:0}.aam-hwc.pick .how{text-align:left}" +
       ".aam-hwl{display:flex;gap:5px;width:100%}:is(.aam-hwl,#aam-hw-x) .st{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;min-height:36px;display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;border:1px solid #d9bf7c;border-radius:9px;background:#fff;color:#15181d;font:600 13.5px/1 " + F + ";-webkit-tap-highlight-color:transparent}:is(.aam-hwl,#aam-hw-x)>button{cursor:pointer}:is(.aam-hwl,#aam-hw-x) i{font-style:normal;font-size:11px}:is(.aam-hwl,#aam-hw-x) i:empty{display:none}:is(.aam-hwl,#aam-hw-x) .got{background:#e4f4ec;border-color:#9fd3b9;color:#0b5c41}:is(.aam-hwl,#aam-hw-x) .goal{background:#fbefcf;color:#6b5310}:is(.aam-hwl,#aam-hw-x) .goal.got{background:#e2b552;border-color:#e2b552;color:#15181d}:is(.aam-hwl,#aam-hw-x) .at{box-shadow:0 0 0 2px #0c77ba;border-color:#0c77ba}:is(.aam-hwl,#aam-hw-x) button:focus-visible{outline:3px solid #1da1f2;outline-offset:2px}" +
       ".aam-hwc .aam-hwl{margin-top:4px}.aam-hwc .big.small>svg{width:60px;height:60px}.aam-hwc .go.alt{background:#fff;border:2px solid #e2b552;margin-top:0}.aam-hwc .go[hidden]{display:none}.aam-hwc.pick .how.mid{text-align:center}.aam-hwc.start .num{font:700 44px/1 Poppins," + F + "}.aam-hwc.start input{width:100%;height:44px;margin:0;accent-color:#0c77ba}.aam-hwb.steps{flex-wrap:wrap}:is(.aam-hwb.steps,#aam-hw-x) .t.t{flex:1 1 0;width:0}.aam-hwb.steps .aam-hwl{flex:0 0 100%;padding:0 0 2px 4px}@media(min-width:640px){.aam-hwb.steps{flex-wrap:nowrap;max-width:680px}.aam-hwb.steps .aam-hwl{flex:0 1 290px;min-width:205px;order:1;padding:0}:is(.aam-hwb.steps,#aam-hw-x) .t.t{flex:1 0 145px}:is(.aam-hwb.steps,#aam-hw-x) .d.d{order:2;padding:0 12px}}@media(max-width:350px){:is(.aam-hwb.steps,#aam-hw-x) .d.d{padding:0 10px}:is(.aam-hwb.steps,#aam-hw-x) .s.s{font-size:11.5px;gap:3px}:is(.aam-hwb.steps,#aam-hw-x) .s svg{display:none}}" +
+      "@media(max-width:480px){.aam-hwb.tight .s svg,.aam-hwb.tight .s>span:first-of-type{display:none}.aam-hwb.tight .s>span:last-child{text-indent:-8px}.aam-hwb.tight .d.d{padding:0 12px}}@media(max-width:350px),(max-height:620px){.aam-hwc.well{padding:14px 16px 8px;gap:6px}.aam-hwc.well .big.small>svg{width:38px;height:38px}.aam-hwc.well .big i{width:42px;height:42px}.aam-hwc.well h2{font-size:22px}.aam-hwc.well .go{min-height:50px;margin-top:2px}}.aam-hwc.well .ps{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.aam-hwc.well .ps li{margin:0;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px 0 7px;border-radius:999px;border:1px solid #d6e6f2;color:#5b7083;font:600 13.5px/1 " + F + "}.aam-hwc.well .ps i{font-style:normal;width:17px;height:17px;border-radius:50%;border:1.5px solid #a9c3d6;display:grid;place-items:center;color:#fff;font:700 11px/1 " + F + "}.aam-hwc.well .ps .on{color:#0b5c41;background:#e4f4ec;border-color:#9fd3b9}.aam-hwc.well .ps .on i{background:#12805c;border-color:#12805c}.aam-hwc.well .tm{width:100%;display:grid;gap:6px;margin-top:4px;color:#5b7083;font-size:14px}.aam-hwc.well .tb{height:8px;border-radius:99px;background:#e3e9ee;overflow:hidden}.aam-hwc.well .tb i{display:block;height:100%;border-radius:99px;background:#12805c}.aam-hwc.well .go.alt{background:#fff;border:2px solid #e2b552}" +
       ".aam-hwc.pick .row{display:flex;flex-wrap:wrap;justify-content:space-between;width:100%}.aam-hwc.pick .row .stay{padding:0 2px;display:flex;align-items:center}.aam-hwc.pick .row .go{margin-top:6px}.aam-hwc.pick .row .go+.stay{margin:0 auto}@media(max-height:430px){.aam-hwc.pick .two{grid-template-columns:1fr 1fr}.aam-hwc.pick .two.three{grid-template-columns:1fr 1fr 1fr}}" +
       ".aam-hwc .conf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}.aam-hwc .conf b{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:aam-fall 2s ease-in both}@keyframes aam-fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}@keyframes aam-star{from{transform:scale(0) rotate(-50deg)}to{transform:none}}@keyframes aam-pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}" +
       "@media(max-height:430px){.aam-hwc{width:min(620px,calc(100vw - 32px));padding:12px 18px;gap:4px}.aam-hwc .big>svg,.aam-hwc.all .big>svg{width:48px;height:48px}.aam-hwc h2{font-size:20px}}@media(prefers-reduced-motion:reduce){.aam-hwc,.aam-hwc *{animation:none!important}}" +
@@ -558,9 +612,11 @@
     var t = el("button", "t"), s = el("span", "s"), m = el("span"), app = (it.go || {}).to === "app", b = el("button", "d" + (it.done ? " nx" : o.check ? " ck" : "")), nx = hwNext(i), need = hwNeed(it) / 60, gate = !!it.go && it.go.to !== "none";
     s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'; s.appendChild(el("span", "", "Homework " + (i + 1) + " of " + h.items.length)); s.appendChild(m);
     var show = function () {
-      var dl = hwDaily(it), n = Math.floor((dl ? hwDay(o.check ? i + "h" : i) : o.check ? hwHeard(i) : hwTotal(i)) / 60), said = hwSay0(it, dl ? hwDay(i + "h") : hwHeard(i), true); if (dl && it.done && !(hwGoal(it) && hwAtGoal(it))) { m.textContent = "· done today ✓"; return; }
-      if (hwGoal(it)) { m.textContent = "· " + (hwAtGoal(it) ? "goal reached ★" : it.done ? "done ✓" : hwReps(it) > 1 ? (it.n || 0) + " of " + hwReps(it) + " times" : Math.min(n, need) + "/" + need + " min"); return; }
-      m.textContent = it.done ? (said ? "· " + said.replace(/( at \d+ bpm|, best take.*)$/, "") : "") : app ? (hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) : it.best ? "· " + said : "") : gate && o.check && hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) + " times" : gate ? "· " + Math.min(n, need) + "/" + need + " min" + (it.best ? " · " + it.best + "%" : "") : n ? "· " + n + " min" : "";
+      box.classList.toggle("tight", !app && (!!(it.pp || it.tk) || it.done && !!o.check));
+      var dl = hwDaily(it), n = Math.floor((dl ? hwDay(i) : hwTotal(i)) / 60), mins = n >= need ? need + " min ✓" : n + "/" + need + " min", said = hwSay0(it, dl ? hwDay(i + "h") : hwHeard(i), true); if (dl && it.done && !(hwGoal(it) && hwAtGoal(it))) { m.textContent = "· done today ✓"; return; }
+      if (hwGoal(it)) { m.textContent = "· " + (hwAtGoal(it) ? "goal reached ★" : it.done ? "done ✓" : hwReps(it) > 1 ? (it.n || 0) + " of " + hwReps(it) + " times" : mins); return; }      // the minutes on this line today: the same ones that finish it
+      if (!it.done && (it.pp || it.tk) && !app) { m.textContent = "· " + ((it.pn || []).length > 1 ? hwPartsOk(it) + " of " + it.pn.length + " parts · " : "passed ✓ ") + mins; return; }
+      m.textContent = it.done ? (said ? "· " + said.replace(/( at \d+ bpm|, best take.*)$/, "") : "") : app ? (hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) : it.best ? "· " + said : "") : gate && o.check && hwReps(it) > 1 ? "· " + (it.n || 0) + " of " + hwReps(it) + " times" : gate ? "· " + mins + (it.best ? " · " + it.best + "%" : "") : n ? "· " + n + " min" : "";
       if (!it.done && !o.check && !app) b.classList.toggle("off", !hwMay(it, dl ? hwDay(i) : hwTotal(i)));
     };
     t.appendChild(s); t.appendChild(el("span", "p", it.t)); t.setAttribute("aria-label", "Homework list. Now: " + it.t); t.setAttribute("aria-haspopup", "dialog"); t.onclick = function () { hwSheet(i); };
@@ -575,7 +631,8 @@
         var was = box.querySelector(".aam-hwl"), l = hwLadder(it, o.now(), function (v) { o.tempo(v); ga("aam_hw_step_tap", { bpm: v }); }); var foc = was ? [].indexOf.call(was.children, document.activeElement) : -1; if (was) was.replaceWith(l); else box.appendChild(l); if (foc >= 0) l.children[foc].focus({ preventScroll: true }); };
       var plain1 = b.onclick, show1 = show; b.onclick = function () { if (it.done && climbing()) return o.check(); plain1(); }; show = function () { show1(); put(); }; box.classList.add("steps");
     }
-    box.appendChild(t); if (o.extra) box.appendChild(o.extra); if (!app || it.done) box.appendChild(b); if (box.classList.contains("steps")) show(); box.__show = show;      // an app marks its own line when a round is finished
+    if (it.done && o.check && !hwGoal(it) && nx >= 0) { var ck2 = el("button", "d", "Check me"); ck2.setAttribute("data-a", "more"); ck2.onclick = function () { o.check(); }; }      // done is no reason to stop: play it again, faster
+    box.appendChild(t); if (o.extra) box.appendChild(o.extra); if (ck2) box.appendChild(ck2); if (!app || it.done) box.appendChild(b); if (box.classList.contains("steps")) show(); box.__show = show;      // an app marks its own line when a round is finished
   }
   window.addEventListener("aam-hw-tick", function () { [].forEach.call(document.querySelectorAll(".aam-hwb"), function (b) { if (b.__show) b.__show(); }); });
   var hwOn = day(); function hwMidnight() { if (day() === hwOn) return; hwOn = day(); fire("aam-hw-change"); }      // a page left open overnight: yesterday's ticks come off
@@ -790,7 +847,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, take: hwTake, partsOk: hwPartsOk, left: hwLeft, row: hwRow, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }

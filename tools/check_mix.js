@@ -24,7 +24,7 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
   // answer the card on the table, right or wrong, and wait for the next one (a theory correction waits for a tap). Returns what the card was, and the tip the next one opened with
   const ans = async (p, right) => {
     const s = await st(p), i = right ? s.at : (s.at + 1) % s.n; s.tip = await said(p); await p.tap("#aam-cards .opt:nth-child(" + (i + 1) + ")");
-    for (let t = 0; t < 80; t++) { await p.waitForTimeout(60); const x = await st(p); if (!x || x.asked > s.asked && !x.lock) break; if (x.held && t > 6) await p.tap(C("ask")); }
+    for (let t = 0; t < 80; t++) { await p.waitForTimeout(60); const x = await st(p); if (!x || x.asked > s.asked && !x.lock) break; if (x.held) await p.evaluate(() => { const b = document.querySelector('[data-c="why-ok"]'); if (b) b.click(); }); }
     return s;
   };
   const play = async (p, pattern) => { const cards = []; for (let i = 0; i < 10; i++) { if (!(await st(p))) break; cards.push(Object.assign(await ans(p, pattern(i, cards)), { right: pattern(i, cards) })); } return cards; };

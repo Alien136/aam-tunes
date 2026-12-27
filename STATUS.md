@@ -1,5 +1,12 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## One live lesson: homework rule, listener, scan fixes, lessons after a wrong answer: TEST COPY (27 Dec 2026, waits for "ship")
+- **Homework** (account/header.js; the parts come from `lineParts` in player/aam-player.html): a line is done for the day when every named part is passed AND `go.min` (5) minutes are on it today. `go.times` replaces the minutes; `times` with `pass` 95 or more = in a row. On planner items: `pp` (takes by part), `pn` (part names), `tk` (takes there, minutes missing). `min: 0` = no minutes. The bar shows the same minutes that finish the line. The card after a take is `hwWell`. Saves go one after the other (`hwPut.q`). Checks: check_well 26, check_steps 27, check_days 20, check_homework 55.
+- **Listener** (player): `TUNE_W` and the slider `tune-w` (Relaxed 50 cents to Exact 12), kept as `aam-tune-w`; `ptGrade` wants the pitch for a fair part of the note; result `tune` = right note, out of tune, half credit. Check: check_record 77. Not tried on a real saxophone yet.
+- **Scan**: `padOf` (a pick-up bar's filler rests are not drawn), signs in Fix notes (`F.signs`, `F.ink`), two fermatas in one bar are left out. Check: check_ink 22; scan gate 47 of 47.
+- **Lessons after a wrong answer** (theory/cards.html): `WHY.<deck>`, `whyNote`, `teach`. Not in the level test. Check: check_why 61 (reads every lesson; `--show` prints samples).
+- To ship: account-header.js, account.html, cards.html, player.html, hunk by hunk with the level path below (the test player is ahead of the live one: PDF pages, scan kinds, staff tuner, 3/2 and 6/4, clarinet).
+
 ## Level path and start button: TEST COPY (27 Dec 2026, waits for "ship")
 - `AAM_ACCT.levels()`, `levelsLoad()` and `path(here, first)` in account/header.js: what is found so far and the card a test ends with. Used by sight/sight.html (warmDone), theory/cards.html (showPlaced, both apps) and account/page.html (drawNext). "Later" keeps `aam-lv-later` for the day. Check: tools/check_levels.js.
 - To ship: account-header.js, account.html, cards.html, sight.html (only the level lines: the test copy also has clarinet), player.html (only the start button's CSS block).
