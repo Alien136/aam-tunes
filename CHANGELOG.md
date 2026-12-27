@@ -7,6 +7,9 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (live): the dial metronome
+- **Changed** (Alex: "ship the one in beta right now"): /metronome/ is the dial. Turn the steel ring or tap a number; the scale is the traditional one, 40 to 208, with the Italian name under the number. A time signature with plus and minus above and below, beat squares in the site's yellow, a blue play button. Songs, timer, tap, quiet bars and the practice lesson are gone from the page; songs people saved stay in their accounts.
+
 ## 27 December 2026 (test copy): the level path and a bigger start button
 - **Added** (Alex, after watching a new student finish one level test and stop there): each level test now ends with the way to the next one, theory, then ear training, then sight-reading, and after the last with today's practice. My account starts a new student on it. Homework from the teacher stays on top. Piano leaves out sight-reading.
 - **Changed** (Alex): the player's start button is bigger and stands up out of the bar. The bar is slimmer by as much, so the music keeps its room.
