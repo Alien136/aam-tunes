@@ -1,5 +1,15 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## Account page, bubbles, menu motion and rewards: live (27 Dec 2026, "Ship the accounts and theory")
+- Released: `release/account.html` (the test copy without the "Studio policies" box and the clarinet level names), `release/account-header.js`, `release/cards.html`. Checked on the release files themselves: account 200, menu 34, homework 55, today 31, rewards 18, ear, cards and accounts.
+- The speaker (`data-c="snd"` in `theory/cards.html`) sets localStorage `aam-mute`; `AAM_CHEER` obeys it on every page. "Confetti for right answers" in the set-up sheet is `aam-cheer`.
+
+## Metronome, third design: TEST COPY (27 Dec 2026, /metronome/?beta)
+- Alex: "a super basic one", then "like you are looking at and handling a rolex". Our own drawing: a fluted gold bezel (canvas, `put()`), black sunray dial with applied markers (`dial()`), date-window time signature, blue Play. No maker's crown, name or dial.
+- One flute = one beat a minute = 6 degrees. The light (`LAMPS`) stands still and the flutes turn through it. Let go at speed and it runs on. A dry click for each step when the metronome is quiet, and the finger tick from before.
+- The speed counts the bottom note. Gone: songs, timer, clicks inside a beat, cross rhythm, Speed up, Quiet bars, the big view, Tap, the lesson. Saved songs stay in the account untouched. The only door to an account is the line after ten minutes in a day.
+- To ship: `metronome/metronome.html` to `release/metronome.html` (header words), change the words about saving songs on the sign-up page, Home, /practice-apps/ and Privacy, and film Home's metronome again (`tools/lab/film_home.js count`).
+
 ## Metronome with a free account: live (27 Dec 2026)
 - Released: `release/metronome.html` (same as the test copy), `release/account.html` and `release/account-header.js` (only the metronome's lines on top of v1.18; the "Studio policies" box stays in the test copy). Database rule published first; saving and removing a song checked with a real account.
 - Metronome is in the menu, beside the sign-up form, on Home and /practice-apps/ ("Six free apps", film `site/media/home-count.*`, made with `tools/lab/film_home.js count`), and linked at the bottom of the Shop. Page changes: `site/patches/`.

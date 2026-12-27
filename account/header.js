@@ -773,7 +773,7 @@
 
 // ---- the reward (27 Dec 2026, Alex: "shouldn't we get rewarded with a sound bite or an explosion of confetti when I get the questions correct"). AAM_CHEER(1, button): a right answer, a few pieces from the
 // button and two soft notes that climb a step with every right answer in a row. 2: five in a row. 3: the day's question, a finished round, today all done: the whole screen. Every piece is drawn here: gold, blue and
-// white paper and small notes. { soft: true } (ear training): no pitch, so it can't disturb what they are listening for. Off: localStorage "aam-cheer" = "0". Less motion asked for: sound only.
+// white paper and small notes. { soft: true } (ear training): no pitch, so it can't disturb what they are listening for. Off: localStorage "aam-mute" = "1" (the sound, the small speaker beside the cards), "aam-cheer" = "0" (the confetti). Less motion asked for: sound only.
 (function () {
   "use strict"; if (window.AAM_CHEER) return; var AC = null, cv = null, ctx, bits = [], raf = 0, lastT = 0, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)"), COL = ["#e2b552", "#f3d486", "#1677bd", "#7cc6f4", "#15181d", "#ffffff"], STEP = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   function on() { try { return localStorage.getItem("aam-cheer") !== "0"; } catch (e) { return true; } }
@@ -796,7 +796,7 @@
     if (bits.length) raf = requestAnimationFrame(frame); else { raf = 0; cv.remove(); cv = null; }
   }
   window.AAM_CHEER = function (k, el, o) {
-    o = o || {}; if (!on()) return; if (!o.mute) sound(k, o.run, o.soft); try { if (navigator.vibrate) navigator.vibrate(k === 1 ? 8 : k === 2 ? [8, 40, 12] : [10, 50, 10, 50, 24]); } catch (e) {} if (still && still.matches) return;
+    o = o || {}; var mute = false; try { mute = localStorage.getItem("aam-mute") === "1"; } catch (e) {} if (!o.mute && !mute) sound(k, o.run, o.soft); if (o.still || !on()) return; try { if (navigator.vibrate) navigator.vibrate(k === 1 ? 8 : k === 2 ? [8, 40, 12] : [10, 50, 10, 50, 24]); } catch (e) {} if (still && still.matches) return;
     if (!cv) { cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); cv.id = "aam-cheer"; cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none"; document.body.appendChild(cv); ctx = cv.getContext("2d"); size(); }
     var i, b = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight * .4, width: 0, height: 0 }, x = b.left + b.width / 2, y = b.top + b.height / 2, n = k === 1 ? 16 : k === 2 ? 46 : 70;
     for (i = 0; i < n; i++) { var a = -Math.PI / 2 + (Math.random() - .5) * (k === 1 ? 2.5 : 2.9), v = (k === 1 ? 230 : 330) + Math.random() * (k === 1 ? 210 : 420); piece(x + (Math.random() - .5) * b.width * .7, y, Math.cos(a) * v, Math.sin(a) * v, k > 1); }

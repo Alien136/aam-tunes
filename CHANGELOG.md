@@ -10,6 +10,10 @@ moves that block under the new version when Alex says "ship".
 ## v1.18.1 · 2026-12-27
 
 ### Added
+
+- My account: a Today row (homework, theory, ear, reading) that ticks itself off, days in a row over all apps, and a cheer once a day when all of it is done.
+- Theory and ear training: a sound and confetti for right answers, more for five in a row and for the daily question. A small speaker in the top right corner switches the sound off, and it stays off.
+- The bottom menu folds away in one smooth move, and small bubbles show what is still open today.
 - The metronome card has a button, "Open the full metronome": it opens the metronome's own page (/metronome/) at this tune's speed, and the tune stays open behind it (Alex, 27 Dec 2026).
 - Checked as a release: 842 tunes on 4 screen sizes, 59 student checks and all feature checks. The feature checks ran in parts, because the long run reached its time limit.
 

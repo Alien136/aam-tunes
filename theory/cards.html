@@ -59,6 +59,7 @@
 /* the home screen (22 Dec 2026): one deck a row. Tap the deck to start; its level is a button of its own */
 #aam-cards header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 #aam-cards header p { font-size: 14px; color: var(--muted); }
+#aam-cards .snd { flex: none; width: 44px; height: 44px; margin: -4px -10px -4px 0; display: grid; place-items: center; color: #5b7083; border-radius: 50%; } #aam-cards .snd svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } #aam-cards .snd .b { fill: currentColor; stroke: none; } #aam-cards .snd[aria-checked="true"] .x, #aam-cards .snd[aria-checked="false"] .w { display: none; } #aam-cards .snd[aria-checked="false"] { color: #8496a5; }
 #aam-cards .chip { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
 #aam-cards .chv { width: 12px; height: 12px; flex: none; transition: transform .15s; } #aam-cards [aria-expanded="true"] > .chv { transform: rotate(180deg); }
 #aam-cards .decks { display: grid; gap: 10px; }
@@ -118,6 +119,7 @@
   <header>
     <div><button class="back" type="button" data-c="back" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All topics</button><h1 data-c="title">Theory cards</h1><p data-c="title-sub" hidden></p></div>
     <button class="chip" type="button" data-c="chip" aria-expanded="false" aria-controls="aam-cards-set"></button>
+    <button class="snd" type="button" data-c="snd" role="switch" aria-label="Sound for right answers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M3.200 9.900c0-.6.4-1 1-1h2.900l4.200-3.600c.7-.6 1.700-.1 1.700.8v11.800c0 .9-1 1.400-1.700.8l-4.200-3.600H4.200c-.6 0-1-.4-1-1z"/><path class="w" d="M16.200 9.200a4.200 4.200 0 0 1 0 5.600M18.900 6.700a7.900 7.900 0 0 1 0 10.600"/><path class="x" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
   </header>
 
   <section class="panel" data-c="first" hidden>
@@ -129,7 +131,7 @@
     <div class="grp"><div class="lbl">Instrument</div><div class="seg wrap" data-c="inst"></div></div>
     <div class="grp" data-c="clef-grp"><div class="lbl">Clef</div><div class="seg" data-c="clef"></div></div>
     <div class="grp" data-c="round-grp"><div class="lbl">Round</div><div class="seg" data-c="round"></div></div>
-    <div class="grp"><div class="lbl">Sound and confetti for right answers</div><div class="seg" style="--k:2" data-c="cheer"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
+    <div class="grp"><div class="lbl">Confetti for right answers</div><div class="seg" style="--k:2" data-c="cheer"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
     <button class="link" type="button" data-c="retest" hidden>Find my level again</button>
     <p class="muted" style="font-size:12px">Piano sound: Salamander Grand Piano by Alexander Holm, CC BY 3.0.</p>
   </section>
@@ -888,7 +890,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     return o + (mode === "name" ? nt(27, 22, true) : nt(11, 34) + nt(27, 22) + nt(43, 10)) + "</svg>";
   }
   var openLv = "";                                          // the deck whose level list is open
-  function show(what) { ["first", "decks", "game", "done", "placed"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; $("back").hidden = what !== "decks" || !topic; if (what !== "decks") setOpen(false); }
+  function show(what) { ["first", "decks", "game", "done", "placed"].forEach(function (k) { $(k).hidden = k !== what; }); $("chip").hidden = what !== "decks"; $("snd").hidden = what !== "game" && what !== "done"; $("back").hidden = what !== "decks" || !topic; if (what !== "decks") setOpen(false); }
   function setOpen(on) { $("set").hidden = !on; $("chip").setAttribute("aria-expanded", String(on)); }
   function title(h, sub) { $("title").textContent = h; $("title-sub").textContent = sub || ""; $("title-sub").hidden = !sub; }
   function foot() {
@@ -1059,6 +1061,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   $("game").addEventListener("click", function (e) { if (G && G.held && !G.card.opts[0].p && Date.now() - G.held > 300 && !e.target.closest("[data-c=quit], .hearit")) go(); });      // after a wrong answer: read it, then tap to go on
   (function () { var box = $("cheer"), draw = function () { var v = "1"; try { v = localStorage.getItem("aam-cheer") === "0" ? "0" : "1"; } catch (e) {} [].forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === v)); }); };
     [].forEach.call(box.children, function (b) { b.onclick = function () { try { localStorage.setItem("aam-cheer", b.dataset.v); } catch (e) {} draw(); if (b.dataset.v === "1") CHEER(1, b, 0); }; }); draw(); })();
+  // the small speaker beside the cards (27 Dec 2026, Alex: "so people can opt out. Make it small and non invasive"): the reward's sound, not the music of a card. "aam-mute" = "1" is off, on every page
+  (function () { var b = $("snd"), off = function () { try { return localStorage.getItem("aam-mute") === "1"; } catch (e) { return false; } }, draw = function () { b.setAttribute("aria-checked", String(!off())); }; b.onclick = function () { try { localStorage.setItem("aam-mute", off() ? "0" : "1"); } catch (e) {} draw(); if (!off() && window.AAM_CHEER) window.AAM_CHEER(1, b, { soft: EARS, still: true }); }; draw(); })();
   $("chip").onclick = function () { setOpen($("set").hidden); };
   document.addEventListener("keydown", function (e) {      // a keyboard: 1 to 4 pick an answer; on letter cards the letter itself does too
     if (!G || e.metaKey || e.ctrlKey || e.altKey) return;

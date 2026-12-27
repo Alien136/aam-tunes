@@ -174,6 +174,17 @@
 @media (max-width:759px){#aam-sight .wkc{--wk:38px;grid-template-columns:minmax(0,1fr) 132px;column-gap:14px;padding:14px 16px 2px;align-items:end}#aam-sight .wkc h2{grid-column:1}#aam-sight .wkc .wn1{grid-column:1}#aam-sight .wkc .wn1 b{display:block;font-size:24px}#aam-sight .wkc .week{grid-column:2;grid-row:1/3;height:58px;gap:5px;margin:0}#aam-sight .wkc .dd{grid-column:1/-1;border-top:1px solid var(--line)}}
 @media (min-width:1000px){#aam-sight .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:480px){#aam-sight .next{padding:18px 16px 12px;border-radius:18px}#aam-sight .next .st0{width:100%}#aam-sight .next .dd{border:0;width:100%;justify-content:space-between;padding:0 2px;min-height:44px}#aam-sight .next .sp span{padding:7px 10px}}
+/* Today, seen at a glance (27 Dec 2026, Alex: "get students to engage more", "daily questions ... more apparent", "make the motions look more expensive"): the small things to do today in a row under the one big thing; each
+   turns green when it is done. The movement is the page's own numbers arriving: the bars grow, the minutes count up, and one glint crosses the gold button. Nothing moves twice. */
+#aam-sight{--e:cubic-bezier(.32,.72,0,1);--sp:cubic-bezier(.3,1.35,.5,1)}
+#aam-sight .tdy{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding-top:12px;border-top:1px solid #333c47}#aam-sight .tdy a,#aam-sight .tdy button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#262c34;color:#fff;font:600 14.5px/1.15 var(--body);padding:0 6px;min-width:0;-webkit-tap-highlight-color:transparent}
+#aam-sight .tdy i{flex:none;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid #e2b552;display:grid;place-items:center;font:700 11px/1 var(--body);font-style:normal}#aam-sight .tdy .ok{background:#1d3527;color:#c3ecd0}#aam-sight .tdy .ok i{background:#3fae6e;border-color:#3fae6e;color:#0d1f14}#aam-sight .tdy :focus-visible{outline:3px solid #7cc6f4;outline-offset:2px}
+#aam-sight .flame{width:15px;height:15px;vertical-align:-2px;margin-right:3px}#aam-sight .wn1 .st{color:#a8480a;font-weight:600;white-space:nowrap}
+#aam-sight .next .st0{position:relative;overflow:hidden}
+@media (prefers-reduced-motion:no-preference){#aam-sight .bar i{transition:width 1s var(--e)}#aam-sight .week.grow i{animation:ah-grow .7s var(--sp) both;transform-origin:50% 100%;animation-delay:calc(var(--n)*55ms)}@keyframes ah-grow{from{transform:scaleY(0)}}
+#aam-sight .next .st0:after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:ah-glint 1.1s var(--e) 1s 1 both}@keyframes ah-glint{to{left:130%}}
+#aam-sight .drawer:not([hidden]){animation:ah-drop .34s var(--e)}@keyframes ah-drop{from{opacity:0;transform:translateY(-10px)}}#aam-sight .cv{transition:transform .3s var(--e)}#aam-sight .seg button{transition:background-color .25s,color .25s}
+#aam-sight .next .st0,#aam-sight .tdy a,#aam-sight .tdy button,#aam-sight .wkh.st{transition:transform .25s var(--e)}#aam-sight .next .st0:active,#aam-sight .tdy a:active,#aam-sight .tdy button:active,#aam-sight .wkh.st:active{transform:scale(.96);transition-duration:.08s}#aam-sight .tdy .now i{animation:ah-tick .5s var(--sp)}@keyframes ah-tick{from{transform:scale(0)}}}
 /* more on one phone screen (27 Dec 2026, Alex: "I like how big it is but it feels like we can fit more info onto the screen"): the numbers stay big, the empty rows go. Every tap target stays 44 px. */
 @media (max-width:759px){
 #aam-sight .top{flex-wrap:nowrap;gap:10px}#aam-sight .top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#aam-sight .top:has(.seg:not([hidden])) h1{font-size:21px}#aam-sight .top .seg{flex:none;padding:3px}#aam-sight .top .seg button{padding:0 13px;font-size:14px;white-space:nowrap}
@@ -199,7 +210,7 @@
       <div class="r1">
         <section class="next" data-r="next" aria-label="Next up"></section>
         <section class="panel wkc" data-r="prac-box"><h2>This week</h2>
-          <p class="wn1"><b data-r="pr-week">0 min</b> <span>on <span data-r="pr-days">0</span> <span data-r="pr-days-t">days</span></span></p>
+          <p class="wn1"><b data-r="pr-week">0 min</b> <span data-r="pr-on">on <span data-r="pr-days">0</span> <span data-r="pr-days-t">days</span></span><span class="st" data-r="pr-st" hidden></span></p>
           <div class="week" data-r="pr-chart" aria-hidden="true"></div>
           <button type="button" class="dd txt" data-d="pr" aria-expanded="false" aria-controls="dr-pr">What I practiced <i class="cv" aria-hidden="true"></i></button></section>
       </div>
@@ -321,6 +332,17 @@
     }
     return n;
   }
+  // Days in a row over every app: a minute of practice, a daily question or a line read. The same two rest days a week as sight-reading, so one missed day takes nothing away.
+  var qdays = {};
+  function allStreak() {
+    var on = {}; (practice || []).forEach(function (o) { if (o.total >= 60) on[o.day] = 1; }); Object.keys(qdays).forEach(function (d) { on[d] = 1; }); Object.keys(save.days || {}).forEach(function (k) { if (save.days[k] > 0) { var m = k.split("-"); on[m[0] + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2)] = 1; } });
+    var d = new Date(), n = 0, rest = {}, k; d.setHours(12, 0, 0, 0); if (!on[isoDay(d)]) d.setDate(d.getDate() - 1);
+    for (k = 0; k < 400; k++) { if (on[isoDay(d)]) n++; else { var mon = new Date(d.getTime()); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); var wk = isoDay(mon); if ((rest[wk] || 0) >= 2) break; rest[wk] = (rest[wk] || 0) + 1; } d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function drawStreak() { var n = allStreak(), on = n >= 2; $("pr-st").hidden = !on; $("pr-on").hidden = on; if (on) $("pr-st").innerHTML = '<svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e8590c" d="M12 2c1 3.2-1.6 4.8-1.6 7.4 0 1.3.9 2.3 2 2.3 1.4 0 2.2-1.3 1.9-3.2C17 10.5 19 13.4 19 16a7 7 0 0 1-14 0c0-3.4 2.3-5.4 3.6-7.2C10.3 6.5 11.3 4.4 12 2z"/></svg>' + n + " days in a row"; }
+  var STILL = matchMedia("(prefers-reduced-motion: reduce)").matches, weekWas = "";
+  function countUp(el, to) { var t0 = 0; if (STILL || to < 120) { el.textContent = mins(to); return; } (function f(t) { t0 = t0 || t; var p = Math.min(1, (t - t0) / 900), q = 1 - Math.pow(1 - p, 4); el.textContent = mins(to * q); if (p < 1) requestAnimationFrame(f); else el.textContent = mins(to); })(performance.now()); }
   var ACCT_PAGE = true;                                   // tells the shared sign-in code it is on the My account page
   // the site's own band at the top of the page ("My account"), when there is one
   var band = [].filter.call(document.querySelectorAll("h1, h2"), function (h) { return !root.contains(h) && !h.closest("header, footer") && /^\s*My account\s*$/i.test(h.textContent); })[0] || null;
@@ -373,14 +395,15 @@
     if (!practice) return;
     var week = practice.slice(0, 7), tot = 0, days = 0, by = { player: 0, theory: 0, ear: 0, sight: 0 }, scans = 0, tunes = {};
     week.forEach(function (o) { tot += o.total; if (o.total >= 60) days++; Object.keys(by).forEach(function (k) { by[k] += o[k]; }); scans += o.scans; Object.keys(o.tunes).forEach(function (s) { tunes[s] = (tunes[s] || 0) + o.tunes[s]; }); });
-    $("pr-week").textContent = mins(tot); $("pr-days").textContent = days; $("pr-days-t").textContent = days === 1 ? "day" : "days";
-    var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); ch.innerHTML = "";
-    week.slice().reverse().forEach(function (o) {
+    drawStreak(); var sig = week.map(function (o) { return o.total; }).join(), firstWeek = !weekWas; if (weekWas !== sig) { if (firstWeek) countUp($("pr-week"), tot); else $("pr-week").textContent = mins(tot); } $("pr-days").textContent = days; $("pr-days-t").textContent = days === 1 ? "day" : "days";
+    var max = Math.max.apply(null, week.map(function (o) { return o.total; }).concat([600])), ch = $("pr-chart"); if (weekWas !== sig) { ch.innerHTML = ""; ch.classList.toggle("grow", firstWeek); }
+    if (weekWas !== sig) week.slice().reverse().forEach(function (o, n) {
       var c = document.createElement("div"), bar = document.createElement("i"), lab = document.createElement("span");
-      bar.style.height = "max(3px, calc(var(--wk, 80px) * " + (o.total / max).toFixed(3) + "))"; if (o.total < 60) bar.className = "none";
+      bar.style.height = "max(3px, calc(var(--wk, 80px) * " + (o.total / max).toFixed(3) + "))"; if (o.total < 60) bar.className = "none"; bar.style.setProperty("--n", n);
       var dd = new Date(o.day + "T12:00:00"); lab.textContent = DAYN[dd.getDay()].charAt(0) + (o.day === isoDay(Date.now()) ? "·" : "");
       c.title = DAYN[dd.getDay()] + ": " + mins(o.total); c.appendChild(bar); c.appendChild(lab); ch.appendChild(c);
     });
+    weekWas = sig;
     var parts = Object.keys(by).filter(function (k) { return by[k] >= 60; }).map(function (k) { return "<span>" + TOOLN[k] + " <b>" + mins(by[k]) + "</b></span>"; });
     if (scans) parts.push("<span>Pages scanned <b>" + scans + "</b></span>");
     $("pr-tools").innerHTML = parts.length ? parts.join("") : "<span>Nothing yet this week. Open the play-along, theory or sight-reading to start.</span>";
@@ -398,6 +421,8 @@
     var local = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }, top = function (m) { var n = 0; ["th", "now"].forEach(function (f) { var o = (m || {})[f] || {}; Object.keys(o).forEach(function (i) { n = Math.max(n, +o[i] || 0); }); }); return n; };
     Promise.all(["theory", "ear"].map(function (n) { return A.dataGet(n).then(function (v) { return v || {}; }, function () { return {}; }); })).then(function (got) {
       var today = isoDay(Date.now()), mine = got.map(function (v, i) { var m = local(i ? "aam-ear" : "aam-cards"), q = Object.assign({}, v.qd || {}, m.qd || {}); return { q: q, lv: Math.max(top(v), top(m)) }; });
+      qdays = Object.assign({}, mine[0].q, mine[1].q); drawStreak(); quest = mine.map(function (m) { return { lv: m.lv, done: today in m.q }; });
+      try { localStorage.setItem("aam-q", JSON.stringify({ d: today, theory: quest[0].done, ear: quest[1].done })); window.dispatchEvent(new Event("aam-day-kept")); } catch (e) {}      // answered on another device: the bubbles here know it too
       box.innerHTML = ""; $("day2").innerHTML = "";
       [["Theory", "/theory/" + (beta ? "?beta&today" : "?today")], ["Ear training", (beta ? "/theory/?beta&ear&today" : "/ear-training/?today")]].forEach(function (x, i) {
         var m = mine[i], done = today in m.q, a = document.createElement("a"), t = document.createElement("span"), b = document.createElement("b"), s = document.createElement("small"), g = document.createElement("i");
@@ -411,6 +436,7 @@
   }
   window.addEventListener("pageshow", function (e) { if (e.persisted) drawToday(); });
   // ---- the board: what is next, the tiles, and one drawer open at a time
+  var quest = null, wasDone = {};
   var day = { th: "", ear: "" }, BT = /[?&]beta(=|&|$)/.test(location.search), WEB = "https://alexattardmusic.com", APPQ = { th: "/theory/" + (BT ? "?beta" : ""), ear: BT ? "/theory/?beta&ear" : "/ear-training/", si: "/sight/" + (BT ? "?beta" : ""), mu: "/play/" + (BT ? "?player=test&beta" : "") };
   function drawer(k) {                                     // k: which one to open ("" closes them all)
     [].forEach.call(root.querySelectorAll(".drawer"), function (d) { var me = d.getAttribute("data-r") === "dr-" + k && d.hidden; d.hidden = !me; });
@@ -427,6 +453,17 @@
   links($("lk-th"), [["Open theory", APPQ.th]]); links($("lk-ear"), [["Open ear training", APPQ.ear]]); links($("lk-mu"), [["All play-alongs", APPQ.mu], ["Scan a page of my music", "/play/?first=1" + (BT ? "&player=test&beta" : "")]]);
   $("t-si-go").href = WEB + APPQ.si; $("t-mu-go").href = WEB + APPQ.mu; $("t-mu-go").textContent = "Open"; $("t-mu-bar").parentNode.classList.add("none"); $("st-go").href = WEB + APPQ.si;
   function hwNow(it) { var H = window.AAM_ACCT && window.AAM_ACCT.hw; return H && H.view ? H.view(it) : it; }      // today's view of a homework line: done means done today (24 Dec 2026)
+  function readToday() { return (save.days || {})[dayKey(new Date())] > 0; }
+  function allDone(left) { return !!quest && !left && quest[0].done && quest[1].done && readToday(); }
+  function today(box, hw) {                                // the row under the big button: homework, the two questions, one line of reading
+    if (!quest) return; var row = document.createElement("div"), B = "https://alexattardmusic.com", list = []; row.className = "tdy"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Today");
+    if (hw && hw.of) list.push(["hw", hw.left ? hw.of - hw.left + " of " + hw.of : "Lesson", !hw.left, ""]);
+    list.push(["th", "Theory", quest[0].done, day.th || B + APPQ.th], ["ear", "Ear", quest[1].done, day.ear || B + APPQ.ear], ["si", "Reading", readToday(), B + APPQ.si]);
+    list.forEach(function (x) { var e = document.createElement(x[3] ? "a" : "button"), i = document.createElement("i"); if (x[3]) e.href = x[3]; else { e.type = "button"; e.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); }; } e.setAttribute("data-t", x[0]); i.textContent = x[2] ? "✓" : ""; i.setAttribute("aria-hidden", "true"); e.appendChild(i); e.appendChild(document.createTextNode(x[1])); e.className = (x[2] ? "ok" : "") + (x[2] && wasDone[x[0]] === false ? " now" : ""); wasDone[x[0]] = x[2];
+      e.setAttribute("aria-label", { hw: "Homework: " + x[1], th: "Today's theory question", ear: "Today's ear training question", si: "One line of sight-reading" }[x[0]] + (x[2] ? ", done today" : "")); e.addEventListener("click", function () { track("aam_today_tap", { part: x[0], done: x[2] ? 1 : 0 }); }); row.appendChild(e); });
+    box.appendChild(row);
+    if (allDone(hw ? hw.left : 0) && window.AAM_CHEER) { var k = isoDay(Date.now()), w = ""; try { w = localStorage.getItem("aam-today-cheer"); localStorage.setItem("aam-today-cheer", k); } catch (e) {} if (w !== k) { track("aam_today_done", {}); setTimeout(function () { window.AAM_CHEER(3, box, { mute: true }); }, 500); } }
+  }
   function drawNext() {                                    // one thing to do, ready to go: the first homework line that is left; no homework: today's question, then sight-reading
     var box = $("next"), p = plans[0], items = p && p.items || [], HW = window.AAM_ACCT && window.AAM_ACCT.hw, left = items.map(function (it, i) { return { it: hwNow(it), i: i }; }).filter(function (x) { return !x.it.done && !(x.it.go && x.it.go.to === "none"); }), x = left[0], done = items.filter(function (i) { return hwNow(i).done; }).length;
     var add = function (par, tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; par.appendChild(e); return e; }, act, st, open = !$("dr-hw").hidden; box.innerHTML = "";
@@ -436,10 +473,12 @@
       sub.textContent = g ? "One clean take at " + at + " finishes it for " + (dl ? "today." : "this week.") + (days ? " " + days + " so far." : "") : s >= 60 ? mins(s) + " practiced " + (dl ? "today." : "so far.") : days ? days + ". Keep it going." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
       if (g) { var row = add(box, "div", "sp"); sp.forEach(function (v) { var got = (x.it.clean || 0) >= v * 0.97; add(row, "span", (got ? "got" : v === at ? "at" : "") + (v === g && !got ? " goal" : ""), v + (got ? " ✓" : v === at ? " now" : v === g ? " goal" : "")); }); }
       href = ls.length === 1 ? ls[0][1] : ""; label = s >= 60 ? "Continue" : "Start";
-    } else if (items.length) { h.textContent = left.length ? "Your homework" : "Today's homework is done!"; sub.textContent = "See you tomorrow. Still warm? One more thing."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
+    } else if (items.length) { h.textContent = left.length ? "Your homework" : allDone(0) ? "That's today done!" : "Today's homework is done!"; sub.textContent = allDone(left.length) ? "See you tomorrow. Everything here is ticked." : "Still warm? One more thing."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
     else if (day.th || day.ear) { h.textContent = "Today's question"; sub.textContent = "One quick question at your level."; href = day.th || day.ear; label = "Answer"; }
+    else if (allDone(left.length)) { h.textContent = "That's today done!"; sub.textContent = "See you tomorrow. Still warm? Play something you like."; href = WEB + APPQ.mu; label = "Play"; }
     else { h.textContent = save.total ? "Sight-read one line" : "Find your reading level"; sub.textContent = save.total ? "You're on " + $("st-level").textContent.replace(/ of .*/, "").toLowerCase() + "." : "Play a short warm-up and see where you start."; href = WEB + APPQ.si; }
     act = add(box, "div", "act"); st = add(act, href ? "a" : "button", "st0", label); if (href) { st.href = href; } else { st.type = "button"; st.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); var how = root.querySelectorAll(".plan:not(.old) .hw li")[x ? x.i : 0], b = how && how.querySelector("button.pr"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }; }
+    today(box, items.length ? { n: done, of: items.filter(function (i) { return !(i.go && i.go.to === "none"); }).length, left: left.length } : null);
     st.addEventListener("click", function () { track("aam_next_start", { to: x ? (x.it.go || {}).to || "choose" : "free" }); });
     if (plans.length) { var dd = add(act, "button", "dd"); dd.type = "button"; dd.setAttribute("data-d", "hw"); dd.setAttribute("aria-controls", "dr-hw"); dd.setAttribute("aria-expanded", String(open)); add(dd, "span", "", "All homework, " + done + " of " + items.length + " done today"); add(dd, "i", "cv").setAttribute("aria-hidden", "true"); }
   }
