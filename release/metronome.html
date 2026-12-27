@@ -214,11 +214,28 @@
     ["pointerup", "pointercancel"].forEach(function (n) { e.addEventListener(n, function () { if (held) { held = false; setVol(S.vol, true); } }); });
     e.addEventListener("keydown", function (v) { var d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[v.key]; if (d) { v.preventDefault(); setVol(S.vol + d, true); } }); row.querySelectorAll("[data-v]").forEach(function (b) { b.onclick = function () { setVol(S.vol + +b.dataset.v, true); }; }); drawVol(); })();
 
+  // A tick in the finger for every step of the wheel (27 Dec 2026, Alex: "make it feel like we are moving something"). Android: the Vibration API. iPhone has none, but it ticks when a finger that drags a switch
+  // crosses its middle: an unseen switch is kept under the finger, and moved past it for each step. It starts a quarter of a second into a turn. The method is from "vibration" by Ilyasse (MIT License,
+  // Copyright (c) 2026 Ilyasse, github.com/ilyassesalama/vibration), written anew for this wheel.
+  function ticker(el) {
+    if (navigator.vibrate) return function () { try { navigator.vibrate(5); } catch (e) {} };
+    if (!("switch" in HTMLInputElement.prototype) || !navigator.maxTouchPoints) return function () {};
+    var W = 4000, REST = "-webkit-appearance:none;appearance:none;position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;pointer-events:auto", o = { capture: true, passive: true };
+    var h = document.createElement("span"), t = document.createElement("input"), d = null, back = 0; h.setAttribute("aria-hidden", "true"); h.style.cssText = "position:absolute;inset:0;display:block;border-radius:50%;overflow:hidden;contain:strict;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none";
+    t.type = "checkbox"; t.setAttribute("switch", ""); t.tabIndex = -1; t.style.cssText = REST; h.attachShadow({ mode: "closed" }).appendChild(t); el.appendChild(h);
+    function put() { var b = h.getBoundingClientRect(); t.style.cssText = "-webkit-appearance:none;appearance:none;position:absolute;top:0;left:" + (d.x - b.left - W * (d.side ? .75 : .25)) + "px;width:" + W + "px;height:8px;margin:0;padding:0;border:0;opacity:0;pointer-events:none"; void t.offsetWidth; }
+    function mine(l) { for (var i = 0; i < l.length; i++) if (d && l[i].identifier === d.id) return l[i]; return null; }
+    addEventListener("touchstart", function (e) { if (e.target !== h || d || e.targetTouches.length !== 1) return; var f = e.changedTouches[0]; d = { id: f.identifier, x: f.clientX, at: performance.now(), side: 0, due: false }; put(); }, o);
+    addEventListener("touchmove", function (e) { var f = d && mine(e.changedTouches); if (!f) return; d.x = f.clientX; if (d.due && performance.now() - d.at >= 250) { d.due = false; d.side = 1 - d.side; } put(); }, o);
+    ["touchend", "touchcancel"].forEach(function (n) { addEventListener(n, function (e) { if (!d || mine(e.touches)) return; var at = d.at; d = null; t.style.display = "none"; void t.offsetWidth; clearTimeout(back); back = setTimeout(function () { t.style.cssText = REST; }, Math.max(0, at + 300 - performance.now())); }, o); });
+    return function () { if (d) d.due = true; };
+  }
+
   // ---- the wheel: eight degrees is one beat a minute; the marks turn under the finger
   (function () {
-    var g = "", i, r = $("ring"), last = null, acc = 0, ang = function (e) { var b = r.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
+    var felt = ticker($("ring")), g = "", i, r = $("ring"), last = null, acc = 0, ang = function (e) { var b = r.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
     for (i = 0; i < 40; i++) g += '<rect x="148.700" y="' + (i % 5 ? 14 : 11) + '" width="2.600" height="' + (i % 5 ? 12 : 20) + '" rx="1.300" fill="' + (i ? i % 5 ? "#66717e" : "#a3aeba" : "#e2b552") + '" transform="rotate(' + i * 9 + ' 150 150)"/>'; $("ticks").innerHTML = g;
-    r.addEventListener("pointerdown", function (e) { last = ang(e); acc = 0; try { r.setPointerCapture(e.pointerId); } catch (x) {} }); r.addEventListener("pointermove", function (e) { if (last === null) return; var a = ang(e), d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; acc += d; var n = acc > 0 ? Math.floor(acc / 8) : Math.ceil(acc / 8); if (n) { acc -= n * 8; setBpm(S.bpm + n); } });
+    r.addEventListener("pointerdown", function (e) { last = ang(e); acc = 0; try { r.setPointerCapture(e.pointerId); } catch (x) {} }); r.addEventListener("pointermove", function (e) { if (last === null) return; var a = ang(e), d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; acc += d; var n = acc > 0 ? Math.floor(acc / 8) : Math.ceil(acc / 8); if (n) { acc -= n * 8; var was = S.bpm; setBpm(S.bpm + n); if (S.bpm !== was) felt(); } });
     ["pointerup", "pointercancel"].forEach(function (x) { r.addEventListener(x, function () { last = null; }); }); r.addEventListener("wheel", function (e) { e.preventDefault(); setBpm(S.bpm + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
     r.addEventListener("keydown", function (e) { var n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (n) { e.preventDefault(); e.stopPropagation(); setBpm(S.bpm + n); } });
   })();

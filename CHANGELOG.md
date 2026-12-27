@@ -173,8 +173,13 @@ moves that block under the new version when Alex says "ship".
 - Metronome: nothing grows when Safari's bar folds away (the black gap under the app). The blue ring and the - and + beside the wheel are gone, and so is the text about practicing under the app.
 - My students: someone with an account who has not opened their planner, or who practiced in the last four weeks, stays in the main list even when the planner is older than four weeks.
 
-### Added (test copy)
-- Metronome: a tick in the finger for each step of the wheel (Android, and iPhones on iOS 18 and later). Needs a try on a real iPhone.
+### Added
+- Metronome: a tick in the finger for each step of the wheel (Android, and iPhones on iOS 18 and later). Alex tried it on his iPhone and said ship it.
+
+### Added (test copy, waits for Alex)
+- Theory and ear training: a sound and confetti for right answers, bigger for five in a row, the daily question and a strong round. In ear training the sound has no pitch. On/Off in the settings.
+- My account: a Today row (homework, theory, ear, reading), days in a row over every app, the bars and minutes arrive with movement, a cheer when today is all done.
+- Bottom menu: folds in one smooth movement; bubbles for what is open today; no white strip under it.
 
 ## Metronome with a free account · 2026-12-27
 
