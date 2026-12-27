@@ -265,7 +265,9 @@
 
     // ---- what moves it
     function put(p) { p = Math.max(LO, Math.min(HI, p)); var end = p === pos; pos = p; var n = Math.round(p); if (n !== S.bpm) { put.mine = 1; if (setBpm(n)) { felt(); snap(); } put.mine = 0; } return !end; }
-    function push(d) { return put(look === "ld" ? toV(toA(pos) + d) : pos + d); }
+    function push(d) {                                      // the dial has a stop at 40 and at 208; a finger that goes on is taken past it slowly, a flick is not
+      if (look !== "ld") return put(pos + d); if (pos > 208 || pos === 208 && d > 0) return put(Math.max(208, pos + d * .8)); if (pos < 40 || pos === 40 && d < 0) return put(Math.min(40, pos + d * .25)); var a = toA(pos) + d; return put(a > END ? 208 : a < -END ? 40 : toV(a));
+    }
     function step(t) {
       run = 0; var dt = Math.min(.05, (t - (before || t - 16)) / 1000); before = t; var busy = false;
       if (mode === "coast") { v *= Math.exp(-(look === "lr" ? 2.7 : 4.6) * dt); var u0 = look === "ld" ? toA(pos) : 0; if (Math.abs(u0) <= END && Math.abs(u0 + v * dt) > END && look === "ld") { put(v > 0 ? 208 : 40); mode = "rest"; } else if (Math.abs(v) < (look === "ld" ? 12 : 5) || !push(v * dt)) mode = "rest"; busy = true; } else if (mode === "go" && !held) { var far = aim - pos; if (Math.abs(far) < .3) { mode = "rest"; put(aim); } else put(pos + far * (1 - Math.exp(-7.5 * dt))); busy = true; } else if (mode === "rest" && !held) { var to = Math.round(pos), d = to - pos; if (Math.abs(d) < .004) { pos = to; mode = ""; } else { pos += d * (1 - Math.exp(-13 * dt)); busy = true; } }
