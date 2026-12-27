@@ -1,5 +1,11 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## Metronome with a free account: live (27 Dec 2026)
+- Released: `release/metronome.html` (same as the test copy), `release/account.html` and `release/account-header.js` (only the metronome's lines on top of v1.18; the "Studio policies" box stays in the test copy). Database rule published first; saving and removing a song checked with a real account.
+- Metronome is in the menu, beside the sign-up form, on Home and /practice-apps/ ("Six free apps", film `site/media/home-count.*`, made with `tools/lab/film_home.js count`), and linked at the bottom of the Shop. Page changes: `site/patches/`.
+- Open: `TIPS` in account/account.html is empty until Alex makes the "Practice tips" form in MailerLite; then put the number in both account/account.html and release/account.html.
+- In the Firebase console's rules editor, helper scripts must not declare global names (`var v`, `var c`): they break the page and Publish never appears.
+
 ## 26 Dec 2026: the growth lead (Alex: "build the growth lead and add it to the upgrade room")
 - `growth/RUNBOOK.md`: one agent owns the money that comes in. It took over the business auditor's scheduled task (Tuesday and Saturday, 2:19 pm Pacific), so the team is no bigger. First bet: would band students or their parents pay for the scanner.
 - It may do anything private or undoable without asking, and may order one test-copy change at a time from the builder. Prices, money, messages and anything live need Alex's yes.
