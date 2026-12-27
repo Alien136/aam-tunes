@@ -211,7 +211,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.18 · 2026-12-25 11:37 UTC (after e48d1ce)";
+  var SIGHT_VERSION = "v1.20 · 2026-12-27 21:47 UTC (after 0d215d3)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -226,6 +226,7 @@
   var hadSave = !!sv;
   if (!save.names) save.names = {};
   delete save.bars; delete save.speed;                    // length and speed are set by the level now (20 Dec 2026)
+  if (!save.placed && !save.total) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"), i0 = c0 && Object.keys(c0.th || {}).length && (c0.set || {}).inst; if (INST[i0]) save.inst = i0; } catch (e) {}      // the theory test already asked which instrument
   if (save.cv !== 2) {                                    // 21 Dec 2026: the levels became the sight-reader's own 80; move a saved level to the level that brings the same notes
     var MOVE = { sax: [0, 2, 5, 10, 13, 16, 17, 21, 23, 24, 30, 33, 36, 40, 46, 51, 56, 56, 56], flute: [0, 2, 5, 10, 13, 16, 17, 21, 23] };
     var mv = function (set, i) { var t = MOVE[set]; return t ? t[Math.min(t.length - 1, Math.max(0, +i || 0))] : i; };
@@ -793,9 +794,10 @@
       return;
     }
     var placed = 0; warm.scores.forEach(function (x) { if (x[1] >= 70) placed = Math.max(placed, x[0]); });
-    var first = Math.max(0, placed - 1); warm.on = false; save.placed = true; setLevel(first); keep();
+    var first = Math.max(0, placed - 1), was = !!save.placed || !!save.total; warm.on = false; save.placed = true; setLevel(first); keep();
     cele("You read at Level " + (placed + 1), first < placed ? "Your first line is Level " + (first + 1) + ", one step easier, so you start with a win. Three good lines in a row move you up." : "That's the place to start. Three good lines in a row move you up.",
       [["Start reading", function () { newLine(); }]]);
+    var P = window.AAM_ACCT && window.AAM_ACCT.path && window.AAM_ACCT.path("sight", !was); if (P) { var row = $("cele").querySelector(".btns"); $("cele").insertBefore(P, row); row.querySelector("button").className = "alt"; }      // the other levels come next (27 Dec 2026)
     $("rd-ring").hidden = true;
     track("aam_sight_placed", { instrument: save.inst, level: placed + 1 });
   }
@@ -1137,7 +1139,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}

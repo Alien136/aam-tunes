@@ -7,6 +7,16 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (live, v1.20): homework that needs real practice, a stricter listener, small lessons, one level test after another, the bigger Play button
+- Alex: "Ship all of that".
+- Homework: a line is done for the day when every part it names is passed and there are five minutes on it. After a good take the first button asks for 100%, then ten faster.
+- Listening: a slider from Relaxed to Exact for how close the tuning must be; a note has to hold its pitch for a fair part of its length.
+- Theory and ear training: a small lesson after a wrong answer.
+- New students: each level test ends with the way to the next one; My account leads through all three.
+- Scanner: a pick-up bar shows only what is printed; Fix notes shows signs and can remove them; two fermatas in one bar are taken as a misread.
+- Player: the bigger Play button that stands up out of the bar.
+- tools/check_features.js: the card checks know the lesson after a wrong answer.
+
 ## 27 December 2026 (live, v1.19): the bottom menu gives under the finger and fills with gold
 - Alex: "Ship the buttons update". The place you press sinks a little, gold rises through the word and the icon, the old place runs empty, and the next page carries on from there. New solid icons, silver on the bar, gold for the open page.
 - Only the menu file changed. 21 press checks pass on the live copies. Not tried on a real iPhone yet.

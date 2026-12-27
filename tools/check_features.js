@@ -550,6 +550,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const level = async (deck, l) => { await page.click('#aam-cards [data-deck="' + deck + '"] .lv'); await page.click('#aam-cards [data-deck="' + deck + '"] [data-level="' + l + '"]'); };
     const topic = async t => { if (await page.isVisible(C("back"))) { await page.click(C("back")); await page.waitForTimeout(150); } await page.click('#aam-cards [data-topic="' + t + '"] .deck-go'); await page.waitForSelector("#aam-cards .deck .lv"); };
     const go = deck => page.click('#aam-cards [data-deck="' + deck + '"] .deck-go');
+    // since 27 Dec 2026 a wrong answer opens a small lesson: read like a student would, then "Got it". Gives back its words, or "" when none opened
+    const lesson = async (pg, ms) => { const w = '#aam-cards dialog.why[open]', on = await pg.waitForSelector(w, { timeout: ms || 900 }).catch(() => null); if (!on) return ""; const t = await pg.textContent(w); await pg.click(w + ' [data-c="why-ok"]'); await pg.waitForSelector(w, { state: "detached", timeout: 2000 }); return t; };
     const lvName = deck => page.evaluate(d => document.querySelector('#aam-cards [data-deck="' + d + '"] .lv').textContent.trim(), deck);
     // the first visit asks for the instrument, once
     await page.waitForSelector(C("first") + ":not([hidden])");
@@ -575,7 +577,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       for (let k = 0; k < 6 && ok; k++) {
         const st = await page.evaluate(() => { const r = document.getElementById("aam-cards"), o = [...r.querySelectorAll(".opt")]; return { n: o.length, pic: !!r.querySelector('[data-c="show"] svg'), faces: o.every(e => e.querySelector("svg") || e.textContent.trim()), fit: o.every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth + 1; }), same: new Set(o.map(e => e.innerHTML)).size }; });
         if (st.n !== NEED[lv] || !st.pic || !st.faces || !st.fit || st.same !== st.n) { ok = false; why = JSON.stringify(st); }
-        await page.click("#aam-cards .opt >> nth=" + (k % st.n)); await page.waitForTimeout(1250);
+        await page.click("#aam-cards .opt >> nth=" + (k % st.n)); if (await page.$("#aam-cards .opt.wrong")) { if (!(await lesson(page))) { ok = false; why = "no lesson after a wrong answer"; } await page.waitForTimeout(200); } else await page.waitForTimeout(1250);
       }
       expect(ok, "note cards " + inst + " / " + mode + " / level " + lv + ": a picture, " + NEED[lv] + " different answers, all on the screen " + why);
       await page.click(C("quit")); await page.click(C("change"));
@@ -583,7 +585,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     // whole rounds: the answers are read off the staff (the page's own drawing call tells the test which note was drawn)
     await openTheory(); await topic("notes"); await page.evaluate(() => { const f = window.ABCJS.renderAbc; window.ABCJS.renderAbc = function (d, t) { window.__abc = t; return f.apply(this, arguments); }; });
     const round = async wrongs => { for (let k = 0; k < 20; k++) { await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right") && document.querySelectorAll("#aam-cards .opt").length > 1);
-      await page.evaluate(bad => { const L = window.__abc.trim().split("\n").pop().replace(/[^A-Ga-g]/g, "").toUpperCase(), o = [...document.querySelectorAll("#aam-cards .opt")]; o.find(e => (e.textContent.trim()[0] === L) !== bad).click(); }, k < wrongs); }
+      await page.evaluate(bad => { const L = window.__abc.trim().split("\n").pop().replace(/[^A-Ga-g]/g, "").toUpperCase(), o = [...document.querySelectorAll("#aam-cards .opt")]; o.find(e => (e.textContent.trim()[0] === L) !== bad).click(); }, k < wrongs); if (k < wrongs) await lesson(page); }
       await page.waitForSelector(C("done") + ":not([hidden])", { timeout: 4000 }).catch(() => {}); };
     await pick("inst", "piano"); await pick("clef", "treble"); await pick("round", "calm"); await level("name", 1); await go("name"); await round(4);
     let m = await mem();
@@ -608,11 +610,11 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
             const st = await page.evaluate(() => { const r = document.getElementById("aam-cards"), o = [...r.querySelectorAll(".opt")]; return { n: o.length, same: new Set(o.map(e => e.dataset.k)).size, faces: o.every(e => e.querySelector("svg") || e.textContent.trim()), fit: o.every(e => e.scrollWidth <= e.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth, ask: r.querySelector('[data-c="ask"]').textContent, bad: /undefined|NaN/.test(r.innerText) }; });
             if (st.n !== NEED[lv] || st.same !== st.n || !st.faces || !st.fit || !st.ask || st.bad) { ok = false; why = lv + JSON.stringify(st); }
             await page.click("#aam-cards .opt >> nth=" + (k % st.n)); await page.waitForTimeout(40);
-            if (await page.$("#aam-cards .opt.wrong")) { const said = await txt2("said"); await page.waitForTimeout(waited ? 330 : 1500); if (!(await page.$("#aam-cards .opt.wrong")) || !/Tap to go on/.test(said) || said.length < 14) { ok = false; why = "the correction did not wait: " + said; } waited = true; await page.click(C("ask")); }
+            if (await page.$("#aam-cards .opt.wrong")) { await page.waitForSelector("#aam-cards dialog.why[open]", { timeout: 1500 }).catch(() => {}); if (!waited) await page.waitForTimeout(1500); waited = true; const said = await lesson(page, 200); if (said.length < 60) { ok = false; why = "the lesson did not wait, or says too little: " + said; } }
             await page.waitForFunction(() => !document.querySelector("#aam-cards .opt.right"), null, { timeout: 3000 }).catch(() => { ok = false; why = "stuck"; });
           }
           await page.click(C("quit")); await page.click(C("change")); }
-        expect(ok, "theory cards " + d + ": four levels, the right number of different answers, all fitting; a wrong answer waits for a tap " + why); }
+        expect(ok, "theory cards " + d + ": four levels, the right number of different answers, all fitting; a wrong answer opens a lesson that waits " + why); }
     }
     // the placement test: easy first, a step up for each right answer, three misses in a row end it; the level comes from all the answers.
     // The test reads the right answer from a hook the page does not have: the copy it loads gets one line added.
@@ -632,7 +634,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     // practice moves the level up; a weak round doesn't, and nothing takes it down
     await fresh("alto"); await sit(9); await page.click(C("placed") + " .link"); expect(await page.evaluate(() => window.__T.theoryLevel()) === 9, "theory level: Too hard? starts one level lower"); await page.click(C("placed") + " .go.ghost"); await pick("round", "calm"); const lvNow = () => page.evaluate(() => window.__T.theoryLevel());
     const roundT = async bad => { for (let k = 0; k < 60 && !(await page.isVisible(C("done"))); k++) { await page.waitForFunction(() => { const g = window.__T.g(); return !g || !g.lock; }); if (await page.isVisible(C("done"))) break;
-      await page.evaluate(b => { const g = window.__T.g(), o = document.querySelectorAll("#aam-cards .opt"); o[b ? (g.card.at + 1) % o.length : g.card.at].click(); }, k < bad); await page.waitForTimeout(30); if (k < bad) { await page.waitForTimeout(330); await page.click(C("ask")); } } };
+      await page.evaluate(b => { const g = window.__T.g(), o = document.querySelectorAll("#aam-cards .opt"); o[b ? (g.card.at + 1) % o.length : g.card.at].click(); }, k < bad); await page.waitForTimeout(30); if (k < bad) await lesson(page); } };
     const was = await lvNow(); await page.click(C("play")); await roundT(4); expect(was === 9 && await lvNow() === 9 && !(await page.isVisible(C("up"))) && /0 of 3 decks cleared/.test(await txt2("prog")), "theory level: a round with four misses clears nothing (" + was + ")");
     await page.click(C("again")); await roundT(0); expect(/^Cleared\. Theory Level 9: 1 of 3/.test(await txt2("prog")) && /^Next: /.test(await txt2("up")), "theory level: a clean round clears the deck and offers the next one in the level: " + await txt2("up"));
     await page.click(C("up")); await roundT(0); await page.click(C("up")); await roundT(0); expect(await lvNow() === 10 && await page.isVisible(C("rose")) && await txt2("rose-n") === "10", "theory level: three of its four decks cleared: level up to 10");
@@ -649,9 +651,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         for (const d of list.split(",")) for (const lv of [1, 4]) { await p2.click('#aam-cards [data-deck="' + d + '"] .lv'); await p2.click('#aam-cards [data-deck="' + d + '"] [data-level="' + lv + '"]'); const n0 = await p2.evaluate(() => window.__n); await p2.click('#aam-cards [data-deck="' + d + '"] .deck-go');
           await p2.waitForFunction(n => window.__n > n, n0, { timeout: 5000 }).catch(() => { ok = false; why = d + " did not play"; }); { const h = await hearBtn(p2, d + lv); if (h) { ok = false; why = h; } }
           const st = await p2.evaluate(() => { const o = [...document.querySelectorAll("#aam-cards .opt")], g = window.__T.g(); return { w: (g.card.at + 1) % o.length, fit: o.every(e => e.scrollWidth <= e.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth }; }); if (!st.fit) { ok = false; why = d + lv + " does not fit"; }
-          await p2.click("#aam-cards .opt >> nth=" + st.w); await p2.waitForTimeout(80); const n1 = await p2.evaluate(() => window.__n); await p2.click("#aam-cards .opt >> nth=" + st.w); await p2.waitForTimeout(60); if (!(await p2.evaluate(n => window.__n > n && !!window.__T.g().held, n1))) { ok = false; why = d + lv + ": a tapped answer is not heard"; }
-          await p2.click(C("skip")); await p2.waitForTimeout(60); if (await p2.evaluate(() => !!window.__T.g().held)) { ok = false; why = d + lv + ": Next does not go on"; } await p2.click(C("quit")); await p2.click(C("change")); }
-        expect(ok, "ear training " + t + ": plays by itself, fits, every answer can be heard after a miss " + why); await p2.click(C("back")); await p2.waitForTimeout(150); }
+          await p2.click("#aam-cards .opt >> nth=" + st.w); const dlg = await p2.waitForSelector("#aam-cards dialog.why[open]", { timeout: 1500 }).catch(() => null);
+          if (!dlg) { ok = false; why = d + lv + ": no lesson after a miss"; } else { let heard = 0; for (const k of await p2.$$eval("#aam-cards dialog.why .hearit", b => b.map(e => e.dataset.c))) { const n1 = await p2.evaluate(() => window.__n); await p2.click('#aam-cards dialog.why [data-c="' + k + '"]'); await p2.waitForTimeout(90); if (await p2.evaluate(n => window.__n > n, n1)) heard++; else { ok = false; why = d + lv + ": " + k + " is silent"; } } if (!heard) { ok = false; why = d + lv + ": nothing to hear in the lesson"; } }
+          await lesson(p2, 200); await p2.waitForTimeout(80); if (await p2.evaluate(() => !!window.__T.g().held)) { ok = false; why = d + lv + ": Got it does not go on"; } await p2.click(C("quit")); await p2.click(C("change")); }
+        expect(ok, "ear training " + t + ": plays by itself, fits, a miss opens a lesson where the right one and yours can be heard " + why); await p2.click(C("back")); await p2.waitForTimeout(150); }
       expect(await p2.evaluate(() => !!localStorage.getItem("aam-ear") && !/hilo|etri/.test(localStorage.getItem("aam-cards") || "")), "ear training: its scores are kept apart from the theory cards");
       expect(/\/theory\/\?beta$/.test(await p2.getAttribute(C("other"), "href")) && /\/theory\/\?beta&ear$/.test(await page.getAttribute(C("other"), "href").catch(() => "") || "/theory/?beta&ear"), "ear training: a row leads to the theory cards and back");
       await p2.goto("https://alexattardmusic.com/ear-training/?beta"); await p2.waitForSelector("#aam-cards .topic"); expect(await p2.textContent(C("title")) === "Ear cards" && await p2.evaluate(() => window.AAM_APP === "ear"), "ear training: its own page opens the ear trainer");

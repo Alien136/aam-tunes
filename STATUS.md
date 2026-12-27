@@ -4,19 +4,18 @@
 - metronome/metronome.html, now the only design shown (classes ld lw: `NAMED`, `names()`, `logo()`). The mark is drawn after the site icon (wp-content/uploads/2025/03/Alex_cropped-saxophone-logo...). Alex: the bezel "should never change". Next: film Home's metronome again. Straight, Curved, pendulum and rule only by ?beta&look=dial / arch / pendulum / rule. Check: tools/check_metronome.js.
 
 ## Bottom bar press: LIVE (27 Dec 2026, v1.19, Alex: "Ship the buttons update")
-- Only commits 4c9f20b and 0de53ed of account/header.js went into release/account-header.js. The homework rules and the level path in the same file stay test copy, and so do the gold icons on the cards of My account (account/page.html).
+- The gold icons on the cards of My account (account/page.html) stay test copy.
 - account/header.js only: two layers per icon (`GG`, `.au` = gold), classes dn / go / dry / land / set, `--from`; sessionStorage `aam-dock-tap` carries the tap to the next page, `early` shows the bar before the app has loaded. Needs the silver and gold icons, live with it. Check: tools/check_press.js 21.
 
-## One live lesson: homework rule, listener, scan fixes, lessons after a wrong answer: TEST COPY (27 Dec 2026, waits for "ship")
+## One live lesson: homework rule, listener, scan fixes, lessons after a wrong answer: LIVE (27 Dec 2026, v1.20, Alex: "Ship all of that")
 - **Homework** (account/header.js; the parts come from `lineParts` in player/aam-player.html): a line is done for the day when every named part is passed AND `go.min` (5) minutes are on it today. `go.times` replaces the minutes; `times` with `pass` 95 or more = in a row. On planner items: `pp` (takes by part), `pn` (part names), `tk` (takes there, minutes missing). `min: 0` = no minutes. The bar shows the same minutes that finish the line. The card after a take is `hwWell`. Saves go one after the other (`hwPut.q`). Checks: check_well 26, check_steps 27, check_days 20, check_homework 55.
 - **Listener** (player): `TUNE_W` and the slider `tune-w` (Relaxed 50 cents to Exact 12), kept as `aam-tune-w`; `ptGrade` wants the pitch for a fair part of the note; result `tune` = right note, out of tune, half credit. Check: check_record 77. Not tried on a real saxophone yet.
 - **Scan**: `padOf` (a pick-up bar's filler rests are not drawn), signs in Fix notes (`F.signs`, `F.ink`), two fermatas in one bar are left out. Check: check_ink 22; scan gate 47 of 47.
 - **Lessons after a wrong answer** (theory/cards.html): `WHY.<deck>`, `whyNote`, `teach`. Not in the level test. Check: check_why 61 (reads every lesson; `--show` prints samples).
-- To ship: account-header.js, account.html, cards.html, player.html, hunk by hunk with the level path below (the test player is ahead of the live one: PDF pages, scan kinds, staff tuner, 3/2 and 6/4, clarinet).
+- Shipped: header and cards whole; player, account and sight only the diffs of 03452c1 and 25ad479. Still only in the test copies: PDF pages, scan kinds, staff tuner, 3/2 and 6/4, clarinet sight-reading, "Studio policies", gold icons on the account cards. To check the live set: copy release/ over the test files in a scratch folder and run the checks there (check_sight stops at clarinet and check_cheer at the card icons; both are expected).
 
-## Level path and start button: TEST COPY (27 Dec 2026, waits for "ship")
+## Level path and start button: LIVE (27 Dec 2026, v1.20, Alex: "Ship all of that")
 - `AAM_ACCT.levels()`, `levelsLoad()` and `path(here, first)` in account/header.js: what is found so far and the card a test ends with. Used by sight/sight.html (warmDone), theory/cards.html (showPlaced, both apps) and account/page.html (drawNext). "Later" keeps `aam-lv-later` for the day. Check: tools/check_levels.js.
-- To ship: account-header.js, account.html, cards.html, sight.html (only the level lines: the test copy also has clarinet), player.html (only the start button's CSS block).
 
 ## Account page, bubbles, menu motion and rewards: live (27 Dec 2026, "Ship the accounts and theory")
 - Released: `release/account.html` (the test copy without the "Studio policies" box and the clarinet level names), `release/account-header.js`, `release/cards.html`. Checked on the release files themselves: account 200, menu 34, homework 55, today 31, rewards 18, ear, cards and accounts.

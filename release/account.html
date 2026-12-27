@@ -183,6 +183,11 @@
 #aam-sight .next .st0{position:relative;overflow:hidden}
 @media (prefers-reduced-motion:no-preference){#aam-sight .bar i{transition:width 1s var(--e)}#aam-sight .week.grow i{animation:ah-grow .7s var(--sp) both;transform-origin:50% 100%;animation-delay:calc(var(--n)*55ms)}@keyframes ah-grow{from{transform:scaleY(0)}}
 #aam-sight .next .st0:after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:ah-glint 1.1s var(--e) 1s 1 both}@keyframes ah-glint{to{left:130%}}
+/* with homework there are four of them: smaller, so no word leaves its box; two rows on the narrowest phones */
+#aam-sight .tdy > *{white-space:nowrap}@media (max-width:479px){#aam-sight .tdy:has(> :nth-child(4)){gap:6px}#aam-sight .tdy:has(> :nth-child(4)) > *{font-size:13px;gap:5px;padding:0 2px}#aam-sight .tdy:has(> :nth-child(4)) i{width:16px;height:16px}#aam-sight .tdy:has(> :nth-child(4)) i svg{width:10px;height:10px}}@media (max-width:379px){#aam-sight .tdy:has(> :nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#aam-sight .tdy:has(> :nth-child(4)) > *{font-size:14.5px;gap:8px}}
+/* the level path (27 Dec 2026): the tests still to take in the Today row's place; with homework, one line under it */
+#aam-sight .tdy .nx{box-shadow:inset 0 0 0 1.5px #e2b552}#aam-sight .next .lt{all:unset;box-sizing:border-box;cursor:pointer;grid-column:1/-1;justify-self:center;min-height:44px;padding:0 18px;margin:-6px 0 -10px;display:grid;place-items:center;color:#c9d3de;font:600 14.5px/1 var(--body);-webkit-tap-highlight-color:transparent}#aam-sight .next .lt:focus-visible,#aam-sight .next .lvl:focus-visible{outline:3px solid #7cc6f4;outline-offset:2px;border-radius:10px}
+#aam-sight .next .lvl{box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #333c47;padding-top:6px;color:#f0cd7d;font:600 14.5px/1.25 var(--body);text-decoration:none}#aam-sight .next .lvl small{color:#c9d3de;font:500 13.5px/1.25 var(--body);text-align:right}
 #aam-sight .drawer:not([hidden]){animation:ah-drop .34s var(--e)}@keyframes ah-drop{from{opacity:0;transform:translateY(-10px)}}#aam-sight .cv{transition:transform .3s var(--e)}#aam-sight .seg button{transition:background-color .25s,color .25s}
 #aam-sight .next .st0,#aam-sight .tdy a,#aam-sight .tdy button,#aam-sight .wkh.st{transition:transform .25s var(--e)}#aam-sight .next .st0:active,#aam-sight .tdy a:active,#aam-sight .tdy button:active,#aam-sight .wkh.st:active{transform:scale(.96);transition-duration:.08s}#aam-sight .tdy .now i{animation:ah-tick .5s var(--sp)}@keyframes ah-tick{from{transform:scale(0)}}}
 /* more on one phone screen (27 Dec 2026, Alex: "I like how big it is but it feels like we can fit more info onto the screen"): the numbers stay big, the empty rows go. Every tap target stays 44 px. */
@@ -421,7 +426,7 @@
     var local = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }, top = function (m) { var n = 0; ["th", "now"].forEach(function (f) { var o = (m || {})[f] || {}; Object.keys(o).forEach(function (i) { n = Math.max(n, +o[i] || 0); }); }); return n; };
     Promise.all(["theory", "ear"].map(function (n) { return A.dataGet(n).then(function (v) { return v || {}; }, function () { return {}; }); })).then(function (got) {
       var today = isoDay(Date.now()), mine = got.map(function (v, i) { var m = local(i ? "aam-ear" : "aam-cards"), q = Object.assign({}, v.qd || {}, m.qd || {}); return { q: q, lv: Math.max(top(v), top(m)) }; });
-      qdays = Object.assign({}, mine[0].q, mine[1].q); drawStreak(); quest = mine.map(function (m) { return { lv: m.lv, done: today in m.q }; });
+      if (A.levelSeen) { A.levelSeen("theory", mine[0].lv); A.levelSeen("ear", mine[1].lv); if (save.placed || save.total) A.levelSeen("sight", 1 + (+(save.level || {})[save.inst === "flute" || save.inst === "clarinet" ? save.inst : "sax"] || 0)); } qdays = Object.assign({}, mine[0].q, mine[1].q); drawStreak(); quest = mine.map(function (m) { return { lv: m.lv, done: today in m.q }; });
       try { localStorage.setItem("aam-q", JSON.stringify({ d: today, theory: quest[0].done, ear: quest[1].done })); window.dispatchEvent(new Event("aam-day-kept")); } catch (e) {}      // answered on another device: the bubbles here know it too
       box.innerHTML = ""; $("day2").innerHTML = "";
       [["Theory", "/theory/" + (beta ? "?beta&today" : "?today")], ["Ear training", (beta ? "/theory/?beta&ear&today" : "/ear-training/?today")]].forEach(function (x, i) {
@@ -467,8 +472,12 @@
   function drawNext() {                                    // one thing to do, ready to go: the first homework line that is left; no homework: today's question, then sight-reading
     var box = $("next"), p = plans[0], items = p && p.items || [], HW = window.AAM_ACCT && window.AAM_ACCT.hw, left = items.map(function (it, i) { return { it: hwNow(it), i: i }; }).filter(function (x) { return !x.it.done && !(x.it.go && x.it.go.to === "none"); }), x = left[0], done = items.filter(function (i) { return hwNow(i).done; }).length;
     var add = function (par, tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; par.appendChild(e); return e; }, act, st, open = !$("dr-hw").hidden; box.innerHTML = "";
-    var head = add(box, "div"), h = add(head, "h2"), sub = add(head, "p"), href = "", label = "Start";
-    if (x && HW) {
+    var head = add(box, "div"), h = add(head, "h2"), sub = add(head, "p"), href = "", label = "Start", say = "";
+    // new here: every level first, one after the other (27 Dec 2026, Alex). Homework from the teacher stays on top; the levels are then one line under it. "Later" puts it away until tomorrow.
+    var L = quest && window.AAM_ACCT.levels ? window.AAM_ACCT.levels() : [], miss = L.filter(function (v) { return !v.level; }), later = false; try { later = localStorage.getItem("aam-lv-later") === isoDay(Date.now()); } catch (e) {} var path = miss.length > 0 && !items.length && !later;
+    if (path) {
+      h.textContent = miss.length === L.length ? "Find your levels" : miss.length === 1 ? "One level to go" : L.length - miss.length + " of " + L.length + " levels found"; sub.textContent = miss.length === L.length ? (L.length > 2 ? "Three" : "Two") + " short tests, about " + (L.length > 2 ? 7 : 6) + " minutes, so everything here fits you." : "Next is " + miss[0].say + ". " + miss[0].how; href = miss[0].href; label = miss.length === L.length ? "Start" : "Next"; say = "Find my level";
+    } else if (x && HW) {
       var dl = HW.daily && HW.daily(x.it), ls = hwLinks(p, x.i, x.it), g = HW.goal(x.it), sp = g ? HW.steps(x.it) : [], at = g ? HW.up(x.it) || HW.speed(x.it) : 0, s = dl ? hwDay(p, x.i) : hwSecs(p, x.i), days = dl ? HW.tally(x.it, p.date) : ""; h.textContent = x.it.t;
       sub.textContent = g ? "One clean take at " + at + " finishes it for " + (dl ? "today." : "this week.") + (days ? " " + days + " so far." : "") : s >= 60 ? mins(s) + " practiced " + (dl ? "today." : "so far.") : days ? days + ". Keep it going." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
       if (g) { var row = add(box, "div", "sp"); sp.forEach(function (v) { var got = (x.it.clean || 0) >= v * 0.97; add(row, "span", (got ? "got" : v === at ? "at" : "") + (v === g && !got ? " goal" : ""), v + (got ? " ✓" : v === at ? " now" : v === g ? " goal" : "")); }); }
@@ -477,9 +486,14 @@
     else if (day.th || day.ear) { h.textContent = "Today's question"; sub.textContent = "One quick question at your level."; href = day.th || day.ear; label = "Answer"; }
     else if (allDone(left.length)) { h.textContent = "That's today done!"; sub.textContent = "See you tomorrow. Still warm? Play something you like."; href = WEB + APPQ.mu; label = "Play"; }
     else { h.textContent = save.total ? "Sight-read one line" : "Find your reading level"; sub.textContent = save.total ? "You're on " + $("st-level").textContent.replace(/ of .*/, "").toLowerCase() + "." : "Play a short warm-up and see where you start."; href = WEB + APPQ.si; }
-    act = add(box, "div", "act"); st = add(act, href ? "a" : "button", "st0", label); if (href) { st.href = href; } else { st.type = "button"; st.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); var how = root.querySelectorAll(".plan:not(.old) .hw li")[x ? x.i : 0], b = how && how.querySelector("button.pr"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }; }
-    today(box, items.length ? { n: done, of: items.filter(function (i) { return !(i.go && i.go.to === "none"); }).length, left: left.length } : null);
-    st.addEventListener("click", function () { track("aam_next_start", { to: x ? (x.it.go || {}).to || "choose" : "free" }); });
+    act = add(box, "div", "act"); st = add(act, href ? "a" : "button", "st0", label); if (href) { st.href = href; if (say) st.setAttribute("data-say", say); } else { st.type = "button"; st.onclick = function () { if ($("dr-hw").hidden) drawer("hw"); var how = root.querySelectorAll(".plan:not(.old) .hw li")[x ? x.i : 0], b = how && how.querySelector("button.pr"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }; }
+    if (path) {
+      var pr = add(box, "div", "tdy lvs"); pr.setAttribute("role", "group"); pr.setAttribute("aria-label", "Your levels");
+      L.forEach(function (v) { var e = add(pr, "a", v.level ? "ok" : v === miss[0] ? "nx" : ""), i = add(e, "i"); e.href = v.href; i.setAttribute("aria-hidden", "true"); if (v.level) i.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.200 8.600l3.200 3.200 6.400-7.200"/></svg>'; e.appendChild(document.createTextNode(v.k === "ear" ? "Ear" : v.k === "sight" ? "Reading" : v.name)); e.setAttribute("aria-label", v.name + (v.level ? ", level " + v.level : ", find your level")); });
+      var lt = add(box, "button", "lt", "Later"); lt.type = "button"; lt.onclick = function () { try { localStorage.setItem("aam-lv-later", isoDay(Date.now())); } catch (e) {} track("aam_level_later", { found: L.length - miss.length }); drawNext(); };
+    } else today(box, items.length ? { n: done, of: items.filter(function (i) { return !(i.go && i.go.to === "none"); }).length, left: left.length } : null);
+    if (!path && items.length && miss.length) { var ln = add(box, "a", "lvl", ""); ln.href = miss[0].href; add(ln, "span", "", "Find your " + miss[0].say + " level"); add(ln, "small", "", L.length - miss.length + " of " + L.length + " levels found"); ln.addEventListener("click", function () { track("aam_level_path", { from: "home", to: miss[0].k, found: L.length - miss.length }); }); }
+    st.addEventListener("click", function () { track("aam_next_start", { to: path ? "level-" + miss[0].k : x ? (x.it.go || {}).to || "choose" : "free" }); });
     if (plans.length) { var dd = add(act, "button", "dd"); dd.type = "button"; dd.setAttribute("data-d", "hw"); dd.setAttribute("aria-controls", "dr-hw"); dd.setAttribute("aria-expanded", String(open)); add(dd, "span", "", "All homework, " + done + " of " + items.length + " done today"); add(dd, "i", "cv").setAttribute("aria-hidden", "true"); }
   }
   // the teacher's own switch: students first, or the same board every student has
@@ -819,7 +833,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}

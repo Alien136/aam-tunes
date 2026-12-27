@@ -318,6 +318,7 @@
 #aam-play .fx-name small, #aam-play .fx-sel > small { font: 500 12px var(--body); color: var(--muted); } #aam-play .fx-name b { display: block; font: 700 15px/1.25 var(--body); }
 #aam-play .fx-name b.nudge { color: #8a5a00; }
 #aam-play .fxp .fx-val { width: 54px; min-height: 50px; padding: 0; } #aam-play .fxp .fx-val[hidden], #aam-play .fx-sel > small[hidden] { display: none; }
+#aam-play .fx-b2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 0; } #aam-play .fxp .fx-ink { min-height: 40px; margin: -11px 0; padding: 0 4px; border: 0; background: none; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font: 600 14px/1.15 var(--body); white-space: nowrap; } #aam-play .fxp .fx-ink[hidden] { display: none; } #aam-play .score .pk-pad { visibility: hidden; }
 #aam-play .fx-val svg { display: block; } #aam-play .fx-val span { font: 600 12px var(--body); }
 #aam-play .fx-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } #aam-play .fx-row2 { grid-template-columns: 40px 40px repeat(3, minmax(0, 1fr)); }
 #aam-play .fx-row button[data-r="fx-sharp"], #aam-play .fx-row button[data-r="fx-flat"], #aam-play .fx-row button[data-r="fx-nat"], #aam-play .fx-row button[data-r="fx-add"] { font-size: 21px; }
@@ -363,7 +364,7 @@
 }
 @media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 92px; padding: 0 12px 0 9px; gap: 5px; font-size: 16px; } #aam-play .music-row .seg.mode button { padding: 9px 7px; } }
 @media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 56px; padding: 0; } #aam-play.one-start .pbar button.play span { display: none; } }
-#aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
+#aam-play .score .pt-good { color: #1a9b5a; fill: #1a9b5a; } #aam-play .score .pt-tune { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-time { color: #c27f00; fill: #c27f00; } #aam-play .score .pt-bad { color: #d0382b; fill: #d0382b; } #aam-play .score .pt-miss { color: #d0382b; fill: #d0382b; opacity: .5; }
 #aam-play .pt-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 12px/1.4 var(--body); color: var(--muted); } #aam-play .pt-bar b { font-size: 14px; } #aam-play .pt-key[hidden] { display: none; }
 #aam-play .pt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; } #aam-play .pt-key .g { background: #1a9b5a; } #aam-play .pt-key .a { background: #c27f00; } #aam-play .pt-key .r { background: #d0382b; }
 #aam-play [data-r="pt-btn"][aria-pressed="true"] span { display: none; } #aam-play [data-r="pt-btn"][aria-pressed="true"]::after { content: "Stop"; }
@@ -665,6 +666,23 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   #aam-play .pbar .p-key { display: none; } #aam-play .sheet .key-btn:not([hidden]) { display: inline-block; }
 }
 @media (min-width: 621px) and (max-width: 1099px) { #aam-play .pbar .p-range { display: none; } }      /* a tablet: the two step buttons are enough once the tuner sits beside the metronome */
+/* The start button stands up out of the bar (27 Dec 2026, Alex: "make the play button larger and kind of spill over the white bar adding to the design element"). The bar itself is slimmer by as much, so the music keeps its room;
+   the white collar is the bar's own white, so the bar seems moulded round the button. */
+#aam-play.one-start .pbar { align-items: end; }
+#aam-play.one-start .pbar .p-left, #aam-play.one-start .pbar .p-right { align-self: center; }
+#aam-play.one-start .pbar button.play { height: 84px; min-width: 176px; margin: -46px 0 -2px; padding: 0 32px 0 26px; gap: 11px; font-size: 22px; position: relative;
+  background: linear-gradient(180deg, #46b6fa, var(--accent) 46%, #1590df); box-shadow: 0 0 0 8px var(--surface), 0 14px 22px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); transition: transform .16s cubic-bezier(.32, .72, 0, 1), box-shadow .16s; }
+#aam-play.one-start .pbar button.play::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: inherit; box-shadow: 0 -7px 16px rgba(20, 23, 26, .09); clip-path: inset(-24px -24px 58%); }      /* the bar's shadow goes on round the collar */
+#aam-play.one-start .pbar button.play svg { width: 30px; height: 30px; }
+#aam-play.one-start .pbar button.play:active { transform: translateY(2px) scale(.985); box-shadow: 0 0 0 8px var(--surface), 0 6px 12px -4px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .3); }
+@media (max-width: 620px) {
+  #aam-play.one-start .pbar button.play { height: 74px; min-width: 122px; margin: -36px 0 -2px; padding: 0 18px 0 13px; gap: 7px; font-size: 19px; box-shadow: 0 0 0 6px var(--surface), 0 12px 18px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); }
+  #aam-play.one-start .pbar button.play::before { inset: -6px; } #aam-play.one-start .pbar button.play svg { width: 26px; height: 26px; }
+}
+@media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 104px; padding: 0 13px 0 9px; gap: 5px; font-size: 17px; } #aam-play.one-start .pbar button.play svg { width: 23px; height: 23px; } }
+@media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 68px; height: 68px; margin-top: -30px; padding: 0; } #aam-play.one-start .pbar button.play svg { width: 28px; height: 28px; } }
+@media (max-height: 430px) { #aam-play.one-start .pbar button.play { height: 58px; margin: -18px 0 -4px; } }      /* a phone on its side: every line of height is music */
+@media (prefers-reduced-motion: reduce) { #aam-play.one-start .pbar button.play { transition: none; } }
 #aam-play .music-row [data-r="learn-btn"] { margin-left: auto; } #aam-play .music-row [data-r="learn-btn"] + .chip.next-line, #aam-play .music-row [data-r="learn-btn"]:not([hidden]) ~ .chip.next-line { margin-left: 0; }
 #aam-play .p-met svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .p-met svg circle { fill: currentColor; stroke: none; }
@@ -713,6 +731,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .set-sw::after, #aam-play .set-on::after { content: ""; display: block; flex: none; width: 46px; height: 28px; border-radius: 999px; background: radial-gradient(circle at 14px 14px, #fff 10.5px, transparent 11.5px) #aab4bd; }
 #aam-play .set-on::after { margin-left: auto; }
 #aam-play .set-sw[aria-pressed="true"]::after, #aam-play .set-on[aria-pressed="true"]::after { background: radial-gradient(circle at 32px 14px, #fff 10.5px, transparent 11.5px) var(--now); }
+#aam-play .set-tune { display: grid; gap: 4px; padding: 10px 14px 12px; cursor: default; height: auto; } #aam-play .set-tune > span { display: flex; justify-content: space-between; gap: 12px; } #aam-play .set-tune b { font-weight: 600; } #aam-play .set-tune output { color: var(--accent-text); font-weight: 700; }
+#aam-play .set-tune input { width: 100%; height: 36px; margin: 0; accent-color: var(--now); } #aam-play .set-tune small { font: 400 13px/1.35 var(--body); color: var(--muted); white-space: normal; } #aam-play .set-tune[hidden] { display: none; } #aam-play .set [data-r="learn-lvl"] { display: none; }      /* the slider says it now; the button stays in the page for the code that reads it */
 #aam-play .set-pick::after { content: "›"; margin-left: auto; padding: 0 4px; color: var(--accent-text); font: 600 20px/1 var(--body); }
 #aam-play .set .mix-reset { min-height: 40px; }
 @media (max-width: 380px) { #aam-play .set-vol label span { flex-basis: 104px; } #aam-play .set-row, #aam-play .set-vol label { font-size: 14px; } #aam-play .set-row small { font-size: 12px; white-space: nowrap; } }
@@ -918,6 +938,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <button class="chip" data-r="cycle" aria-pressed="false">Through the keys: off</button>
           <button class="chip" data-r="feel" aria-haspopup="dialog">Style: Medium Swing</button>
           <button class="chip" data-r="learn-lvl" hidden>Level: Forgiving</button>
+          <label class="chip tune-w" data-r="tune-w"><span><b>Tuning</b><output data-r="tune-w-o"></output></span><input type="range" min="1" max="5" step="1" data-r="tune-w-i" aria-label="How close to in tune a note must be"><small data-r="tune-w-t"></small></label>
           <button class="chip" data-r="letters" hidden>Note letters: off</button>
           <button class="chip" data-r="tuner-btn" aria-haspopup="dialog">Tuner</button>
         </div>
@@ -985,7 +1006,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         </span>
       </div>
       <div class="fx-stage" data-r="fx-stage" aria-label="The bar being fixed: tap a note"></div>
-      <div class="fx-beats" data-r="fx-beats" aria-live="polite"></div>
+      <div class="fx-b2"><div class="fx-beats" data-r="fx-beats" aria-live="polite"></div><button type="button" class="fx-ink" data-r="fx-ink" hidden></button></div>
       <div class="fx-sel">
         <div class="fx-name"><small>Selected</small><b data-r="fx-name" aria-live="polite"></b></div>
         <small data-r="fx-to">Change to</small>
@@ -1184,7 +1205,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.18.1 · 2026-12-27 13:47 UTC (after 95dd729)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.20 · 2026-12-27 21:47 UTC (after 0d215d3)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -2156,6 +2177,10 @@ function aamBoot(TUNE) {
   var openTuner, closeTuner;
   // Learn mode has two levels. Forgiving: any clear note within half a step's reach of the right one counts after a short moment.
   // Strict: the note must also be in tune and held twice as long. The microphone check picks one (see c.lvl above); the student can change it.
+  // How close to in tune (27 Dec 2026, Alex: "we should have a slider of how generous or wide the tuning can fit"): five stops for Learn and Check me. Even the widest stops
+  // half way to the next note, so an F natural is never an F sharp. From the third stop on Learn is Strict: the note is held a little longer too.
+  var TUNE_W = [null, { n: "Relaxed", c: 50, t: "The right note counts, even a little flat or sharp." }, { n: "Easy", c: 40, t: "The right note, not far out of tune." }, { n: "Medium", c: 30, t: "Listen for the pitch and hold it steady." }, { n: "Close", c: 20, t: "Nearly in tune. For exams and auditions." }, { n: "Exact", c: 12, t: "In tune the way a tuner shows it." }];
+  function tuneW() { var v = 0; try { v = +localStorage.getItem("aam-tune-w") || 0; } catch (e) {} return TUNE_W[v] ? v : learnLvl() === "strict" ? 3 : 1; }
   var LVL_STEADY = 20, LVL = { easy: { name: "Forgiving", cents: 50, frames: 4 }, strict: { name: "Strict", cents: 30, frames: 8 } };
   var lvlPick = null; try { lvlPick = localStorage.getItem("aam-lvl"); } catch (e) {}
 
@@ -2327,7 +2352,12 @@ function aamBoot(TUNE) {
     if (lvlPick === "strict" || lvlPick === "easy") return lvlPick;
     var c = ear.cal(); return c && c.lvl === "strict" ? "strict" : "easy";
   }
-  function learnLvlShow() { var b = $("learn-lvl"); b.hidden = IS_PIANO || $("learn-btn").hidden; b.textContent = "Learn level: " + LVL[learnLvl()].name; }      // in the settings, there whenever this tune has Learn
+  function learnLvlShow() { var b = $("learn-lvl"); b.hidden = IS_PIANO || $("learn-btn").hidden; b.textContent = "Learn level: " + LVL[learnLvl()].name; tuneShow(); }      // in the settings, there whenever this tune has Learn
+  function tuneShow() { var v = tuneW(), w = $("tune-w"); if (!w) return; w.hidden = IS_PIANO || !!window.AAM_DEMO || $("learn-lvl").hidden; $("tune-w-i").value = v; $("tune-w-i").setAttribute("aria-valuetext", TUNE_W[v].n); $("tune-w-o").textContent = TUNE_W[v].n; $("tune-w-t").textContent = TUNE_W[v].t; }
+  $("tune-w-i").oninput = function () {
+    var v = +this.value, was = learnLvl(); try { localStorage.setItem("aam-tune-w", String(v)); } catch (e) {} if ((v >= 3 ? "strict" : "easy") !== was) $("learn-lvl").onclick(); else tuneShow(); if (learn) learn.okRun = learn.offRun = 0;
+  };
+  $("tune-w-i").onchange = function () { AAM_TRACK.event("aam_tuning_width", { stop: +this.value, cents: TUNE_W[+this.value].c }); };
   function learnSay(text, hint) { $("learn-msg").textContent = text; $("learn-hear").hidden = !hint; }
   var fingOn = false; try { fingOn = localStorage.getItem("aam-fing") === "1"; } catch (e) {}
   var fingNote = null;                                     // the note Learn is waiting for: the fingering card must never cover it (19 Dec 2026)
@@ -2393,7 +2423,7 @@ function aamBoot(TUNE) {
     learn.level = learn.level ? learn.level + 0.2 * (r.rms - learn.level) : r.rms;
     var d = 100 * (r.midi - t) - c.off, anyOct = ANY_OCT();
     if (anyOct) d = ((d % 1200) + 1800) % 1200 - 600;     // the right note in any octave
-    var L = LVL[learnLvl()];
+    var L = { cents: TUNE_W[tuneW()].c, frames: LVL[learnLvl()].frames };
     if (Math.abs(d) <= 50) {
       learn.badRun = 0;
       if (Math.abs(d) > L.cents) {                        // Strict: the right note, but out of tune. Never a wrong note; say which way after most of a second
@@ -2486,7 +2516,7 @@ function aamBoot(TUNE) {
     AAM_TRACK.event("aam_note_letters", { tune: TUNE.slug, instrument: TUNE.instrument || "", how: lettersPick });
   };
   $("learn-lvl").onclick = function () {                   // the student's own choice of level, kept on this device
-    lvlPick = learnLvl() === "strict" ? "easy" : "strict"; try { localStorage.setItem("aam-lvl", lvlPick); } catch (e) {}
+    lvlPick = learnLvl() === "strict" ? "easy" : "strict"; try { localStorage.setItem("aam-lvl", lvlPick); var tw = +localStorage.getItem("aam-tune-w") || 0; if (tw && (tw >= 3) !== (lvlPick === "strict")) localStorage.setItem("aam-tune-w", lvlPick === "strict" ? "3" : "1"); } catch (e) {}
     learnLvlShow(); if (!learn || !learn.on || learn.done) return;      // set from the settings before starting: nothing more to do
     learn.okRun = learn.offRun = 0;
     var t = learnTarget();
@@ -2530,13 +2560,13 @@ function aamBoot(TUNE) {
   function takeNotes(fr) {                                 // readings -> notes [{ p, a, b }] in seconds
     var loud = fr.map(function (f) { return f.r; }).sort(function (a, b) { return a - b; }), top = loud[Math.floor(loud.length * 0.95)] || 0, floor = Math.max(0.004, 0.06 * top);
     var sx = 0, sy = 0; fr.forEach(function (f) { if (f.m !== null && f.r > floor) { var w = 2 * Math.PI * f.m; sx += Math.cos(w); sy += Math.sin(w); } }); var off = Math.atan2(sy, sx) / (2 * Math.PI); if (Math.abs(off) > 0.4) off = 0;      // a horn that is a little sharp or flat all the way through
-    var out = [], c = null, end = function () { if (c && c.b - c.a >= 1) out.push({ p: c.p, a: c.a / 100, b: (c.b + 1) / 100 }); c = null; };
+    var out = [], c = null, end = function () { if (c && c.b - c.a >= 1) { c.t.sort(function (a, b) { return a - b; }); out.push({ p: c.p, a: c.a / 100, b: (c.b + 1) / 100, c: Math.round(100 * (c.t[Math.floor(c.t.length / 2)] - off - c.p)) }); } c = null; };
     fr.forEach(function (f, i) {
       var p = f.m === null || f.r < floor ? null : Math.round(f.m - off);
       if (c && p === null) { if (++c.gap > 3) end(); else c.low = Math.min(c.low, f.r); return; }
       if (p === null) return;
-      if (c && p === c.p && !(i - c.a > 4 && c.low < 0.6 * c.top && f.r > 1.5 * c.low)) { c.b = i; c.gap = 0; c.top = Math.max(c.top, f.r); c.low = f.r < c.low ? f.r : c.low + 0.2 * (f.r - c.low); return; }
-      end(); c = { p: p, a: i, b: i, gap: 0, top: f.r, low: f.r };
+      if (c && p === c.p && !(i - c.a > 4 && c.low < 0.6 * c.top && f.r > 1.5 * c.low)) { c.b = i; c.gap = 0; c.t.push(f.m); c.top = Math.max(c.top, f.r); c.low = f.r < c.low ? f.r : c.low + 0.2 * (f.r - c.low); return; }
+      end(); c = { p: p, a: i, b: i, gap: 0, t: [f.m], top: f.r, low: f.r };
     }); end(); return out;
   }
   function takeMatch(want, got) {                          // want: [{ p, beat, len }] from the page. The best run through the page, in order -> { hits: { index: heard note }, got: { index: wrong pitch }, spb }
@@ -2553,6 +2583,8 @@ function aamBoot(TUNE) {
     for (i = 0; spb && i < n; i = j) {                     // the same note several times, tongued so softly that it sounds like one long one: long enough for all of them
       var need = 0, had = 0, g = null, seen = []; for (j = i; j < n && want[j].p === want[i].p; j++) { need += want[j].len; if (hits[j]) { g = hits[j]; if (seen.indexOf(g) < 0) { seen.push(g); had += g.b - g.a; } } }
       if (j - i > 1 && g && had >= 0.7 * need * spb) for (var q = i; q < j; q++) if (!hits[q]) { hits[q] = g; delete bad[q]; } }
+    // a right pitch only brushed on the way to a longer wrong one is not that note (27 Dec 2026: an F natural that slid through F sharp counted as right)
+    if (spb) Object.keys(hits).forEach(function (k) { var h = hits[k], at = got.indexOf(h), d = h.b - h.a; if (d >= 0.35 * want[k].len * spb) return; [at - 1, at + 1].some(function (q) { var g = got[q]; if (!g || g.b - g.a < 1.5 * d || Object.keys(hits).some(function (z) { return hits[z] === g; }) || (q < at ? h.a - g.b : g.a - h.b) > 0.06) return false; var y = +k + (q < at ? -1 : 1); if (want[y] && same(want[y].p, g.p)) return false; delete hits[k]; bad[k] = g.p; return true; }); });
     return { hits: hits, bad: bad, spb: spb };
   }
   function takeDecode(blob) {                              // the recording -> samples at 24,000 a second (48,000 for very high notes)
@@ -2572,14 +2604,14 @@ function aamBoot(TUNE) {
       if (hi <= 90 && sr >= 44000) { var y = new Float32Array(x.length >> 1); for (var i = 1; i < y.length - 1; i++) y[i] = 0.25 * x[2 * i - 1] + 0.5 * x[2 * i] + 0.25 * x[2 * i + 1]; x = y; sr /= 2; }
       return takePitch(x, sr, lo, hi).then(function (f) { return takeNotes(f); });
     }).catch(function () { return takeNotes(spread(frames || [])); }).then(function (got) {
-      var M = takeMatch(want, got), hit = Object.keys(M.hits).length, items = bm.notes.map(function () { return null; }), bad = 0;
-      want.forEach(function (w, k) { var ok = !!M.hits[k], wrong = !ok && k in M.bad; if (wrong) bad++; items[map[k]] = { want: w.p, res: ok ? "good" : wrong ? "bad" : "miss", got: wrong ? M.bad[k] : null }; });
+      var M = takeMatch(want, got), hit = Object.keys(M.hits).length, items = bm.notes.map(function () { return null; }), bad = 0, tuned = 0, wide = TUNE_W[tuneW()].c;
+      want.forEach(function (w, k) { var ok = !!M.hits[k], wrong = !ok && k in M.bad, out = ok && Math.abs(M.hits[k].c) > wide; if (wrong) bad++; if (out) tuned++; items[map[k]] = { want: w.p, res: out ? "tune" : ok ? "good" : wrong ? "bad" : "miss", got: wrong ? M.bad[k] : null, cents: ok ? M.hits[k].c : 0 }; });
       bm.notes.forEach(function (n, i) { if (seq[i] < 0 && i && items[i - 1]) items[i] = { tie: true, res: items[i - 1].res }; });
       // played more than once in one take ("3 times"): what is left before and after the best time through is matched again
       var runs = [], more = function (g, m0, depth) { var m1 = m0 || takeMatch(want, g), ks = Object.keys(m1.hits), at = ks.map(function (k) { return g.indexOf(m1.hits[k]); }); if (!ks.length) return; var a = Math.min.apply(null, at), z = Math.max.apply(null, at);
-        runs.push({ score: Math.round(100 * ks.length / want.length), start: !!(m1.hits[0] || m1.hits[1]) }); if (depth < 6) [g.slice(0, a), g.slice(z + 1)].forEach(function (x) { if (x.length >= 0.5 * want.length) more(x, null, depth + 1); }); };
+        runs.push({ score: Math.round(100 * ks.reduce(function (a, k) { return a + (Math.abs(m1.hits[k].c) > wide ? 0.5 : 1); }, 0) / want.length), start: !!(m1.hits[0] || m1.hits[1]) }); if (depth < 6) [g.slice(0, a), g.slice(z + 1)].forEach(function (x) { if (x.length >= 0.5 * want.length) more(x, null, depth + 1); }); };
       more(got, M, 0);
-      return { runs: runs, items: items, n: want.length, good: hit, time: 0, bad: bad, miss: want.length - hit - bad, score: Math.round(100 * hit / want.length), key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
+      return { runs: runs, items: items, n: want.length, good: hit - tuned, time: 0, tuned: tuned, bad: bad, miss: want.length - hit - bad, score: Math.round(100 * (hit - 0.5 * tuned) / want.length), key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
     });
     function spread(fs) { var out = [], j = 0; if (!fs.length) return out; for (var t = 0; t <= fs[fs.length - 1].t; t += 0.01) { while (j < fs.length - 1 && fs[j + 1].t <= t) j++; out.push({ m: fs[j].m, r: fs[j].r }); } return out; }
   }
@@ -2593,7 +2625,7 @@ function aamBoot(TUNE) {
     if (hc.acc >= 2000) { heardSay(hc.acc / 1000); hc.acc = 0; }
   }
   function heardSay(secs) { try { window.dispatchEvent(new CustomEvent("aam-heard", { detail: { name: practiceName(), secs: Math.round(secs) } })); } catch (e) {} }
-  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, runs: res.runs || [], bpm: res.bpm, how: how, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
+  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, runs: res.runs || [], view: res.view, bpm: res.bpm, how: how, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
   // Record myself: no band and no count-in, at their own speed. The page is marked when they tap Stop
   var rc = { on: false, t0: 0, timer: null };
   function recMedia(done) {                                // the recording beside the listening. done: when the file is ready (at once when this browser can't record)
@@ -2632,9 +2664,15 @@ function aamBoot(TUNE) {
       AAM_TRACK.event("aam_record_done", { tune: TUNE.slug, instrument: TUNE.instrument || "", score: res.score, notes: res.n, bpm: res.bpm });
     });
   }
-  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; }, tempo: function (v) { setTempo(v); }, now: function () { return state.tempo; }, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
+  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; }, tempo: function (v) { setTempo(v); }, now: function () { return state.tempo; }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
+  // Which parts of this study a homework line names (27 Dec 2026, Alex: a line said arpeggios, pattern chorus and lick chorus, and the arpeggios alone finished it) -> [{ id, name }] in the page's order; [] = the line names none
+  function lineParts(text) {
+    var s = TUNE.sections.filter(function (x) { return x.rh && x.rh.length && !(x.lh && x.lh.length); }), t = String(text || "").toLowerCase(), W = [[/arpeggio|chord.?tones?/, /arpeggio/], [/scale|pattern/, /scale|pattern/], [/3 to 7|voice.?lead|guide.?tone/, /voicelead/], [/lick/, /lick/], [/sample solo|solo chorus/, /solo/], [/melody|\bhead\b/, /melody|head/]]; if (s.length < 2) return [];
+    var hit = s.filter(function (x) { return W.some(function (w) { return w[0].test(t) && w[1].test(x.id.toLowerCase()); }); });
+    return hit.map(function (x) { return { id: x.id, name: String(x.title || x.id).replace(/^Section \d+\s*·\s*/, "").replace(/^Chord-Tone /, "") }; });
+  }
   function checkView() { if (!ptCan()) { var s = TUNE.sections.filter(function (x) { return x.rh && x.rh.length && !(x.lh && x.lh.length); })[0]; if (s) setView(s.id); } }
   function ptHear(r) {
     if (!pt.on || !state.playing || r.dead) return;
@@ -2646,7 +2684,7 @@ function aamBoot(TUNE) {
     if (rc.on) { rcStop(true); return; }
     if (!pt.on) { micCancel0(); roomTake(false); }         // closed while the browser was still asking
     pt.res = null; $("pt-bar").hidden = true; $("pt-btn").setAttribute("aria-pressed", "false");
-    var svg = score.querySelector("svg"); if (svg) [].slice.call(svg.querySelectorAll(".pt-good, .pt-time, .pt-bad, .pt-miss")).forEach(function (e) { e.classList.remove("pt-good", "pt-time", "pt-bad", "pt-miss"); });
+    var svg = score.querySelector("svg"); if (svg) [].slice.call(svg.querySelectorAll(".pt-good, .pt-time, .pt-tune, .pt-bad, .pt-miss")).forEach(function (e) { e.classList.remove("pt-good", "pt-time", "pt-tune", "pt-bad", "pt-miss"); });
     if (pt.audio) { pt.audio.pause(); ptHearLbl(false); }
     perShown = 0; drawScore();
   }
@@ -2682,7 +2720,7 @@ function aamBoot(TUNE) {
     var ready = recStop(), secs = (Date.now() - pt.t0) / 1000 - 8 * 60 / Tone.Transport.bpm.value;
     if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; pt.keep = null; syncDemo(); }
     pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
-    var live = pt.res, right = live ? Math.round(100 * (live.good + live.time) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
+    var live = pt.res, right = live ? Math.round(100 * (live.good + live.time + 0.5 * live.tuned) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
     ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {
       if (!res || pt.on || rc.on || pt.res !== live) return;
       if (res.heard && res.score >= right + 10) { res.behindBand = right; pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; if (res.runs) res.runs[0] = { score: res.score, start: res.start }; } else return;
@@ -2700,7 +2738,8 @@ function aamBoot(TUNE) {
     var tickOf = function (it) { return BT(it.k) + Math.round(it.beat * PPQ); };
     var tps = PPQ * Tone.Transport.bpm.value / 60, tol = Math.max(0.12 * tps, 0.22 * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
     var c = ear.cal() || { off: 0 }, fr = pt.frames, last = fr[fr.length - 1].tick, r = rng();
-    var near = function (f, want) { if (!f || !f.ok) return false; var d = 100 * (f.midi - want) - (c.off || 0); d = ((d % 1200) + 1800) % 1200 - 600; return Math.abs(d) <= 60; };   // the right note in any octave, as the big practice apps do
+    var cents = function (f, want) { var d = 100 * (f.midi - want) - (c.off || 0); return ((d % 1200) + 1800) % 1200 - 600; }, wide = TUNE_W[tuneW()].c;
+    var near = function (f, want) { return !!f && f.ok && Math.abs(cents(f, want)) <= 50; };   // the right note in any octave, as the big practice apps do. Never more than half way to the next note (it was 60 until 27 Dec 2026)
     // A microphone that is far behind (13 Dec 2026; Alex: "the mic is having a hard time identifying the notes when i play fast").
     // Bluetooth earbuds and some laptops deliver the sound a quarter of a second late. On slow notes that only looks late; on fast ones
     // every note arrives inside the NEXT note's time and was marked wrong (a right take of sixteenth notes at 100 scored 8%). So before
@@ -2723,24 +2762,28 @@ function aamBoot(TUNE) {
       if (n.k < r[0] || n.k > r[1]) return null;
       var s = tickOf(n), j = flat.indexOf(n), nx = flat[j + 1], e = nx ? tickOf(nx) : BT(n.k + 1);
       if (s > last) return null;                          // stopped before this note
-      var want = seq[i] + pt.key + soundOct(pt.key), hit = -1, onset = null, played = {};
+      var want = seq[i] + pt.key + soundOct(pt.key), hit = -1, onset = null, played = {}, held = 0, sound = 0, tune = [], pc = function (a) { return ((a % 12) + 12) % 12; };
       for (var q = 0; q < fr.length; q++) {
         var f = fr[q]; if (f.tick < s - early) continue; if (f.tick >= e) break;
         if (near(f, want)) {
-          if (hit < 0) hit = q;
+          if (hit < 0) hit = q; if (f.tick >= s) { held++; sound++; } tune.push(cents(f, want));
           var p = fr[q - 1];                              // a fresh start of the note: the frame before was silent, softer, or another note
           if (onset === null && (!p || !near(p, want) || !p.heard || p.rms < 0.6 * f.rms)) onset = f.tick;
-        } else if (f.ok && f.tick >= s) { var g = Math.round(f.midi - (c.off || 0) / 100); played[g] = (played[g] || 0) + 1; }
+        } else if (f.ok && f.tick >= s) { var g = Math.round(f.midi - (c.off || 0) / 100); played[g] = (played[g] || 0) + 1; sound++; }
       }
+      // One reading of the right pitch used to be enough, so a slide or a flicker through F sharp made a whole F natural right (Alex, 27 Dec 2026). The note itself must sound for a fair part of
+      // its time, and no other note for longer than it, except the ones written before and after it: a late or an early finger, which the timing marks already show.
+      if (hit >= 0) { var beside = {}; [i - 1, i + 1].forEach(function (y) { if (seq[y] >= 0) beside[pc(seq[y] + pt.key + soundOct(pt.key))] = 1; }); var other = Math.max.apply(null, [0].concat(Object.keys(played).filter(function (g) { return !beside[pc(+g)] && pc(+g) !== pc(want); }).map(function (g) { return played[g]; }))); if (other >= 2 && other > held || sound >= 6 && held < 0.2 * sound) hit = -1; }
       if (hit < 0) {
         var best = null; Object.keys(played).forEach(function (g) { if (best === null || played[g] > played[best]) best = g; });
         return { s: s, e: e, want: want, got: best === null ? null : +best, res: best === null ? "miss" : "bad" };
       }
-      return { s: s, e: e, want: want, on: onset === null ? s : onset, legato: onset === null, res: "good" };
+      tune.sort(function (a, b) { return a - b; }); var mid = Math.round(tune[Math.floor(tune.length / 2)]);
+      return { s: s, e: e, want: want, on: onset === null ? s : onset, legato: onset === null, res: "good", cents: mid, off: Math.abs(mid) > wide };
     });
     var offs = items.filter(function (x) { return x && x.on != null && !x.legato; }).map(function (x) { return x.on - x.s; }).sort(function (a, b) { return a - b; });
     var lag = offs.length >= 3 ? offs[Math.floor(offs.length / 2)] : 0; lag = Math.max(-0.1 * tps, Math.min(0.35 * tps, lag));   // a steady delay from the equipment is not the player's fault
-    var n = 0, good = 0, time = 0, bad = 0, miss = 0, lastIt = null, lastOk = false;
+    var n = 0, good = 0, time = 0, tuned = 0, bad = 0, miss = 0, lastIt = null, lastOk = false;
     items.forEach(function (x, i) {
       if (!x) { lastOk = false; return; }
       // The second half of a tie takes its mark from the note it is tied to, and only when that note was marked. It used to take the mark of
@@ -2748,12 +2791,13 @@ function aamBoot(TUNE) {
       // (Alex, 13 Dec 2026: "i see maybe colored notes that i never got to").
       if (x.tie) { items[i] = lastIt && lastOk && x.at <= last && x.k >= r[0] && x.k <= r[1] ? { tie: true, res: lastIt.res } : null; return; }
       if (x.on != null) { var d = x.on - x.s - lag; if (Math.abs(d) > tol) { x.res = "time"; x.late = d > 0; x.secs = Math.abs(d) / tps; } }
-      n++; if (x.res === "good") good++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
+      if (x.res === "good" && x.off) x.res = "tune";
+      n++; if (x.res === "good") good++; else if (x.res === "tune") tuned++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
       lastIt = x; lastOk = true;
     });
     if (!n) return null;
     var lastBar = Math.min(r[1], barOfTick(last));
-    return { items: items, n: n, good: good, time: time, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
+    return { items: items, n: n, good: good, time: time, tuned: tuned, bad: bad, miss: miss, score: Math.round(100 * (good + 0.5 * time + 0.5 * tuned) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
   }
   function ptPaint() {
     $("pt-btn").hidden = !ptCan(); modeShow();
@@ -2761,7 +2805,7 @@ function aamBoot(TUNE) {
     if (res.key !== keyState.key || res.view !== state.view) { pt.res = null; $("pt-bar").hidden = true; return; }      // another key or section: the marks no longer fit
     var bm = beats(); if (!bm) return;
     bm.notes.forEach(function (n, i) {
-      var x = res.items[i]; n.el.classList.remove("pt-good", "pt-time", "pt-bad", "pt-miss");
+      var x = res.items[i]; n.el.classList.remove("pt-good", "pt-time", "pt-tune", "pt-bad", "pt-miss");
       if (x && x.res) n.el.classList.add("pt-" + x.res);
     });
   }
@@ -2769,10 +2813,11 @@ function aamBoot(TUNE) {
     var r = pt.res, best = null, k = TUNE.slug + "|" + r.view + "|" + r.key;
     try { var all = JSON.parse(localStorage.getItem("aam-pt") || "{}"); best = all[k] || null; if (!best || r.score > best.score) { all[k] = { score: r.score, at: Date.now() }; localStorage.setItem("aam-pt", JSON.stringify(all)); } } catch (e) {}
     if (r.free) {                                         // read from the recording: right notes in order, at any speed
-      $("pt-msg").textContent = (r.behindBand !== undefined ? "You got away from the band, so I followed your own speed: " : "") + r.score + "%  ·  " + r.good + " of " + r.n + " notes right" + (r.bpm ? "  ·  your speed " + r.bpm + " bpm" : ""); $("pt-key").hidden = true; return;
+      $("pt-msg").textContent = (r.behindBand !== undefined ? "You got away from the band, so I followed your own speed: " : "") + r.score + "%  ·  " + r.good + " of " + r.n + " notes right" + (r.tuned ? "  ·  " + r.tuned + " more out of tune" : "") + (r.bpm ? "  ·  your speed " + r.bpm + " bpm" : ""); $("pt-key").hidden = true; return;
     }
-    var right = r.good + r.time, msg = "Score " + r.score + "%  ·  " + right + " of " + r.n + " notes right  ·  " + r.good + " in time";
+    var right = r.good + r.time + (r.tuned || 0), msg = "Score " + r.score + "%  ·  " + right + " of " + r.n + " notes right  ·  " + r.good + " in time";
     if (best && best.score > r.score) msg += "  ·  your best " + best.score + "%"; else if (best && r.score > best.score) msg += "  ·  a new best";
+    if (r.tuned) msg += "  ·  " + r.tuned + " out of tune";
     if (r.upTo !== null) msg += "  ·  marked up to bar " + (r.upTo + TUNE.first_bar);
     if (r.behind >= 0.15) msg += "  ·  your microphone is about " + r.behind.toFixed(1) + " s behind (wireless earbuds do this): the marks allow for it";
     $("pt-msg").textContent = msg; $("pt-key").hidden = false;
@@ -2787,6 +2832,7 @@ function aamBoot(TUNE) {
     var name = noteName(x.want + EAR_SHIFT), t;
     if (x.res === "good") t = name + (pt.res.free ? ": right note." : ": right note, in time.");
     else if (x.res === "time") t = name + ": right note, " + (x.late ? "late" : "early") + " by " + x.secs.toFixed(2) + " s.";
+    else if (x.res === "tune") t = name + ": right note, " + Math.abs(x.cents) + " cents " + (x.cents < 0 ? "flat. Bring it up a little." : "sharp. Bring it down a little.");
     else if (x.res === "bad") t = name + ": you played " + noteName(x.got + EAR_SHIFT) + ".";
     else t = name + ": no note was heard here.";
     $("pt-msg").textContent = t;
@@ -2794,7 +2840,7 @@ function aamBoot(TUNE) {
   }
   score.addEventListener("click", function (e) {
     if (!pt.res || !e.target.closest) return;
-    var el = e.target.closest(".pt-good, .pt-time, .pt-bad, .pt-miss"), bm = el && beats(); if (!bm) return;
+    var el = e.target.closest(".pt-good, .pt-time, .pt-tune, .pt-bad, .pt-miss"), bm = el && beats(); if (!bm) return;
     for (var i = 0; i < bm.notes.length; i++) if (bm.notes[i].el === el) { ptWhy(i); return; }
   });
   $("pt-btn").onclick = function () { if (pt.tail) { pt.tail(); return; } if (pt.on) { pt.cut = true; stop(); return; } if (rc.on) rcStop(true); ptStart(); };
@@ -3146,6 +3192,7 @@ function aamBoot(TUNE) {
     }
     if (SEQ) { var pm = measures; measures = []; SEQ.forEach(function (j, k) { if (pm[j]) measures[k] = pm[j]; }); }
     if (HIDE.indexOf("names") < 0) chordNames(svg, state.view, lineY);
+    if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
     // grey passing tones and blue lick notes, as in the PDF
     var sec = TUNE.sections.filter(function (s) { return s.id === state.view; })[0];
     var marks = sec ? sec.abc.marks.join("") : "", notes = q(".abcjs-note.abcjs-v0");
@@ -4128,7 +4175,7 @@ function aamBoot(TUNE) {
     var put = function (g, names, cls) { names.forEach(function (n) { var b = $(n); b.classList.remove("chip"); b.classList.add("set-row", cls); g.appendChild(b); }); };
     put(sound, ["hand-rh", "hand-lh"], "set-on"); sound.appendChild($("mix-reset"));
     var prac = group("Practice"); put(prac, ["countin", "ramp"], "set-on"); put(prac, ["eighths", "cycle"], "set-pick");
-    put(group("Learn"), ["learn-lvl", "letters"], "set-pick");
+    var lg = group("Listening"); put(lg, ["tune-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
     if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else put(prac, ["feel"], "set-pick");      // the style is chosen beside the instrument's name
     var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); box.appendChild(foot);
     ["tour-btn", "tuner-btn", "key-btn"].forEach(function (n) { $(n).classList.remove("chip"); }); $("install-btn").classList.remove("install-btn");
@@ -4136,6 +4183,7 @@ function aamBoot(TUNE) {
       var h = $("hear"); hearSw.setAttribute("aria-pressed", h.getAttribute("aria-pressed")); hearSw.hidden = h.hidden; hearSw.disabled = h.disabled;
       rows.forEach(function (x) { x[0].hidden = x[1].hidden; });
       $("mix-reset").hidden = ![].some.call(root.querySelectorAll("[data-mix]"), function (i) { return +i.value !== 0; });
+      tuneShow();
       groups.forEach(function (g) { g.hidden = ![].some.call(g.children, function (c) { return c.tagName !== "H3" && !c.hidden; }); });
     }
     box.addEventListener("click", function () { setTimeout(sync, 0); }); box.addEventListener("input", sync);
@@ -4239,7 +4287,7 @@ function aamBoot(TUNE) {
       toks.forEach(function (t, i) { t.el.classList.toggle("fx-on", !!sel && view.map[i] >= sel[0] && view.map[i] <= sel[1]); });
       var on = toks.filter(function (t, i) { return sel && view.map[i] >= sel[0] && view.map[i] <= sel[1]; });
       if (on.length) { var r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "fx-band"); r.setAttribute("x", on[0].x0 + 1); r.setAttribute("width", Math.max(4, on[on.length - 1].x1 - on[0].x0 - 2)); r.setAttribute("y", 2); r.setAttribute("height", toks.h - 4); r.setAttribute("rx", 7); svg.insertBefore(r, svg.firstChild); }
-      var nm = $("fx-name"), lo = $("fx-longer"), sh = $("fx-shorter"); nm.classList.remove("nudge");
+      var nm = $("fx-name"), lo = $("fx-longer"), sh = $("fx-shorter"); nm.classList.remove("nudge"); var sg = sel && !M.piano ? F.signs(M, k, sel) : ""; $("fx-ink").hidden = !sg; $("fx-ink").textContent = "Remove " + sg;
       if (!sel) { nm.textContent = view.map.length ? "Tap a note" : "This bar is empty: tap + to add a note"; lo.hidden = sh.hidden = $("fx-to").hidden = true; if (M.piano) { $("fx-cnext").disabled = $("fx-cdel").disabled = $("fx-cadd").disabled = true; } return; }
       var n = F.name(M, k, sel); nm.textContent = n.text; $("fx-to").hidden = !(n.longer || n.shorter);
       if (M.piano) {                                         // a chord: which of its notes the pitch buttons move
@@ -4270,7 +4318,7 @@ function aamBoot(TUNE) {
       var q = F.beats(M, k), u = /\/8$/.test(q.kind) ? [2, "eighth notes"] : q.kind === "2/2" ? [0.5, "beats"] : [1, "beats"], tb = q.total * u[0], nb = q.bpb * u[0];
       $("fx-bar").textContent = "Bar " + (k + TUNE.first_bar) + " of " + M.bars.length + (q.sig ? " \u00b7 " + (q.sig === "2/2" ? "cut time" : q.sig) : "");
       if (M.piano) { $("fx-rh").setAttribute("aria-pressed", String(!hand)); $("fx-lh").setAttribute("aria-pressed", String(!!hand)); }
-      var bt = $("fx-beats"); bt.textContent = num(tb) + " of " + num(nb) + " " + u[1] + (q.ok ? "" : tb > nb ? ": too many" : ": too few"); bt.classList.toggle("bad", !q.ok); stage.classList.toggle("bad", !q.ok);
+      var bt = $("fx-beats"); bt.textContent = num(tb) + " of " + num(nb) + " " + u[1] + (q.ok ? tb < nb - 0.01 && k === 0 && tb > 0 ? ": a pick-up. The count goes on for " + num(nb - tb) + " first." : "" : tb > nb ? ": too many" : ": too few"); bt.classList.toggle("bad", !q.ok); stage.classList.toggle("bad", !q.ok);
       $("fx-prev").disabled = k === 0; $("fx-next").disabled = k === M.bars.length - 1;
       paintSel(); marks();
     };
@@ -4324,6 +4372,7 @@ function aamBoot(TUNE) {
     $("fx-shorter").onclick = function () { act(function () { F.len(M, k, sel, -1); }); };
     $("fx-dot").onclick = function () { act(function () { F.dot(M, k, sel); }); };
     $("fx-trip").onclick = function () { act(function () { var r = F.trip(M, k, sel); if (!r.ok) { nudge(r.why); return false; } sel = [F.groupOf(M, k, sel[0])[0], F.groupOf(M, k, sel[1])[1]]; }); };
+    $("fx-ink").onclick = function () { act(function () { return F.ink(M, k, sel) || false; }); };
     $("fx-rest").onclick = function () { act(function () { F.rest(M, k, sel); }); };
     $("fx-del").onclick = function () { act(function () { var at = F.del(M, k, sel); sel = at < 0 ? null : F.groupOf(M, k, at); }); };
     $("fx-add").onclick = function () { act(function () { var at = F.add(M, k, sel); sel = [at, at]; }, false); };
@@ -4774,6 +4823,7 @@ var AAM_MINE = (function () {
     ord.forEach(function (bi, k) {
       var b = M.bars[bi];
       if (raw) { if (bi !== onlyK) return; k = bi; }
+      var ferms = loose && b.it.filter(function (x) { return (x.ar || []).indexOf("!fermata!") >= 0; }).length > 1, arOf = function (it) { return (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j && !(ferms && x === "!fermata!"); }).sort(function (x, y) { return (x === ".") - (y === "."); }).join(""); };      // two fermatas in one bar of a photo: tenuto lines or dots read wrong (27 Dec 2026, a student's Mercy, Mercy, Mercy). They are not drawn
       var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
       prev = alt; cur = {}; alt = {};
       if (raw) { prev = {}; setKey(b.f); }
@@ -4830,7 +4880,7 @@ var AAM_MINE = (function () {
         else {
           var nm = spell(it.step, it.alt, it.oct), bare = nm.replace(/^[=^_]+/, ""), pk = ink ? ink.get(it) || {} : {}, dyx = ink && it.dy || "";
           if (LOUD[dyx]) loud = LOUD[dyx];
-          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j; }).sort(function (x, y) { return (x === ".") - (y === "."); }).join("");
+          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + arOf(it); else if (raw) s += arOf(it);      // Fix notes shows a note's signs too: what is on the page can be taken off there
           s += lens.map(function (l, n) { return (n ? bare : nm) + l + (n < lens.length - 1 || it.tie ? "-" : ""); }).join("") + new Array((pk.c || 0) + 1).join(")"); mk += new Array(lens.length + 1).join(".");
           if (!raw) {
             var snd = it.midi + chrom;
@@ -6054,6 +6104,9 @@ var AAM_MINE = (function () {
     },
     // ---- Fix notes (7 Dec 2026): a scan's reading, put right by hand. The page's fixer works on a copy of the reading (srcOf), shows one bar
     // at a time (barView), changes it with the operations in fix, and saveFix writes the tune again from the changed reading.
+    padOf: function (slug) {                               // how many of the first bar's rests are the player's own, filling a pick-up bar to its full length: they keep the count but are not drawn (27 Dec 2026: the page showed rests the photo and Fix notes did not have)
+      var v = read(), M = v.src && v.src[slug], b = M && !M.piano && M.bars && M.bars[0]; if (!b || !b.it || !b.it.length) return 0; var tot = b.it.reduce(function (x, i) { return x + i.d; }, 0), n = Math.round((b.bpb - tot) * 8); return n > 0 && Math.abs((b.bpb - tot) * 8 - n) < 0.01 ? pieces(n).length : 0;
+    },
     srcOf: function (slug) {
       var v = read(), t = v.tunes[slug]; if (!t || !t.scanId) return null;
       if (v.src && v.src[slug]) return JSON.parse(JSON.stringify(v.src[slug]));
@@ -6182,6 +6235,8 @@ var AAM_MINE = (function () {
           xs.forEach(function (x) { typed(x); if (toNote) { delete x.rest; x.step = sp[0]; x.alt = sp[1]; x.oct = sp[2]; x.midi = 12 * (sp[2] + 1) + STEP[sp[0]] + sp[1]; } else { x.rest = true; delete x.step; delete x.alt; delete x.oct; delete x.midi; delete x.tie; } });
           touched(M, k); return xs.length;
         },
+        signs: function (M, k, sel) { var N = { ".": "dot", "!>!": "accent", "!^!": "accent", "!tenuto!": "tenuto", "!tenuto!.": "tenuto", "!fermata!": "fermata", "!wedge!": "wedge", "!trill!": "trill", "!breath!": "breath mark" }, s = []; each(M.bars[k].it, sel, function (x) { (x.ar || []).forEach(function (a) { var n = N[a] || "sign"; if (s.indexOf(n) < 0) s.push(n); }); }); return s.length > 1 ? "signs" : s[0] || ""; },
+        ink: function (M, k, sel) { var n = 0; each(M.bars[k].it, sel, function (x) { if ((x.ar || []).length) { delete x.ar; n++; } }); if (n) touched(M, k); return n; },      // the printed signs of the selected notes come off; the notes stay
         del: function (M, k, sel) { var b = M.bars[k]; b.it.splice(sel[0], sel[1] - sel[0] + 1); touched(M, k); return b.it.length ? Math.min(sel[0], b.it.length - 1) : -1; },
         add: function (M, k, sel) {                          // one more like the last selected one, after it (a quarter note on the middle line in an empty bar)
           var b = M.bars[k], src = sel ? b.it[sel[1]] : null, x;
@@ -7053,9 +7108,9 @@ function aamLibrary() {
       window.addEventListener("aam-take", function (e) {
         var d = e.detail, i = line(d.name), h = A.hw.get(), here = A.hw.open(slug, t.title); if (i < 0) { if (here && here.i >= 0 && h.items[here.i].go && h.items[here.i].go.key) d.say("This homework is in " + h.items[here.i].go.key + "."); return; }
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
-        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); }, tempo: window.AAM_CHECK.tempo });
+        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, again: function () { window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); }, tempo: window.AAM_CHECK.tempo, part: d.view, parts: window.AAM_CHECK.parts(it.t), go: window.AAM_CHECK.go, top: window.AAM_CHECK.top });
         if (got === "again") return; it = A.hw.get().items[i]; var goal = A.hw.goal(it), low = goal && d.bpm ? A.hw.steps(it).filter(function (x) { return x < d.bpm * 0.97; }).pop() : 0;
-        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Done for today ✓" : got === "passed" ? "Passed ★ Done for today." : got === "more" ? it.n + " of " + A.hw.reps(it) + " times done." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
+        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Done for today ✓" : got === "passed" ? "Passed ★ Done for today." : got === "more" ? (it.pp && it.pp[d.view] ? it.pp[d.view].n : it.n) + " of " + A.hw.reps(it) + (A.hw.row(it) ? " in a row." : " times done.") : got === "part" ? "This part is passed ✓" : got === "time" ? "Passed ✓ Keep playing: " + Math.ceil(A.hw.left(i, it) / 60) + " min to go." : got === "row" ? A.hw.pass(it) + "% or better, " + A.hw.reps(it) + " times in a row. The row starts again." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
       });
       window.addEventListener("aam-hw-change", draw); window.addEventListener("aam-check-ready", draw);
       draw();
