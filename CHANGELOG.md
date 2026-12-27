@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.18.1 · 2026-12-27
+
+### Added
+- The metronome card has a button, "Open the full metronome": it opens the metronome's own page (/metronome/) at this tune's speed, and the tune stays open behind it (Alex, 27 Dec 2026).
+- Checked as a release: 842 tunes on 4 screen sizes, 59 student checks and all feature checks. The feature checks ran in parts, because the long run reached its time limit.
+
 ## 27 December 2026 (live on the site): small fixes from Alex's phone
 - **Fixed**: the booking bar on the Lessons page slid up and down without stopping. It hides while a Book button is on the screen, and it was counting its own.
 - **Added**: that bar floats like a bubble now, on Lessons and the 13 city pages. Theory, Ear training and Sight-reading open straight into the app on a computer too; the title and words follow it.
