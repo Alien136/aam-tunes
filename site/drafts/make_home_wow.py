@@ -3,13 +3,14 @@
 Usage: python3 site/drafts/make_home_wow.py LIVE.json OUT.json [BLOCK.html]     LIVE.json = the live page's _elementor_data. Only widget 4bd0dee changes, and only what phones and tablets show, plus where the app button goes."""
 import json, sys
 APPS = "https://alexattardmusic.com/practice-apps/"
-CSS = '''<style id="aamr-wow">
+# --aamr-hh: the screen's height when the page opens. iPhone Safari recounts svh when its address bar folds away, and the photo grew 120 px under the reader's finger (27 Dec 2026).
+CSS = '''<script data-no-optimize="1" data-no-defer="1">(function(){var d=document.documentElement,w=0;function f(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty("--aamr-hh",innerHeight+"px")}f();addEventListener("resize",f)})()</script><style id="aamr-wow">
 .aamr .aamr-hsub2{display:none}
 @media(max-width:900px){
 .aamr .aamr-hero2{position:relative;isolation:isolate;overflow:hidden;background:#15181D!important;padding-top:0!important}
-.aamr .aamr-hero2:before{content:"";position:absolute;z-index:-2;left:0;right:0;top:0;height:calc(100svh - 64px);min-height:540px;max-height:900px;background:url(https://alexattardmusic.com/wp-content/uploads/2026/12/hero-stage-phone.webp) 50% 0%/cover no-repeat;transform-origin:56% 42%;animation:aamrStage 9s cubic-bezier(.2,.7,.2,1) both}
-.aamr .aamr-hero2:after{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(100svh - 63px);min-height:541px;max-height:901px;background:linear-gradient(to bottom,rgba(21,24,29,.12) 0%,rgba(21,24,29,0) 18%,rgba(21,24,29,0) 36%,rgba(21,24,29,.60) 56%,rgba(21,24,29,.92) 72%,#15181D 90%)}
-.aamr .aamr-h2l{min-height:min(calc(100svh - 64px),900px);justify-content:flex-end;gap:14px!important;padding-bottom:20px;box-sizing:border-box!important}
+.aamr .aamr-hero2:before{content:"";position:absolute;z-index:-2;left:0;right:0;top:0;height:calc(var(--aamr-hh,100svh) - 64px);min-height:540px;max-height:900px;background:url(https://alexattardmusic.com/wp-content/uploads/2026/12/hero-stage-phone.webp) 50% 0%/cover no-repeat;transform-origin:56% 42%;animation:aamrStage 9s cubic-bezier(.2,.7,.2,1) both}
+.aamr .aamr-hero2:after{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(var(--aamr-hh,100svh) - 63px);min-height:541px;max-height:901px;background:linear-gradient(to bottom,rgba(21,24,29,.12) 0%,rgba(21,24,29,0) 18%,rgba(21,24,29,0) 36%,rgba(21,24,29,.60) 56%,rgba(21,24,29,.92) 72%,#15181D 90%);box-shadow:0 80px 0 #15181D}
+.aamr .aamr-h2l{min-height:min(calc(var(--aamr-hh,100svh) - 64px),900px);justify-content:flex-end;gap:14px!important;padding-bottom:20px;box-sizing:border-box!important}
 .aamr .aamr-h2l h1{font-size:clamp(46px,14.2vw,76px)!important;line-height:.98!important;max-width:7.2em;text-shadow:0 2px 24px rgba(21,24,29,.55)}
 .aamr .aamr-h2l>p.aamr-hsub{display:none}.aamr .aamr-h2l>p.aamr-hsub2{display:block;font-size:17px!important;line-height:1.42!important;color:#EEF0F3;margin:0;max-width:26em}
 .aamr .aamr-h2l .aamr-vid{order:1}.aamr .aamr-h2l .aamr-hbtn{order:2;width:100%;gap:10px!important;flex-wrap:nowrap!important}.aamr .aamr-h2l .aamr-rev{display:none}
