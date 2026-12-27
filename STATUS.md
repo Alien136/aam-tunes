@@ -4,11 +4,13 @@
 - Released: `release/account.html` (the test copy without the "Studio policies" box and the clarinet level names), `release/account-header.js`, `release/cards.html`. Checked on the release files themselves: account 200, menu 34, homework 55, today 31, rewards 18, ear, cards and accounts.
 - The speaker (`data-c="snd"` in `theory/cards.html`) sets localStorage `aam-mute`; `AAM_CHEER` obeys it on every page. "Confetti for right answers" in the set-up sheet is `aam-cheer`.
 
-## Metronome, third design: TEST COPY (27 Dec 2026, /metronome/?beta)
-- Alex: "a super basic one"; a gold watch bezel "looks like a joke"; a photographic steel one (commit 2aa09fe, WebGL) looked "too fake real"; then "split the difference between a steel look and something animated ... premium like an iPhone". Now drawn in plain CSS and SVG: satin steel disc, sixty grips, a dip for the finger, blue Play. No bevels, no texture, no mirror light, no gold but the beats.
-- Motion: beats fill and spring, a runner glides under them and lands on each click (`runner` in `frame()`), the number rolls digit by digit (`roll()`), Play turns into Stop, the wheel gives a little when held. All off with "reduce motion".
-- One grip = one beat a minute = 6 degrees. Let go at speed and it runs on. A dry click for each step when the metronome is quiet, and the finger tick from before.
-- The speed counts the bottom note. Gone: songs, timer, clicks inside a beat, cross rhythm, Speed up, Quiet bars, the big view, Tap, the lesson. Saved songs stay in the account untouched. The only door to an account is the line after ten minutes in a day.
+## Metronome: three designs to choose from, TEST COPY (27 Dec 2026, /metronome/?beta)
+- Alex: "a time piece that instead of telling time of day tells speed of time ... elegant, premium, studied, utility, simple", "the previous bubbles for the beats was really good", "the time signature design needs work". Rejected on the way: gold watch bezel ("a joke"), photographic steel ("too fake real"), flat satin disc ("too cartoony"). All in git.
+- One engine, three faces, picked in the header of the test copy or with `?look=dial|pendulum|rule`. `FACE.ld`, `FACE.lp`, `FACE.lr` draw on one 2D canvas; `step()` moves them. Dial: scale 20 to 300, a blued hand, an edge geared 60 to a turn. Pendulum: weight on a rod, clicks at the far ends (`now.n` is the beat count). Rule: a scale on a drum, 11 points for a beat a minute.
+- Rules kept in all three: speed is read on an exact scale; Jost light numerals; steel, one blue, gold only when a beat sounds; nothing bounces. The hand never covers the number it points at. Beat squares are those of the steel version.
+- Time signature: abcjs's engraved figures (MIT, credited in the code) on a five-line staff, `drawSig()`.
+- When Alex picks one: delete the other two faces and `.pick`.
+- Gone since the second design: songs, timer, clicks inside a beat, cross rhythm, Speed up, Quiet bars, the big view, Tap, the lesson. Saved songs stay in the account untouched. The only door to an account is the line after ten minutes in a day. The speed counts the bottom note.
 - To ship: `metronome/metronome.html` to `release/metronome.html` (header words), change the words about saving songs on the sign-up page, Home, /practice-apps/ and Privacy, and film Home's metronome again (`tools/lab/film_home.js count`).
 
 ## Metronome with a free account: live (27 Dec 2026)
