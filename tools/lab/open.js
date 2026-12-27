@@ -3,7 +3,7 @@
      const { launch, open } = require("./open.js");
      const b = await launch();
      const p = await open(b, "theory", { live: true });            // "player" | "theory" | "ear" | "sight" | "account"
-   Options: live, w, h, query (added to the address), seed (function run before the page loads), patch ({ "theory/cards.html": text => text }) to try a change
+   Options: header (the menu script, which holds the account and homework core), live, w, h, query (added to the address), seed (function run before the page loads), patch ({ "theory/cards.html": text => text }) to try a change
    without touching any file, mic (allow the pretend microphone). */
 const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
 const NM = [path.join(ROOT, "tools/node_modules"), process.env.AAM_NODE_MODULES || ""].find(d => d && fs.existsSync(path.join(d, "tone")));
@@ -21,7 +21,7 @@ async function open(b, app, o = {}) {
   const text = rel => { let t = fs.readFileSync(path.join(ROOT, rel), "utf8"); const f = (o.patch || {})[rel]; if (f) { const n = f(t); if (n === t) throw new Error("the patch changed nothing in " + rel); t = n; } return t; };
   await ctx.route("**/*", r => {
     const u = new URL(r.request().url()), send = rel => { const f = path.join(ROOT, rel); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: "", headers: H }); const e = path.extname(f); return r.fulfill({ body: e === ".html" || e === ".js" ? text(rel) : fs.readFileSync(f), contentType: TYPE[e] || "text/plain; charset=utf-8", headers: H }); };
-    if (u.hostname === "alexattardmusic.com") { const a = Object.values(APP).find(x => u.pathname.startsWith(x[0])); return r.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + (a ? fs.readFileSync(path.join(ROOT, a[1]), "utf8") : "") }); }
+    if (u.hostname === "alexattardmusic.com") { const a = Object.values(APP).find(x => u.pathname.startsWith(x[0])); return r.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + (a ? fs.readFileSync(path.join(ROOT, a[1]), "utf8") : "") + (o.header ? "<script>" + text(o.live ? "release/account-header.js" : "account/header.js") + "</script>" : "") }); }
     if (u.hostname === "raw.githubusercontent.com") return send(u.pathname.replace(/^\/[^/]+\/[^/]+\/[^/]+\//, ""));
     if (u.pathname === "/generate_204") return r.fulfill({ status: 204, headers: H });
     if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore|storage)\.js$/.test(u.pathname)) return send("tools/test_fb/" + path.basename(u.pathname));
