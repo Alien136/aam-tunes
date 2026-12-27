@@ -227,7 +227,7 @@ MOB = f"""
 @media(prefers-reduced-motion:reduce){{.aamr .aamr-bar{{transition:none}}}}
 """
 BARJS = """(function(){var R=document.currentScript.closest('.aamr'),B=R&&R.querySelector('.aamr-bar');if(!B||!('IntersectionObserver' in window))return;
-var w=[R.querySelector('.aamr-s0')];[].forEach.call(R.querySelectorAll('.aamr-flow a[href*="#book"]'),function(a){w.push(a)});
+var w=[R.querySelector('.aamr-s0')];[].forEach.call(R.querySelectorAll('.aamr-flow a[href*="#book"]'),function(a){if(!B.contains(a))w.push(a)});
 var f=document.querySelector('footer,.site-footer,#colophon');if(f)w.push(f);var v=new Map();
 var io=new IntersectionObserver(function(es){es.forEach(function(e){v.set(e.target,e.isIntersecting)});var any=false;v.forEach(function(x){if(x)any=true});B.classList.toggle('on',!any)});
 w.forEach(function(x){if(x)io.observe(x)})})();"""

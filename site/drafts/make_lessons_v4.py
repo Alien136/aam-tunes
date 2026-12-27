@@ -107,8 +107,10 @@ T.forEach(function(t,k){t.addEventListener('click',function(){pick(k);});t.addEv
 A.addEventListener('click',function(){auto=!auto;lab();run();});
 P.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});P.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>45&&Math.abs(dx)>1.5*Math.abs(dy))pick(at+(dx<0?1:-1));},{passive:true});
 lab();show(0);if('IntersectionObserver' in window)new IntersectionObserver(function(es){var on=es[es.length-1].isIntersecting;if(on!==seen){seen=on;run();}},{threshold:.3}).observe(P);else{seen=true;run();}})();</script>"""
+# the booking bar floats like a bubble, clear of the phone's edge (27 Dec 2026, Alex)
+FLOAT = """<style id="aamr-float">@media(max-width:860px){html body .aamr .aamr-bar.aamr-bar{left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom));padding:7px 7px 7px 24px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(27,31,37,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 32px rgba(0,0,0,.38);transform:translateY(calc(100% + 48px))}html body .aamr .aamr-bar.aamr-bar.on{transform:none}html body .aamr .aamr-bar.aamr-bar a{padding:14px 22px;min-height:0;line-height:20px;box-sizing:border-box}}</style>"""
 AD = """<script>(function(){try{var m={sax:"saxophone",saxophone:"saxophone",clarinet:"clarinet",flute:"flute",piano:"piano"},i=m[(new URLSearchParams(location.search).get("i")||"").toLowerCase()];if(!i)return;var h=document.currentScript.closest(".aamr").querySelector("h1");h.textContent="Online "+i+" lessons. Help every day.";}catch(e){}})();</script>"""
-sc = re.findall(r"<script>.*?</script>", old, re.S); TQ = next(x for x in sc if ".aamr-tqa" in x); BAR = next(x for x in sc if "aamr-bar" in x).replace(".aamr-s0", ".hero").replace(".aamr-flow a[href", "section a[href")
+sc = re.findall(r"<script>.*?</script>", old, re.S); TQ = next(x for x in sc if ".aamr-tqa" in x); BAR = next(x for x in sc if "aamr-bar" in x).replace(".aamr-s0", ".hero").replace("function(a){w.push(a)}", "function(a){if(!B.contains(a))w.push(a)}").replace(".aamr-flow a[href", "section a[href")
 e = H.escape
 def page():
     o = ['<div class="aamr les"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"><style>' + re.sub(r"\n+", "\n", CSS) + "</style>"]
@@ -126,7 +128,7 @@ def page():
     o.append('<section style="padding-top:0"><div class="w fq"><h2>Common questions</h2><div>' + "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in FAQ) + "</div></div></section>")
     o.append('<section class="ct"><div class="w"><h3 style="margin-bottom:6px">Online lessons across the Bay Area</h3><p>' + "".join(f'<a href="{S}saxophone-flute-clarinet-piano-lessons/{u}/">{n}</a>' for n, u in CITY) + "</p></div></section>")
     o.append(f'<section class="dk en"><div class="w"><h2>Try a lesson free</h2><p>30 minutes, online. You leave with a first practice plan.</p><a class="b" href="{BOOK}">Book a free trial lesson</a></div></section>')
-    o.append(f'<div class="aamr-bar" role="region" aria-label="Book a lesson"><p>First lesson free<span>30 minutes, online</span></p><a class="b" href="{BOOK}">Book a free trial</a></div>' + AD + JS + TQ + BAR + "</div>")
+    o.append(FLOAT); o.append(f'<div class="aamr-bar" role="region" aria-label="Book a lesson"><p>First lesson free<span>30 minutes, online</span></p><a class="b" href="{BOOK}">Book a free trial</a></div>' + AD + JS + TQ + BAR + "</div>")
     return "".join(o)
 h = page(); open(OUT, "w").write(h)
 d = json.load(open("site/drafts/lessons-cities.json")); w = d[0]["elements"][0]["elements"][0]; assert w["widgetType"] == "html"; w["settings"]["html"] = h; json.dump(d, open(OUT.rsplit(".", 1)[0] + ".json", "w"), ensure_ascii=False)

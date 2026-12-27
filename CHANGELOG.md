@@ -7,6 +7,15 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (live on the site): small fixes from Alex's phone
+- **Fixed**: the booking bar on the Lessons page slid up and down without stopping. It hides while a Book button is on the screen, and it was counting its own.
+- **Added**: that bar floats like a bubble now, on Lessons and the 13 city pages. Theory, Ear training and Sight-reading open straight into the app on a computer too; the title and words follow it.
+- **Added**: the metronome has its own page, /metronome/.
+
+## 27 December 2026 (test copy): the metronome's free account
+- **Added** (Alex: "an email pay wall somewhere in the metronome"): the metronome stays free to use; keeping things asks for the free account. The second song, the whole practice week, and Speed up and Quiet bars after their first free day. The song that asked is saved when they come back. Songs and minutes go into the account. Sign-up offers practice tips by email, never ticked for them.
+- **Prevented**: 15 new metronome checks and 4 account checks, the whole way out and back.
+
 ## 27 December 2026 (test copy): the tuner writes your notes
 - **Added** (Alex's idea): a second view in the player's tuner, "Staff". Each note lands on its line or space as it is played, spelled and placed as the instrument reads it, with a ribbon that sits above the note when it is sharp, on it when it is in tune, below when it is flat. The page stops when the sound stops, a finger pulls earlier notes back, and it counts the notes in tune. The needle is one tap away and stays the first view. Straight link: `?tuner=alto&view=staff`.
 - **Fixed**: the ear now hears the lowest notes of the clarinet (down to written low E) and the trumpet in their own books. They were outside the range it searched.
