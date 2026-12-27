@@ -5,8 +5,9 @@
 - The speaker (`data-c="snd"` in `theory/cards.html`) sets localStorage `aam-mute`; `AAM_CHEER` obeys it on every page. "Confetti for right answers" in the set-up sheet is `aam-cheer`.
 
 ## Metronome, third design: TEST COPY (27 Dec 2026, /metronome/?beta)
-- Alex: "a super basic one", then "like you are looking at and handling a rolex". Our own drawing: a fluted gold bezel (canvas, `put()`), black sunray dial with applied markers (`dial()`), date-window time signature, blue Play. No maker's crown, name or dial.
-- One flute = one beat a minute = 6 degrees. The light (`LAMPS`) stands still and the flutes turn through it. Let go at speed and it runs on. A dry click for each step when the metronome is quiet, and the finger tick from before.
+- Alex: "a super basic one", "like you are looking at and handling a rolex", then of a gold fluted one "looks like a joke ... stainless steel ... we don't need the twelve things in the middle ... keep that a premium color". Now built like a diver's bezel: notched steel edge, black ceramic ring with sixty marks and a pearl, one blue sunray face that is Play. No gold but the beats. No maker's name, crown or dial.
+- `[data-m="bezel"]` is one WebGL shader (`FS`): `high()` is the height of the metal, `room()` the light it mirrors, `look()` the materials. `a` turn, `d` Play pressed, `k` glow of a beat. Without WebGL: `.flatdial`, plain CSS.
+- One grip = one beat a minute = 6 degrees. Let go at speed and it runs on. A dry click for each step when the metronome is quiet, and the finger tick from before.
 - The speed counts the bottom note. Gone: songs, timer, clicks inside a beat, cross rhythm, Speed up, Quiet bars, the big view, Tap, the lesson. Saved songs stay in the account untouched. The only door to an account is the line after ten minutes in a day.
 - To ship: `metronome/metronome.html` to `release/metronome.html` (header words), change the words about saving songs on the sign-up page, Home, /practice-apps/ and Privacy, and film Home's metronome again (`tools/lab/film_home.js count`).
 

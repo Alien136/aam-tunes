@@ -15,25 +15,25 @@
 #aam-met .beats button{position:relative;flex:0 1 64px;min-width:0;display:grid;align-items:center}#aam-met .beats .grp{margin-left:var(--g,9px)}
 #aam-met .beats i{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:22%;overflow:hidden;background:#090a0c;box-shadow:inset 0 2px 6px rgba(0,0,0,.9)}
 #aam-met .beats i{border:1.5px solid transparent;background:linear-gradient(#090a0c,#0d0f12) padding-box,linear-gradient(155deg,#8a939e,#3a424b 34%,#262c33 62%,#7a838e) border-box}#aam-met .beats i:before,#aam-met .beats i:after{content:"";position:absolute;inset:0;transform-origin:50% 100%}
-#aam-met .beats i:before{background:linear-gradient(rgba(226,181,82,.3),rgba(226,181,82,.1));box-shadow:inset 0 2px 0 #e2b552;height:100%;top:auto;transition:height .22s cubic-bezier(.3,1.3,.5,1)}#aam-met .l3 i:before{height:88%;background:linear-gradient(rgba(226,181,82,.42),rgba(226,181,82,.14))}#aam-met .l2 i:before{height:58%}#aam-met .l1 i:before{height:27%}#aam-met .l0 i:before{height:0;box-shadow:none}
+#aam-met .beats i:before{background:linear-gradient(rgba(190,204,218,.24),rgba(190,204,218,.07));box-shadow:inset 0 2px 0 #aab5c0;height:100%;top:auto;transition:height .22s cubic-bezier(.3,1.3,.5,1)}#aam-met .l3 i:before{height:86%}#aam-met .l2 i:before{height:58%}#aam-met .l1 i:before{height:27%}#aam-met .l0 i:before{height:0;box-shadow:none}
 #aam-met .beats i:after{background:linear-gradient(#f3cd76,#e2b552 45%,#d3a23c);box-shadow:inset 0 1px 0 rgba(255,255,255,.55);opacity:0;transform:scaleY(.25);transition:opacity .3s ease-out,transform 0s .3s}
 #aam-met .beats .hit i:after{opacity:1;transform:none;transition:opacity 0s,transform .085s cubic-bezier(.2,.8,.3,1)}#aam-met .beats .hit{filter:drop-shadow(0 0 13px rgba(226,181,82,.42))}
 #aam-met .beats .l0.hit{filter:none}#aam-met .beats .l0.hit i:after{opacity:0}#aam-met .beats .l0.hit i{box-shadow:inset 0 0 0 2px #7b6838}
 /* the speed and the time signature, as they stand at the top of a piece */
 #aam-met .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 #aam-met .bpm{all:unset;box-sizing:border-box;display:block;width:3.2ch;margin-left:-2px;height:74px;font:500 80px/74px var(--display);letter-spacing:-.045em;color:#fff;font-variant-numeric:tabular-nums;border-radius:14px;-moz-appearance:textfield}#aam-met .bpm::-webkit-inner-spin-button{display:none}
-#aam-met .word{display:flex;align-items:center;gap:5px;font:500 15px/20px var(--body);color:var(--soft)}#aam-met .word svg{height:19px;width:auto;fill:var(--gold);flex:none}
+#aam-met .word{display:flex;align-items:center;gap:5px;font:500 15px/20px var(--body);color:var(--soft)}#aam-met .word svg{height:19px;width:auto;fill:#dfe5eb;flex:none}
 #aam-met .sig{display:grid;grid-template-columns:46px 52px 46px;grid-template-rows:47px 47px;align-items:center;justify-items:center;position:relative;margin-right:-12px}
-#aam-met .sig:before{content:"";position:absolute;left:43px;top:-3px;width:58px;height:100px;border-radius:13px;background:linear-gradient(140deg,#fff3cd,#e2b552 20%,#94702a 44%,#c99b3c 58%,#fbe6ab 76%,#a47b2c);box-shadow:0 5px 12px rgba(0,0,0,.5)}
-#aam-met .sig output{position:relative;display:block;overflow:hidden;height:47px;width:52px;text-align:center;font:600 37px/47px var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#14161a;background:linear-gradient(#cfcabb,#f7f3e8 22%,#fffdf6 60%,#e9e4d6)}#aam-met .sig output:first-of-type{border-radius:10px 10px 0 0;line-height:50px;box-shadow:inset 0 4px 5px -2px rgba(40,30,8,.5)}#aam-met .sig output:last-of-type{border-radius:0 0 10px 10px;line-height:43px;background:linear-gradient(#e6e1d3,#fbf8ee 18%,#fffdf6 70%,#e4dfd0)}
+#aam-met .sig:before{content:"";position:absolute;left:44px;top:-2px;width:56px;height:98px;border-radius:12px;background:linear-gradient(150deg,#fff,#c3cbd3 18%,#68727d 42%,#a9b3bd 56%,#f4f6f8 74%,#7c8690);box-shadow:0 5px 12px rgba(0,0,0,.5)}
+#aam-met .sig output{position:relative;display:block;overflow:hidden;height:47px;width:52px;text-align:center;font:600 37px/47px var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;background:linear-gradient(#050607,#15191e 45%,#1b2026)}#aam-met .sig output:first-of-type{border-radius:10px 10px 0 0;line-height:50px;box-shadow:inset 0 5px 6px -2px #000}#aam-met .sig output:last-of-type{border-radius:0 0 10px 10px;line-height:43px;background:linear-gradient(#1b2026,#15191e 55%,#08090b);border-top:1px solid rgba(255,255,255,.07)}
 #aam-met .sig button{width:46px;height:47px;display:grid;place-items:center;color:#e6ebf0;border-radius:50%}#aam-met .sig svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;fill:none;transition:transform .15s}#aam-met .sig button:active svg{transform:scale(.74)}#aam-met .sig button[aria-disabled="true"]{color:#59626d}
 #aam-met .sig b{display:block;font-weight:inherit}
-/* the wheel, made like a watch (Alex: "like you are looking at and handling a rolex"; our own drawing, no maker's crown, name or dial): a fluted gold bezel that turns with one flute for each beat a minute, over a black sunray dial with
-   applied gold markers. The light stands still, so the flutes flash as they pass through it */
+/* the wheel (Alex: "like you are looking at and handling a rolex", then "i don't want the gold bezel ... stainless steel"): built the way a diver's bezel is, because that one is made to be turned. A notched steel edge, a black ceramic ring with
+   sixty fine marks and a pearl, and in the middle one blue sunray face, which is Play. Our own drawing: no maker's name, crown or dial. It is lit point by point in a shader (WebGL), so the steel flashes as it turns under a light that stands still */
 #aam-met .dial{position:relative;width:min(100%,360px,max(214px,calc(var(--vh,100svh) - 288px)));aspect-ratio:1;margin:0 auto;border-radius:50%}
-#aam-met .ring{position:absolute;inset:0;border-radius:50%;isolation:isolate;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;box-shadow:0 24px 34px -12px rgba(0,0,0,.85),0 4px 9px rgba(0,0,0,.6)}#aam-met .ring:active{cursor:grabbing}#aam-met .ring canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:50%}
-#aam-met .dial .play{position:absolute;inset:33%;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 50% 50%,rgba(3,60,104,0) 52%,rgba(3,60,104,.42) 72%),conic-gradient(from 0deg,#1b9bea,#46b6f8 38deg,#1da1f2 78deg,#1286d0 130deg,#1da1f2 176deg,#3cb0f6 222deg,#1b97e4 262deg,#0f80c8 312deg,#1b9bea);box-shadow:0 0 0 3px #0a0b0d,inset 0 1px 1px rgba(255,255,255,.45),0 9px 16px rgba(0,0,0,.6);transition:transform .16s cubic-bezier(.3,1.5,.5,1),filter .16s}#aam-met .dial .play:before{content:"";position:absolute;inset:-7px;border-radius:50%;padding:4.500px;background:conic-gradient(from -50deg,#fff6d8,#e6bd5c 26deg,#8a6420 70deg,#c99a3a 104deg,#fbe5a6 138deg,#d5a645 172deg,#7a5719 226deg,#b98a30 262deg,#f3d58a 308deg,#fff6d8);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}#aam-met .dial .play:active{transform:scale(.965);filter:brightness(.9);transition-duration:.05s}
-#aam-met .play svg{width:42%;height:42%;fill:currentColor;filter:drop-shadow(0 1px 1px rgba(4,50,86,.5))}
+#aam-met .ring{position:absolute;inset:0;border-radius:50%;isolation:isolate;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#aam-met .ring:before{content:"";position:absolute;inset:3%;border-radius:50%;box-shadow:0 26px 36px -8px rgba(0,0,0,.9),0 6px 14px rgba(0,0,0,.6)}#aam-met .ring:active{cursor:grabbing}#aam-met .ring canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#aam-met .dial .play{position:absolute;inset:26.5%;border-radius:50%;display:grid;place-items:center;color:#fff}#aam-met .play svg{width:34%;height:34%;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(2,34,62,.55));transition:transform .16s cubic-bezier(.3,1.5,.5,1)}#aam-met .play:active svg{transform:scale(.93)}
+#aam-met .flatdial .ring{background:conic-gradient(#eef1f4,#7d8791,#dfe4e9,#6b747e,#eef1f4,#7d8791,#dfe4e9,#6b747e,#eef1f4)}#aam-met .flatdial .ring:after{content:"";position:absolute;inset:8%;border-radius:50%;background:#101317}#aam-met .flatdial .play{background:#1da1f2}
 #aam-met .now{min-height:22px;text-align:center;font:600 15px/22px var(--body);color:var(--gold)}#aam-met .now button{color:var(--gold);text-decoration:underline;text-underline-offset:3px;font:inherit}
 /* the sheets */
 #aam-met dialog{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:none;max-height:min(88dvh,780px);border-radius:22px 22px 0 0;background:#fff;color:var(--ink);overflow:hidden}#aam-met dialog::backdrop{background:rgba(0,0,0,.55)}#aam-met dialog[open]{display:flex;flex-direction:column}@media(min-width:700px){#aam-met dialog{margin:auto;border-radius:22px}}
@@ -45,7 +45,7 @@
 #aam-met .jl{margin:0;padding:0;list-style:none;display:grid;gap:9px}#aam-met .jl li{margin:0;padding-left:30px;position:relative;font:500 16px/1.4 var(--body);color:var(--ink)}#aam-met .jl li:before{content:"";position:absolute;left:4px;top:4px;width:7px;height:12px;border:solid #1a7f4b;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
 #aam-met .wide{width:100%}#aam-met .how{min-height:50px;border-radius:999px;border:1.5px solid #c4d3df;font:600 16px/1.2 var(--body);display:grid;place-items:center;color:var(--ink)}
 @media(min-width:760px){#aam-met .in{padding:14px 0 26px;gap:16px}#aam-met .dial{width:360px}}
-@media(max-width:359px){#aam-met .bpm{font-size:64px}#aam-met .sig{grid-template-columns:44px 48px 44px}#aam-met .sig output{width:48px}#aam-met .sig:before{left:41px;width:54px}#aam-met .sig button{width:44px}}
+@media(max-width:359px){#aam-met .bpm{font-size:64px}#aam-met .sig{grid-template-columns:44px 48px 44px}#aam-met .sig output{width:48px}#aam-met .sig:before{left:42px;width:52px}#aam-met .sig button{width:44px}}
 @media(prefers-reduced-motion:no-preference){#aam-met .sig .up{animation:am-up .19s cubic-bezier(.5,0,.3,1)}#aam-met .sig .dn{animation:am-dn .19s cubic-bezier(.5,0,.3,1)}@keyframes am-up{0%{transform:translateY(100%)}72%{transform:translateY(-7%)}}@keyframes am-dn{0%{transform:translateY(-100%)}72%{transform:translateY(7%)}}}
 </style>
 <div class="in">
@@ -54,7 +54,7 @@
   <div class="top"><div><input class="bpm" data-m="bpm" type="number" inputmode="numeric" min="20" max="300" aria-label="Beats per minute"><span class="word" data-m="word"></span></div>
     <div class="sig" role="group" aria-label="Time signature"><button type="button" data-n="top" data-d1="-1" aria-label="One beat fewer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button><output data-m="top" aria-live="polite"></output><button type="button" data-n="top" data-d1="1" aria-label="One beat more"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
       <button type="button" data-n="bot" data-d1="-1" aria-label="Longer note for the beat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button><output data-m="bot" aria-live="polite"></output><button type="button" data-n="bot" data-d1="1" aria-label="Shorter note for the beat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button></div></div>
-  <div class="dial"><div class="ring" data-m="ring" role="slider" tabindex="0" aria-label="Speed. Turn the wheel" aria-valuemin="20" aria-valuemax="300"><canvas data-m="face" aria-hidden="true"></canvas><canvas data-m="bezel" aria-hidden="true"></canvas></div><button type="button" class="play" data-m="play" aria-label="Start"></button></div>
+  <div class="dial"><div class="ring" data-m="ring" role="slider" tabindex="0" aria-label="Speed. Turn the wheel" aria-valuemin="20" aria-valuemax="300"><canvas data-m="bezel" aria-hidden="true"></canvas></div><button type="button" class="play" data-m="play" aria-label="Start"></button></div>
   <p class="now" data-m="now" role="status"></p>
 </div>
 <dialog data-d="sound" aria-label="Sound"><div class="dh"><h2 id="mt-v">Volume</h2><button type="button" data-x>Done</button></div><div class="db"><div class="volr"><button type="button" data-v="-10" aria-label="Quieter">&minus;</button><div class="volb" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-m="vol" aria-labelledby="mt-v"><i></i><b></b></div><button type="button" data-v="10" aria-label="Louder">+</button></div><h3>Sound</h3><div class="g" style="--k:3" data-m="g-sound"></div></div></dialog>
@@ -138,11 +138,11 @@
       if (JSON.stringify([v.songs || [], v.log || {}]) !== JSON.stringify([to.songs, to.log])) C.dataPut("metronome", to); put("aam-met-gone", []); }); }, soon ? 0 : 2500); }
 
   // ---- what you see follows the same clock
-  var now = null, shown = null;
+  var now = null, shown = null, beam = function () {};
   function hits(i) { [].forEach.call($("beats").children, function (b, k) { b.classList.toggle("hit", k === i); }); }
   function frame() {
     if (!on) return; var t = A.currentTime - (A.outputLatency || A.baseLatency || 0);
-    while (line.length && line[0].t <= t) { now = line.shift(); hits(now.beat); shown = null; }
+    while (line.length && line[0].t <= t) { now = line.shift(); hits(now.beat); shown = null; if (S.beats[now.beat]) beam(); }
     if (now && shown !== now && t - now.t > Math.min(.17, now.d * .5)) { shown = now; hits(-1); } requestAnimationFrame(frame);
   }
 
@@ -194,31 +194,53 @@
   // ---- the wheel: once round is sixty beats a minute, a tick for each. It follows the finger exactly; let go of it at speed and it runs on a little, like a heavy wheel does, until you touch it
   (function () {
     var r = $("ring"), felt = ticker(r), last = null, acc = 0, rot = 0, coast = 0, trail = [], STEP = 6, ang = function (e) { var b = r.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
-    // gold, dark to light, and where the light comes from: a big window up on the left, a smaller one low on the right, two slivers
-    var GOLD = [[38, 26, 9], [112, 82, 32], [184, 140, 58], [228, 187, 96], [250, 228, 166], [255, 252, 240]], LAMPS = [[-128, 24, 1], [46, 18, .85], [-44, 13, .62], [134, 14, .6], [-86, 6, .4], [4, 8, .5], [88, 7, .42], [176, 9, .5]], R2D = 180 / Math.PI, W = 0, bz = $("bezel"), fc = $("face");
-    function gold(v) { v = Math.max(0, Math.min(.999, v)) * 5; var k = Math.floor(v), f = v - k, a = GOLD[k], b = GOLD[k + 1]; return "rgb(" + [0, 1, 2].map(function (j) { return Math.round(a[j] + (b[j] - a[j]) * f); }) + ")"; }
-    function lit(d) { var v = .17; LAMPS.forEach(function (l) { var x = ((d - l[0]) % 360 + 540) % 360 - 180; v += l[2] * Math.exp(-x * x / (2 * l[1] * l[1])); }); return v; }
-    function size() { var w = r.offsetWidth, k = Math.min(3, window.devicePixelRatio || 1); if (!w || w * k === W) return; W = w * k; bz.width = bz.height = fc.width = fc.height = W; dial(); put(); }
-    function put() {                                       // sixty flutes, each with two polished sides that catch the light at different moments
-      if (!W) return; var c = bz.getContext("2d"), C = W / 2, o = C * .988, m = C * .885, n = C * .792, i, s, a0, a1, v, h = Math.PI / 60; c.clearRect(0, 0, W, W);
-      for (i = 0; i < 60; i++) for (s = 0; s < 2; s++) {
-        a0 = (rot + i * 6 - 93) / R2D + s * h; a1 = a0 + h; var mid = (a0 + a1) / 2, x = Math.cos(mid), y = Math.sin(mid); v = lit(mid * R2D + (s ? 47 : -47)); var g = c.createLinearGradient(C + x * n, C + y * n, C + x * o, C + y * o); g.addColorStop(0, gold(v * .5)); g.addColorStop(.42, gold(v * .92 + .05)); g.addColorStop(.6, gold(v * 1.12 + .06)); g.addColorStop(1, gold(v * .62));
-        c.fillStyle = g; c.beginPath(); c.arc(C, C, o, a0, a1 + .002); c.arc(C, C, n, a1 + .002, a0, true); c.fill();
-      }
-      c.lineWidth = W * .0016; c.strokeStyle = "rgba(40,24,2,.55)"; for (i = 0; i < 60; i++) { a0 = (rot + i * 6 - 93) / R2D; c.beginPath(); c.moveTo(C + Math.cos(a0) * n, C + Math.sin(a0) * n); c.lineTo(C + Math.cos(a0) * o, C + Math.sin(a0) * o); c.stroke(); }
-      a0 = (rot - 90) / R2D; var px = C + Math.cos(a0) * m, py = C + Math.sin(a0) * m, pr = C * .052;      // the pearl: where the bezel stands
-      c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = W * .012; c.shadowOffsetY = W * .005; c.fillStyle = "#7a5719"; c.beginPath(); c.arc(px, py, pr * 1.32, 0, 7); c.fill(); c.restore(); g = c.createLinearGradient(px - pr, py - pr, px + pr, py + pr); g.addColorStop(0, "#fff3c9"); g.addColorStop(.5, "#c4933a"); g.addColorStop(1, "#6f4e15"); c.fillStyle = g; c.beginPath(); c.arc(px, py, pr * 1.28, 0, 7); c.fill();
-      g = c.createRadialGradient(px - pr * .35, py - pr * .4, pr * .05, px, py, pr); g.addColorStop(0, "#fff"); g.addColorStop(.45, "#eef4f2"); g.addColorStop(1, "#aebcbb"); c.fillStyle = g; c.beginPath(); c.arc(px, py, pr * .94, 0, 7); c.fill();
+    // One picture, worked out for every point: how high the metal stands there, which way it leans, and what of the room it mirrors. "a" is how far it has turned, "d" how far Play is pressed, "k" the glow of a beat.
+    var FS = "precision highp float;uniform float a,d,k,px;varying vec2 p;const float T=6.2831853;" +
+      "float notch(float t){float x=abs(fract(t*60./T)-.5)*2.;return smoothstep(.12,.95,x);}" +      // sixty grips round the edge, one for each beat a minute
+      "float high(vec2 q){float r=length(q),t=atan(q.y,q.x)-a,h=0.;" +
+      "h-=.040*pow(smoothstep(.918,1.0,r),1.6);h-=.021*notch(t)*smoothstep(.900,.968,r);" +      // the edge falls away, the grips are cut into it
+      "h-=.013*(1.-smoothstep(.848,.880,r));h-=.020*(1.-smoothstep(.56,.85,r));" +                // the lip down to the ceramic, which slopes to the middle
+      "h+=.016*exp(-pow((r-.527)/.019,2.));return h;}" +                                          // the polished ring round the face
+      "float box(vec2 v,vec2 c,vec2 s,float f){vec2 e=abs(v-c)-s;return (1.-smoothstep(-f,f,e.x))*(1.-smoothstep(-f,f,e.y));}" +
+      "float lamp(float w,float c,float s){float x=abs(mod(w-c+3.1415927,T)-3.1415927);return exp(-x*x/(2.*s*s));}" +
+      "float room(vec3 R){vec2 v=R.xy/(1.+max(R.z,-.5));float m=length(v),w=atan(v.y,v.x),o=smoothstep(.12,.55,m);" +      // a photographer's table: a bright tent with a few dark cards standing round it
+      "float l=.42+.20*v.y;l+=o*(.95*lamp(w,2.25,.42)+.80*lamp(w,-.75,.30)+.55*lamp(w,.55,.20)+.45*lamp(w,-2.35,.24));l-=o*(.40*lamp(w,1.30,.24)+.34*lamp(w,-1.55,.26)+.34*lamp(w,3.05,.22)+.20*lamp(w,0.,.16));return max(l,.03);}" +
+      "float gloss(vec2 v){return .9*box(v,vec2(-.30,.46),vec2(.34,.17),.13)+.45*box(v,vec2(.44,-.30),vec2(.20,.22),.16);}" +
+      "float bar(float x,float w){return 1.-smoothstep(w-px,w+px,abs(x));}" +
+      "vec4 look(vec2 p){float r=length(p),t=atan(p.y,p.x),e=.0030;" +
+      "float edge=.990-.0125*notch(t-a);if(r>edge)return vec4(0.);" +
+      "vec3 N=normalize(vec3(high(p-vec2(e,0.))-high(p+vec2(e,0.)),high(p-vec2(0.,e))-high(p+vec2(0.,e)),2.*e));" +
+      "vec3 V=normalize(vec3(-p*.30,1.)),R=reflect(-V,N);float L=room(R);vec3 c,steel=vec3(.93,.965,1.)*L;" +
+      "if(r>.862){float g=smoothstep(.876,.884,r)*(1.-smoothstep(.902,.914,r));float br=fract(sin(floor(r*900.)*12.9898)*43758.5453);" +
+      "vec3 satin=vec3(.70,.735,.775)*(.62+.62*pow(abs(cos(.5*(t-2.25))),12.)+.52*pow(abs(cos(.5*(t+.80))),14.)+.18*pow(abs(cos(.5*(t-.5))),20.))*(.95+.08*br);c=mix(steel,satin,g);c*=1.-.35*smoothstep(.965,.99,r);}" +      // the flat top is satin, everything else polished
+      "else if(r>.553){c=vec3(.016,.018,.022);vec2 v=p*.95;float G=gloss(v);c+=vec3(.72,.84,1.)*G*(.15+.07*smoothstep(.55,.86,r));c+=vec3(.6,.75,1.)*.012*(1.+p.y);" +      // ceramic: black, deep, a soft gloss that stays where it is while the marks run through it
+      "float n=(t-a)*60./T,i=floor(n+.5),x=(n-i)*T/60.*r,five=1.-step(.5,abs(mod(abs(i)+2.5,5.)-2.5));" +
+      "float m=bar(x,mix(.0034,.0070,five))*bar(r-mix(.822,.803,five),mix(.014,.033,five));c=mix(c,vec3(.80,.835,.875)*(.66+.5*G+.12*p.y),m);" +
+      "vec2 o=p-.803*vec2(cos(a),sin(a));float q=length(o);if(q<.066){c=mix(c,vec3(.010),1.-smoothstep(.054,.066,q));vec3 M=normalize(vec3(o*24.,.9));c=mix(c,vec3(.93,.965,1.)*room(reflect(-V,M)),1.-smoothstep(.048-px,.048+px,q));" +
+      "vec3 B=normalize(vec3(o/.037,.9));float s=pow(max(dot(B,normalize(vec3(-.45,.7,.9))),0.),30.);c=mix(c,vec3(.80,.90,.905)*(.74+.30*B.y+.1*B.z)+s*.55+k*vec3(.12,.24,.26),1.-smoothstep(.037-px,.037+px,q));}" +
+      "c*=1.-.6*smoothstep(.838,.862,r);c*=.30+.70*smoothstep(.553,.590,r);}" +
+      "else if(r>.503){c=steel*(.96-.25*smoothstep(.515,.503,r));}" +
+      "else{float u=r/.503,A=.5*(t-2.25),B=.5*(t+.90);float ray=.95*pow(abs(cos(A)),10.)+.80*pow(abs(cos(B)),13.)+.30*pow(abs(cos(.5*(t-.55))),22.)+.26*pow(abs(cos(.5*(t+2.45))),22.);" +      // the face: brushed from the middle outwards, so the light stands on it in a fan
+      "float gr=(sin(t*97.)+sin(t*211.+1.3)+sin(t*389.+.7)+sin(t*613.+2.1))*.25;ray=mix(.42,ray*(1.+.10*gr),smoothstep(.03,.40,u));" +
+      "vec3 deep=vec3(.012,.195,.39),mid=vec3(.114,.631,.949),top=vec3(.62,.88,1.);float v=.235+.66*ray-.24*u*u*u+.03*gr*u+.09*k-.12*d;" +
+      "c=v<.62?mix(deep,mid,smoothstep(-.12,.62,v)):mix(mid,top,smoothstep(.62,1.35,v));float sh=smoothstep(1.02,.90-.06*d,u+.045*p.y/.503*(1.+1.5*d));c*=mix(.52-.22*d,1.,sh);}" +
+      "return vec4(clamp(c,0.,1.),1.);}" +
+      "void main(){float r=length(p);if(r>1.){gl_FragColor=vec4(0.);return;}vec4 c;if(r>.855||abs(r-.528)<.032){float h=px*.25;c=vec4(0.);for(int i=0;i<3;i++)for(int j=0;j<3;j++)c+=look(p+vec2(float(i)-1.,float(j)-1.)*h*1.34);c/=9.;}else c=look(p);gl_FragColor=c;}";      // the edges are worked out nine times over, so they are clean
+    var bz = $("bezel"), gl = null, U = {}, W = 0, want = 0, press = 0, glow = 0, pushed = false, fine = 3, drew = 0, slow = 0;
+    function make() {
+      try { gl = bz.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }); } catch (e) {} if (!gl) return false;
+      var pr = gl.createProgram(), good = [[gl.VERTEX_SHADER, "attribute vec2 v;varying vec2 p;void main(){p=v;gl_Position=vec4(v,0.,1.);}"], [gl.FRAGMENT_SHADER, FS]].every(function (x) { var o = gl.createShader(x[0]); gl.shaderSource(o, x[1]); gl.compileShader(o); gl.attachShader(pr, o); if (gl.getShaderParameter(o, gl.COMPILE_STATUS)) return true; make.why = gl.getShaderInfoLog(o); return false; }); if (!good) return false;
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false; gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, "v"); gl.vertexAttribPointer(gl.getAttribLocation(pr, "v"), 2, gl.FLOAT, false, 0, 0); ["a", "d", "k", "px"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); return true;
     }
-    function dial() {                                      // what doesn't turn: the polished inner ring, the black sunray dial, the markers
-      var c = fc.getContext("2d"), C = W / 2, i, a, g, R = C * .8, F = C * .752; c.clearRect(0, 0, W, W); var con = function (f, r1, n) { for (var i = 0; i < n; i++) { var a = i / n * 2 * Math.PI; c.fillStyle = f(a * R2D, i); c.beginPath(); c.moveTo(C, C); c.arc(C, C, r1, a - .003, a + 2 * Math.PI / n + .006); c.fill(); } };
-      con(function (d) { return gold(lit(d + 180) * .95 + .03); }, R, 240); c.fillStyle = "#050607"; c.beginPath(); c.arc(C, C, F * 1.012, 0, 7); c.fill();
-      var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; }; con(function (d) { var v = Math.pow(Math.max(0, Math.cos((d + 118) / R2D)), 5) * 82 + Math.pow(Math.max(0, Math.cos((d - 58) / R2D)), 7) * 62 + 17 + rnd() * 6; return "rgb(" + [v * .96, v, v * 1.07].map(Math.round) + ")"; }, F, 720);
-      g = c.createRadialGradient(C, C, F * .3, C, C, F); g.addColorStop(0, "rgba(0,0,0,.15)"); g.addColorStop(.6, "rgba(0,0,0,0)"); g.addColorStop(.9, "rgba(0,0,0,.25)"); g.addColorStop(1, "rgba(0,0,0,.75)"); c.fillStyle = g; c.beginPath(); c.arc(C, C, F, 0, 7); c.fill();
-      for (i = 0; i < 60; i++) { a = i * 6 / R2D; c.save(); c.translate(C, C); c.rotate(a); c.fillStyle = "rgba(233,227,210,.72)"; c.fillRect(-W * .0014, -F * .965, W * .0028, F * (i % 5 ? .028 : .045)); c.restore(); }
-      for (i = 0; i < 12; i++) (i ? [0] : [-1, 1]).forEach(function (t) { var w = C * .036, h = C * .165, y = -F * .885, x = t * C * .031, deg = i * 30; c.save(); c.translate(C, C); c.rotate(deg / R2D); c.save(); c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = W * .012; c.shadowOffsetY = W * .007; c.fillStyle = "#3a2809"; c.fillRect(x - w / 2, y, w, h); c.restore();
-        [[-1, deg + 180], [1, deg]].forEach(function (f) { c.fillStyle = gold(lit(f[1]) * .85 + .3); c.fillRect(f[0] < 0 ? x - w / 2 : x, y, w / 2, h); }); c.fillStyle = gold(lit(deg - 90) + .35); c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x, y + w / 2); c.fill(); c.fillStyle = gold(lit(deg + 90) * .7 + .1); c.beginPath(); c.moveTo(x - w / 2, y + h); c.lineTo(x + w / 2, y + h); c.lineTo(x, y + h - w / 2); c.fill(); c.restore(); });
-    }
+    function size() { var w = r.offsetWidth, n = Math.round(w * Math.min(fine, window.devicePixelRatio || 1)); if (!w || n === W || !gl) return; W = n; bz.width = bz.height = n; gl.viewport(0, 0, n, n); draw(); }
+    function draw() { want = 0; if (!gl || !W || gl.isContextLost()) return; var t = performance.now(), g = t - drew; drew = t; if (g < 200) slow = Math.max(0, slow + (g > 30 ? 1 : -1)); if (slow > 14 && fine > 1.5) { fine = 1.5; slow = 0; return size(); }      // a phone that can't keep up gets a coarser picture, not a slower wheel
+      gl.uniform1f(U.a, (90 - rot % 360) * Math.PI / 180); gl.uniform1f(U.d, press); gl.uniform1f(U.k, glow); gl.uniform1f(U.px, 2 / W); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    function put() { if (!want) want = requestAnimationFrame(draw); }
+    // Play goes in under the finger and springs back; the face breathes once with each beat
+    (function live() { var b = $("play"), run = 0, go = function () { if (!run) run = requestAnimationFrame(step); }; function step() { run = 0; var to = pushed ? 1 : 0; press += (to - press) * (pushed ? .5 : .28); if (Math.abs(to - press) < .01) press = to; glow = glow < .02 ? 0 : glow * .86; draw(); if (press !== to || glow) go(); }
+      b.addEventListener("pointerdown", function () { pushed = true; go(); }); ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { b.addEventListener(n, function () { if (pushed) { pushed = false; go(); } }); }); beam = function () { if (still) return; glow = 1; go(); }; })();
+    bz.addEventListener("webglcontextlost", function (e) { e.preventDefault(); }); bz.addEventListener("webglcontextrestored", function () { W = 0; if (make()) size(); });
+    if (!make()) { gl = null; r.parentNode.classList.add("flatdial"); }
     // the sound of the bezel: a small dry double click, only when the metronome itself is quiet. A phone lets a page make sound after the first touch is over, so the very first turn is silent
     var heard = 0; function snap() { if (on || !A || A.state !== "running" || !S.vol) return; var t = A.currentTime; if (t - heard < .022) return; heard = t; hiss(t, 5200, .16, .007); tone(t + .002, "triangle", 3100, 2300, .05, .012); hiss(t + .013, 3300, .07, .008); }
     function by(d) { if (S.bpm >= HI && d > 0 || S.bpm <= LO && d < 0) { acc = 0; return false; } rot += d; acc += d; put(); var n = acc > 0 ? Math.floor(acc / STEP) : Math.ceil(acc / STEP); if (n) { acc -= n * STEP; if (setBpm(S.bpm + n)) { felt(); snap(); } } return true; }
@@ -226,7 +248,7 @@
     r.addEventListener("pointerdown", function (e) { hold(); last = ang(e); acc = 0; trail = []; try { r.setPointerCapture(e.pointerId); } catch (x) {} });
     r.addEventListener("pointermove", function (e) { if (last === null) return; var a = ang(e), d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; trail.push([performance.now(), d]); if (trail.length > 24) trail.shift(); by(d); });
     r.addEventListener("pointercancel", function () { last = null; });
-    r.addEventListener("pointerup", function () { if (last === null) return; last = null; if (!A || A.state !== "running") audio(); if (still) return; var t = performance.now(), w = trail.filter(function (x) { return t - x[0] < 70; }), v = w.length > 1 ? w.reduce(function (a, x) { return a + x[1]; }, 0) / Math.max(16, t - w[0][0]) * 1000 : 0; if (Math.abs(v) < 460) return; v = Math.max(-1800, Math.min(1800, v));
+    r.addEventListener("pointerup", function () { if (last === null) return; last = null; if (!A || A.state !== "running") audio(); if (still) return; var t = performance.now(), w = trail.filter(function (x) { return t - x[0] < 90; }), was = trail[trail.length - w.length - 1], v = w.length ? w.reduce(function (a, x) { return a + x[1]; }, 0) / Math.max(24, t - (was && t - was[0] < 160 ? was[0] : w[0][0] - 12)) * 1000 : 0; if (Math.abs(v) < 460) return; v = Math.max(-1800, Math.min(1800, v));
       (function run(t0) { coast = requestAnimationFrame(function (t) { var dt = Math.min(.05, (t - t0) / 1000); v *= Math.exp(-5.5 * dt); if (Math.abs(v) < 25 || !by(v * dt)) { coast = 0; return; } run(t); }); })(performance.now()); });
     r.addEventListener("wheel", function (e) { e.preventDefault(); hold(); acc = 0; by(e.deltaY < 0 ? STEP : -STEP); }, { passive: false });
     r.addEventListener("keydown", function (e) { var n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (n) { e.preventDefault(); e.stopPropagation(); hold(); acc = 0; by(n * STEP); } }); size(); addEventListener("resize", size);
