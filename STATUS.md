@@ -1,5 +1,9 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## Level path and start button: TEST COPY (27 Dec 2026, waits for "ship")
+- `AAM_ACCT.levels()`, `levelsLoad()` and `path(here, first)` in account/header.js: what is found so far and the card a test ends with. Used by sight/sight.html (warmDone), theory/cards.html (showPlaced, both apps) and account/page.html (drawNext). "Later" keeps `aam-lv-later` for the day. Check: tools/check_levels.js.
+- To ship: account-header.js, account.html, cards.html, sight.html (only the level lines: the test copy also has clarinet), player.html (only the start button's CSS block).
+
 ## Account page, bubbles, menu motion and rewards: live (27 Dec 2026, "Ship the accounts and theory")
 - Released: `release/account.html` (the test copy without the "Studio policies" box and the clarinet level names), `release/account-header.js`, `release/cards.html`. Checked on the release files themselves: account 200, menu 34, homework 55, today 31, rewards 18, ear, cards and accounts.
 - The speaker (`data-c="snd"` in `theory/cards.html`) sets localStorage `aam-mute`; `AAM_CHEER` obeys it on every page. "Confetti for right answers" in the set-up sheet is `aam-cheer`.

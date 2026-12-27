@@ -680,6 +680,23 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   #aam-play .pbar .p-key { display: none; } #aam-play .sheet .key-btn:not([hidden]) { display: inline-block; }
 }
 @media (min-width: 621px) and (max-width: 1099px) { #aam-play .pbar .p-range { display: none; } }      /* a tablet: the two step buttons are enough once the tuner sits beside the metronome */
+/* The start button stands up out of the bar (27 Dec 2026, Alex: "make the play button larger and kind of spill over the white bar adding to the design element"). The bar itself is slimmer by as much, so the music keeps its room;
+   the white collar is the bar's own white, so the bar seems moulded round the button. */
+#aam-play.one-start .pbar { align-items: end; }
+#aam-play.one-start .pbar .p-left, #aam-play.one-start .pbar .p-right { align-self: center; }
+#aam-play.one-start .pbar button.play { height: 84px; min-width: 176px; margin: -46px 0 -2px; padding: 0 32px 0 26px; gap: 11px; font-size: 22px; position: relative;
+  background: linear-gradient(180deg, #46b6fa, var(--accent) 46%, #1590df); box-shadow: 0 0 0 8px var(--surface), 0 14px 22px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); transition: transform .16s cubic-bezier(.32, .72, 0, 1), box-shadow .16s; }
+#aam-play.one-start .pbar button.play::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: inherit; box-shadow: 0 -7px 16px rgba(20, 23, 26, .09); clip-path: inset(-24px -24px 58%); }      /* the bar's shadow goes on round the collar */
+#aam-play.one-start .pbar button.play svg { width: 30px; height: 30px; }
+#aam-play.one-start .pbar button.play:active { transform: translateY(2px) scale(.985); box-shadow: 0 0 0 8px var(--surface), 0 6px 12px -4px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .3); }
+@media (max-width: 620px) {
+  #aam-play.one-start .pbar button.play { height: 74px; min-width: 122px; margin: -36px 0 -2px; padding: 0 18px 0 13px; gap: 7px; font-size: 19px; box-shadow: 0 0 0 6px var(--surface), 0 12px 18px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); }
+  #aam-play.one-start .pbar button.play::before { inset: -6px; } #aam-play.one-start .pbar button.play svg { width: 26px; height: 26px; }
+}
+@media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 104px; padding: 0 13px 0 9px; gap: 5px; font-size: 17px; } #aam-play.one-start .pbar button.play svg { width: 23px; height: 23px; } }
+@media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 68px; height: 68px; margin-top: -30px; padding: 0; } #aam-play.one-start .pbar button.play svg { width: 28px; height: 28px; } }
+@media (max-height: 430px) { #aam-play.one-start .pbar button.play { height: 58px; margin: -18px 0 -4px; } }      /* a phone on its side: every line of height is music */
+@media (prefers-reduced-motion: reduce) { #aam-play.one-start .pbar button.play { transition: none; } }
 #aam-play .music-row [data-r="learn-btn"] { margin-left: auto; } #aam-play .music-row [data-r="learn-btn"] + .chip.next-line, #aam-play .music-row [data-r="learn-btn"]:not([hidden]) ~ .chip.next-line { margin-left: 0; }
 #aam-play .p-met svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .p-met svg circle { fill: currentColor; stroke: none; }

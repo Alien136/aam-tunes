@@ -634,7 +634,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending", "aam-q", "aam-today-cheer"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending", "aam-q", "aam-today-cheer", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);
@@ -716,8 +716,38 @@
   setInterval(function () { if (user) { flush(); hwFlush(); } }, 60000);
   document.addEventListener("visibilitychange", function () { if (document.hidden && user) { flush(); hwFlush(); } });
 
+  // ---- The level path (27 Dec 2026, Alex, after a new student finished one level test and was left on that page: "we need to have new students be prompted to keep testing on every skill"). Three tests: theory (it asks the
+  // instrument and needs no microphone, so it is first), ear training, sight-reading. levels(): what is found so far, from this device and the account. path(here, first): the card a test ends with, one button to the
+  // next one; after the last, the three levels and the way to today's practice. Sight-reading is left out for an instrument it does not have.
+  var LVT = /[?&]beta(=|&|$)/.test(location.search), LVW = "https://alexattardmusic.com", LVS = { alto: "sax", tenor: "sax", flute: "flute", clarinet: LVT ? "clarinet" : "" }, lvAcct = {}, lvAsked = null;
+  var LV = [{ k: "theory", key: "aam-cards", name: "Theory", say: "theory", how: "About 3 minutes.", href: LVW + "/theory/" + (LVT ? "?beta" : "") }, { k: "ear", key: "aam-ear", name: "Ear training", say: "ear training", how: "Turn your sound on. About 3 minutes.", href: LVW + (LVT ? "/theory/?beta&ear" : "/ear-training/") },
+    { k: "sight", key: "aam-sight", name: "Sight-reading", say: "sight-reading", how: "Get your instrument ready. About 1 minute.", href: LVW + "/sight/" + (LVT ? "?beta" : "") }];
+  function lvOf(k, v) {
+    if (!v) return 0; if (k === "sight") return v.placed || v.total ? (+(v.level || {})[LVS[v.inst] || "sax"] || 0) + 1 : 0;
+    var n = 0; ["th", "now"].forEach(function (f) { Object.keys(v[f] || {}).forEach(function (i) { n = Math.max(n, +v[f][i] || 0); }); }); return n;
+  }
+  function levels() {
+    var got = LV.map(function (x) { return { k: x.k, name: x.name, say: x.say, how: x.how, href: x.href, level: Math.max(lvOf(x.k, jget(x.key)), signedHere() ? lvAcct[x.k] || 0 : 0) }; }), inst = "";
+    ["aam-cards", "aam-ear"].forEach(function (k) { var m = jget(k); if (!inst && m && Object.keys(m.th || {}).length) inst = (m.set || {}).inst || ""; });
+    return got.filter(function (x) { return x.k !== "sight" || x.level || !inst || LVS[inst]; });
+  }
+  function levelsLoad() {                                  // levels found on another device: asked once, before the student gets to the end of a test
+    if (lvAsked) return lvAsked; if (!signedHere() || !levels().some(function (x) { return !x.level; })) return Promise.resolve(levels());
+    return lvAsked = me().then(function (u) { return !u ? null : Promise.all([API.dataGet("theory"), API.dataGet("ear"), fb.then(function (o) { return o.F.getDoc(o.F.doc(o.db, "users", u.uid)); }).then(function (d) { return d.exists() ? (d.data() || {}).sight : null; })]).then(function (r) { LV.forEach(function (x, i) { lvAcct[x.k] = Math.max(lvAcct[x.k] || 0, lvOf(x.k, r[i])); }); }); }).catch(function () { lvAsked = null; }).then(levels);
+  }
+  function path(here, first) {
+    var L = levels(), left = L.filter(function (x) { return !x.level && x.k !== here; }), n = L.length - left.length, next = left[0]; if (!next && !first) return null;
+    if (!document.getElementById("aam-lvp-css")) { var c = el("style"); c.id = "aam-lvp-css"; c.textContent = ".aam-lvp{display:grid;gap:12px;width:100%;box-sizing:border-box;padding:14px;border-radius:14px;background:#f1f8fd;border:1px solid #d6e6f2;text-align:center;font:400 15px/1.4 Inter,system-ui,sans-serif;color:#14171a}.aam-lvp b{display:block;font:700 17px/1.3 Poppins,Inter,sans-serif}.aam-lvp .s{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.aam-lvp .s span{display:grid;justify-items:center;align-content:start;gap:5px;font:600 13.5px/1.2 Inter,system-ui,sans-serif;color:#5b7083}.aam-lvp .s i{box-sizing:border-box;width:38px;height:38px;border-radius:50%;border:2px dashed #a9c3d6;display:grid;place-items:center;font:700 16px/1 Poppins,sans-serif;font-style:normal;background:#fff}.aam-lvp .s .ok{color:#14171a}.aam-lvp .s .ok i{border:0;background:#12805c;color:#fff}.aam-lvp .s .nx{color:#0c77ba}.aam-lvp .s .nx i{border:2px solid #0c77ba}.aam-lvp a{box-sizing:border-box;min-height:54px;padding:6px 16px;border-radius:12px;background:#0c77ba;color:#fff!important;font:700 17px/1.2 Inter,system-ui,sans-serif;text-decoration:none!important;display:grid;place-items:center}.aam-lvp a:focus-visible{outline:3px solid #1da1f2;outline-offset:2px}"; document.head.appendChild(c); }
+    var b = el("div", "aam-lvp"), s = el("div", "s"), h = el("div"), inn = signedHere(), a = el("a", "", next ? "Find my " + next.say + " level" : inn ? "See what to do today" : "Save my levels");
+    L.forEach(function (x) { var ok = x.level || x.k === here, e = el("span", ok ? "ok" : x === next ? "nx" : ""); e.appendChild(el("i", "", ok ? String(x.level || "\u2713") : "?")); e.appendChild(document.createTextNode(x.name)); e.setAttribute("aria-label", x.name + (ok ? ", level " + (x.level || "found") : ", not found yet")); s.appendChild(e); });
+    h.appendChild(el("b", "", next ? n + " of " + L.length + " levels found" : "All your levels are found")); h.appendChild(document.createTextNode(next ? "Next is " + next.say + ". " + next.how : inn ? "Your daily questions and practice now fit you." : "A free account keeps them on every device."));
+    a.href = next ? next.href : LVW + "/account/" + (LVT ? "?beta" : ""); a.setAttribute("data-lv", next ? next.k : "done"); a.addEventListener("click", function () { try { if (window.gtag) window.gtag("event", "aam_level_path", { from: here, to: next ? next.k : "done", found: n }); } catch (e) {} });
+    b.appendChild(s); b.appendChild(h); b.appendChild(a); return b;
+  }
+
   var API = {
     v: 1,
+    levels: levels, levelsLoad: levelsLoad, path: path, levelSeen: function (k, v) { lvAcct[k] = Math.max(lvAcct[k] || 0, +v || 0); },
     busy: function (tool, what, on, label) { var k = tool + ":" + what; if (on) busy[k] = { tool: tool, label: label || "" }; else delete busy[k]; },
     count: function (what) { add(what, 1); if (user) flush(); },
     user: me,
@@ -766,7 +796,7 @@
     signOut: function () { user = null; }
   };
   window.AAM_ACCT = API;
-  if (PAGE_TOOL && signedHere()) load();                     // tool pages: sign-in state and the pile, as early as possible
+  if (PAGE_TOOL && signedHere()) { load(); if (PAGE_TOOL !== "player") levelsLoad(); }                     // tool pages: sign-in state and the pile, as early as possible
   hwAppBar();
   fire("aam-acct-ready");
 })();
@@ -881,7 +911,7 @@
   function doing() {                                       // the gold button: the next homework line; nothing left: today's question
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), k = -1; if (h && h.items) h.items.some(function (it, i) { if (it.done) return false; var l = HW.links(h, i, it); if (l.length === 1) { k = i; act.href = l[0][1]; return true; } return false; });
     if (site && k < 0) { act.textContent = "Book a free lesson"; act.href = W + "/contact/#book"; return; }      // someone reading the website: the free lesson; a student with homework: the homework
-    var nx = here === "home" && k < 0 && document.querySelector("#aam-sight .next a.st0"); if (nx) { act.href = nx.href; act.textContent = /[?&]today/.test(nx.href) ? "Daily question" : /\/sight\//.test(nx.href) ? "Sight-read a line" : "Start homework"; return; }      // My account knows which question is left today: the same thing as its dark card
+    var nx = here === "home" && k < 0 && document.querySelector("#aam-sight .next a.st0"); if (nx) { act.href = nx.href; act.textContent = nx.getAttribute("data-say") ? nx.getAttribute("data-say") : /[?&]today/.test(nx.href) ? "Daily question" : /\/sight\//.test(nx.href) ? "Sight-read a line" : "Start homework"; return; }      // My account knows which question is left today: the same thing as its dark card
     act.textContent = k >= 0 ? "Start homework" : "Daily question"; if (k < 0) act.href = W + "/theory/?" + (BT ? "beta&" : "") + "today";
   }
   var seen = function (e) { return !!e && !e.hidden && e.getClientRects().length > 0; };

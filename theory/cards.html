@@ -200,6 +200,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var KEY = EARS ? "aam-ear" : "aam-cards", BOOK = EARS ? "ear" : "theory", mem = { set: { inst: "piano", mode: EARS ? "hilo" : "name", clef: "treble", level: 1, round: "sprint" }, lv: {}, best: {}, miss: {}, clr: {}, th: {} }, known = false;     // lv: the level chosen on each deck, by "instrument|deck"
   try { var m0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (m0 && m0.set) { mem.set = Object.assign(mem.set, m0.set); mem.best = m0.best || {}; mem.miss = m0.miss || {}; known = true; mem.lv = m0.lv || {}; mem.clr = m0.clr || {}; mem.th = m0.th || {}; mem.now = m0.now || {}; mem.qd = m0.qd || {}; mem.mx = m0.mx || {}; Object.keys(mem.best).forEach(function (k) { var p = k.split("|"), c = p[0] + "|" + p[1]; if (p[4] === "calm" && mem.best[k] >= 18) mem.clr[c] = Math.max(mem.clr[c] || 0, +p[3]); }); if (!m0.lv) mem.lv[mem.set.inst + "|" + mem.set.mode] = +mem.set.level || 1; } } catch (e) {}
   if (EARS && !known) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"); if (c0 && c0.set) { mem.set.inst = c0.set.inst; mem.set.clef = c0.set.clef; known = true; } } catch (e) {}      // the instrument is already known from the theory cards
+  if (!known) try { var s0 = JSON.parse(localStorage.getItem("aam-sight") || "null"); if (s0 && (s0.placed || s0.total) && /^(alto|tenor|flute|clarinet)$/.test(s0.inst)) { mem.set.inst = s0.inst; known = true; } } catch (e) {}      // ...or from sight-reading
   var acctT = 0, pulled = false, pull = function () {}, signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} if (window.AAM_ACCT && signedHere()) { clearTimeout(acctT); acctT = setTimeout(function () { if (pulled) window.AAM_ACCT.dataPut(BOOK, mem); else pull(); }, 3000); } };
   // The student's account (21 Dec 2026): best scores and the notes that go wrong follow them to any device where they sign in.
@@ -670,7 +671,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (!mem.th[S.inst]) {
       d.innerHTML = "<h2>Find your " + WHAT.toLowerCase() + " level</h2><p class=\"muted\">The questions start easy and get harder. Three misses in a row and it stops. Each question has a clock. About 3 minutes.</p>";
       var a = btn("go", "Find my level", startTest); a.dataset.c = "test"; d.appendChild(a);
-      var z = btn("link", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
+      var z = btn("link", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); keepNow(); if (pathOf(true)) showPlaced(1, "This is the place to start.", true); else home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
     }
     d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>" + WHAT + " Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
     if (nx) { var p = btn("go" + (MIX && !mixToday() ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }      // one first tap: until today's mix is done, it is the button
@@ -857,13 +858,15 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   function testDone() {
     var had = mem.th[S.inst] ? theoryLevel() : 0, got = placeFrom(G.ans), l = Math.max(had, got), right = G.right, of = G.asked; dropRound(); topic = ""; place(l); l = theoryLevel();
     track("aam_cards_placed", { inst: S.inst, level: got, right: right, asked: of });
-    showPlaced(l, had && got < had ? "You keep Level " + had + ". Practice only takes you up." : right + " of " + of + " right" + (l > 1 ? ". The easier decks stay open for a refresher." : ". This is the place to start."));
+    keepNow(); showPlaced(l, had && got < had ? "You keep Level " + had + ". Practice only takes you up." : right + " of " + of + " right" + (l > 1 ? ". The easier decks stay open for a refresher." : ". This is the place to start."), !had);
   }
-  function showPlaced(l, line) {
-    var b = $("placed"), nx = nextUp(); b.innerHTML = '<span class="badge big" aria-hidden="true">' + l + '</span><p class="ask" data-c="placed-t">You are at ' + WHAT + ' Level ' + l + '</p><p class="muted">' + line + '</p><p class="lbl" style="text-align:left">In Level ' + l + "</p>"; b.appendChild(skillList(l));
-    if (nx) b.appendChild(btn("go", "Start: " + called(nx), function () { playSkill(nx); }));
-    b.appendChild(btn("go ghost", "See everything", function () { topic = ""; home(); }));
-    if (l > 1 && doneIn(l - 1) < need(l - 1)) b.appendChild(btn("link", "Too hard? Start at Level " + (l - 1), function () { place(l - 1); showPlaced(theoryLevel(), "You can take the test again any time, in the settings."); }));
+  var pathOf = function (first) { return window.AAM_ACCT && window.AAM_ACCT.path ? window.AAM_ACCT.path(BOOK, first) : null; };      // the card to the next level test (account/header.js, 27 Dec 2026)
+  var keepNow = function () { try { if (window.AAM_ACCT && signedHere() && pulled) window.AAM_ACCT.dataPut(BOOK, mem); } catch (e) {} };      // now, not in three seconds: the next tap leaves the page
+  function showPlaced(l, line, first) {
+    var P = pathOf(first), b = $("placed"), nx = nextUp(); b.innerHTML = '<span class="badge big" aria-hidden="true">' + l + '</span><p class="ask" data-c="placed-t">You are at ' + WHAT + ' Level ' + l + '</p><p class="muted">' + line + "</p>" + (P ? "" : '<p class="lbl" style="text-align:left">In Level ' + l + "</p>"); if (P) b.appendChild(P); else b.appendChild(skillList(l));      // while a level is still to be found, the way there is the one big button
+    if (nx) b.appendChild(btn("go" + (P ? " ghost" : ""), "Start: " + called(nx), function () { playSkill(nx); }));
+    if (!P) b.appendChild(btn("go ghost", "See everything", function () { topic = ""; home(); }));
+    if (l > 1 && doneIn(l - 1) < need(l - 1)) b.appendChild(btn("link", "Too hard? Start at Level " + (l - 1), function () { place(l - 1); keepNow(); showPlaced(theoryLevel(), "You can take the test again any time, in the settings.", first); }));
     title("Your " + WHAT.toLowerCase() + " level"); show("placed"); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
   }
 

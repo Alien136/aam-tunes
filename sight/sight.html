@@ -227,6 +227,7 @@
   var save = { inst: "alto", level: {}, mic: true, hist: {}, days: {}, total: 0, placed: false, best: {}, stars: {}, goal: 3, bestStreak: 0, names: {} };
   try { var sv = JSON.parse(localStorage.getItem("aam-sight") || "null"); if (sv && typeof sv === "object") Object.keys(sv).forEach(function (k) { save[k] = sv[k]; }); } catch (e) {}
   var hadSave = !!sv;
+  if (!save.placed && !save.total) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"), i0 = c0 && Object.keys(c0.th || {}).length && (c0.set || {}).inst; if (INST[i0]) save.inst = i0; } catch (e) {}      // the theory test already asked which instrument
   if (!INST[save.inst]) save.inst = "alto";              // an instrument this copy does not have (clarinet, saved in the test copy)
   if (!save.names) save.names = {};
   delete save.bars; delete save.speed;                    // length and speed are set by the level now (20 Dec 2026)
@@ -797,9 +798,10 @@
       return;
     }
     var placed = 0; warm.scores.forEach(function (x) { if (x[1] >= 70) placed = Math.max(placed, x[0]); });
-    var first = Math.max(0, placed - 1); warm.on = false; save.placed = true; setLevel(first); keep();
+    var first = Math.max(0, placed - 1), was = !!save.placed || !!save.total; warm.on = false; save.placed = true; setLevel(first); keep();
     cele("You read at Level " + (placed + 1), first < placed ? "Your first line is Level " + (first + 1) + ", one step easier, so you start with a win. Three good lines in a row move you up." : "That's the place to start. Three good lines in a row move you up.",
       [["Start reading", function () { newLine(); }]]);
+    var P = window.AAM_ACCT && window.AAM_ACCT.path && window.AAM_ACCT.path("sight", !was); if (P) { var row = $("cele").querySelector(".btns"); $("cele").insertBefore(P, row); row.querySelector("button").className = "alt"; }      // the other levels come next (27 Dec 2026)
     $("rd-ring").hidden = true;
     track("aam_sight_placed", { instrument: save.inst, level: placed + 1 });
   }
@@ -1142,7 +1144,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}

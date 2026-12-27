@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (test copy): the level path and a bigger start button
+- **Added** (Alex, after watching a new student finish one level test and stop there): each level test now ends with the way to the next one, theory, then ear training, then sight-reading, and after the last with today's practice. My account starts a new student on it. Homework from the teacher stays on top. Piano leaves out sight-reading.
+- **Changed** (Alex): the player's start button is bigger and stands up out of the bar. The bar is slimmer by as much, so the music keeps its room.
+- **Fixed**: with homework, the word "Reading" ran out of its box in the Today row on phones.
+- **Prevented**: 36 new checks (tools/check_levels.js), the whole path as a new student.
+
 ## v1.18.1 · 2026-12-27
 
 ### Added
