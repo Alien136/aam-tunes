@@ -7,7 +7,7 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-## 27 December 2026 (test copy): app mode on phones, one Menu button, more on one screen
+## 27 December 2026 (live, v1.18): app mode on phones, one Menu button, more on one screen
 - **Added** (Alex: "it looks a little weird having the menu and the account menu right next to each other"): one button in the menu bar on phones. Signed in, Menu carries the student's gold initial, and the menu opens with their account first. Signed out it starts with Sign in.
 - **Added** (Alex: "why not just open into the app"): on phones, Theory, Ear training, Sight-reading and My account start right under the menu bar and use the full width. The page's title and explanation come after the app. The bottom bar is flat on the edge of the screen, so nothing shows above and below it, and its first place is You.
 - **Added** (Alex: "I like how big it is but it feels like we can fit more info onto the screen"): My account and the theory and ear home screens keep their big numbers and lose their empty rows. Every tap target stays 44 px.

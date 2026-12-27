@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.18 · 2026-12-25 11:37 UTC (after e48d1ce)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.18 · 2026-12-27 11:06 UTC (after 1917646)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -16,7 +16,7 @@
   var PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
   // ---- the phone menu (22 Dec 2026): a full-screen panel with the page locked behind it and the booking button always in view; the
-  // gold initial opens a small account menu. Both are <dialog>s, so Escape, screen readers and focus work by themselves.
+  // account is its first row (27 Dec 2026, Alex: one button in the bar, not two; signed in, that button carries their gold initial). It is a <dialog>, so Escape, screen readers and focus work by themselves.
   var D = "dialog.aam-dlg", MENU_CSS =
     D + "{box-sizing:border-box;border:0;padding:0;margin:0;max-width:none;max-height:none;color:#15181d;background:#fff;font:600 17px/1.3 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}" + D + " *{box-sizing:border-box}" +
     D + "#aam-menu{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden}" + D + "#aam-menu[open]{display:flex;flex-direction:column}" +
@@ -28,10 +28,11 @@
     D + " a{display:flex;align-items:center;min-height:48px;color:#15181d;text-decoration:none;border-bottom:1px solid #d7dbe0}" +
     D + " h2{margin:18px 0 10px;padding:0;color:#626b78;font:600 15px/1.2 Figtree,system-ui,sans-serif;letter-spacing:0;text-transform:none}" +
     D + " .mapps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}" + D + " .mapps a{justify-content:center;border:1px solid #d7dbe0;border-radius:12px;background:#f1f2f4;padding:0 8px;font-size:16px;text-align:center}" + D + " .mapps a:last-child:nth-child(odd){grid-column:1/-1}" +
-    D + " .mlist > a:last-child{border-bottom:0}" +
+    D + " .mlist > a:last-child{border-bottom:0}" + D + " .mpages{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}" +
     D + " .mfoot{flex:none;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d7dbe0;background:#fff}" +
     D + " .mfoot a{justify-content:center;min-height:52px;border:0;border-radius:999px;background:#e2b552;color:#15181d;font-weight:700}" +
-    D + "#aam-me-menu{position:fixed;inset:auto;width:min(300px,calc(100vw - 24px));border-radius:16px;padding:8px 18px;box-shadow:0 18px 50px rgba(21,24,29,.35)}" + D + "#aam-me-menu a:last-child{border-bottom:0}" + D + "#aam-me-menu p{margin:0;padding:12px 0 4px;color:#626b78;font-size:15px}" +
+    D + " .mme{margin:10px 0 6px;border-radius:16px;background:#fbf7ee;padding:4px 14px}" + D + " .mme a.mw{gap:12px;min-height:68px;border-bottom:0}" + D + " .mme .mw b{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e2b552;font:700 19px/1 Figtree,system-ui,sans-serif}" + D + " .mme.out .mw b{background:#fff;border:1px solid #d7dbe0}" +
+    D + " .mme strong{display:block;font-size:18px;font-weight:700}" + D + " .mme small{display:block;margin-top:2px;font-size:15px;font-weight:500;color:#4a525e}" + D + " .mme div{display:flex;gap:22px;border-top:1px solid #e3dac6}" + D + " .mme div a{border:0;min-height:44px;font-size:15px;color:#1766a6}" +
     D + "::backdrop{background:rgba(21,24,29,.45)}" + D + " a:active," + D + " button:active{opacity:.65}" + D + " a:focus-visible," + D + " button:focus-visible{outline:3px solid #1766a6;outline-offset:2px}" + D + " .mtop button:focus-visible{outline-color:#e9b949}" +
     "@media (prefers-reduced-motion:no-preference){" + D + "[open]{animation:aam-in .16s ease-out}}@keyframes aam-in{from{opacity:0}to{opacity:1}}";
   var CAN = typeof HTMLDialogElement === "function" && !!HTMLDialogElement.prototype.showModal;   // an older phone keeps the drop-down menu
@@ -39,6 +40,7 @@
     var o = document.getElementById(id); if (o) { if (o.open) o.close(); o.remove(); }
     var d = document.createElement("dialog"); d.id = id; d.className = "aam-dlg"; d.setAttribute("aria-label", label); d.innerHTML = html; document.body.appendChild(d); return d;
   }
+  function face(u) { return u.name ? esc(u.name.charAt(0).toUpperCase()) : PERSON; }
   function lockPage() {                                    // iPhones scroll a page behind a panel unless the page itself is pinned; it goes back to the same place
     var b = document.body, y = window.scrollY, was = b.getAttribute("style"), set = { position: "fixed", top: -y + "px", left: "0", right: "0", width: "100%" };
     Object.keys(set).forEach(function (k) { b.style.setProperty(k, set[k], "important"); });
@@ -53,34 +55,23 @@
     var u = who(), nav = h.querySelector("details.mmenu nav"), book = nav.querySelector("a.mbook");
     var pages = [].filter.call(nav.children, function (a) { return a.tagName === "A" && a !== book && !a.classList.contains("aam-acct-m"); });
     var link = function (a) { return item([esc(a.textContent.trim()), esc(a.href)]); };
-    var d = dlg("aam-menu", "Menu", '<div class="mtop"><b>Alex Attard Music</b><button type="button" autofocus>Close</button></div><nav class="mlist" aria-label="Main">' + pages.map(link).join("") +
-      '<h2>Free apps</h2><div class="mapps">' + APPS.map(function (x) { return item(x); }).join("") + "</div>" + (u ? "" : item(["Sign in or create a free account", ACCOUNT]) + item(BILLING)) + "</nav>" + (book ? '<div class="mfoot">' + link(book) + "</div>" : ""));
+    var me = u ? '<div class="mme"><a class="mw" href="' + ACCOUNT + '"><b aria-hidden="true">' + face(u) + '</b><span><strong>' + (u.name ? "Hi " + esc(u.name) : "My account") + '</strong><small>My account and homework</small></span></a><div>' + item(BILLING) + item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]) + "</div></div>"
+      : '<div class="mme out"><a class="mw" href="' + ACCOUNT + '"><b aria-hidden="true">' + PERSON + '</b><span><strong>Sign in</strong><small>Or create a free account</small></span></a></div>';
+    var d = dlg("aam-menu", "Menu", '<div class="mtop"><b>Alex Attard Music</b><button type="button" autofocus>Close</button></div><nav class="mlist" aria-label="Main">' + me + '<div class="mpages">' + pages.map(link).join("") + "</div>" +
+      '<h2>Free apps</h2><div class="mapps">' + APPS.map(function (x) { return item(x); }).join("") + "</div>" + (u ? "" : item(BILLING)) + "</nav>" + (book ? '<div class="mfoot">' + link(book) + "</div>" : ""));
     var free = lockPage(), undo = function () { if (free) { var f = free; free = null; f(); } };
     d.aamClose = function () { undo(); d.close(); };          // unlock before closing: "close" is announced a moment later, too late for a jump to a place on the page
     d.querySelector("button").onclick = d.aamClose; d.addEventListener("close", undo); d.showModal();
     leaves(d);
   }
-  function openMe(me) {
-    var u = who(); if (!u) return;
-    var r = me.getBoundingClientRect(), d = dlg("aam-me-menu", "My account", "<p>Hi" + (u.name ? " " + esc(u.name) : "") + "</p>" + item(["My account", ACCOUNT]) + item(BILLING) + item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]));
-    d.style.top = Math.round(r.bottom + 8) + "px"; d.style.right = Math.max(12, Math.round(document.documentElement.clientWidth - r.right - 60)) + "px";
-    d.addEventListener("click", function (e) { if (e.target === d) { var b = d.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) d.close(); } });   // a tap outside
-    ["touchmove", "wheel"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });      // the page behind stays still
-    d.showModal(); leaves(d);
-  }
-
   // ".aam header.nav": the site-wide header (class "aam aam-site") and the home page's own Menu block (class "aam", no "aam-site") alike
   var st = document.getElementById("aam-acct-css");        // a newer copy replaces the styles of an older one
   if (!st) { st = document.createElement("style"); st.id = "aam-acct-css"; document.head.appendChild(st); }
   {
     st.textContent =
-      ".aam header.nav .aam-me{display:none;align-items:center;justify-content:center;flex:none;height:40px;padding:0 14px;margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap}" +
-      ".aam header.nav .aam-me svg{display:none}" +
-      ".aam header.nav .aam-me.compact{width:40px;padding:0}.aam header.nav .aam-me.compact span{display:none}.aam header.nav .aam-me.compact svg,.aam header.nav .aam-me.in svg{display:block}" +
-      ".aam header.nav .aam-me.in{width:40px;padding:0;border:0;background:#e9b949;color:#15181d}" +
-      ".aam header.nav .aam-me.in b{font:700 18px/1 inherit}" +
-      ".aam header.nav .aam-me.on{display:inline-flex}" +
-      ".aam header.nav .aam-me:focus-visible,.aam header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
+      ".aam header.nav details.mmenu > summary.aam-one{display:inline-flex!important;align-items:center;gap:8px;padding-left:6px!important}" +
+      ".aam header.nav .aam-one i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e2b552;color:#15181d;font:700 15px/1 Figtree,system-ui,sans-serif}" + ".aam header.nav .aam-one i svg{width:18px;height:18px}" +
+      ".aam header.nav .aam-acct > a:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
       ".aam header.nav nav.links .aam-acct > a{display:inline-flex;align-items:center;gap:6px}" +
       ".aam header.nav nav.links .aam-acct > a svg{flex:none}" +
       ".aam header.nav .mmenu nav .aam-acct-m{font-weight:700}" +
@@ -106,17 +97,12 @@
           item(["Sign in or create a free account", ACCOUNT], "aam-first aam-strong") + APPS.map(function (x) { return item(x); }).join("") + item(BILLING, "aam-sep") + "</div>";
         var book = links.querySelector("a.btn"); links.insertBefore(box, book || null);
       }
-      // phone: a round button next to Menu, and the same item at the top of the Menu list
+      // phone: the account is inside Menu, at the top of its list
       var mm = h.querySelector("details.mmenu");
       if (mm) {
-        var me = h.querySelector(".aam-me"); if (!me) { me = document.createElement("a"); me.className = "aam-me"; h.insertBefore(me, mm); }
-        // signed out: a "Sign in" button like the Menu button; signed in: a gold circle with the first letter of their name
-        me.href = ACCOUNT; me.setAttribute("aria-label", u ? "My account" + (name ? " (" + name + ")" : "") : "Sign in"); me.title = u ? (name ? "Hi " + name : "My account") : "Sign in";
-        me.classList.toggle("in", !!u);
-        me.innerHTML = u ? (name ? '<b aria-hidden="true">' + esc(name.charAt(0).toUpperCase()) + "</b>" : PERSON) : PERSON + "<span>Sign in</span>";
-        me.onclick = CAN && u ? function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openMe(me); } : null;
-        if (u && CAN) me.setAttribute("aria-haspopup", "dialog"); else me.removeAttribute("aria-haspopup");
-        var sum = mm.querySelector("summary"); if (sum && CAN) { sum.setAttribute("aria-haspopup", "dialog"); sum.onclick = function (e) { e.preventDefault(); openMenu(h); }; }
+        [].forEach.call(h.querySelectorAll(".aam-me"), function (x) { x.remove(); });
+        var sum = mm.querySelector("summary"); if (sum) { var app = /^\/(account|theory|ear-training|sight)(\/|$)/.test(location.pathname) && !!u; sum.innerHTML = (u && !app ? '<i aria-hidden="true">' + face(u) + "</i>" : "") + "Menu"; sum.classList.toggle("aam-one", !!u && !app); if (u) sum.setAttribute("aria-label", "Menu and my account" + (name ? " (" + name + ")" : "")); else sum.removeAttribute("aria-label"); }
+        if (sum && CAN) { sum.setAttribute("aria-haspopup", "dialog"); sum.onclick = function (e) { e.preventDefault(); openMenu(h); }; }
         var mnav = mm.querySelector("nav");
         if (mnav) {
           [].forEach.call(mnav.querySelectorAll(".aam-acct-m"), function (x) { x.remove(); });
@@ -128,22 +114,11 @@
           apps.innerHTML = '<summary>Free apps<span class="car" aria-hidden="true"></span></summary>' + APPS.map(function (x) { return item(x); }).join("") + item(BILLING) + (u ? item(["Sign out", ACCOUNT + (BETA ? "&" : "?") + "signout=1"]) : "");
           mnav.insertBefore(apps, mnav.querySelector("a.mbook"));
         }
-        fit(h);
       }
     });
   }
-  function wraps(el) { try { var r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length > 1; } catch (e) { return false; } }
-  function fit(h) {                                       // the phone button only where the phone menu shows (the computer links are hidden there)
-    var links = h.querySelector("nav.links"), me = h.querySelector(".aam-me"), brand = h.querySelector("a.brand");
-    if (!me) return;
-    var on = !links || getComputedStyle(links).display === "none"; me.classList.toggle("on", on); me.classList.remove("compact");
-    if (on && brand && wraps(brand)) me.classList.add("compact");          // a narrow phone: "Sign in" becomes an icon so the name stays on one line
-  }
   window.__aamHeader = draw;
   draw();
-  var refit = function () { [].forEach.call(document.querySelectorAll("header.nav"), fit); };
-  window.addEventListener("resize", refit);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);   // the site's heading font can arrive late and change the name's width
   window.addEventListener("storage", function (e) { if (e.key === "aam-acct" || e.key === "aam-acct-name") draw(); });   // signed in or out in another tab
 })();
 
@@ -808,6 +783,7 @@
   // play-along and the scanner's form pages, which fill the screen themselves, and never in the page editor.
   var OWN = /^\/(play|thank-you)(\/|$)/.test(path) || /elementor-preview|preview=true/.test(location.search), QUIET = /^\/(contact|events|starter-pack|student-login|scan|privacy-policy|gig)/.test(path), site = !here && BT && !OWN; if (!here && !site) return;
   var I = function (d) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
+  function initial() { var n = ""; try { n = localStorage.getItem("aam-acct-name") || ""; } catch (e) {} return n ? n.charAt(0).toUpperCase().replace(/[&<>"']/g, "") : I('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/>'); }
   var ITEMS = [["home", "Home", W + "/account/" + Q, I('<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>')], ["play", "Play", W + "/play/" + (BT ? "?player=test&beta" : ""), I('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>')],
     ["theory", "Theory", W + "/theory/" + Q, I('<rect x="4" y="6" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>')], ["ear", "Ear", W + (BT ? "/theory/?beta&ear" : "/ear-training/"), I('<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-4 4.500-4 8a3.200 3.200 0 0 1-6 1.500"/><path d="M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-2 2-2 3.500"/>')], ["sight", "Reading", W + "/sight/" + Q, I('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>')]];
   var css = document.createElement("style"); css.textContent =
@@ -821,8 +797,15 @@
     "#aam-new{all:unset;box-sizing:border-box;cursor:pointer;position:fixed;z-index:1001;left:50%;top:calc(var(--aam-top,64px) + 10px);transform:translate(-50%,-160px);visibility:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:0 20px;border-radius:999px;background:#1766a6;color:#fff;font:700 16px/1.2 Inter,Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(21,24,29,.3)}#aam-new.on{visibility:visible;transform:translate(-50%,0)}#aam-new.up{top:calc(10px + env(safe-area-inset-top))}#aam-new:focus-visible{outline:3px solid #e9b949;outline-offset:2px}" +
     "@media (prefers-reduced-motion:no-preference){#aam-new{transition:transform .28s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),visibility .28s}#aam-dock.site nav{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}" +
     "@media (prefers-reduced-motion:no-preference){#aam-dock nav{transition:right .22s cubic-bezier(.2,.8,.2,1)}#aam-dock .do{transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1)}}";
+  // App mode on phones (27 Dec 2026, Alex: "why not just open into the app", "combine the A bubble with this menu on the bottom", "nothing cut off"): the app starts right under the menu bar and
+  // uses the whole width; the page's title and explanation come after it. The bottom bar is flat on the edge of the screen, and its first place is the student.
+  if (here) css.textContent += "@media (max-width:759px){.elementor:has(> .aamr-tool){display:flex;flex-direction:column}.elementor > .aamr-tool{order:1;padding:0!important;margin:0!important}.elementor > .aamr-tool .elementor-container,.elementor > .aamr-tool .elementor-column,.elementor > .aamr-tool .elementor-widget-wrap,.elementor > .aamr-tool .elementor-widget,.elementor > .aamr-tool .elementor-widget-container{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}.elementor > .aamr-tool ~ *{order:3}.elementor > .aamr-full:first-child{order:2}" +
+    "#aam-dock.on{left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom))}#aam-dock.flat nav{border:0;border-top:1px solid #333c47;border-radius:0;box-shadow:none;padding:0 4px env(safe-area-inset-bottom)}#aam-dock.flat a{min-height:56px;gap:4px}" +
+    "#aam-dock .av{display:grid;place-items:center;width:26px;height:26px;margin:-1px 0;border-radius:50%;background:#e2b552;color:#15181d;font-size:14px;font-weight:700;line-height:1}#aam-dock nav a[aria-current] .av{box-shadow:0 0 0 2px #fff}" +
+    "#aam-dock.flat.fold nav{top:auto;left:14px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:56px;height:56px;border:1px solid #465160;border-radius:999px;padding:0;grid-template-columns:54px;box-shadow:0 10px 30px rgba(21,24,29,.28)}#aam-dock.flat.fold nav a:first-child{min-height:54px}#aam-dock.flat.fold .av{width:34px;height:34px;font-size:17px;margin:0;box-shadow:none!important}" +
+    "#aam-dock.flat .do{right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:56px}body.aam-docked:not(.aam-site-dock){padding-bottom:84px}}";
   document.head.appendChild(css);
-  var box = document.createElement("div"); box.id = "aam-dock"; box.innerHTML = '<nav aria-label="Practice apps">' + ITEMS.map(function (x) { return '<a href="' + x[2] + '"' + (x[0] === here ? ' aria-current="page"' : "") + ">" + x[3] + "<span>" + x[1] + "</span></a>"; }).join("") + '</nav><a class="do" href="#"></a>'; document.body.appendChild(box);
+  var box = document.createElement("div"); box.id = "aam-dock"; if (here) box.className = "flat"; box.innerHTML = '<nav aria-label="Practice apps">' + ITEMS.map(function (x) { return '<a href="' + x[2] + '"' + (x[0] === here ? ' aria-current="page"' : "") + ">" + (x[0] === "home" ? '<i class="av" aria-hidden="true" style="font-style:normal">' + initial() + "</i>" : x[3]) + "<span>" + (x[0] === "home" ? "You" : x[1]) + "</span></a>"; }).join("") + '</nav><a class="do" href="#"></a>'; document.body.appendChild(box);
   if (site) { box.classList.add("site"); box.querySelector("nav").innerHTML = '<button type="button" class="mn" aria-label="Menu">' + I('<path d="M4 7h16M4 12h16M4 17h16"/>') + "</button>"; box.querySelector(".mn").onclick = function () { var m = bar() && bar().querySelector("details.mmenu > summary"); if (m) { hide(false); m.click(); } }; }
   var act = box.querySelector(".do"), home = box.querySelector("nav a");
   function bar() { return [].filter.call(document.querySelectorAll(".aam header.nav"), function (h) { return h.getClientRects().length; })[0] || null; }

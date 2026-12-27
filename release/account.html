@@ -173,6 +173,15 @@
 @media (max-width:759px){#aam-sight .wkc{--wk:38px;grid-template-columns:minmax(0,1fr) 132px;column-gap:14px;padding:14px 16px 2px;align-items:end}#aam-sight .wkc h2{grid-column:1}#aam-sight .wkc .wn1{grid-column:1}#aam-sight .wkc .wn1 b{display:block;font-size:24px}#aam-sight .wkc .week{grid-column:2;grid-row:1/3;height:58px;gap:5px;margin:0}#aam-sight .wkc .dd{grid-column:1/-1;border-top:1px solid var(--line)}}
 @media (min-width:1000px){#aam-sight .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:480px){#aam-sight .next{padding:18px 16px 12px;border-radius:18px}#aam-sight .next .st0{width:100%}#aam-sight .next .dd{border:0;width:100%;justify-content:space-between;padding:0 2px;min-height:44px}#aam-sight .next .sp span{padding:7px 10px}}
+/* more on one phone screen (27 Dec 2026, Alex: "I like how big it is but it feels like we can fit more info onto the screen"): the numbers stay big, the empty rows go. Every tap target stays 44 px. */
+@media (max-width:759px){
+#aam-sight .top{flex-wrap:nowrap;gap:10px}#aam-sight .top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#aam-sight .top:has(.seg:not([hidden])) h1{font-size:21px}#aam-sight .top .seg{flex:none;padding:3px}#aam-sight .top .seg button{padding:0 13px;font-size:14px;white-space:nowrap}
+#aam-sight .board,#aam-sight .r1{gap:10px}#aam-sight .tiles{gap:10px}
+#aam-sight .next{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;padding:14px 14px 14px 16px;align-items:center;border-radius:18px}#aam-sight .next > *{grid-column:1/-1}#aam-sight .next > div:first-child{grid-column:1}#aam-sight .next:has(.sp) > div:first-child{display:contents}#aam-sight .next:has(.sp) > div:first-child h2{grid-column:1}#aam-sight .next:has(.sp) > div:first-child p{grid-column:1/-1;margin-top:-4px}#aam-sight .wkc[hidden]{display:none}#aam-sight .next h2{font-size:20px}#aam-sight .next p{margin-top:3px;font-size:15px;line-height:1.35}
+#aam-sight .next .act{display:contents}#aam-sight .next .act .st0{grid-column:2;grid-row:1;width:auto;min-height:48px;padding:0 24px;font-size:17px}#aam-sight .next .act .dd{grid-column:1/-1;width:100%;min-height:44px;margin-bottom:-10px;border-top:1px solid #333c47;border-radius:0}#aam-sight .next .sp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aam-sight .next .sp span{white-space:nowrap}
+#aam-sight .wkc{position:relative;padding:12px 16px;border-radius:18px;row-gap:3px}#aam-sight .wkc h2{display:flex;align-items:center;gap:8px;font-size:15.5px}#aam-sight .wkc .dd{position:absolute;inset:0;width:100%;border:0;font-size:0;color:var(--accent-text);align-items:flex-start;justify-content:flex-start;padding:14px 0 0 94px;border-radius:18px}#aam-sight .wkc .week{height:62px}
+#aam-sight .tile{padding:10px 12px 0;gap:5px}#aam-sight .tile h2{font-size:15px}#aam-sight .tile .big{font-size:20px}#aam-sight .tile .bar{height:6px}#aam-sight .tiles:not(:has(.bar:not(.none))) .bar{display:none}#aam-sight .tf{margin-top:1px}#aam-sight .tf a{min-height:44px}
+}
 </style>
 <div id="aam-sight" class="aam-account">
   <div class="narrow" style="display:grid;gap:12px">
