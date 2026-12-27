@@ -172,6 +172,8 @@ moves that block under the new version when Alex says "ship".
 - The metronome's free account is live: speed, meters, clicks, sounds, the timer, the big view and the lesson stay open to everyone; saving a second song, the whole practice week, and Speed up or Quiet bars after the first day ask for a free account. Songs and minutes are saved in the account (database rule published the same day).
 - Metronome in the menu's free apps, and as the sixth app beside the sign-up form.
 
+- Sign-up offers "Email me Alex's practice tips too", never ticked for anyone. The address goes to the mailing list only after its owner clicks the confirmation link.
+
 ### Prevented
 - The unfinished "Studio policies" box on My account stayed in the test copy: only the metronome's lines were released.
 

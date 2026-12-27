@@ -826,7 +826,7 @@
   // Someone who came from the scanner page (/account/?new=1&go=scan) goes on to their first scan once they are signed in and confirmed, also when the
   // confirmation link opens this page anew: the wish is kept on the device for a day, and used once.
   (function () { try { var w = /[?&]go=(scan|metronome)(&|$)/.exec(location.search); if (w) localStorage.setItem("aam-go", w[1] + " " + Date.now()); } catch (e) {} })();
-  var TIPS = "";
+  var TIPS = "208017745708582793";
   function acctGo() {
     var g = null; try { g = localStorage.getItem("aam-go"); if (g) localStorage.removeItem("aam-go"); } catch (e) {}
     var m = /^(scan|metronome) (\d+)$/.exec(g || ""); if (!m || Date.now() - m[2] > 86400000 || !/^\/account(\/|$)/.test(location.pathname)) return false;
@@ -838,7 +838,7 @@
     if (!u) { acct.pulled = false; acct.pulling = null; acctFlag(false); try { localStorage.removeItem("aam-acct-name"); } catch (e) {} acctDraw(); if (window.__aamHeader) window.__aamHeader(); if (typeof acctChanged === "function") acctChanged(); return; }
     acctFlag(true); try { localStorage.setItem("aam-acct-name", acctName(u)); } catch (e) {} if (window.__aamHeader) window.__aamHeader();
     if (!u.emailVerified) { if (acct.mode !== "action" && acct.mode !== "newpass") acctOpen("verify"); return; }
-    if (!acctClaim(u.uid)) return;
+    tipsNow(u); if (!acctClaim(u.uid)) return;
     if (acct.mode && acct.mode !== "verify") track("aam_acct_signin", { how: acct.mode });
     acct.mode = ""; if (acctGo()) return; acctDraw(); if (typeof acctChanged === "function") acctChanged(); if (!acct.pulled) acctPull();
   }
@@ -990,7 +990,7 @@
       var A = acct.A;
       if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
         var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
-        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { var from = ""; try { from = (localStorage.getItem("aam-go") || "").split(" ")[0]; } catch (e) {} track("aam_acct_signup", { from: from, tips: $("acct-tips").checked ? "yes" : "no" }); if ($("acct-tips").checked) tips(email, first); $("acct-pass").value = "";
+        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { var from = ""; try { from = (localStorage.getItem("aam-go") || "").split(" ")[0]; } catch (e) {} track("aam_acct_signup", { from: from, tips: $("acct-tips").checked ? "yes" : "no" }); try { if ($("acct-tips").checked) localStorage.setItem("aam-tips", JSON.stringify({ e: email.toLowerCase(), n: first, t: Date.now() })); else localStorage.removeItem("aam-tips"); } catch (e) {} $("acct-pass").value = "";
           return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { acctOpen("verify"); return acctMail("verify", c.user).catch(function (e) { acctMsg(e && e.say || "The email didn't go out. Tap Send the email again."); }); }); });
       }
       if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
@@ -1006,6 +1006,8 @@
     }).catch(function (e) { if (!acct.A || e && e.code === "auth/network-request-failed") acctBlocked(); acctMsg(ERR[e && e.code] || e && e.say || (acct.A ? "Something went wrong. Try again in a minute." : NOLOAD)); }).then(function () { go.disabled = false; });
   };
   // The mailing list, only for those who tick the box: an account by itself is not a yes to emails. TIPS is the number of the "Practice tips" form in MailerLite; empty = the box stays away from visitors.
+  // The address goes to the list only once its owner has clicked our confirmation link (27 Dec 2026, Alex: "i dont want spam bots"): a made-up or mistyped address never gets there. The wish waits on the device, for 30 days.
+  function tipsNow(u) { var w = null; try { w = JSON.parse(localStorage.getItem("aam-tips") || "null"); } catch (e) {} if (!w || !u || !u.emailVerified || w.e !== String(u.email || "").toLowerCase()) return; try { localStorage.removeItem("aam-tips"); } catch (e) { return; } if (Date.now() - w.t < 2592e6) { tips(u.email, w.n); track("aam_tips_joined", {}); } }
   function tips(email, first) { if (!TIPS) return; var fd = new FormData(); fd.append("fields[email]", email); if (first && first !== "there") fd.append("fields[name]", first); fd.append("ml-submit", "1"); fd.append("anticsrf", "true"); try { fetch("https://assets.mailerlite.com/jsonp/2811657/forms/" + TIPS + "/subscribe", { method: "POST", body: fd, mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {} }
   var OUT_OK = "You're signed out. Your progress is saved in your account.", OUT_KEPT = "You're signed out. We couldn't save everything, so your latest progress stays on this device until you sign in here again.";
   $("acct-out-btn").onclick = function () {
