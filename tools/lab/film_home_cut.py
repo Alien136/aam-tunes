@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Cut the footage of film_home.js into the five silent loops for the home page strip.
+"""Cut the footage of film_home.js into the silent loops for the home page strip.
 Usage: python3 tools/lab/film_home_cut.py RAW_DIR OUT_DIR   (writes home-<app>.mp4 and home-<app>.webp)
 Each loop is a list of (take, from, to) in seconds; "score+0.1" counts from a mark in the take's t.json."""
 import json, os, subprocess, sys
 from PIL import Image
 RAW, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True); FPS = 24
 CUTS = {"scan": ([("scan-a", 0, 1.65), ("scan", 4.95, 8.9)], 3.6), "play": ([("play", 6.35, 10.9)], 2.2),
-        "read": ([("read", 10.4, 13.4), ("read", "score+0.05", "score+2.2")], 3.9), "hear": ([("hear", 1.6, 5.2)], 2.6), "know": ([("know", 0, 3.85)], 1.9)}
+        "read": ([("read", 10.4, 13.4), ("read", "score+0.05", "score+2.2")], 3.9), "hear": ([("hear", 1.6, 5.2)], 2.6), "know": ([("know", 0, 3.85)], 1.9), "count": ([("count", 0, 5.4545)], 1.58)}
+CUTS = {k: v for k, v in CUTS.items() if os.path.isdir(f"{RAW}/{k}")}      # only what was filmed
 for app, (parts, poster) in CUTS.items():
     frames = []
     for take, a, b in parts:
