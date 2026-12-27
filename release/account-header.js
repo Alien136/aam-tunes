@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.18 · 2026-12-27 11:06 UTC (after 1917646)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.18.1 · 2026-12-27 14:02 UTC (after a6aeeb0)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -8,7 +8,7 @@
   "use strict";
   var BETA = /[?&]beta(=|&|$)/.test(location.search), SITE = "https://alexattardmusic.com";
   var ACCOUNT = SITE + "/account/" + (BETA ? "?beta" : ""), SIGHT = SITE + "/sight/" + (BETA ? "?beta" : "");
-  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Ear training", SITE + (BETA ? "/theory/?beta&ear" : "/ear-training/")], ["Sight-reading", SIGHT], ["Free scanner", SITE + "/scan/"]];
+  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Ear training", SITE + (BETA ? "/theory/?beta&ear" : "/ear-training/")], ["Sight-reading", SIGHT], ["Metronome", SITE + "/metronome/" + (BETA ? "?beta" : "")], ["Free scanner", SITE + "/scan/"]];
   var HUB = SITE + "/student-login/", BILLING = ["Lessons and billing", HUB + "#billing"];
   var item = function (x, cls) { return '<a href="' + x[1] + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + x[0] + "</a>"; };
   var who = function () { try { return localStorage.getItem("aam-acct") === "1" ? { name: localStorage.getItem("aam-acct-name") || "" } : null; } catch (e) { return null; } };
@@ -634,7 +634,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);

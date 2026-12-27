@@ -50,7 +50,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       document.body.appendChild(copy); window.__aamHeader();
       const subs = [...copy.querySelectorAll("nav.links > .sub")].filter(x => getComputedStyle(x).display !== "none"); const ok = subs.length === 1 && subs[0].classList.contains("aam-acct"); copy.remove(); return ok; }),
       "a menu block without the aam-site class (the home page) also shows only Free apps");
-    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Sign in or create a free account|Play-along|Theory|Ear training|Sight-reading|Free scanner|Lessons and billing", "Free apps lists sign in first, then the five apps, and lessons and billing");
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "Sign in or create a free account|Play-along|Theory|Ear training|Sight-reading|Metronome|Free scanner|Lessons and billing", "Free apps lists sign in first, then the six apps, and lessons and billing");
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
     await page.click("nav.links .aam-acct .drop a.aam-strong"); await page.waitForSelector(R("acct-form") + ":not([hidden])", { timeout: 8000 });
     expect(/^Sign in$/.test(await txt(page, "acct-title")) && await page.isVisible(R("newhere-go")) && !/Not now/.test(await txt(page, "acct-links")), "My account, signed out: the sign-in form is open, with New here? below it");
@@ -77,7 +77,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-profile.png"), fullPage: true });
     // 3. the menu: My account, Sight-reading, Sign out
     await page.hover("nav.links .aam-acct > a"); await page.waitForTimeout(200);
-    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "My account|Play-along|Theory|Ear training|Sight-reading|Free scanner|Lessons and billing|Sign out", "the Hi menu holds My account, the five apps, Lessons and billing, Sign out");
+    expect((await page.$$eval("nav.links .aam-acct .drop a", as => as.map(a => a.textContent).join("|"))) === "My account|Play-along|Theory|Ear training|Sight-reading|Metronome|Free scanner|Lessons and billing|Sign out", "the Hi menu holds My account, the six apps, Lessons and billing, Sign out");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-menu.png"), clip: { x: 600, y: 0, width: 680, height: 260 } });
     // 4. change the first name: the page and the menu bar follow
     await page.click('#aam-sight .dd.set'); await page.fill(R("name"), "Mia"); await page.click(R("name-save")); await page.waitForTimeout(400);
@@ -154,7 +154,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       await page.tap("header.nav details.mmenu > summary"); await page.waitForTimeout(300);
       const mv = await page.evaluate(() => { const d = document.getElementById("aam-menu"), r = s => d.querySelector(s).getBoundingClientRect(), y0 = document.body.getBoundingClientRect().top; window.scrollTo(0, 1500); window.scrollBy(0, 300);
         return { open: d.open && d.matches(":modal"), full: d.getBoundingClientRect().height >= innerHeight - 1, still: document.body.getBoundingClientRect().top === y0, book: r(".mfoot a").bottom <= innerHeight, bh: r(".mfoot a").height, close: r(".mtop button").height, over: d.querySelector(".mlist").scrollHeight - d.querySelector(".mlist").clientHeight, items: [...d.querySelectorAll("a")].map(a => a.textContent).join("|"), sw: d.scrollWidth <= innerWidth }; });
-      expect(mv.open && mv.full && mv.still && mv.book && mv.bh >= 44 && mv.close >= 44 && mv.sw && mv.items === "MHi MayaMy account and homework|Lessons and billing|Sign out|Lessons|About|Events|Shop|Blog|Play-along|Theory|Ear training|Sight-reading|Free scanner|Book a free lesson", "phone menu " + w + "x" + h + ": full screen, the page behind cannot move, booking in view (" + JSON.stringify(mv) + ")");
+      expect(mv.open && mv.full && mv.still && mv.book && mv.bh >= 44 && mv.close >= 44 && mv.sw && mv.items === "MHi MayaMy account and homework|Lessons and billing|Sign out|Lessons|About|Events|Shop|Blog|Play-along|Theory|Ear training|Sight-reading|Metronome|Free scanner|Book a free lesson", "phone menu " + w + "x" + h + ": full screen, the page behind cannot move, booking in view (" + JSON.stringify(mv) + ")");
       if (h >= 664) expect(mv.over <= 0, "phone menu " + w + "x" + h + ": everything fits without scrolling");
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-menu-in-" + w + ".png") });
       await page.tap("#aam-menu .mtop button"); await page.waitForTimeout(200);
@@ -215,8 +215,8 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       const u = await page.evaluate(() => { const q = s => document.querySelector('#aam-sight [data-r="' + s + '"]'), r = s => q(s).getBoundingClientRect(), hs = [...document.querySelectorAll("h1, h2")].filter(x => x.offsetParent !== null && !x.closest(".fam"));
         return { h1: hs.map(x => x.textContent).join("|"), tiles: [...document.querySelectorAll("#aam-sight .fam li b")].map(x => x.textContent).join("|"), links: document.querySelectorAll("#aam-sight .fam a").length, side: r("fam").left > r("acct-form").right, below: r("fam").top > r("acct-go").bottom,
           go: r("acct-go").bottom, title: q("acct-title").offsetParent !== null, sw: document.documentElement.scrollWidth, gold: getComputedStyle(q("acct-go")).backgroundColor, btn: q("acct-go").textContent, h: innerHeight }; });
-      expect(!u.h1 && u.title && u.tiles === "Free scanner|Play-along|Theory|Ear training|Sight-reading" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
-        "sign-up at " + w + ": one heading, the five apps " + (mob ? "under" : "beside") + " the form, gold button (" + JSON.stringify(u) + ")");
+      expect(!u.h1 && u.title && u.tiles === "Free scanner|Play-along|Theory|Ear training|Sight-reading|Metronome" && !u.links && (mob ? u.below : u.side) && u.sw <= w && /226, 181, 82/.test(u.gold) && u.btn === "Create my free account",
+        "sign-up at " + w + ": one heading, the six apps " + (mob ? "under" : "beside") + " the form, gold button (" + JSON.stringify(u) + ")");
       expect(u.go <= u.h, w + " x " + h + ": the whole sign-up form and its button are on the first screen (" + Math.round(u.go) + " of " + u.h + ")");
       { const p2 = await ctx.newPage(); await p2.goto("https://alexattardmusic.com/account/?beta"); await p2.waitForSelector(R("newhere-go"), { timeout: 8000 }); await p2.waitForTimeout(500);      // Alex, 23 Dec 2026: "we shouldnt need to scroll down to click the create a free account button"
         const s = await p2.evaluate(() => { const r = x => document.querySelector('#aam-sight [data-r="' + x + '"]').getBoundingClientRect(); return { si: r("acct-go").bottom, nh: r("newhere-go").bottom, top: r("newhere-go").top, y: scrollY, h: innerHeight, fam: r("fam").bottom }; });

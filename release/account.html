@@ -138,6 +138,7 @@
 #aam-sight .fam .star{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:ah-star 3s ease-out infinite}
 #aam-sight .fam .star.s2{animation-delay:.35s}#aam-sight .fam .star.s3{animation-delay:.7s}
 @keyframes ah-star{0%,10%{transform:scale(0)}25%{transform:scale(1.25)}35%,85%{transform:scale(1)}100%{transform:scale(0)}}
+#aam-sight .fam .pend{transform-origin:80px 66px;animation:ah-pend 1s ease-in-out infinite alternate}@keyframes ah-pend{from{transform:rotate(-19deg)}to{transform:rotate(19deg)}}@media (prefers-reduced-motion:reduce){#aam-sight .fam .pend{animation:none;transform:rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){#aam-sight .fam .scanbar,#aam-sight .fam .scan-n,#aam-sight .fam .cursor,#aam-sight .fam .flip i,#aam-sight .fam .star{animation:none}#aam-sight .fam .scan-n,#aam-sight .fam .star{opacity:1;transform:none}#aam-sight .fam .cursor{transform:translateX(70px)}}
 #aam-sight.one .acct{display:none}      /* one student is open: the teacher's own sign-out and delete buttons step aside */
 #aam-sight .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#e7f1f8}#aam-sight .tabs[hidden]{display:none}#aam-sight .tabs button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer;display:grid;place-items:center;text-align:center}#aam-sight .tabs [aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,24,29,.14)}
@@ -269,6 +270,7 @@
         <label data-r="acct-pass-l"><span>Password <span class="muted" data-r="acct-pass-h" style="font-weight:400">(8 characters or more)</span></span><input type="password" data-r="acct-pass" autocomplete="current-password" minlength="8" enterkeyhint="go"></label>
         <label class="nofill" aria-hidden="true">Leave this empty<input type="text" data-r="acct-web" tabindex="-1" autocomplete="off"></label>
         <label class="tick" data-r="acct-age-l"><input type="checkbox" data-r="acct-age"><span>I'm 13 or older, or I'm a parent or teacher setting this up for a student.</span></label>
+        <label class="tick" data-r="acct-tips-l" hidden><input type="checkbox" data-r="acct-tips"><span>Email me Alex's practice tips too. A short one now and then; stop any time.</span></label>
         <p class="err" data-r="acct-err" role="alert" hidden></p>
         <p class="ok" data-r="acct-ok" role="status" hidden></p>
         <button class="go" type="submit" data-r="acct-go"></button>
@@ -284,13 +286,14 @@
 
     <div class="newhere" data-r="newhere" hidden><span>New here?</span><button class="go gold" type="button" data-r="newhere-go">Create a free account</button></div>
     <aside class="fam" data-r="fam">
-      <h2>One free account, five practice apps</h2>
+      <h2>One free account, six practice apps</h2>
       <ul>
         <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid meet"><rect x="40" y="6" width="80" height="72" rx="4" fill="#fff" stroke="#D9DEE3"/><g stroke="#9AA3AF" stroke-width="1"><line x1="48" y1="28" x2="112" y2="28"/><line x1="48" y1="33" x2="112" y2="33"/><line x1="48" y1="38" x2="112" y2="38"/><line x1="48" y1="43" x2="112" y2="43"/><line x1="48" y1="48" x2="112" y2="48"/></g><g fill="#15181D"><ellipse class="scan-n" cx="60" cy="43" rx="4" ry="3"/><ellipse class="scan-n n2" cx="76" cy="38" rx="4" ry="3"/><ellipse class="scan-n n3" cx="92" cy="33" rx="4" ry="3"/><ellipse class="scan-n n4" cx="104" cy="40.5" rx="4" ry="3"/></g><rect class="scanbar" x="40" y="6" width="80" height="4" fill="#1677BD" opacity=".55"/></svg></div><b>Free scanner</b><span>Photo a page of your music and hear it. One page a day.</span></li>
         <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g stroke="#9AA3AF" stroke-width="1"><line x1="4" y1="26" x2="156" y2="26"/><line x1="4" y1="33" x2="156" y2="33"/><line x1="4" y1="40" x2="156" y2="40"/><line x1="4" y1="47" x2="156" y2="47"/><line x1="4" y1="54" x2="156" y2="54"/></g><g fill="#15181D"><ellipse cx="22" cy="50.5" rx="4.5" ry="3.3"/><ellipse cx="46" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="70" cy="36.5" rx="4.5" ry="3.3"/><ellipse cx="94" cy="43.5" rx="4.5" ry="3.3"/><ellipse cx="118" cy="29.5" rx="4.5" ry="3.3"/><ellipse cx="142" cy="36.5" rx="4.5" ry="3.3"/></g><rect class="cursor" x="4" y="18" width="10" height="44" rx="3" fill="#E2B552" opacity=".6"/><g fill="#1677BD"><rect x="10" y="68" width="6" height="10" rx="1"/><rect x="20" y="64" width="6" height="14" rx="1"/><rect x="30" y="70" width="6" height="8" rx="1"/></g></svg></div><b>Play-along</b><span>Your books with a band, open on every device.</span></li>
         <li><div class="pic" aria-hidden="true"><span class="flip"><i><em><svg viewBox="0 0 56 56"><g stroke="#9AA3AF" stroke-width="1"><line x1="6" y1="18" x2="50" y2="18"/><line x1="6" y1="24" x2="50" y2="24"/><line x1="6" y1="30" x2="50" y2="30"/><line x1="6" y1="36" x2="50" y2="36"/><line x1="6" y1="42" x2="50" y2="42"/></g><ellipse cx="28" cy="27" rx="5" ry="3.6" fill="#15181D"/></svg></em><em>C</em></i></span></div><b>Theory</b><span>Notes, keys, chords and jazz. Your level is saved.</span></li>
         <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><path d="M44 34v16h13l17 14V20L57 34z" fill="#15181D"/><g fill="none" stroke="#1677BD" stroke-width="5" stroke-linecap="round"><path class="scan-n" d="M85 33c5 5 5 13 0 18"/><path class="scan-n n2" d="M96 25c9.5 9.5 9.5 24.5 0 34"/><path class="scan-n n3" d="M107 17c14 14 14 36 0 50"/></g></svg></div><b>Ear training</b><span>Learn to hear notes, chords and rhythms. Your level is saved.</span></li>
         <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><g fill="#E2B552" stroke="#C9972E" stroke-width="1"><g transform="translate(-12 0)"><path class="star" d="M44 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L44 57.2 31 64l2.5-14.5L23 39.3l14.5-2.1z"/></g><path class="star s2" d="M80 18l7.6 15.4 17 2.5-12.3 12 2.9 16.9L80 56.8 64.8 64.8l2.9-16.9-12.3-12 17-2.5z"/><g transform="translate(12 0)"><path class="star s3" d="M116 24l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L116 57.2 103 64l2.5-14.5L95 39.3l14.5-2.1z"/></g></g></svg></div><b>Sight-reading</b><span>80 levels. Your level, stars and streak are saved.</span></li>
+        <li><div class="pic" aria-hidden="true"><svg viewBox="0 0 160 84"><path d="M66 8h28l14 68H52z" fill="#15181D"/><path d="M60 62h40" stroke="#4A525E" stroke-width="2"/><g class="pend"><path d="M80 66V14" stroke="#E2B552" stroke-width="4" stroke-linecap="round"/><rect x="73" y="26" width="14" height="10" rx="2" fill="#E2B552"/></g></svg></div><b>Metronome</b><span>A steady click with a practice guide. Your songs and speeds are saved.</span></li>
       </ul>
       <p>Taking lessons with Alex? Your planners and homework show up here too.</p>
     </aside>
@@ -784,7 +787,7 @@
   function acctClaim(uid) {                               // false: the device held another student's progress; it is cleared and the page starts again
     if (window.__aamSwap) return false;
     var o = null; try { o = localStorage.getItem("aam-owner"); } catch (e) {}
-    if (o && o !== uid) { window.__aamSwap = true; acctWipe(); try { localStorage.setItem("aam-owner", uid); } catch (e) {} location.reload(); return false; }
+    if (o && o !== uid) { window.__aamSwap = true; acctWipe(); try { ["aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} try { localStorage.setItem("aam-owner", uid); } catch (e) {} location.reload(); return false; }
     if (!o) try { localStorage.setItem("aam-owner", uid); } catch (e) {}
     return true;
   }
@@ -822,10 +825,12 @@
   function acctName(u) { var n = u && u.displayName || ""; return n === "there" ? "" : n; }   // "there" fills Firebase's "Hello %DISPLAY_NAME%," when no name was given
   // Someone who came from the scanner page (/account/?new=1&go=scan) goes on to their first scan once they are signed in and confirmed, also when the
   // confirmation link opens this page anew: the wish is kept on the device for a day, and used once.
-  (function () { try { if (/[?&]go=scan(&|$)/.test(location.search)) localStorage.setItem("aam-go", "scan " + Date.now()); } catch (e) {} })();
+  (function () { try { var w = /[?&]go=(scan|metronome)(&|$)/.exec(location.search); if (w) localStorage.setItem("aam-go", w[1] + " " + Date.now()); } catch (e) {} })();
+  var TIPS = "";
   function acctGo() {
     var g = null; try { g = localStorage.getItem("aam-go"); if (g) localStorage.removeItem("aam-go"); } catch (e) {}
-    var m = /^scan (\d+)$/.exec(g || ""); if (!m || Date.now() - m[1] > 86400000 || !/^\/account(\/|$)/.test(location.pathname)) return false;
+    var m = /^(scan|metronome) (\d+)$/.exec(g || ""); if (!m || Date.now() - m[2] > 86400000 || !/^\/account(\/|$)/.test(location.pathname)) return false;
+    if (m[1] === "metronome") { track("aam_acct_to_met", {}); location.href = "https://alexattardmusic.com/metronome/" + (/[?&]beta(=|&|$)/.test(location.search) ? "?beta" : ""); return true; }      // from the metronome's free account sheet (27 Dec 2026)
     track("aam_acct_to_scan", {}); location.href = "https://alexattardmusic.com/play/?first=1" + (/[?&]beta(=|&|$)/.test(location.search) ? "&player=test&beta" : ""); return true;
   }
   function acctUser(u) {
@@ -854,7 +859,7 @@
     acct.mode = mode; acctMsg();
     $("acct-out").hidden = true; $("acct-in").hidden = true; $("acct-form").hidden = false;
     var T = { up: ["Create your free account", "Create account"], in: ["Sign in", "Sign in"], reset: ["Reset your password", "Email me a reset link"], verify: ["Check your email", "I've clicked the link"], newpass: ["Choose a new password", "Save new password"] }[mode];
-    $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1];
+    $("acct-title").textContent = T[0]; $("acct-go").textContent = T[1]; $("acct-tips-l").hidden = mode !== "up" || !TIPS && !/[?&]beta(=|&|$)/.test(location.search);
     var showEmail = mode !== "verify" && mode !== "newpass", showPass = mode === "up" || mode === "in" || mode === "newpass";
     $("acct-email-l").hidden = !showEmail; $("acct-pass-l").hidden = !showPass; $("acct-age-l").hidden = mode !== "up"; $("acct-name-l").hidden = mode !== "up"; $("acct-small").hidden = mode !== "up"; $("acct-pass-h").hidden = mode === "in";
     $("acct-pass").setAttribute("autocomplete", mode === "up" || mode === "newpass" ? "new-password" : "current-password");
@@ -985,7 +990,7 @@
       var A = acct.A;
       if (mode === "up") {                                // the emails say "Hello <first name>," (Firebase's wording can't be changed), or "Hello there,"
         var first = ($("acct-name").value || "").trim().replace(/\s+/g, " ").slice(0, 40) || "there";
-        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { track("aam_acct_signup", {}); $("acct-pass").value = "";
+        return A.createUserWithEmailAndPassword(acct.auth, email, pass).then(function (c) { var from = ""; try { from = (localStorage.getItem("aam-go") || "").split(" ")[0]; } catch (e) {} track("aam_acct_signup", { from: from, tips: $("acct-tips").checked ? "yes" : "no" }); if ($("acct-tips").checked) tips(email, first); $("acct-pass").value = "";
           return A.updateProfile(c.user, { displayName: first }).catch(function () {}).then(function () { acctOpen("verify"); return acctMail("verify", c.user).catch(function (e) { acctMsg(e && e.say || "The email didn't go out. Tap Send the email again."); }); }); });
       }
       if (mode === "in") return A.signInWithEmailAndPassword(acct.auth, email, pass).then(function () { $("acct-pass").value = ""; });
@@ -1000,6 +1005,8 @@
       });
     }).catch(function (e) { if (!acct.A || e && e.code === "auth/network-request-failed") acctBlocked(); acctMsg(ERR[e && e.code] || e && e.say || (acct.A ? "Something went wrong. Try again in a minute." : NOLOAD)); }).then(function () { go.disabled = false; });
   };
+  // The mailing list, only for those who tick the box: an account by itself is not a yes to emails. TIPS is the number of the "Practice tips" form in MailerLite; empty = the box stays away from visitors.
+  function tips(email, first) { if (!TIPS) return; var fd = new FormData(); fd.append("fields[email]", email); if (first && first !== "there") fd.append("fields[name]", first); fd.append("ml-submit", "1"); fd.append("anticsrf", "true"); try { fetch("https://assets.mailerlite.com/jsonp/2811657/forms/" + TIPS + "/subscribe", { method: "POST", body: fd, mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {} }
   var OUT_OK = "You're signed out. Your progress is saved in your account.", OUT_KEPT = "You're signed out. We couldn't save everything, so your latest progress stays on this device until you sign in here again.";
   $("acct-out-btn").onclick = function () {
     var b = $("acct-out-btn"); b.disabled = true; acctSync("Saving your progress, then signing you out…");
@@ -1017,7 +1024,7 @@
         .then(function (j) { if (!j || !j.ok) throw { say: "Your planners couldn't be deleted just now, so nothing was deleted. Check your connection, then try again." }; });
     };
     acctSync("Deleting your account…");
-    plans().then(function () { return Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")), gone(F.doc(db, "users", u.uid, "data", "ear")),
+    plans().then(function () { return Promise.all([gone(F.doc(db, "users", u.uid, "data", "library")), gone(F.doc(db, "users", u.uid, "data", "theory")), gone(F.doc(db, "users", u.uid, "data", "ear")), gone(F.doc(db, "users", u.uid, "data", "metronome")),
       F.getDocs(F.collection(db, "users", u.uid, "days")).then(function (q) { var all = []; q.forEach(function (d) { all.push(gone(F.doc(db, "users", u.uid, "days", d.id))); }); return Promise.all(all); }, function () {})]); })
     .then(function () { return F.deleteDoc(F.doc(db, "users", u.uid)); }).then(function () { try { localStorage.removeItem("aam-usage-q"); localStorage.removeItem("aam-owner"); } catch (e) {} return acct.A.deleteUser(u); }).then(function () { track("aam_acct_delete", {}); acctMsg(); },
       function (e) { if (e && e.say) { acctSync(e.say); return; } $("acct-in").hidden = true; $("acct-form").hidden = false; acct.mode = "in"; acctOpen("in"); acctMsg(ERR[e && e.code] || "That didn't work. Try again in a minute."); });

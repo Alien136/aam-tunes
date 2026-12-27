@@ -166,6 +166,15 @@ moves that block under the new version when Alex says "ship".
 
 ### Prevented
 
+## Metronome with a free account · 2026-12-27
+
+### Added
+- The metronome's free account is live: speed, meters, clicks, sounds, the timer, the big view and the lesson stay open to everyone; saving a second song, the whole practice week, and Speed up or Quiet bars after the first day ask for a free account. Songs and minutes are saved in the account (database rule published the same day).
+- Metronome in the menu's free apps, and as the sixth app beside the sign-up form.
+
+### Prevented
+- The unfinished "Studio policies" box on My account stayed in the test copy: only the metronome's lines were released.
+
 ## v1.18 · 2026-12-25
 
 ### Added

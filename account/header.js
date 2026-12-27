@@ -8,7 +8,7 @@
   "use strict";
   var BETA = /[?&]beta(=|&|$)/.test(location.search), SITE = "https://alexattardmusic.com";
   var ACCOUNT = SITE + "/account/" + (BETA ? "?beta" : ""), SIGHT = SITE + "/sight/" + (BETA ? "?beta" : "");
-  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Ear training", SITE + (BETA ? "/theory/?beta&ear" : "/ear-training/")], ["Sight-reading", SIGHT], ["Free scanner", SITE + "/scan/"]];
+  var APPS = [["Play-along", SITE + "/play/" + (BETA ? "?player=test&beta" : "")], ["Theory", SITE + "/theory/" + (BETA ? "?beta" : "")], ["Ear training", SITE + (BETA ? "/theory/?beta&ear" : "/ear-training/")], ["Sight-reading", SIGHT], ["Metronome", SITE + "/metronome/" + (BETA ? "?beta" : "")], ["Free scanner", SITE + "/scan/"]];
   var HUB = SITE + "/student-login/", BILLING = ["Lessons and billing", HUB + "#billing"];
   var item = function (x, cls) { return '<a href="' + x[1] + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + x[0] + "</a>"; };
   var who = function () { try { return localStorage.getItem("aam-acct") === "1" ? { name: localStorage.getItem("aam-acct-name") || "" } : null; } catch (e) { return null; } };
