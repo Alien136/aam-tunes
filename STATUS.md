@@ -1,5 +1,8 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## Bottom bar press: TEST COPY (27 Dec 2026, waits for "ship")
+- account/header.js only: two layers per icon (`GG`, `.au` = gold), classes dn / go / dry / land / set, `--from`; sessionStorage `aam-dock-tap` carries the tap to the next page, `early` shows the bar before the app has loaded. Needs the silver and gold icons, which are also test copy. Check: tools/check_press.js 21.
+
 ## One live lesson: homework rule, listener, scan fixes, lessons after a wrong answer: TEST COPY (27 Dec 2026, waits for "ship")
 - **Homework** (account/header.js; the parts come from `lineParts` in player/aam-player.html): a line is done for the day when every named part is passed AND `go.min` (5) minutes are on it today. `go.times` replaces the minutes; `times` with `pass` 95 or more = in a row. On planner items: `pp` (takes by part), `pn` (part names), `tk` (takes there, minutes missing). `min: 0` = no minutes. The bar shows the same minutes that finish the line. The card after a take is `hwWell`. Saves go one after the other (`hwPut.q`). Checks: check_well 26, check_steps 27, check_days 20, check_homework 55.
 - **Listener** (player): `TUNE_W` and the slider `tune-w` (Relaxed 50 cents to Exact 12), kept as `aam-tune-w`; `ptGrade` wants the pitch for a fair part of the note; result `tune` = right note, out of tune, half credit. Check: check_record 77. Not tried on a real saxophone yet.
