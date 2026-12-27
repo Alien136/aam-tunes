@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (test copy): the metronome
+- **Added** (Alex: "we should create a dedicated metronome app ... that can open up with a lesson on how to use it"): `metronome/metronome.html`, one phone screen: a big number, Start, Tap, beats in a bar, clicks a beat, tap a beat to make it loud, soft or silent. Speed up (5 faster every 4 bars) and Quiet bars (3 on, 1 off). "How to practice" is a five-step lesson, and each step sets the metronome. No page has it yet.
+- **Prevented**: `tools/check_metronome.js` holds the timing of every click, what each lesson step sets, and that it fits a phone.
+
 ## 27 December 2026 (live, v1.18): app mode on phones, one Menu button, more on one screen
 - **Added** (Alex: "it looks a little weird having the menu and the account menu right next to each other"): one button in the menu bar on phones. Signed in, Menu carries the student's gold initial, and the menu opens with their account first. Signed out it starts with Sign in.
 - **Added** (Alex: "why not just open into the app"): on phones, Theory, Ear training, Sight-reading and My account start right under the menu bar and use the full width. The page's title and explanation come after the app. The bottom bar is flat on the edge of the screen, so nothing shows above and below it, and its first place is You.
