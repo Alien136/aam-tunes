@@ -1,5 +1,8 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## Metronome, Play in the middle: TEST COPY (27 Dec 2026, three to choose from)
+- metronome/metronome.html: classes ld (Straight), ld la (Curved), ld lw (Around: `NAMED`, `names()`); switch in the header with ?beta, or ?look=dial / arch / ring. Alex: the bezel "should never change". When he has chosen: remove the other two and the switch, copy to release/, film Home's metronome again. Pendulum and rule are only reached by ?look= now. Check: tools/check_metronome.js 111.
+
 ## Bottom bar press: TEST COPY (27 Dec 2026, waits for "ship")
 - account/header.js only: two layers per icon (`GG`, `.au` = gold), classes dn / go / dry / land / set, `--from`; sessionStorage `aam-dock-tap` carries the tap to the next page, `early` shows the bar before the app has loaded. Needs the silver and gold icons, which are also test copy. Check: tools/check_press.js 21.
 

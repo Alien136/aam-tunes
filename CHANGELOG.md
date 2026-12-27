@@ -9,6 +9,10 @@ moves that block under the new version when Alex says "ship".
 
 ## 27 December 2026 (live): the dial metronome
 - **Changed** (Alex: "ship the one in beta right now"): /metronome/ is the dial. Turn the steel ring or tap a number; the scale is the traditional one, 40 to 208, with the Italian name under the number. A time signature with plus and minus above and below, beat squares in the site's yellow, a blue play button. Songs, timer, tap, quiet bars and the practice lesson are gone from the page; songs people saved stay in their accounts.
+## 27 December 2026 (test copy): Play in the middle of the metronome's dial
+- **Changed** (Alex): Play is the center of the dial, the number above it and the time signature below, all on one line. The number is centered by what the eye sees, not by its boxes. The bezel is untouched.
+- **Added** for him to choose from: the tempo's name under the beats (Straight), curved over the number (Curved), or all seven names around the dial where a teacher's metronome has them (Around).
+
 ## 27 December 2026 (test copy): the bottom bar feels pressed
 - **Changed** (Alex: "make it look like we are pressing it - make the orangish color fill in slowly"): a place in the bottom bar gives under the finger, a warm light comes up, and gold rises through the word and the icon while the old place runs empty. Slide off and it runs empty again.
 - **Fixed**: the bar disappeared between two pages until the next app had loaded. It is there as soon as its script is, and the gold goes on from where it was.
