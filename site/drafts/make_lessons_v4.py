@@ -38,6 +38,7 @@ FAQ = [("What happens between lessons?", "Your homework is in your account on th
        ("Do you prepare students for auditions and exams?", "Yes. Middle and high school band and honor band auditions, and ABRSM exams, where my students have passed every grade with merit or distinction.")]
 CITY = [("Berkeley", "online-lessons-berkeley-ca"), ("Castro Valley", "online-lessons-castro-valley-ca"), ("Danville", "online-lessons-danville-ca"), ("Dublin", "online-lessons-dublin-ca"), ("Fremont", "in-person-lessons-fremont-ca"), ("Hayward", "online-lessons-hayward-ca"), ("Lafayette", "online-lessons-lafayette-ca"), ("Livermore", "online-lessons-livermore-ca"), ("Moraga", "online-lessons-moraga-ca"), ("Pleasanton", "online-lessons-pleasanton-ca"), ("San Ramon", "online-lessons-sanramon-ca"), ("Union City", "online-lessons-union-city-ca"), ("Walnut Creek", "online-lessons-walnutcreek-ca")]
 CSS = """
+.elementor > .elementor-element:first-child > .elementor-container:has(.aamr.les){padding-top:0!important}
 .aamr.les{font-family:Figtree,system-ui,sans-serif;color:#15181D;background:#fff;font-size:17px;line-height:1.5;text-align:left}
 .aamr.les,.aamr.les *{box-sizing:border-box}
 .aamr.les h1,.aamr.les h2,.aamr.les h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;padding:0;color:inherit;text-transform:none;text-wrap:balance;letter-spacing:-.01em}
