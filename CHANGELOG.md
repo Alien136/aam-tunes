@@ -166,6 +166,16 @@ moves that block under the new version when Alex says "ship".
 
 ### Prevented
 
+## Metronome and student list fixes · 2026-12-27, afternoon
+
+### Fixed
+- Metronome: it could open silent, because the volume had been brushed to zero and saved. A visit now never starts under 25. The volume is a tall bar to press or drag, with - and + at its ends that keep a finger off the edge of the screen (an iPhone's swipe back), and each change is heard.
+- Metronome: nothing grows when Safari's bar folds away (the black gap under the app). The blue ring and the - and + beside the wheel are gone, and so is the text about practicing under the app.
+- My students: someone with an account who has not opened their planner, or who practiced in the last four weeks, stays in the main list even when the planner is older than four weeks.
+
+### Added (test copy)
+- Metronome: a tick in the finger for each step of the wheel (Android, and iPhones on iOS 18 and later). Needs a try on a real iPhone.
+
 ## Metronome with a free account · 2026-12-27
 
 ### Added

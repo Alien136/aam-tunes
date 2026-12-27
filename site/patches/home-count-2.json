@@ -1,0 +1,14 @@
+{
+ "page": 3739,
+ "what": "Home: the metronome's film without the blue ring",
+ "replace": [
+  [
+   "home-count.mp4",
+   "home-count-2.mp4"
+  ],
+  [
+   "home-count.webp",
+   "home-count-2.webp"
+  ]
+ ]
+}
