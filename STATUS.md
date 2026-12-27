@@ -1657,3 +1657,10 @@ Alex: "every agent should understand what we are doing this for and why their jo
 - A page made through the REST API needs `_elementor_page_settings: {hide_title: "yes"}` plus Astra's `site-content-layout: page-builder` and `site-post-title: disabled`, or the theme adds margins and a second H1. The site adds 40 px above the first section of every page but Home; `:has(.aamr.les)` takes it off.
 - `tools/check_mix.js` fails now and then on "two misses in a row" (old copies too): it depends on chance. Worth fixing.
 - Next: the metronome page (`metronome/`, `tools/check_metronome.js`) once Alex says ship, then point the gear and shop links to it; the two-step event form.
+
+## 2026-12-27 · Tuner, staff view (test copy)
+- `tunerStaff` in `player/aam-player.html`, a canvas (`t-staff`) fed by the tuner's `heard(r)`. `view(staff)` switches, localStorage `aam-tuner-view`; link `?tuner=<instrument>&view=staff`. A note counts after three slices of 40 ms; the same note stays while the pitch is within 65 cents of it; a drop in level to under 45% is a new tongue. Clefs and signs are taken from abcjs's own drawing. A tenor reads 14 half steps up here (the tune files' reading is 2). Tests read `window.AAM_STAFF.notes()`.
+- Checked with made-up sounds only: no real saxophone, clarinet or flute has been through it yet.
+
+## 2026-12-27 · Gig inquiry in two steps (drafts on the site)
+- WordPress drafts 4092 (step 1: name, email, date, form 9) and 4091 (step 2: everything else, optional, form 10). The live page 3955 and form 7 are untouched. To ship: publish 4091, put form 9 and the new words on 3955, then send one real inquiry through both steps.

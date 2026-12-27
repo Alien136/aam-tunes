@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (test copy): the tuner writes your notes
+- **Added** (Alex's idea): a second view in the player's tuner, "Staff". Each note lands on its line or space as it is played, spelled and placed as the instrument reads it, with a ribbon that sits above the note when it is sharp, on it when it is in tune, below when it is flat. The page stops when the sound stops, a finger pulls earlier notes back, and it counts the notes in tune. The needle is one tap away and stays the first view. Straight link: `?tuner=alto&view=staff`.
+- **Fixed**: the ear now hears the lowest notes of the clarinet (down to written low E) and the trumpet in their own books. They were outside the range it searched.
+- **Prevented**: `check_features.js --only staff` (14) holds the written notes on alto, tenor, clarinet, flute and piano, the tuning, tongued repeats, fast notes and a quiet room. It caught repeated notes joining into one.
+
 ## 27 December 2026 (test copy): the metronome
 - **Added** (Alex: "we should create a dedicated metronome app"; then, with a picture of the one he uses: "decode all the features"): `metronome/metronome.html`, in our own look. A wheel you turn for the speed, the number and Start in its middle, bars you tap for loud, medium, soft and silent. Meters (3/4, 6/8, 7/8 and nine more), clicks in a beat with swing, a cross rhythm, five sounds, volume, vibration where the phone allows it, a timer with the week's minutes, saved songs in order, a big view for the music stand, Speed up and Quiet bars you can set. "How to practice with it" is a five-step lesson, and each step sets the metronome and starts it. No page has it yet.
 - **Prevented**: `tools/check_metronome.js` (21) holds the timing of every click, the wheel, the lesson, the songs and the timer, and that the main screen fits phones down to 320 wide.

@@ -398,6 +398,10 @@
 #aam-play .t-needle { position: absolute; top: 3px; bottom: 3px; width: 6px; margin-left: -3px; border-radius: 3px; background: #d0443a; transition: left .12s linear; } #aam-play .t-needle.good { background: #1a9b5a; } #aam-play .t-needle.idle { background: #c5ccd3; }
 #aam-play .t-word { text-align: center; font: 600 15px var(--body); color: var(--ink); } #aam-play .t-hold { text-align: center; font: 500 13px var(--mono); color: var(--muted); min-height: 18px; }
 #aam-play .t-go, #aam-play .t-cal { width: 100%; height: 44px; border-radius: 12px; font: 600 15px var(--body); text-align: center; } #aam-play .t-go { background: var(--accent); color: var(--accent-ink); } #aam-play .t-cal { background: var(--tint); color: var(--ink); }
+#aam-play .t-views { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--tint); } #aam-play .t-views button { height: 40px; border-radius: 9px; font: 600 14px var(--body); color: var(--ink); text-align: center; } #aam-play .t-views button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
+#aam-play .t-staff { display: block; width: 100%; height: 236px; border-radius: 14px; border: 1px solid var(--line); touch-action: pan-y; cursor: grab; } #aam-play .t-staff[hidden], #aam-play .t-key[hidden], #aam-play .t-cal[hidden] { display: none; }
+#aam-play .t-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: 500 12px var(--body); color: var(--muted); } #aam-play .t-key span { display: inline-flex; align-items: center; gap: 5px; } #aam-play .t-key i { width: 14px; height: 4px; border-radius: 2px; } #aam-play .t-key .hi { background: #c2452d; } #aam-play .t-key .ok { background: #1a9b5a; } #aam-play .t-key .lo { background: #2a6fb5; }
+#aam-play .tdlg-staff .t-face, #aam-play .tdlg-staff .t-meter { display: none; } #aam-play .tdlg-staff .kcard { width: min(760px, 100%); }
 #aam-play .t-go[hidden] { display: none; } #aam-play .t-tip:empty { display: none; }
 #aam-play .score .mk-l { color: var(--accent-text); fill: var(--accent-text); }
 #aam-play .score .mk-t { color: var(--accent-text); fill: var(--accent-text); }      /* the Sample Solo's guide tones */
@@ -1090,10 +1094,14 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="kcard">
         <div class="khead"><h2>Tuner</h2><button class="btn-done" data-r="t-close">Done</button></div>
         <p class="k-note" data-r="t-msg" aria-live="polite"></p>
+        <div class="t-views" role="group" aria-label="How the tuner shows your notes"><button type="button" data-r="tv-needle" aria-pressed="true">Needle</button><button type="button" data-r="tv-staff" aria-pressed="false">Staff</button></div>
+        <canvas class="t-staff" data-r="t-staff" role="img" aria-label="The notes you play, written on the staff" hidden></canvas>
+        <div class="t-key" data-r="t-key" hidden><span><i class="hi"></i>above the line: sharp</span><span><i class="ok"></i>on it: in tune</span><span><i class="lo"></i>below: flat</span></div>
         <div class="t-face"><div class="t-note" data-r="t-note">–</div><div class="t-sub" data-r="t-sub"></div><div class="t-fing" data-r="t-fing" aria-hidden="true"></div></div>
         <div class="t-meter"><i class="t-mid"></i><i class="t-needle idle" data-r="t-needle"></i><span>flat</span><span>sharp</span></div>
         <div class="t-word" data-r="t-word" aria-live="polite">Play a long note</div>
         <div class="t-hold" data-r="t-hold"></div>
+        <button class="t-cal" data-r="t-clear" hidden>Clear the staff</button>
         <p class="k-note t-tip" data-r="t-tip"></p>
         <button class="t-go" data-r="t-start" hidden>Start the tuner</button>
         <button class="t-go" data-r="t-go" hidden>Start learning the notes</button>
@@ -1940,7 +1948,7 @@ function aamBoot(TUNE) {
   var ear = (function () {
     var ctx = null, an = null, buf = null, bytes = null, stream = null, timer = null, subs = [], cal = null, quietUntil = 0, deadAt = 0, wakeArmed = false, told = false, self, autoN = [], autoFloor = 0;
     try { cal = JSON.parse(localStorage.getItem("aam-ear") || "null"); } catch (e) {}
-    var lo = EAR_FIXED ? 58 - EAR_FIXED - 2 : 34, hi = EAR_FIXED ? 89 - EAR_FIXED + 7 : 100;      // sounding range in MIDI numbers
+    var lo = EAR_FIXED ? ({ clarinet: 52, trumpet: 54 }[TUNE.instrument] || 58) - EAR_FIXED - 2 : 34, hi = EAR_FIXED ? 89 - EAR_FIXED + 7 : 100;      // sounding range in MIDI numbers
     var hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
     function pitch(x, sr) {                               // -> { hz, clarity, rms, clip }
       var N = 2048, o = x.length - N, i, t, sum = 0, peak = 0;
@@ -2089,18 +2097,111 @@ function aamBoot(TUNE) {
   }, 900);
 
   // ---- the tuner (its first run is also the microphone check that Learn mode relies on)
+  // The tuner's second view (27 Dec 2026, Alex's idea): the notes are written on a staff as they are played. Each note lands on its line or space, and the ribbon
+  // behind it shows the tuning: on the note is in tune, above it is sharp, below it is flat. The paper moves only while there is sound, so what was played stays to be read.
+  var tunerStaff = (function () {
+    var cv = $("t-staff"), g2 = null, W = 0, H = 236, SPEED = 72, notes = [], pen = 0, look = 0, cur = null, cand = null, lastT = 0, lastOk = 0, quietX = 0, dirty = false, raf = 0, glyph = null, lastRms = 0, dip = false, recent = [];
+    var STEP = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+    var shift = function () { return TUNE.instrument ? EAR_FIXED : keyState.inst === 2 && $("subtitle").getAttribute("data-inst") === "sax" ? 14 : keyState.inst; };      // a tenor reads an octave higher than the other B flat instruments
+    var isPiano = function () { return TUNE.instrument ? /piano/.test(TUNE.instrument) : !keyState.inst && $("subtitle").getAttribute("data-inst") !== "flute"; };
+    function shapes() {                                    // the clefs and signs come from the engraving the music itself uses
+      if (glyph) return glyph; glyph = {};
+      try {
+        var d = document.createElement("div"); d.style.cssText = "position:absolute;left:-9999px;top:0;width:400px;visibility:hidden"; root.appendChild(d);
+        var take = function (abc, names) {
+          ABCJS.renderAbc(d, abc, {}); var top = d.querySelector(".abcjs-top-line").getBBox().y + 0.35;
+          Object.keys(names).forEach(function (n) { var e = d.querySelector('path[data-name="' + n + '"]') || (n === "head" ? d.querySelector("path.abcjs-notehead") : null); if (!e) return; var b = e.getBBox(); glyph[names[n][0]] = { p: new Path2D(e.getAttribute("d")), x: b.x, y: names[n][1] == null ? b.y + b.height / 2 : top + names[n][1], w: b.width }; });
+        };
+        take("X:1\nM:none\nL:1/4\nK:C\n^c _B|", { "clefs.G": ["treble", 0], "accidentals.sharp": ["sharp", 7.75 * 1.5], "accidentals.flat": ["flat", 7.75 * 2], head: ["head", null] });
+        take("X:1\nM:none\nL:1/4\nK:C clef=bass\nC,|", { "clefs.F": ["bass", 0] });
+        d.remove();
+      } catch (e) {}
+      return glyph;
+    }
+    function size() { var r = cv.getBoundingClientRect(), k = Math.min(3, window.devicePixelRatio || 1); W = Math.round(r.width) || 300; cv.width = W * k; cv.height = H * k; g2 = cv.getContext("2d"); g2.setTransform(k, 0, 0, k, 0, 0); }
+    function place(w) {                                    // written note -> { y, the staff's two outer lines, sign, letter }
+      var nm = noteName(w), let0 = nm.charAt(0), abs = 7 * (Math.floor(w / 12) - 1) + STEP[let0], P = isPiano(), low = P && w < 60;
+      var g = P ? 9 : 13, base = low ? 172 : P ? 100 : 136, first = low ? 7 * 2 + 4 : 7 * 4 + 2;      // the bottom line is G2 in the bass, E4 in the treble
+      return { y: base - (abs - first) * g / 2, bot: base, top: base - 4 * g, g: g, sign: nm.charAt(1) === "\u266f" ? "sharp" : nm.charAt(1) ? "flat" : "", name: nm };
+    }
+    function put(name, x, y, k, right) { var G = shapes()[name]; if (!G) return; g2.save(); g2.translate(x, y); g2.scale(k, k); g2.translate(-(right ? G.x + G.w : G.x), -G.y); g2.fill(G.p); g2.restore(); }
+    var hue = function (c) { return Math.abs(c) <= 10 ? "#1a9b5a" : c > 0 ? "#c2452d" : "#2a6fb5"; };
+    function draw() {
+      raf = 0; if (cv.hidden) return; if (!g2) size();
+      var css = getComputedStyle(root), ink = css.getPropertyValue("--ink").trim() || "#16202a", line = css.getPropertyValue("--muted").trim() || "#77808a", paper = css.getPropertyValue("--surface").trim() || "#fff", P = isPiano(), left = P ? 40 : 52;
+      var here = W - 34, off = here - pen + look;      // where the pen is on the screen
+      if (pen < here - left - 24) off = left + 24 + look;                              // the first notes start at the left, like any page
+      g2.clearRect(0, 0, W, H); g2.fillStyle = paper; g2.fillRect(0, 0, W, H);
+      g2.strokeStyle = line; g2.lineWidth = 1; g2.globalAlpha = 0.75;
+      (P ? [[100, 9], [172, 9]] : [[136, 13]]).forEach(function (s) { for (var i = 0; i < 5; i++) { g2.beginPath(); g2.moveTo(8, s[0] - i * s[1] + 0.5); g2.lineTo(W - 8, s[0] - i * s[1] + 0.5); g2.stroke(); } });
+      g2.globalAlpha = 1;
+      g2.save(); g2.beginPath(); g2.rect(left, 0, W - left, H); g2.clip();
+      notes.forEach(function (n) {
+        var x = n.x + off, q = place(n.w), hw = q.g * 1.25, i; if (x > W + 40 || n.end + off < left - 40) return;
+        g2.fillStyle = "rgba(26,155,90,.16)"; g2.fillRect(x, q.y - q.g * 0.14, Math.max(hw, n.end - n.x), q.g * 0.28);      // the in-tune path: 10 cents each way
+        g2.lineWidth = P ? 3 : 4; g2.lineCap = "round"; g2.lineJoin = "round";
+        for (i = 1; i < n.pts.length; i++) { var a = n.pts[i - 1], b = n.pts[i]; if (b[0] <= n.x + hw * 0.5) continue; g2.strokeStyle = hue(b[1]); g2.beginPath(); g2.moveTo(a[0] + off, q.y - a[1] / 50 * q.g * 0.7); g2.lineTo(b[0] + off, q.y - b[1] / 50 * q.g * 0.7); g2.stroke(); }
+        if (x < left - 1) return;                          // the head has gone behind the clef: only the end of its ribbon is still there
+        g2.strokeStyle = ink; g2.lineWidth = 1.3;
+        for (var y = q.bot + q.g; y <= q.y + 0.5; y += q.g) { g2.beginPath(); g2.moveTo(x - 5, y + 0.5); g2.lineTo(x + hw + 5, y + 0.5); g2.stroke(); }
+        for (y = q.top - q.g; y >= q.y - 0.5; y -= q.g) { g2.beginPath(); g2.moveTo(x - 5, y + 0.5); g2.lineTo(x + hw + 5, y + 0.5); g2.stroke(); }
+        g2.fillStyle = ink; put("head", x, q.y, q.g / 7.75); if (q.sign) put(q.sign, x - 3, q.y, q.g / 7.75, true);
+        g2.font = "600 13px Figtree, system-ui, sans-serif"; g2.textAlign = "center"; g2.fillText(q.name, x + hw / 2, 216);
+        if (n.pts.length > 3) { var c = mean(n), mx = x + hw / 2, my = 226; g2.fillStyle = hue(c); g2.beginPath(); if (Math.abs(c) <= 10) g2.arc(mx, my, 3.2, 0, 7); else { var up = c > 0 ? 1 : -1; g2.moveTo(mx, my - 4 * up); g2.lineTo(mx + 5, my + 3.5 * up); g2.lineTo(mx - 5, my + 3.5 * up); g2.closePath(); } g2.fill(); }
+      });
+      g2.restore();
+      g2.fillStyle = ink; if (P) { put("treble", 10, 64, 9 / 7.75); put("bass", 10, 136, 9 / 7.75); } else put("treble", 11, 84, 13 / 7.75);
+    }
+    var ask = function () { if (!raf) raf = requestAnimationFrame(draw); };
+    function mean(n) { var p = n.pts.length > 8 ? n.pts.slice(3) : n.pts, t = 0; p.forEach(function (a) { t += a[1]; }); return Math.round(t / p.length); }      // the first moment of a note is the attack, not the tuning
+    function begin(w, pts) {
+      var room = notes.length ? notes[notes.length - 1].x + (isPiano() ? 26 : 34) + (/.[^ ]/.test(noteName(w)) ? 12 : 0) : 0; if (pen < room) pen = room;      // fast notes never land on top of each other
+      cur = { w: w, x: pen, end: pen, pts: [] }; notes.push(cur); if (notes.length > 300) notes.shift(); look = 0; pts.forEach(function (c) { cur.pts.push([pen, c]); });
+    }
+    return {
+      show: function (on) { cv.hidden = $("t-key").hidden = $("t-clear").hidden = !on; if (on) { g2 = null; draw(); } },
+      again: function () { g2 = null; if (!cv.hidden) ask(); },
+      clear: function () { notes = []; pen = look = 0; cur = cand = null; ask(); },
+      stop: function () { cur = cand = null; lastT = 0; },
+      notes: function () { return notes.map(function (n) { return { w: n.w, cents: n.pts.length ? mean(n) : 0, len: Math.round((n.end - n.x) / SPEED * 1000) }; }); },
+      tally: function () { var all = notes.filter(function (n) { return n.pts.length > 3; }), ok = all.filter(function (n) { return Math.abs(mean(n)) <= 10; }).length; return all.length ? ok + " of " + all.length + (all.length === 1 ? " note" : " notes") + " in tune" : ""; },
+      hear: function (r) {                                 // one slice of sound, every 40 ms
+        var dt = lastT ? Math.min(0.2, (r.t - lastT) / 1000) : 0.04; lastT = r.t;
+        if (cur && lastRms && r.rms < 0.45 * lastRms) dip = true;      // the same note tongued again: the sound drops by more than half and comes back
+        if (!r.ok) { recent = []; cand = null; if (r.t - lastOk > 130) { if (cur) { cur = null; quietX = pen; } if (notes.length && pen - quietX < 22) { pen += SPEED * dt; ask(); } } return; }
+        if (dip && r.rms > 0.8 * lastRms) { dip = false; if (cur) cur = null; } if (!dip) lastRms = lastRms ? 0.8 * lastRms + 0.2 * r.rms : r.rms;
+        lastOk = r.t; recent.push(r.midi); if (recent.length > 3) recent.shift(); var m = recent.slice().sort(function (a, b) { return a - b; })[recent.length >> 1], sh = shift();
+        if (cur && Math.abs(m + sh - cur.w) < 0.65) { cand = null; pen += SPEED * dt; cur.end = pen; cur.pts.push([pen, Math.max(-60, Math.min(60, 100 * (m + sh - cur.w)))]); ask(); return; }
+        var w = Math.round(m) + sh;                       // another note: it counts once it has held for three slices, so a squeak or a slide writes nothing
+        if (!cand || cand.w !== w) { cand = { w: w, n: 0, c: [] }; } cand.n++; cand.c.push(100 * (m + sh - w)); pen += SPEED * dt; if (cur) cur.end = pen;
+        if (cand.n >= 3) { var c = cand; cand = null; begin(c.w, c.c.slice(-1)); } ask();
+      },
+      drag: function () {                                  // a finger or the mouse moves the page back to earlier notes
+        var x0 = null, l0 = 0; cv.addEventListener("pointerdown", function (e) { x0 = e.clientX; l0 = look; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+        cv.addEventListener("pointermove", function (e) { if (x0 == null) return; look = Math.max(0, Math.min(Math.max(0, pen - W * 0.4), l0 + e.clientX - x0)); ask(); });
+        ["pointerup", "pointercancel"].forEach(function (k) { cv.addEventListener(k, function () { x0 = null; }); });
+      }
+    };
+  })();
   (function () {
     var dlg = $("tdlg"), live = false, phase = "", t0 = 0, samples = [], smooth = null, hold = { note: null, since: 0, best: 0 }, after = null, shown = 0;
     function show(note, cents) {
       var n = $("t-note"), needle = $("t-needle"), word = $("t-word");
       if (shown !== note) { shown = note; $("t-fing").innerHTML = note == null ? "" : fingerSvg(note + EAR_SHIFT); }     // how the note in the air is fingered
-      if (note == null) { n.textContent = "–"; $("t-sub").textContent = ""; needle.style.left = "50%"; needle.className = "t-needle idle"; word.textContent = "Play a long note"; return; }
+      if (note == null) { n.textContent = "–"; $("t-sub").textContent = ""; needle.style.left = "50%"; needle.className = "t-needle idle"; word.textContent = dlg.classList.contains("tdlg-staff") ? "Listening" : "Play a long note"; return; }
       var w = note + EAR_SHIFT;
       n.textContent = noteName(w); $("t-sub").textContent = EAR_SHIFT ? "sounds as " + noteName(note) + " on a piano" : "";
       needle.style.left = Math.max(2, Math.min(98, 50 + cents)) + "%";
       var good = Math.abs(cents) <= 10; needle.className = "t-needle" + (good ? " good" : "");
       word.textContent = good ? "In tune" : cents < 0 ? "Flat: " + (-cents) + " cents low" : "Sharp: " + cents + " cents high";
     }
+    var onStaff = false; try { onStaff = localStorage.getItem("aam-tuner-view") === "staff"; } catch (e) {} if (window.AAM_TUNER_VIEW) onStaff = window.AAM_TUNER_VIEW === "staff";
+    function view(staff, keep) {                          // needle or staff; the choice is remembered on this device
+      onStaff = staff; $("tv-needle").setAttribute("aria-pressed", staff ? "false" : "true"); $("tv-staff").setAttribute("aria-pressed", staff ? "true" : "false"); dlg.classList.toggle("tdlg-staff", staff); tunerStaff.show(staff); $("t-hold").textContent = staff ? tunerStaff.tally() : "";
+      if (keep) { try { localStorage.setItem("aam-tuner-view", staff ? "staff" : "needle"); } catch (e) {} AAM_TRACK.event("aam_tuner_view", { view: staff ? "staff" : "needle", instrument: TUNE.instrument || "" }); if (phase === "tune") $("t-msg").textContent = hint(); }
+    }
+    var hint = function () { return onStaff ? "Play anything. Your notes appear on the staff." : "Hold any note and bring the marker to the middle."; };
+    $("tv-needle").onclick = function () { view(false, true); }; $("tv-staff").onclick = function () { view(true, true); }; $("t-clear").onclick = function () { tunerStaff.clear(); $("t-hold").textContent = ""; }; tunerStaff.drag(); window.addEventListener("resize", tunerStaff.again); window.AAM_STAFF = tunerStaff;
     function heard(r) {
       var now = r.t, msg = $("t-msg");
       if (r.dead) { if (!heard.dead) { heard.dead = msg.textContent; msg.textContent = MIC_SILENT; } if (phase === "quiet") { samples = []; t0 = now; } show(null); return; }
@@ -2117,6 +2218,7 @@ function aamBoot(TUNE) {
         }
         return;
       }
+      if (onStaff) { tunerStaff.hear(r); $("t-hold").textContent = tunerStaff.tally(); }
       if (r.clip) $("t-tip").textContent = "Too loud for the microphone: move it a little further away.";
       else if (r.heard && !r.ok && r.rms < 3 * (ear.cal() || cal0).floor) $("t-tip").textContent = "";
       if (!r.ok) { if (now - (heard.last || 0) > 350) { smooth = null; hold.note = null; show(null); } return; }
@@ -2126,7 +2228,8 @@ function aamBoot(TUNE) {
       show(note, cents);
       if (hold.note !== note) { hold.note = note; hold.since = now; }
       var secs = (now - hold.since) / 1000; if (secs > hold.best) hold.best = secs;
-      $("t-hold").textContent = "Steady for " + secs.toFixed(1) + " s  ·  best today " + hold.best.toFixed(1) + " s";
+      if (onStaff) $("t-word").textContent = noteName(note + EAR_SHIFT) + ", " + $("t-word").textContent.charAt(0).toLowerCase() + $("t-word").textContent.slice(1);
+      else $("t-hold").textContent = "Steady for " + secs.toFixed(1) + " s  ·  best today " + hold.best.toFixed(1) + " s";
       if (phase === "play") {                             // step 2: one steady note sets the level and how sharp or flat this player sits
         samples.push([r.rms, 100 * (r.midi - Math.round(r.midi))]);
         if (secs > 1.2 && samples.length > 20) {
@@ -2135,7 +2238,7 @@ function aamBoot(TUNE) {
           // How steady was the long note? A steady note in a quiet room starts Learn mode on Strict; a wavering note or a noisy room on Forgiving.
           c.spread = Math.round(offs[Math.floor(offs.length * 0.9)] - offs[Math.floor(offs.length * 0.1)]); c.lvl = c.spread <= LVL_STEADY && !cal0.noisy ? "strict" : "easy";
           ear.setCal(c); phase = "tune";
-          msg.textContent = "Your microphone is ready. " + (c.lvl === "strict" ? "That was a steady note: Learn mode starts on Strict. " : "") + "Hold any note and bring the marker to the middle.";
+          msg.textContent = "Your microphone is ready. " + (c.lvl === "strict" ? "That was a steady note: Learn mode starts on Strict. " : "") + hint();
           $("t-go").hidden = !after;
         }
       }
@@ -2147,12 +2250,12 @@ function aamBoot(TUNE) {
         if (!live) { ear.on(heard); live = true; }
         var c = ear.cal();
         if (!c || !c.at || recal) { phase = "quiet"; samples = []; t0 = Date.now(); cal0 = {}; $("t-msg").textContent = "Step 1 of 2: stay quiet for two seconds…"; }
-        else { phase = "tune"; $("t-msg").textContent = "Hold any note and bring the marker to the middle."; $("t-go").hidden = !after; }
+        else { phase = "tune"; $("t-msg").textContent = hint(); $("t-go").hidden = !after; }
       }).catch(function (e) { if (e === MIC_OFF) return; $("t-msg").textContent = micWhy(e); micHelp(e, "tuner"); });
     }
-    function close() { if (!dlg.hidden) micCancel(); dlg.hidden = true; if (live) { ear.off(heard); live = false; } phase = ""; after = null; heard.dead = null; }
+    function close() { if (!dlg.hidden) micCancel(); dlg.hidden = true; if (live) { ear.off(heard); live = false; } phase = ""; after = null; heard.dead = null; tunerStaff.stop(); }
     closeTuner = close;
-    openTuner = function (then) { if (state.playing) stop(); after = then || null; dlg.hidden = false; begin(false); AAM_TRACK.event("aam_tuner", { tune: TUNE.slug, instrument: TUNE.instrument || "", first_time: ear.cal() && ear.cal().at ? "no" : "yes" }); };
+    openTuner = function (then) { if (state.playing) stop(); after = then || null; dlg.hidden = false; view(onStaff); begin(false); AAM_TRACK.event("aam_tuner", { tune: TUNE.slug, instrument: TUNE.instrument || "", first_time: ear.cal() && ear.cal().at ? "no" : "yes" }); };
     $("tuner-btn").onclick = function () { if (typeof openSheet === "function") openSheet(false); openTuner(null); };      // it lives in the settings now: the sheet closes, the tuner opens
     $("t-close").onclick = close;
     $("t-cal").onclick = function () { begin(true); };
@@ -2160,7 +2263,7 @@ function aamBoot(TUNE) {
     dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
     if (window.AAM_DEMO) $("tuner-btn").hidden = true;
     // a link straight to the tuner (?tuner=1, or ?tuner=alto to name the notes for that instrument): the card is open, and one tap asks for the microphone
-    else if (window.AAM_TUNER) { window.AAM_TUNER = false; show(null); dlg.hidden = false; $("t-msg").textContent = "Tap Start and play one long note. Your browser will ask to use the microphone: choose Allow."; $("t-cal").hidden = true;
+    else if (window.AAM_TUNER) { window.AAM_TUNER = false; show(null); dlg.hidden = false; view(onStaff); $("t-msg").textContent = "Tap Start and play one long note. Your browser will ask to use the microphone: choose Allow."; $("t-cal").hidden = true;
       $("t-start").hidden = false; $("t-start").onclick = function () { $("t-start").hidden = true; $("t-cal").hidden = false; openTuner(null); }; }
   })();
   var openTuner, closeTuner;
@@ -7314,7 +7417,7 @@ function aamLibrary() {
   if (HWQ && want) window.AAM_ASSIGN = { slug: want, hw: true, key: (/^[A-G](b|#)?m?$/.exec(q.get("key") || "") || [""])[0], bpm: qb >= 40 && qb <= 240 ? qb : 0, bars: qr ? [+qr[1], +qr[2]] : null };
   if (HWQ && /^[a-z0-9-]{4,60}_\d{1,2}$/i.test(HWQ)) { try { sessionStorage.setItem("aam-hw-now", HWQ); } catch (e) {} }
   var tq = DEMO || want ? null : q.get("tuner");
-  if (tq) { window.AAM_TUNER = true; try { if (/^(alto|tenor|clarinet|flute|trumpet|piano)$/.test(tq) && !localStorage.getItem("aam-play-as")) localStorage.setItem("aam-play-as", tq); } catch (e) {} }
+  if (tq) { window.AAM_TUNER = true; if (/^(staff|needle)$/.test(q.get("view") || "")) window.AAM_TUNER_VIEW = q.get("view"); try { if (/^(alto|tenor|clarinet|flute|trumpet|piano)$/.test(tq) && !localStorage.getItem("aam-play-as")) localStorage.setItem("aam-play-as", tq); } catch (e) {} }
   hwPicking = !!HWQ && !want;
   ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () {
     if (!want || !signedHere() || (CAT.tunes[want] && mine(want))) return;      // a tune this device can't open yet: the newest planner may open it

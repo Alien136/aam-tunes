@@ -27,7 +27,7 @@
 
    The microphone is a sound file: saxophone-like tones are generated here and fed to the browser as a fake microphone.
 
-   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) spelling|tuner|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
+   Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) spelling|tuner|staff|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
@@ -128,6 +128,34 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     if (ONE) for (const w of [390, 375, 360]) { await page.setViewportSize({ width: w, height: 780 }); await page.waitForTimeout(500);      // the Melody tab was cut to a sliver beside the three practice buttons
       const cut = await page.evaluate(() => { const v = document.querySelector('[data-r="views"]'); return v.scrollWidth - v.clientWidth; }); expect(cut <= 1, "tunerlink: both page tabs show in full at " + w + " wide (cut by " + cut + ")"); }
   });
+
+  if (want("staff")) {      // 27 Dec 2026: the tuner's second view writes the notes on a staff
+    const go = async (name, parts, inst, fn, o) => withMic(wav(name, parts), { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, ...o }, async page => {
+      await calibrated(page); const u = new URL(URL_OF("demo-when-the-saints")); ["tune", "t", "c", "code"].forEach(k => u.searchParams.delete(k)); u.searchParams.set("tuner", inst); u.searchParams.set("view", "staff");
+      await page.goto(u.href); await page.waitForTimeout(3200); await page.click('[data-r="t-start"]'); await page.waitForTimeout(parts.reduce((a, p) => a + p.length, 0) / SR * 1000 + 300);
+      const all = await page.evaluate(() => window.AAM_STAFF.notes()); if (process.env.SHOT) await page.screenshot({ path: path.join(process.env.SHOT, name + ".png") }); await fn(page, all);
+    });
+    // the pretend microphone plays its file round and round, so each check looks for the tune inside what was written
+    const has = (all, seq) => { const s = all.map(n => n.w).join(","), q = seq.join(","); return ("," + s + ",").includes("," + q + ","); }, near = (all, w, c) => all.some(n => n.w === w && Math.abs(n.cents - c) <= 5);
+    const Cs = [0, 25, 0, -25, 0, 0, 5, 0], scale = [51, 53, 55, 56, 58, 60, 62, 63], up = 9;
+    await go("staff-alto", [sil(1.2)].concat(...scale.map((m, i) => [tone(m, 0.55, { cents: Cs[i] }), sil(0.12)]), [sil(1.2)]), "alto", async (page, all) => {
+      expect(has(all, scale.map(m => m + up)), "staff: a scale on the alto is written note for note as the student reads it (got " + all.map(n => n.w) + ")");
+      expect(near(all, 62, 25) && near(all, 65, -25), "staff: a note 25 cents sharp sits above its line, one 25 cents flat below (" + JSON.stringify(all.map(n => [n.w, n.cents])) + ")");
+      expect(/ of \d+ notes in tune/.test(await txt(page, "t-hold")), "staff: it counts the notes in tune (" + await txt(page, "t-hold") + ")");
+      const fit = await page.evaluate(() => { const c = document.querySelector('[data-r="tdlg"] .kcard'); return { over: c.scrollWidth - c.clientWidth, tall: c.scrollHeight - c.clientHeight, face: getComputedStyle(document.querySelector(".t-face")).display }; });
+      expect(fit.over <= 1 && fit.tall <= 1 && fit.face === "none", "staff: the card fits a phone and the needle is put away (" + JSON.stringify(fit) + ")");
+      await page.click('[data-r="tv-needle"]'); expect(await page.evaluate(() => document.querySelector('[data-r="t-staff"]').hidden && getComputedStyle(document.querySelector(".t-face")).display !== "none"), "staff: one tap brings the needle back");
+      await page.click('[data-r="tv-staff"]'); await page.click('[data-r="t-clear"]'); expect((await page.evaluate(() => window.AAM_STAFF.notes().length)) <= 2, "staff: Clear empties the staff");
+    });
+    await go("staff-again", [sil(1.2)].concat(...[1, 1, 1, 1].map(() => [tone(60, 0.4), sil(0.07)]), [sil(1.5)]), "alto", async (page, all) => expect(has(all, [69, 69, 69, 69]), "staff: the same note tongued four times is written four times (got " + all.map(n => n.w) + ")"));
+    await go("staff-fast", [sil(1.2)].concat([60, 62, 64, 65, 67, 65, 64, 62, 60].map(m => tone(m, 0.16)), [sil(1.5)]), "flute", async (page, all) => expect(has(all, [60, 62, 64, 65, 67, 65, 64, 62, 60]), "staff: fast notes (160 ms) are all written (got " + all.map(n => n.w) + ")"));
+    await go("staff-slur", [sil(1.2), tone(72, 0.7), tone(73, 0.7), tone(72, 0.7), sil(1.5)], "flute", async (page, all) => expect(has(all, [72, 73, 72]), "staff: a half step up and back is three notes (got " + all.map(n => n.w) + ")"));
+    await go("staff-tenor", [sil(1.2), tone(44, 0.9), tone(56, 0.9), sil(1.5)], "tenor", async (page, all) => expect(has(all, [58, 70]), "staff: the tenor's low B flat is written where a tenor reads it (got " + all.map(n => n.w) + ")"));
+    await go("staff-clarinet", [sil(1.2), tone(50, 0.9), tone(62, 0.9), sil(1.5)], "clarinet", async (page, all) => expect(has(all, [52, 64]), "staff: the clarinet's low E is heard and written (got " + all.map(n => n.w) + ")"));
+    await go("staff-piano", [sil(1.2), tone(48, 0.9), tone(60, 0.9), tone(67, 0.9), sil(1.5)], "piano", async (page, all) => expect(has(all, [48, 60, 67]), "staff: a piano's notes, on two staves (got " + all.map(n => n.w) + ")"));
+    await go("staff-quiet", [sil(4)], "alto", async (page, all) => expect(all.length === 0, "staff: a quiet room writes nothing"));
+    await go("staff-wide", [sil(1.2)].concat(...[69, 71, 73, 74, 76, 78, 80, 81].map((m, i) => [tone(m, 0.5, { cents: i * 4 - 14 }), sil(0.1)]), [sil(1.2)]), "flute", async (page, all) => expect(has(all, [69, 71, 73, 74, 76, 78, 80, 81]), "staff: on a computer too (got " + all.map(n => n.w) + ")"), { viewport: { width: 1280, height: 800 } });
+  }
 
   if (want("flute")) await withMic(wav("flute", [sil(2.4), tone(69, 7), sil(1)]), {}, async page => {      // a flute booklet line: the flute's own fingering chart, read at concert pitch
     await page.goto(URL_OF("flute-beginner-hot-cross-buns")); await page.waitForTimeout(1500);
