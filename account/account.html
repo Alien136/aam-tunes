@@ -427,6 +427,7 @@
     Promise.all(["theory", "ear"].map(function (n) { return A.dataGet(n).then(function (v) { return v || {}; }, function () { return {}; }); })).then(function (got) {
       var today = isoDay(Date.now()), mine = got.map(function (v, i) { var m = local(i ? "aam-ear" : "aam-cards"), q = Object.assign({}, v.qd || {}, m.qd || {}); return { q: q, lv: Math.max(top(v), top(m)) }; });
       qdays = Object.assign({}, mine[0].q, mine[1].q); drawStreak(); quest = mine.map(function (m) { return { lv: m.lv, done: today in m.q }; });
+      try { localStorage.setItem("aam-q", JSON.stringify({ d: today, theory: quest[0].done, ear: quest[1].done })); window.dispatchEvent(new Event("aam-day-kept")); } catch (e) {}      // answered on another device: the bubbles here know it too
       box.innerHTML = ""; $("day2").innerHTML = "";
       [["Theory", "/theory/" + (beta ? "?beta&today" : "?today")], ["Ear training", (beta ? "/theory/?beta&ear&today" : "/ear-training/?today")]].forEach(function (x, i) {
         var m = mine[i], done = today in m.q, a = document.createElement("a"), t = document.createElement("span"), b = document.createElement("b"), s = document.createElement("small"), g = document.createElement("i");

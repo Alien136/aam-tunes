@@ -634,7 +634,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending", "aam-q", "aam-today-cheer"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);
@@ -869,7 +869,7 @@
   // lines are left today. They only ever count things to do today and are gone once done: nothing red is left to nag.
   function bubbles() {
     if (site) return; var t = new Date(), k = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2), set = function (n, v, say) { var b = box.querySelector('[data-nb="' + n + '"]'); if (!b) return; b.hidden = !v; if (n === "home") b.textContent = v || ""; if (v) b.setAttribute("aria-label", say); };
-    var open = function (key) { try { var m = JSON.parse(localStorage.getItem(key) || "null"); return !!m && Object.keys(m.th || {}).length > 0 && !(k in (m.qd || {})); } catch (e) { return false; } }; set("theory", open("aam-cards"), "today's question is open"); set("ear", open("aam-ear"), "today's question is open");
+    var there = {}; try { there = JSON.parse(localStorage.getItem("aam-q") || "{}") || {}; } catch (e) {} if (there.d !== k) there = {}; var open = function (key, book) { try { if (there[book]) return false; var m = JSON.parse(localStorage.getItem(key) || "null"); return !!m && Object.keys(m.th || {}).length > 0 && !(k in (m.qd || {})); } catch (e) { return false; } }; set("theory", open("aam-cards", "theory"), "today's question is open"); set("ear", open("aam-ear", "ear"), "today's question is open");
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), n = 0; if (h && h.items) h.items.forEach(function (x) { var v = HW.view ? HW.view(x) : x; if (!v.done && !(x.go && x.go.to === "none")) n++; }); set("home", n, n + " to do today");
   }
   window.addEventListener("aam-day-kept", bubbles); window.addEventListener("storage", bubbles);
