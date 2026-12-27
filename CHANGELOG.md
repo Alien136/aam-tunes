@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (live, v1.19): the bottom menu gives under the finger and fills with gold
+- Alex: "Ship the buttons update". The place you press sinks a little, gold rises through the word and the icon, the old place runs empty, and the next page carries on from there. New solid icons, silver on the bar, gold for the open page.
+- Only the menu file changed. 21 press checks pass on the live copies. Not tried on a real iPhone yet.
+
 ## 27 December 2026 (live): the dial metronome
 - **Changed** (Alex: "ship the one in beta right now"): /metronome/ is the dial. Turn the steel ring or tap a number; the scale is the traditional one, 40 to 208, with the Italian name under the number. A time signature with plus and minus above and below, beat squares in the site's yellow, a blue play button. Songs, timer, tap, quiet bars and the practice lesson are gone from the page; songs people saved stay in their accounts.
 ## 27 December 2026 (live): the finished dial, Play in the middle, the tempo names around it and the gold saxophone
