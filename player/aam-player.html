@@ -252,6 +252,10 @@
 #aam-play .scan-kept { font: 500 12px var(--body); color: var(--muted); } #aam-play .scan-kept[hidden], #aam-play .lib-scan label[hidden] { display: none; }
 #aam-play .scan-kept button { border: 0; background: none; padding: 6px 4px; font: 600 12px var(--body); color: var(--now); text-decoration: underline; }
 #aam-play .scan-free[hidden], #aam-play .scan-free-form[hidden] { display: none; } #aam-play .scan-free-form { display: grid; gap: 8px; }
+#aam-play .scan-kind { display: grid; gap: 6px; } #aam-play .scan-kind[hidden] { display: none; } #aam-play .scan-kind > b { font: 600 13px var(--body); } #aam-play .scan-kind > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#aam-play .scan-kind button { display: grid; justify-items: center; gap: 4px; min-height: 76px; padding: 8px 4px 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: 600 12px/1.2 var(--body); text-align: center; }
+#aam-play .scan-kind button svg { width: 56px; height: 40px; color: var(--muted); } #aam-play .scan-kind button[aria-pressed="true"] { border-color: var(--now); box-shadow: inset 0 0 0 1px var(--now); } #aam-play .scan-kind button[aria-pressed="true"] svg { color: inherit; }
+#aam-play .scan-kind button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #aam-play .scan-pages { display: grid; gap: 6px; } #aam-play .scan-pages[hidden], #aam-play .lib-scan [data-r="scan-read"][hidden] { display: none; }
 #aam-play .scan-page { display: grid; grid-template-columns: 44px minmax(0, 1fr) 36px 36px 36px; gap: 6px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 #aam-play .scan-page img { width: 44px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
@@ -849,6 +853,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
                 <div class="scan-kept" data-r="scan-free-on" hidden><span>Free scanning is on for this device: one page a day.</span> <button type="button" data-r="scan-free-code">I have a code</button></div>
               </div>
               <div class="scan-pages" data-r="scan-pages" hidden></div>
+              <div class="scan-kind" data-r="scan-kind" role="group" aria-labelledby="scan-kind-h" hidden><b id="scan-kind-h">What's on your page?</b><div><button type="button" data-kind="line" aria-pressed="true"><svg viewBox="0 0 56 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 12 h50"/><path d="M3 16 h50"/><path d="M3 20 h50"/><path d="M3 24 h50"/><path d="M3 28 h50"/><g fill="currentColor" stroke="none"><ellipse cx="14" cy="22" rx="3" ry="2.3"/><ellipse cx="27" cy="18" rx="3" ry="2.3"/><ellipse cx="40" cy="24" rx="3" ry="2.3"/></g></svg><span>One line of music</span></button><button type="button" data-kind="chords" aria-pressed="false"><svg viewBox="0 0 56 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 18 h50"/><path d="M3 22 h50"/><path d="M3 26 h50"/><path d="M3 30 h50"/><path d="M3 34 h50"/><g fill="currentColor" stroke="none"><ellipse cx="14" cy="28" rx="3" ry="2.3"/><ellipse cx="27" cy="24" rx="3" ry="2.3"/><ellipse cx="40" cy="30" rx="3" ry="2.3"/></g><g fill="currentColor" stroke="none" font-family="sans-serif" font-size="9" font-weight="700"><text x="4" y="11">C</text><text x="24" y="11">F7</text><text x="43" y="11">G</text></g></svg><span>Melody with chords</span></button><button type="button" data-kind="piano" aria-pressed="false"><svg viewBox="0 0 56 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 3 h45"/><path d="M8 6 h45"/><path d="M8 9 h45"/><path d="M8 12 h45"/><path d="M8 15 h45"/><path d="M8 25 h45"/><path d="M8 28 h45"/><path d="M8 31 h45"/><path d="M8 34 h45"/><path d="M8 37 h45"/><path d="M8 3 v34" stroke-width="1.6"/><path d="M5 3 c-4 9 2 12 -2 17 c4 5 -2 8 2 17" stroke-width="1.5"/><g fill="currentColor" stroke="none"><ellipse cx="22" cy="9" rx="2.6" ry="2"/><ellipse cx="36" cy="12" rx="2.6" ry="2"/><ellipse cx="22" cy="31" rx="2.6" ry="2"/><ellipse cx="36" cy="28" rx="2.6" ry="2"/></g></svg><span>Piano</span></button></div></div>
               <button type="button" class="lib-scan-go" data-r="scan-go">Add a photo or PDF</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
               <input type="file" data-r="scan-file" accept="image/*,application/pdf,.pdf" multiple hidden>
@@ -6597,6 +6602,20 @@ function aamLibrary() {
     var SCAN_URL = "https://aam-tunes-793937527349.us-west1.run.app/scan", CHROM = { alto: -9, tenor: -14, bari: -21, soprano: -2, clarinet: -2, trumpet: -2, flute: 0, piano: 0, "": 0 };
     var sBtn = $("scan-btn"), sForm = $("scan-form"), sFile = $("scan-file"), sGo = $("scan-go"), sInst = $("scan-inst"), sName = $("scan-name"), sCode = $("scan-code");
     try { var si = localStorage.getItem("aam-scan-inst"); if (si !== null && si in CHROM) sInst.value = si; } catch (e) {}
+    // ---------- What's on your page? (Upgrade room card scanner-page-type, 27 Dec 2026.) Three picture buttons under the page list: one line of
+    // music, a melody with chords, piano. The likely one is already chosen (piano when the part is for piano; otherwise the kind of the last
+    // scan on this device, or one line), so most people only tap Read. The choice goes to the reader as "kind". Piano and the instrument go
+    // together: choosing Piano sets the part to piano, and leaving it on a piano part sets concert pitch.
+    var sKind = $("scan-kind"), kindNow = "line", kindSet = false;
+    try { var sk = localStorage.getItem("aam-scan-kind"); if (sk === "chords") kindNow = sk; } catch (e) {}
+    var kindDraw = function () { [].forEach.call(sKind.querySelectorAll("[data-kind]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === kindNow)); }); };
+    var kindLikely = function () { if (sInst.value === "piano") kindNow = "piano"; else if (kindNow === "piano") kindNow = "line"; kindDraw(); };
+    [].forEach.call(sKind.querySelectorAll("[data-kind]"), function (b) { b.onclick = function (e) {
+      e.stopPropagation(); var k = b.getAttribute("data-kind"); if (k === kindNow) return;
+      if (k === "piano") sInst.value = "piano"; else if (sInst.value === "piano") sInst.value = "";
+      kindNow = k; kindSet = true; kindDraw();
+    }; });
+    sInst.addEventListener("change", kindLikely); kindLikely();
     var sAsk = false, sLab = $("scan-code-lab"), sKept = $("scan-kept");
     var realCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
     var scanCode = function () { return realCode() || (passKept() ? "pass:" + passKept() : ""); };              // with no code, a free pass
@@ -6647,6 +6666,7 @@ function aamLibrary() {
         sList.appendChild(row);
       });
       sGo.textContent = pages.length ? "Add another page" : addTo ? "Add the next page: photo or PDF" : "Add a photo or PDF"; sGo.className = pages.length ? "lib-mine-b" : "lib-scan-go";
+      if (sKind.hidden && pages.length) kindLikely(); sKind.hidden = !pages.length;
       sRead.hidden = !pages.length; sRead.textContent = addTo ? "Read and add " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages") : "Read " + (pages.length === 1 ? "this page" : "these " + pages.length + " pages");
     };
     var clearPages = function () { pages.forEach(function (pg) { URL.revokeObjectURL(pg.url); }); pages = []; drawPages(); };
@@ -6789,7 +6809,7 @@ function aamLibrary() {
     };
     var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
     var send = function (blob, tries, keep) {              // the reader takes one page at a time: when it is busy, wait and ask again
-      var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg"); if (keep && keep.length) fd.append("keep", keep.join(","));
+      var used = scanCode(), fd = new FormData(); fd.append("code", used); fd.append("image", blob, "page.jpg"); if (keep && keep.length) fd.append("keep", keep.join(",")); fd.append("kind", sInst.value === "piano" ? "piano" : kindNow === "piano" ? "line" : kindNow);
       return fetch(SCAN_URL, { method: "POST", body: fd }).then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           var free = /^pass:/.test(used);
@@ -6917,6 +6937,7 @@ function aamLibrary() {
       if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet. No code? Tap the free option under the code box."; sCode.focus(); return; }
       sGo.disabled = true; sRead.disabled = true; sMore.disabled = true;
       var inst = sInst.value, xmls = [], target = addTo, todo = pages.slice(), chain = Promise.resolve(); try { localStorage.setItem("aam-scan-inst", inst); } catch (e) {}
+      kindLikely(); try { localStorage.setItem("aam-scan-kind", kindNow); } catch (e) {} AAM_TRACK.event("aam_scan_kind", { kind: kindNow, chosen: kindSet ? 1 : 0, pages: todo.length }); kindSet = false;
       todo.forEach(function (pg, k) {                         // first every page's lines are chosen, so nobody is asked again a minute into the reading
         chain = chain.then(function () { if (pg.xml || pg.asked) return; waiting(true, "Looking at your page…"); return askLines(pg, k, todo.length); });
       });

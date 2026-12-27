@@ -1,0 +1,79 @@
+/* What's on your page? (27 Dec 2026, Upgrade room card scanner-page-type): three picture buttons under the page list in the scan form.
+   Usage: AAM_CODE=<master code> node tools/check_kind.js [--shots DIR] [--file COPY.html]
+   The reader service is stood in for: nothing is read. */
+const { chromium } = require("playwright");
+const { wire, CODE } = require("./wire.js");
+const fs = require("fs"), path = require("path");
+(async () => {
+  const b = await chromium.launch(); let bad = 0, n = 0;
+  const expect = (c, what) => { n++; if (!c) { bad++; console.log("FAIL " + what); } else console.log("ok   " + what); };
+  const opt = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null, shots = opt("--shots"), copy = opt("--file");
+  const xml = fs.readFileSync(path.join(__dirname, "tests", "mymusic", "scan-reply.musicxml"), "utf8");
+  const png = fs.readFileSync(path.join(__dirname, "tests", "scanpages", "page_b_bb_segno.png"));
+  const A = r => '#aam-play [data-r="' + r + '"]', K = k => A("scan-kind") + ' [data-kind="' + k + '"]';
+  const open = async ({ phone, store }) => {
+    const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1180, height: 860 } }); await wire(ctx); const calls = [], events = [];
+    if (copy) await ctx.route(/\/player\/aam-player\.html/, r => r.fulfill({ status: 200, contentType: "text/html", body: fs.readFileSync(copy, "utf8") }));
+    await ctx.route("https://aam-tunes-793937527349.us-west1.run.app/**", route => {
+      const r = route.request(), u = new URL(r.url()); calls.push({ path: u.pathname, body: (r.postDataBuffer() || Buffer.alloc(0)).toString("latin1") });
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(u.pathname === "/lines" ? { ok: true, lines: [] } : { ok: true, musicxml: xml, bars: 4, notes: 24, seconds: 1 }) });
+    });
+    if (store) await ctx.addInitScript(s => { try { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); } catch (e) {} }, store);
+    await ctx.addInitScript(() => { window.dataLayer = window.dataLayer || []; window.gtag = function () { try { const l = JSON.parse(sessionStorage.getItem("__ev") || "[]"); l.push([].slice.call(arguments)); sessionStorage.setItem("__ev", JSON.stringify(l)); } catch (e) {} }; });      // kept across the reload that opens the new piece
+    const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+    await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400);
+    await page.click(A("lib-btn")); await page.waitForTimeout(200); await page.click(A("scan-btn")); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE);
+    return { ctx, page, calls };
+  };
+  const state = page => page.evaluate(q => { const e = document.querySelector(q), vis = !!e && !e.hidden && e.getClientRects().length > 0; return { vis, on: e ? [...e.querySelectorAll('[aria-pressed="true"]')].map(x => x.getAttribute("data-kind")).join(",") : "", n: e ? e.querySelectorAll("[data-kind]").length : 0,
+    names: e ? [...e.querySelectorAll("[data-kind]")].map(x => x.querySelector("span").textContent.trim()).join(" | ") : "", pics: e ? e.querySelectorAll("[data-kind] svg").length : 0, h: e ? (e.querySelector("b") || {}).textContent : "" }; }, A("scan-kind"));
+  const addPhoto = async page => { await page.setInputFiles(A("scan-file"), { name: "photo.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(500); };
+  const read = async (page, calls) => { const was = calls.filter(c => c.path === "/scan").length; await page.click(A("scan-read")); for (let i = 0; i < 80 && calls.filter(c => c.path === "/scan").length === was; i++) await page.waitForTimeout(250); await page.waitForTimeout(600); return calls.filter(c => c.path === "/scan").pop(); };
+  const kindOf = c => { const m = c && /name="kind"\r\n\r\n([a-z]*)/.exec(c.body); return m ? m[1] : null; };
+  const ev = page => page.evaluate(() => JSON.parse(sessionStorage.getItem("__ev") || "[]").filter(a => a[1] === "aam_scan_kind").map(a => a[2]));
+
+  { // a computer, an alto part: nothing asked before a page is added, then one line is already chosen
+    const { ctx, page, calls } = await open({ store: { "aam-scan-inst": "alto" } });
+    const s0 = await state(page); expect(!s0.vis, "the question is not shown before a page is added");
+    await addPhoto(page); const s1 = await state(page);
+    expect(s1.vis && s1.h === "What's on your page?", "after the photo: \"What's on your page?\" (" + s1.h + ")");
+    expect(s1.n === 3 && s1.pics === 3 && s1.names === "One line of music | Melody with chords | Piano", "three picture buttons: " + s1.names);
+    expect(s1.on === "line", "one is already chosen, and for an alto part it is One line of music (" + s1.on + ")");
+    const order = await page.evaluate(q => { const k = document.querySelector(q[0]).getBoundingClientRect(), l = document.querySelector(q[1]).getBoundingClientRect(), r = document.querySelector(q[2]).getBoundingClientRect(); return l.bottom <= k.top + 1 && k.bottom <= r.top + 1; }, [A("scan-kind"), A("scan-pages"), A("scan-read")]);
+    expect(order, "it sits between the page list and the Read button");
+    if (shots) await page.screenshot({ path: path.join(shots, "kind-computer.png") });
+    const c1 = await read(page, calls); expect(kindOf(c1) === "line", "Read without touching it: the reader is told \"line\" (" + kindOf(c1) + ")");
+    const e1 = await ev(page); expect(e1.length === 1 && e1[0].kind === "line" && e1[0].chosen === 0, "Analytics hears the kind, and that nobody changed it (" + JSON.stringify(e1) + ")");
+    await ctx.close();
+  }
+  { // a phone: choose Melody with chords; it is remembered for the next scan on this device
+    const { ctx, page, calls } = await open({ phone: true, store: { "aam-scan-inst": "tenor" } });
+    await addPhoto(page); await page.evaluate(q => document.querySelector(q).scrollIntoView({ block: "center" }), A("scan-kind")); await page.waitForTimeout(200);
+    const fit = await page.evaluate(q => { const bs = [...document.querySelectorAll(q + " [data-kind]")].map(x => x.getBoundingClientRect()); return { side: document.documentElement.scrollWidth - innerWidth, row: bs.every(r => Math.abs(r.top - bs[0].top) < 2), tall: Math.min(...bs.map(r => r.height)), wide: Math.min(...bs.map(r => r.width)), cut: [...document.querySelectorAll(q + " [data-kind] span")].some(x => x.scrollWidth > x.clientWidth + 1) }; }, A("scan-kind"));
+    expect(fit.side <= 1 && fit.row && fit.tall >= 44 && fit.wide >= 44 && !fit.cut, "on a phone the three sit in one row, big enough to tap, no word cut off (" + JSON.stringify(fit) + ")");
+    if (shots) await page.screenshot({ path: path.join(shots, "kind-phone-line.png") });
+    await page.click(K("chords")); const s = await state(page); expect(s.on === "chords", "a tap chooses Melody with chords, and only that (" + s.on + ")");
+    expect(await page.inputValue(A("scan-inst")) === "tenor", "the instrument stays tenor");
+    if (shots) await page.screenshot({ path: path.join(shots, "kind-phone-chords.png") });
+    const c = await read(page, calls); expect(kindOf(c) === "chords", "the reader is told \"chords\" (" + kindOf(c) + ")");
+    const e = await ev(page); expect(e.length === 1 && e[0].kind === "chords" && e[0].chosen === 1, "Analytics hears that it was chosen by hand (" + JSON.stringify(e) + ")");
+    expect(await page.evaluate(() => localStorage.getItem("aam-scan-kind")) === "chords", "the device remembers it");
+    await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400); await page.click(A("lib-btn")); await page.waitForTimeout(200);
+    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await page.click(A("scan-btn")); await page.waitForTimeout(300); }
+    await addPhoto(page); expect((await state(page)).on === "chords", "the next scan on this device opens on Melody with chords");
+    await ctx.close();
+  }
+  { // piano and the instrument go together
+    const { ctx, page, calls } = await open({ store: { "aam-scan-inst": "piano", "aam-scan-kind": "chords" } });
+    await addPhoto(page); expect((await state(page)).on === "piano", "a piano part opens on Piano, whatever the last scan was");
+    await page.selectOption(A("scan-inst"), "flute"); expect((await state(page)).on === "line", "changing the part to flute moves it to One line of music");
+    await page.click(K("piano")); expect(await page.inputValue(A("scan-inst")) === "piano" && (await state(page)).on === "piano", "tapping Piano sets the part to piano");
+    const c = await read(page, calls); expect(kindOf(c) === "piano", "the reader is told \"piano\" (" + kindOf(c) + ")");
+    await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400); await page.click(A("lib-btn")); await page.waitForTimeout(200);
+    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await page.click(A("scan-btn")); await page.waitForTimeout(300); }
+    await addPhoto(page); await page.click(K("line")); expect(await page.inputValue(A("scan-inst")) === "" && (await state(page)).on === "line", "on a piano part, tapping One line of music sets concert pitch: one staff is not both hands");
+    await page.click(A("scan-pages") + ' [data-act="del"]'); await page.waitForTimeout(150); expect(!(await state(page)).vis, "with the page taken away the question goes too");
+    await ctx.close();
+  }
+  await b.close(); console.log(bad ? "\nKIND: " + bad + " of " + n + " failed" : "\nKIND: clear (" + n + ")"); process.exit(bad ? 1 : 0);
+})();

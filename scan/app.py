@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=34, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=35, kinds=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2681,6 +2681,8 @@ def scan():
         im = open_photo(raw)
     except Exception:
         give_back(); return no("That file is not a photo the reader can open. Use a JPEG or PNG picture of the page.")
+    kind = request.form.get("kind", "")      # what the person said is on the page (27 Dec 2026): "line", "chords" or "piano"; an older player says nothing
+    if kind not in ("line", "chords", "piano"): kind = ""
     turn = request.form.get("turn", "0")
     if turn in ("90", "180", "270"): im = im.rotate(-int(turn), expand=True)       # the page turned clockwise by that much
     if min(im.size) < 500: give_back(); return no("That picture is too small to read. Fill the photo with the page and take it again.")
@@ -2713,7 +2715,7 @@ def scan():
             xml, key_note = carry_key(open(out, encoding="utf-8").read())      # a key or clef printed on the first line only (see carry_key)
             bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
-            if LINES_ON:      # every staff line read again on its own, enlarged (see line_merge)
+            if LINES_ON and kind != "piano":      # every staff line read again on its own, enlarged (see line_merge); never on a page the person called piano (see lines_pass, 26 Dec)
                 t_l = time.time()
                 lm = threading.Thread(target=lambda: got.update(lines=lines_pass(xml, src, work, t0 + REQUEST_LIMIT - 70)), daemon=True); lm.start()
                 while lm.is_alive():
@@ -2722,7 +2724,7 @@ def scan():
                 xml, line_note = got.get("lines") or (xml, "lines: none")
                 line_note += " (%.0f s)" % (time.time() - t_l)
                 bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
-            else: line_note = "lines: off"
+            else: line_note = "lines: off" if not LINES_ON else "lines: skipped (piano)"
             if key_note: line_note += "; " + key_note
             if picked: line_note += "; " + picked
             while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
@@ -2740,7 +2742,7 @@ def scan():
                     bars = xml.count("<measure ")
             t1 = time.time(); xml0 = xml
             budget = min(ANNOTATE_WAIT + 5, max(0, REQUEST_LIMIT - (time.time() - t0)))      # never past the request limit, or the whole reading is lost (a floor of 30 s here could run a slow page to 300 s)
-            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start(); hp = threading.Thread(target=lambda: got.update(ink=ai_ink(im, xml0, min(60, budget - 5))), daemon=True); hp.start()      # one pass over homr's own bars: chords, road map and note check
+            chk = threading.Thread(target=lambda: got.update(ann=ai_annotate(im, xml0, wait=budget - 5)), daemon=True); chk.start(); hp = threading.Thread(target=lambda: got.update(ink=None if kind == "piano" else ai_ink(im, xml0, min(60, budget - 5))), daemon=True); hp.start()      # one pass over homr's own bars: chords, road map and note check
             while chk.is_alive() and time.time() - t1 < budget:
                 chk.join(5)
                 if chk.is_alive(): yield " "
@@ -2777,7 +2779,9 @@ def scan():
                 xml = xml.replace("</score-partwise>", "<aam-flags>" + json.dumps(flags, separators=(",", ":")) + "</aam-flags></score-partwise>", 1)
             kinds = {}
             for f in (flags or {}).get("flags", []): kinds[f[1]] = kinds.get(f[1], 0) + 1
-            print("read a page: %d bars, %d notes, %.0f s, %s, marks %s%s, check %s" % (bars, notes, time.time() - t0, line_note, "yes" if marks else "no",
+            two = bool(re.search(r"<staves>\s*[2-9]", xml)); has_ch = any(str(b.get("chords") or b.get("ch") or "").strip() for ln in (marks or {}).get("lines", []) if isinstance(ln, dict) for b in ln.get("bars", []) if isinstance(b, dict))
+            fits = "" if not kind else "fits" if (kind == "piano") == two and (kind != "chords" or has_ch or not marks) and (kind != "line" or not has_ch) else "differs (%s, %s)" % ("two staves" if two else "one staff", "chords" if has_ch else "no chords")
+            print("read a page: kind %s%s, %d bars, %d notes, %.0f s, %s, marks %s%s, check %s" % (kind or "not said", " " + fits if fits else "", bars, notes, time.time() - t0, line_note, "yes" if marks else "no",
                   " (lined up)" if a_marks else (" (counted, annotate: %s)" % a_err),
                   ("%d flagged %s" % (len(flags["flags"]), json.dumps(kinds, sort_keys=True))) if flags else "no"), flush=True)      # counts only: never the music
             done.append(1)

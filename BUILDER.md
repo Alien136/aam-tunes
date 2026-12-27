@@ -216,6 +216,12 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-27 · A scanner job on the nightly machine: `homr` is not installed there, so `tools/scan_gate.py` fails every page in one second ("No such
+  file or directory: 'homr'"), which reads like a broken scanner. Before the gate: `pip install --break-system-packages homr==0.7.1` (the version in
+  `scan/requirements.txt`) and `homr --init`, about three minutes; the gate then takes 8 minutes with an empty cache. The install puts an older Pillow in:
+  no booklet build on the same night. The feature check takes 35 minutes now and prints nothing until it ends; the release check in groups, 20 more.
+  Start them before writing anything else. One `be2-` group failed with three "did not open" on a busy machine and passed alone: run a failed group again
+  by itself before believing it.
 - 2026-12-18 · `tools/fit_study.py` writes the sizes it finds back into the spec it is given: run on the committed example it
   changed `tools/example_blues_alto_spec.json` (undone before any commit). To look at a study, copy the spec out of the repository
   and build it with `gen_study.py` and LilyPond there; run the fitter only on a copy, or when new sizes are the job.
