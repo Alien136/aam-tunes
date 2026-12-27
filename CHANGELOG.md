@@ -8,8 +8,8 @@ moves that block under the new version when Alex says "ship".
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
 ## 27 December 2026 (test copy): the metronome
-- **Added** (Alex: "we should create a dedicated metronome app ... that can open up with a lesson on how to use it"): `metronome/metronome.html`, one phone screen: a big number, Start, Tap, beats in a bar, clicks a beat, tap a beat to make it loud, soft or silent. Speed up (5 faster every 4 bars) and Quiet bars (3 on, 1 off). "How to practice" is a five-step lesson, and each step sets the metronome. No page has it yet.
-- **Prevented**: `tools/check_metronome.js` holds the timing of every click, what each lesson step sets, and that it fits a phone.
+- **Added** (Alex: "we should create a dedicated metronome app"; then, with a picture of the one he uses: "decode all the features"): `metronome/metronome.html`, in our own look. A wheel you turn for the speed, the number and Start in its middle, bars you tap for loud, medium, soft and silent. Meters (3/4, 6/8, 7/8 and nine more), clicks in a beat with swing, a cross rhythm, five sounds, volume, vibration where the phone allows it, a timer with the week's minutes, saved songs in order, a big view for the music stand, Speed up and Quiet bars you can set. "How to practice with it" is a five-step lesson, and each step sets the metronome and starts it. No page has it yet.
+- **Prevented**: `tools/check_metronome.js` (21) holds the timing of every click, the wheel, the lesson, the songs and the timer, and that the main screen fits phones down to 320 wide.
 
 ## 27 December 2026 (live, v1.18): app mode on phones, one Menu button, more on one screen
 - **Added** (Alex: "it looks a little weird having the menu and the account menu right next to each other"): one button in the menu bar on phones. Signed in, Menu carries the student's gold initial, and the menu opens with their account first. Signed out it starts with Sign in.
