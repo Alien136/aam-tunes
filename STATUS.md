@@ -1,7 +1,7 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
-## Metronome, names around the dial and the gold saxophone: TEST COPY (27 Dec 2026, waits for "ship")
-- metronome/metronome.html, now the only design shown (classes ld lw: `NAMED`, `names()`, `logo()`). The mark is drawn after the site icon (wp-content/uploads/2025/03/Alex_cropped-saxophone-logo...). Alex: the bezel "should never change". To ship: copy to release/metronome.html with the released header words, then film Home's metronome again. Straight, Curved, pendulum and rule only by ?beta&look=dial / arch / pendulum / rule. Check: tools/check_metronome.js.
+## Metronome, names around the dial and the gold saxophone: LIVE (27 Dec 2026, Alex: "ship this final design to the website")
+- metronome/metronome.html, now the only design shown (classes ld lw: `NAMED`, `names()`, `logo()`). The mark is drawn after the site icon (wp-content/uploads/2025/03/Alex_cropped-saxophone-logo...). Alex: the bezel "should never change". Next: film Home's metronome again. Straight, Curved, pendulum and rule only by ?beta&look=dial / arch / pendulum / rule. Check: tools/check_metronome.js.
 
 ## Bottom bar press: TEST COPY (27 Dec 2026, waits for "ship")
 - account/header.js only: two layers per icon (`GG`, `.au` = gold), classes dn / go / dry / land / set, `--from`; sessionStorage `aam-dock-tap` carries the tap to the next page, `early` shows the bar before the app has loaded. Needs the silver and gold icons, which are also test copy. Check: tools/check_press.js 21.
