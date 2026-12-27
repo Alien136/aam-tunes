@@ -92,6 +92,9 @@
 #aam-cards .work.list .chip { min-height: 44px; } #aam-cards .lives { display: inline-flex; gap: 6px; align-items: center; } #aam-cards .lives i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); } #aam-cards .lives i.on { background: var(--bad); }
 #aam-cards .topic { padding: 10px 14px; } #aam-cards .other { background: transparent; text-decoration: none; color: var(--ink); margin-top: 6px; } #aam-cards .other .dpic { background: #fff; } #aam-cards .other:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } #aam-cards .topic .dpic { height: 52px; }
 @media (prefers-reduced-motion: no-preference) { #aam-cards .badge.big { animation: aamPop .45s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes aamPop { from { transform: scale(.4); opacity: 0; } } }
+/* more on one phone screen (27 Dec 2026, Alex): same words and numbers, less empty space; every tap target stays 44 px */
+@media (max-width: 759px) { #aam-cards header { min-height: 44px; } #aam-cards header h1 { font-size: 23px; } #aam-cards .panel { padding: 12px 14px; gap: 9px; } #aam-cards .lcard h2 { font-size: 17.5px; line-height: 1.2; } #aam-cards .lcard .go { min-height: 48px; font-size: 16px; line-height: 1.2; } #aam-cards .lcard .link { margin: -5px 0 -9px; }
+  #aam-cards .lhead { gap: 12px; } #aam-cards .badge:not(.big) { width: 46px; height: 46px; font-size: 20px; } #aam-cards .decks { gap: 8px; } #aam-cards .deck { padding: 9px 12px; grid-template-columns: 50px minmax(0, 1fr) 44px; column-gap: 12px; } #aam-cards .deck .dpic { width: 50px; height: 50px; } #aam-cards .deck .dpic .kb { width: 42px; } #aam-cards .deck .dpic .fg { height: 44px; } #aam-cards .deck .deck-go { font-size: 16.5px; line-height: 1.2; } }
 /* topics and the theory decks (23 Dec 2026) */
 #aam-cards .back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 6px; }
 #aam-cards .topic .sub { line-height: 1.35; margin-top: 2px; } #aam-cards .topic .more { color: var(--accent-text); justify-self: center; display: grid; }
@@ -820,7 +823,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   function mixCard() {                                      // the first thing on the home screen: one button, and the week
     var d = el("lcard", ""), q = mem.mx || {}, done = mixToday(), t = new Date(), row = "", n = 0;
     for (var i = 0; i < 7; i++) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + i), k = dayKey(x), on = k in q; if (on) n++; row += '<i class="' + (on ? "on" : "") + (k === dayKey() ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
-    d.dataset.c = "mix-card"; d.innerHTML = "<h2>Today's mix</h2><p class=\"muted\">" + (done ? q[dayKey()] + " of " + MIXN + " right today. A new mix tomorrow." : "10 cards from what you missed, what you know and something new. About 2 minutes.") +
+    d.dataset.c = "mix-card"; d.innerHTML = "<h2>Today's mix</h2><p class=\"muted\">" + (done ? q[dayKey()] + " of " + MIXN + " right today. A new mix tomorrow." : "10 cards at your level, about 2 minutes.") +
       '</p><div class="week" role="img" aria-label="' + n + (n === 1 ? " day" : " days") + ' this week">' + row + "</div>";
     var b = btn(done ? "link" : "go", done ? "Play another mix" : "Start today's mix", function () { startMix(); }); b.dataset.c = "mix"; d.appendChild(b); return d;
   }

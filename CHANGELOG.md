@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (test copy): app mode on phones, one Menu button, more on one screen
+- **Added** (Alex: "it looks a little weird having the menu and the account menu right next to each other"): one button in the menu bar on phones. Signed in, Menu carries the student's gold initial, and the menu opens with their account first. Signed out it starts with Sign in.
+- **Added** (Alex: "why not just open into the app"): on phones, Theory, Ear training, Sight-reading and My account start right under the menu bar and use the full width. The page's title and explanation come after the app. The bottom bar is flat on the edge of the screen, so nothing shows above and below it, and its first place is You.
+- **Added** (Alex: "I like how big it is but it feels like we can fit more info onto the screen"): My account and the theory and ear home screens keep their big numbers and lose their empty rows. Every tap target stays 44 px.
+- **Prevented**: `tools/check_account.js` holds the one button, what the menu lists signed in and signed out, and that all of it fits a phone without scrolling.
+
 ## 27 December 2026 (test copy): "What's on your page?" in the scanner, first part
 - **Added** (test copy only; Alex tapped Build it on the Upgrade room card "What's on your page?"): once a page is in the scan list, three picture buttons sit above Read: One line of music, Melody with chords, Piano. One is already chosen (Piano for a piano part; otherwise what this device scanned last, or One line of music), so most people only tap Read. Piano and the instrument go together: tapping Piano sets the part to piano, and tapping one of the others on a piano part sets concert pitch.
 - **Added** (scan service v35, live only after a Cloud Build): the reader is told the kind. A page called Piano is never read a second time line by line and is not asked for hairpins, even when the first reading found one staff. The service's log line for each page says the kind and whether the page looked like it (counts only, never the music).
