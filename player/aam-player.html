@@ -344,6 +344,22 @@
 #aam-play .fx-row button[data-r="fx-lineup"], #aam-play .fx-row button[data-r="fx-linedown"] { font-size: 14px; padding-left: 0; padding-right: 0; }
 #aam-play .fx-row svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .fx-row button[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--accent-text); }
+/* A computer gives its height to the music (27 Dec 2026, Alex drew it: the homework bar up beside the title, the buttons away from above the notes, "so we can get the screen as big as possible").
+   .roomy: 1000 pixels and wider. The homework bar stands in the title's row; Play, Learn and Check me stand beside the big button they change; Fix notes and Chords in the row under the music (roomyPlace). */
+@media (min-width: 1000px) {
+  #aam-play.roomy.is-open { gap: 8px; } #aam-play.roomy .tbar:not([hidden]) { min-height: 54px; }
+  #aam-play.roomy .head { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 40px; } #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 16px; }
+  #aam-play.roomy .head:has(.hw-bar.ask:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 6px; } #aam-play.roomy .head .hw-bar.ask { max-width: none; } #aam-play.roomy.is-tight2 .head:has(.hw-bar.ask:not([hidden])) .head-text { display: none; }      /* "Which homework is this piece?" needs the whole width; in a short window the title gives way to it, never the homework */
+  #aam-play.roomy .head > .lib { display: none; } #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden])) h1 { font-size: 20px !important; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden])) .head-text { flex-wrap: nowrap; }
+  #aam-play.roomy .head [data-r="hw-bar"] { margin: 0; max-width: 800px; } #aam-play.roomy .head .aam-hwb { padding: 5px 6px; } #aam-play.roomy .head .aam-hwb .t { flex: 1 1 200px; max-width: 330px; }
+  #aam-play.roomy .content > .panel:first-child { padding: 10px 14px; gap: 8px; }
+  #aam-play.roomy .music-row.none { display: none; }
+  #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden]) .aam-hwl) { grid-template-columns: minmax(0, 1fr) 660px; } #aam-play.roomy .head .aam-hwl { width: auto; flex: none; } #aam-play.roomy .head .aam-hwl .st { flex: none; width: 52px; } #aam-play.roomy .head .aam-hwb .d { padding: 0 14px; }
+  #aam-play.roomy .p-right > .seg.mode { flex: none; margin: 0 auto 0 0; order: -1; } #aam-play.roomy .p-right > .seg.mode button { padding: 0 14px; min-height: 42px; font: 600 14px var(--body); }
+  #aam-play.roomy .key-row > .chip { flex: none; order: 2; } #aam-play.roomy .key-row > .next-line { order: 3; } #aam-play.roomy .key-row > .p-hear { order: 4; } #aam-play.roomy .key-row { min-height: 44px; }
+  #aam-play.roomy .key-row > .key:not([hidden]) { display: block; flex: 1 1 0; min-width: 0; height: auto; max-height: 2.8em; font-size: 12px; line-height: 1.4; overflow: hidden; } #aam-play.roomy .key-row > .key[hidden] ~ .ks-mode { margin-right: auto; }
+}
+@media (min-width: 1000px) and (max-width: 1180px) { #aam-play.roomy .p-right { gap: 8px; } #aam-play.roomy .p-right > .seg.mode button { padding: 0 9px; font-size: 13px; } #aam-play.roomy.has-keys .pbar .p-key, #aam-play.roomy .kstrip:not([hidden]) ~ .pbar .p-key { display: none; } #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden]) .aam-hwl) { grid-template-columns: minmax(0, 1fr) 600px; } #aam-play.roomy .head .aam-hwl .st { width: 46px; } #aam-play.roomy .pbar { gap: 10px; } }
 /* Fix notes: the sheet music is the biggest thing on the screen (27 Dec 2026, Alex, with a student: "the fix it screen is so big compared with the note sheet music ... make sure that the sheet music feels the biggest") */
 #aam-play.fixing .head, #aam-play.fixing [data-r="hw-bar"], #aam-play.fixing .music-row, #aam-play.fixing .rhy, #aam-play.fixing [data-r="row-loop"], #aam-play.fixing .hint, #aam-play.fixing .key-row, #aam-play.fixing .tips-panel, #aam-play.fixing [data-r="asg-bar"] { display: none !important; }
 #aam-play.fixing.is-open { padding-bottom: calc(var(--fxh, 200px) + 8px) !important; }
@@ -821,8 +837,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 /* room to read: see roomLow() */
 #aam-play.is-take .rhy, #aam-play.is-tight.is-busy .rhy, #aam-play.is-tight.is-short.has-hw .rhy, #aam-play.is-take [data-r="hw-bar"], #aam-play.is-take .kstrip, #aam-play.is-take .kmore, #aam-play.is-take .key-row, #aam-play.is-take .music-row, #aam-play.is-take .hint, #aam-play.is-take [data-r="asg-bar"], #aam-play.is-take .tips-panel,
 #aam-play.is-tight.is-busy:not(.is-short) [data-r="hw-bar"]:not(.ask), #aam-play.is-tight.is-busy .kstrip, #aam-play.is-tight .kmore, #aam-play.is-tight .key-row, #aam-play.is-tight .hint, #aam-play.is-tight .tips-panel,
-#aam-play.is-tight.is-short .head, #aam-play.is-tight.is-short .tbar, #aam-play.is-tight2.is-busy .head, #aam-play.is-tight2.is-busy .tbar, #aam-play.is-tight2.is-busy .music-row, #aam-play.is-tight2.is-busy [data-r="hw-bar"]:not(.ask) { display: none !important; }
-@media (min-width: 760px) { #aam-play.is-tight2.has-bar:not(.is-busy) .head { display: none !important; } }      /* a short laptop window (24 Dec 2026): when nothing plays, the menu bar, the homework bar and its buttons are always there; only the title gives way */
+#aam-play.is-tight.is-short:not(.roomy) .head, #aam-play.is-tight.is-short .tbar, #aam-play.is-tight2.is-busy .head, #aam-play.is-tight2.is-busy .tbar, #aam-play.is-tight2.is-busy .music-row, #aam-play.is-tight2.is-busy [data-r="hw-bar"]:not(.ask) { display: none !important; }
+@media (min-width: 760px) { #aam-play.is-tight2.has-bar:not(.is-busy):not(.roomy) .head, #aam-play.roomy.is-tight2:not(.is-busy) .head:not(:has([data-r="hw-bar"]:not([hidden]))) { display: none !important; } }      /* a short laptop window (24 Dec 2026): when nothing plays, the menu bar, the homework bar and its buttons are always there; only the title gives way */
 /* a phone on its side, on a homework line: the homework bar and the buttons share one row */
 #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2) [data-r="hw-bar"]:not(.ask) { margin-right: 262px; } #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2):not(:has(.hw-bar.ask)) .music-row { position: absolute; right: 16px; top: 20px; width: 250px; justify-content: flex-end; }
 #aam-play.is-tight.is-short.has-hw .music-row .seg, #aam-play.is-tight.is-short.has-hw .music-row .ks-now, #aam-play.is-tight.is-short.has-hw .music-row .lbl, #aam-play.is-tight.is-short.has-hw .music-row [data-r="fix-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="ch-btn"] { display: none; }
@@ -3698,6 +3714,21 @@ function aamBoot(TUNE) {
     [].forEach.call(box.children, function (b) { b.onclick = function () { var n = +b.getAttribute("data-n"); if (n === rhy.n) return; rhythmSet(n); AAM_TRACK.event("aam_rhythm", { tune: TUNE.slug, notes: n * 4 }); try { sessionStorage.setItem("aam-rhythm", TUNE.slug + "|" + n); } catch (e) {} }; });
     var place = function () { if (small.matches) row.parentNode.insertBefore(box, row.nextSibling); else row.insertBefore(box, $("mode")); }; place(); (small.addEventListener ? small.addEventListener.bind(small, "change") : small.addListener.bind(small))(place);
     box.hidden = false; root.classList.add("has-rhy"); rhythmShow();
+  })();
+  // ---------- a computer: the rows above the music move where there is room (see .roomy)
+  var roomyPlace = function () {};
+  (function () {
+    if (window.AAM_DEMO || !ONE_START) return; var big = window.matchMedia("(min-width: 1000px)"), row = $("row-music"), kr = root.querySelector(".key-row"), pr = root.querySelector(".p-right"), head = root.querySelector(".head"), hw = $("hw-bar"), panel = hw.parentNode;
+    var home = [[hw, panel, row], [$("mode"), row, null], [$("fix-btn"), row, null], [$("ch-btn"), row, null]].map(function (x) { var m = document.createComment("place"); x[0].parentNode.insertBefore(m, x[0]); return [x[0], m]; }), on = null;
+    roomyPlace = function () {
+      var b = big.matches, nx = root.querySelector(".next-line");
+      if (b) { head.appendChild(hw); pr.insertBefore($("mode"), pr.firstChild); kr.appendChild($("fix-btn")); kr.appendChild($("ch-btn")); if (nx) kr.appendChild(nx); }
+      else if (on) { home.forEach(function (x) { x[1].parentNode.insertBefore(x[0], x[1]); }); if (nx) row.appendChild(nx); }
+      if (b !== on) { on = b; root.classList.toggle("roomy", b); } roomyRow();
+    };
+    var roomyRow = function () { row.classList.toggle("none", ![].some.call(row.children, function (x) { return !x.hidden && !x.classList.contains("lbl") && !/^(learn-btn|pt-btn)$/.test(x.getAttribute("data-r") || "") && x.getAttribute("data-r") !== "fx-hint"; })); };
+    new MutationObserver(roomyRow).observe(row, { attributes: true, subtree: true, attributeFilter: ["hidden"], childList: true });
+    var ch = function () { roomyPlace(); perShown = 0; drawScore(); }; (big.addEventListener ? big.addEventListener.bind(big, "change") : big.addListener.bind(big))(ch); roomyPlace(); window.AAM_ROOMY = roomyPlace;
   })();
   // ---------- the page for an exercise that goes through the keys (scales, thirds, arpeggios, patterns)
   var oneKey = function () {}, keysAgain = function () {};
@@ -7486,7 +7517,7 @@ function aamLibrary() {
     html += '<p class="toc-none" hidden>Nothing matches. Try a number, or part of a name.</p>';
     var i = order.indexOf(slug), foot = "";
     foot += '<div class="toc-nav"><button data-go="' + esc(order[i - 1] || "") + '"' + (i > 0 ? "" : " disabled") + '>‹ Previous</button><button data-go="' + esc(order[i + 1] || "") + '"' + (i < order.length - 1 ? "" : " disabled") + ">Next ›</button></div>";
-    if (!nb) { var mrow = root.querySelector(".music-row"); if (mrow) { nb = document.createElement("button"); nb.className = "chip next-line"; nb.setAttribute("data-r", "next-line"); nb.textContent = "Next ›"; nb.hidden = true; mrow.appendChild(nb); } }
+    if (!nb) { var mrow = root.querySelector(".music-row"); if (mrow) { nb = document.createElement("button"); nb.className = "chip next-line"; nb.setAttribute("data-r", "next-line"); nb.textContent = "Next ›"; nb.hidden = true; mrow.appendChild(nb); if (window.AAM_ROOMY) window.AAM_ROOMY(); } }
     if (nb && order[i + 1]) { nb.hidden = false; nb.setAttribute("aria-label", "Next line in the booklet"); nb.onclick = function () { AAM_TRACK.event("aam_next_line", { pdf: p.id }); go(order[i + 1]); }; }
     var top = "";                                        // the booklet's PDF comes first: nobody should have to look for it
     if (p.file && !DEMO) top += '<div class="toc-dl"><button data-dl="1">Download the booklet (PDF)<small>' + esc(p.file.edition + " · " + (p.file.size / 1048576).toFixed(1) + " MB") + '</small></button><small class="toc-dl-msg" aria-live="polite"></small><button class="toc-next" data-next="1">Now play along ›</button><button class="toc-all" data-all="1">See every line in the booklet</button></div>';

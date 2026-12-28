@@ -1,5 +1,14 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## One evening lesson, 27 Dec 2026 (Pacific): what is live and what waits for "ship"
+- **LIVE, v1.21**: sounds on a slow line (`sndFetch`, `sndEarly`, `standIn`; the browser store "aam-sounds"), practice without a microphone (`hwBand`, how "band"), no scanned note is dropped (`TUNE.longs`, `barLen`), a block of rests at the start shows.
+- **TEST COPY, waiting for Alex** (player/aam-player.html, account/header.js):
+  - Listening while they practice (`au*`, `aam-auto`, tools/check_auto.js). Not tried with a real saxophone, AirPods or an iPhone.
+  - Rhythm picker on the Welcome Booklet's even-eighth pages (`rhy`, `rhythmSet`, tools/check_rhythm.js). Speeds and homework goals count in the printed eighths; "sixteenths" or "quarter notes" in a homework line opens the page that way. Arpeggios (triplets) have no picker.
+  - Fix notes as a slim strip, notes tapped on the page, the page follows every change (`live`, `AAM_MINE.preview`), time signature by hand (`b.mx`), tools/check_fixer.js.
+  - The computer page (`.roomy`, `roomyPlace`, 1000 px and wider): homework beside the title, Play / Learn / Check me beside the big button, Fix notes and Chords under the music, tools/check_roomy.js. In a short window the title gives way, never the homework bar.
+- Next: faster page opening on slow laptops; the scanner read this Chaconne in 4/4 on the first try (no photo to look at yet).
+
 ## My students, Keep / New goal / Drop: LIVE (27 Dec 2026)
 - account/page.html and release/account.html, `send`, `tell`, `sum`; saves wait for each other in `studio.q` because /studio-choice reads and rewrites a planner's whole list. The server itself still has that gap (two devices at once); a Firestore transaction there needs a Cloud Build.
 

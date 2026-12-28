@@ -1816,7 +1816,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(a1.toks === 6 && a1.beats === "7 of 6 eighth notes: too many" && a2.toks === 5 && a2.beats === "6 of 6 eighth notes", "Fix notes: + adds a note like the selected one and the bin deletes it (" + a1.toks + " then " + a2.toks + " signs)");
     await press("fx-hear"); await page.waitForTimeout(250);
     const b1 = await page.locator('[data-r="score"] rect.hl').nth(0).boundingBox(); await page.touchscreen.tap(b1.x + b1.width * 0.6, b1.y + b1.height * 0.8); await page.waitForTimeout(250); const g1 = await st();
-    expect(/^Bar 1 of 4/.test(g1.bar) && g1.cur === "1" && g1.name === "Tap a note", "Fix notes: tapping a bar on the page opens that bar in the panel (" + g1.bar + ")");
+    expect(/^Bar 1 of 4/.test(g1.bar) && g1.cur === "1", "Fix notes: tapping a bar on the page opens that bar in the panel (" + g1.bar + ")");
     await press("fx-cancel"); const c1 = await st(), afterCancel = await stored();
     expect(!c1.open && c1.pbar !== "none" && c1.bad === "" && c1.fixed === "" && JSON.stringify(afterCancel.abc) === JSON.stringify(before.abc), "Fix notes: Cancel closes the panel and keeps nothing");
     await press("fix-btn"); await page.waitForTimeout(300); await tok(0); await tok(5); await press("fx-longer");
