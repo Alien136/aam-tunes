@@ -12,7 +12,7 @@ moves that block under the new version when Alex says "ship".
 - Every line in `start/rules.json` is a draft until Alex approves it. The plan lives on the device (id `sample-first`); the service route that puts it in an account is not written yet.
 - Check: `tools/check_firstplan.js` (33), with a pretend saxophone: 100% heard at 5 notes a second.
 - `site/footer/footer.html`: the site's footer as one line (Contact, Student login, Privacy policy). Live the same day on every page (Alex: "ship the one-line footer").
-- Learned: the web host keeps its own copy of each page for about an hour (`x-proxy-cache: HIT`), and LiteSpeed's Purge All does not reach it. Check a change with `?v=2` on the address, and tell Alex it takes up to an hour for visitors.
+- Learned: the web host keeps its own copy of each page for hours (`x-proxy-cache: HIT`). LiteSpeed's Purge All does not reach it and Nginx Helper's "Purge Entire Cache" answers 500. Saving a page unchanged through the REST API does refresh that page, so after a change to the site-wide header or footer save every page once.
 
 ## 28 Dec 2026, live: My students keeps the lesson day apart from the new homework
 - Alex: "she practiced more than 40 minutes even with me so im confused i think its a bugg". The new planner carries the lesson's date, so the lesson's own 40 minutes stood as practice "since the planner" over seven lines that said "not practiced in the app": the playing had counted for the homework from before. The card now says "Lesson day: 40 min in the app. New homework not started yet", and the student's page says which homework the lesson's playing counted for. "0 of 7" is "0 of 7 done".
