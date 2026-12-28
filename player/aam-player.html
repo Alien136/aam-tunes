@@ -3419,7 +3419,7 @@ function aamBoot(TUNE) {
     }
     if (SEQ) { var pm = measures; measures = []; SEQ.forEach(function (j, k) { if (pm[j]) measures[k] = pm[j]; }); }
     if (HIDE.indexOf("names") < 0) chordNames(svg, state.view, lineY);
-    if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
+    if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = unitsFor(state.view)[0].length > 1 ? 0 : AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
     // grey passing tones and blue lick notes, as in the PDF
     var sec = TUNE.sections.filter(function (s) { return s.id === state.view; })[0];
     var marks = sec ? sec.abc.marks.join("") : "", notes = q(".abcjs-note.abcjs-v0");
@@ -6432,7 +6432,7 @@ var AAM_MINE = (function () {
     // ---- Fix notes (7 Dec 2026): a scan's reading, put right by hand. The page's fixer works on a copy of the reading (srcOf), shows one bar
     // at a time (barView), changes it with the operations in fix, and saveFix writes the tune again from the changed reading.
     padOf: function (slug) {                               // how many of the first bar's rests are the player's own, filling a pick-up bar to its full length: they keep the count but are not drawn (27 Dec 2026: the page showed rests the photo and Fix notes did not have)
-      var v = read(), M = v.src && v.src[slug], b = M && !M.piano && M.bars && M.bars[0]; if (!b || !b.it || !b.it.length) return 0; var tot = b.it.reduce(function (x, i) { return x + i.d; }, 0), n = Math.round((b.bpb - tot) * 8); return n > 0 && Math.abs((b.bpb - tot) * 8 - n) < 0.01 ? pieces(n).length : 0;
+      var v = read(), M = v.src && v.src[slug], b = M && !M.piano && M.bars && M.bars[0]; if (!b || !b.it || !b.it.length ) return 0; var tot = b.it.reduce(function (x, i) { return x + i.d; }, 0), n = Math.round((b.bpb - tot) * 8); return n > 0 && Math.abs((b.bpb - tot) * 8 - n) < 0.01 ? pieces(n).length : 0;
     },
     srcOf: function (slug) {
       var v = read(), t = v.tunes[slug]; if (!t || !t.scanId) return null;

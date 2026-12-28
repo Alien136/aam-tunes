@@ -1205,7 +1205,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.21 · 2026-12-28 04:53 UTC (after 7ac922a)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.21 · 2026-12-28 05:09 UTC (after 5fdff10)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -1347,12 +1347,12 @@ function aamBoot(TUNE) {
   // [bar, quarter-note beats in a bar, kind] from each change on; kind is "6/8", "3/8", "9/8", "12/8", "2/2", or "" for beats that are quarter notes.
   // BL: the beats in each bar. BKIND: its kind. B0: the beats before it. BT(k): the tick bar k starts on. barOfTick(t): the bar at a tick.
   // A tune with no meters has every bar BPB long, and BT(k) is (k + LEAD) * BAR as it always was.
-  var METERS = Array.isArray(TUNE.meters) && TUNE.meters.length ? TUNE.meters : null, BL = [], BKIND = [], B0 = [0];
+  var METERS = Array.isArray(TUNE.meters) && TUNE.meters.length ? TUNE.meters : null, BL = [], BLP = [], BKIND = [], B0 = [0];
   (function () {
     var mi = 0, cur = [0, BPB, PULSE ? TUNE.time : ""];
-    for (var k = 0; k < NB; k++) { while (METERS && mi < METERS.length && METERS[mi][0] <= k) cur = METERS[mi++]; BL.push(+cur[1] > 0 ? +cur[1] : BPB); BKIND.push(cur[2] || ""); B0.push(B0[k] + BL[k]); }
+    for (var k = 0; k < NB; k++) { while (METERS && mi < METERS.length && METERS[mi][0] <= k) cur = METERS[mi++]; var pl = +cur[1] > 0 ? +cur[1] : BPB, lg = TUNE.longs && +TUNE.longs[k]; BLP.push(pl); BL.push(lg > 0 ? lg : pl); BKIND.push(cur[2] || ""); B0.push(B0[k] + BL[k]); }
   })();
-  var BL0 = BL[0] || BPB, BLZ = BL[NB - 1] || BPB, T0 = Math.round(LEAD * Math.max.apply(null, BL.concat(BPB)) * PPQ);   // the lead-in is as long as two of the longest bars, so any bar has room for its count-in
+  var BL0 = BLP[0] || BPB, BLZ = BLP[NB - 1] || BPB, T0 = Math.round(LEAD * Math.max.apply(null, BLP.concat(BPB)) * PPQ);   // the lead-in is as long as two of the longest bars, so any bar has room for its count-in
   if (!METERS) T0 = LEAD * BAR;
   var BT = function (k) { return Math.round(T0 + (k < 0 ? k * BL0 : k >= NB ? B0[NB] + (k - NB) * BLZ : B0[k]) * PPQ); };
   var barOfTick = function (t) {
@@ -3192,7 +3192,7 @@ function aamBoot(TUNE) {
     }
     if (SEQ) { var pm = measures; measures = []; SEQ.forEach(function (j, k) { if (pm[j]) measures[k] = pm[j]; }); }
     if (HIDE.indexOf("names") < 0) chordNames(svg, state.view, lineY);
-    if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
+    if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = unitsFor(state.view)[0].length > 1 ? 0 : AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
     // grey passing tones and blue lick notes, as in the PDF
     var sec = TUNE.sections.filter(function (s) { return s.id === state.view; })[0];
     var marks = sec ? sec.abc.marks.join("") : "", notes = q(".abcjs-note.abcjs-v0");
@@ -4070,7 +4070,7 @@ function aamBoot(TUNE) {
     var T = Tone.Transport, sb = startBar(), ls = BT(sb);
     state.start = ls; state.pass = 1; armEnd(); keyAtStart = keyState.key; armCycle();
     // the count-in is two bars of the bar the music starts on: its length, its clicks
-    var cl = BL[sb] || BPB, cp = pulsesOf(cl, BKIND[sb] || ""), from = state.countin ? ls - Math.round(LEAD * cl * PPQ) : ls;
+    var cl = BLP[sb] || BPB, cp = pulsesOf(cl, BKIND[sb] || ""), from = state.countin ? ls - Math.round(LEAD * cl * PPQ) : ls;
     state.cin = { from: from, len: cl, P: cp };
     if (state.countin) {   // side-stick count-in: one bar spread out, one bar on every beat (on every pulse in 6/8 and cut time); with the metronome on, its click on every pulse of both bars
       var cin = (BKIND[sb] ? [0] : cl === 4 ? [0, 2] : [0]).concat(cp.map(function (q) { return cl + q; })), gate = { on: true };
@@ -4741,7 +4741,7 @@ var AAM_MINE = (function () {
   function writeBars(M, onlyK, order) {
     var raw = onlyK !== undefined, loose = M.loose, chrom = M.chrom;
     var ks = {}, prev = {}, cur = {}, alt = {}, held = null, pos = 0, lastF = null, lastM = "";
-    var out = { abc: [], lh: [], marks: [], ev: [], evl: [], meters: [], blen: [], rough: [], bpb0: 0, time0: "", map: [], total: 0 };
+    var out = { abc: [], lh: [], marks: [], ev: [], evl: [], meters: [], blen: [], longs: null, rough: [], bpb0: 0, time0: "", map: [], total: 0 };
     var setKey = function (f) { ks = {}; "FCGDAEB".slice(0, Math.max(f, 0)).split("").forEach(function (l) { ks[l] = 1; }); "BEADGCF".slice(0, Math.max(-f, 0)).split("").forEach(function (l) { ks[l] = -1; }); };
     var spell = function (step, a, oct) {                    // an accidental is written when it differs from the key or from earlier in the bar, and is restated in the next bar
       var k = ks[step] || 0, id = step + oct, pre = "";
@@ -4837,13 +4837,13 @@ var AAM_MINE = (function () {
       if (pink) (b.dy || []).forEach(function (x) { if (LOUD[x[1]]) loud = LOUD[x[1]]; });
       return { rh: res[0], lh: res[1], mk: mk };
     };
-    var pushBar = function (b, k, s, mk, keyPre, sl) {          // the bar goes on the pile, with a new time signature drawn where the meter changes
+    var pushBar = function (b, k, s, mk, keyPre, sl, len) {          // the bar goes on the pile, with a new time signature drawn where the meter changes
       var bpb = b.bpb, time = b.kind, mPre = "", empty = L32[bpb * 8] !== undefined ? "z" + L32[bpb * 8] : rests(bpb);
       if (k === 0) { out.bpb0 = bpb; out.time0 = time; lastM = bpb + time; out.meters.push([0, bpb, time, b.sig]); }
       else if (bpb + time !== lastM) { lastM = bpb + time; out.meters.push([k, bpb, time, b.sig]); mPre = "[M:" + (b.sig === "2/2" ? "C|" : b.sig) + "] "; }
-      out.abc.push(keyPre + mPre + (s.replace(/\s+/g, " ").trim() || empty)); out.marks.push(mk); out.blen.push(bpb);
+      out.abc.push(keyPre + mPre + (s.replace(/\s+/g, " ").trim() || empty)); out.marks.push(mk); if (len > 0 && Math.abs(len - bpb) > 0.005) { out.longs = out.longs || {}; out.longs[k] = Math.round(len * 1e4) / 1e4; } else len = bpb; out.blen.push(len);
       if (sl !== undefined) out.lh.push(keyPre + mPre + (sl || empty));
-      pos += bpb;
+      pos += len;
     };
     var ord = raw ? M.bars.map(function (_, i) { return i; }) : order || orderOf(M.bars); out.ord = ord;
     var ink = raw || M.piano ? null : pairInk(M.bars), loud = 90;      // (Fix notes shows a bar's notes alone: raw)
@@ -4851,7 +4851,7 @@ var AAM_MINE = (function () {
       var b = M.bars[bi];
       if (raw) { if (bi !== onlyK) return; k = bi; }
       var ferms = loose && b.it.filter(function (x) { return (x.ar || []).indexOf("!fermata!") >= 0; }).length > 1, arOf = function (it) { return (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j && !(ferms && x === "!fermata!"); }).sort(function (x, y) { return (x === ".") - (y === "."); }).join(""); };      // two fermatas in one bar of a photo: tenuto lines or dots read wrong (27 Dec 2026, a student's Mercy, Mercy, Mercy). They are not drawn
-      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, keyPre = "", map = [], total = sumOf(items);
+      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, barLen = 0, keyPre = "", map = [], total = sumOf(items);
       prev = alt; cur = {}; alt = {};
       if (raw) { prev = {}; setKey(b.f); }
       else if (k === 0) setKey(b.f);                                                                 // the key the piece opens in names the tune
@@ -4865,14 +4865,12 @@ var AAM_MINE = (function () {
         else if (!loose) throw plain("Bar " + no + " adds up to " + (Math.round(total * 100) / 100) + " beats, not " + bpb + ". Check that bar in your notation app.");
         else {                                                                                      // a scanned bar that does not add up is kept as well as it can be, and named under the music
           flag(k);
-          if (total > bpb) { var acc = 0, keepn = []; items.forEach(function (x) { if (acc + x.d <= bpb + 0.01) { keepn.push(x); acc += x.d; } }); items = keepn; total = sumOf(items); }
-          if (total < bpb - 0.01) tail = bpb - total;
+          if (total > bpb) barLen = total;                                                          // too many beats: every note stays on the page and sounds, and the bar lasts as long as they do
+          else tail = bpb - total;
         }
         if (Math.abs(Math.round((pad + tail) * 8) - (pad + tail) * 8) > 0.01) {
           if (!loose) throw plain("Bar " + no + " is a pick-up of a length the player cannot read.");
-          items = items.slice();
-          while (items.length && Math.abs(Math.round((bpb - sumOf(items)) * 8) - (bpb - sumOf(items)) * 8) > 0.01) items.pop();   // back to a length that rests can fill
-          if (pad) pad = bpb - sumOf(items); else tail = bpb - sumOf(items);
+          if (pad) { pad = Math.floor(pad * 8 + 0.01) / 8; barLen = pad + total; } else tail = Math.floor(tail * 8 + 0.01) / 8;      // the rests that can be written; no note goes to make room for them
         }
       }
       if (pad) { s = rests(pad) + " "; t = pad; pieces(Math.round(pad * 8)).forEach(function () { map.push(-1); }); }
@@ -4922,7 +4920,7 @@ var AAM_MINE = (function () {
       }
       if (tail) { s += " " + rests(tail); pieces(Math.round(tail * 8)).forEach(function () { map.push(-1); }); }
       if (raw) { out.abc = s.replace(/\s+/g, " ").trim(); out.map = map; out.total = total; return; }
-      pushBar(b, k, s, mk, keyPre);
+      pushBar(b, k, s, mk, keyPre, undefined, barLen);
     });
     return out;
   }
@@ -6071,6 +6069,7 @@ var AAM_MINE = (function () {
     if (inst) tune.instrument = inst;
     if (bpb0 !== 4 && bpb0 === Math.round(bpb0)) tune.meter = [bpb0, 4];
     if (meters.length > 1 || ["", "6/8", "2/2"].indexOf(time0) < 0) tune.meters = meters.map(function (m) { return [m[0], m[1], m[2]]; });   // the player's bar table (see BL in the player): only a piece that needs it has one
+    if (W.longs) tune.longs = W.longs;
     if (time0) tune.time = time0;                            // the click falls on the dotted quarter in 6/8 and on the half note in cut time
     return { tune: tune, notes: notes, model: M };
   }
@@ -6132,7 +6131,7 @@ var AAM_MINE = (function () {
     // ---- Fix notes (7 Dec 2026): a scan's reading, put right by hand. The page's fixer works on a copy of the reading (srcOf), shows one bar
     // at a time (barView), changes it with the operations in fix, and saveFix writes the tune again from the changed reading.
     padOf: function (slug) {                               // how many of the first bar's rests are the player's own, filling a pick-up bar to its full length: they keep the count but are not drawn (27 Dec 2026: the page showed rests the photo and Fix notes did not have)
-      var v = read(), M = v.src && v.src[slug], b = M && !M.piano && M.bars && M.bars[0]; if (!b || !b.it || !b.it.length) return 0; var tot = b.it.reduce(function (x, i) { return x + i.d; }, 0), n = Math.round((b.bpb - tot) * 8); return n > 0 && Math.abs((b.bpb - tot) * 8 - n) < 0.01 ? pieces(n).length : 0;
+      var v = read(), M = v.src && v.src[slug], b = M && !M.piano && M.bars && M.bars[0]; if (!b || !b.it || !b.it.length ) return 0; var tot = b.it.reduce(function (x, i) { return x + i.d; }, 0), n = Math.round((b.bpb - tot) * 8); return n > 0 && Math.abs((b.bpb - tot) * 8 - n) < 0.01 ? pieces(n).length : 0;
     },
     srcOf: function (slug) {
       var v = read(), t = v.tunes[slug]; if (!t || !t.scanId) return null;
@@ -6168,7 +6167,8 @@ var AAM_MINE = (function () {
     },
     renew: function () {
       var v = read(), n = 0;
-      (v.order || []).forEach(function (sl) { var t = v.tunes[sl], M = v.src && v.src[sl]; if (!t || !t.road || t.seq || !M) return; try { var r = build(M); r.tune.slug = sl; if (t.scanId) r.tune.scanId = t.scanId; v.tunes[sl] = r.tune; n++; } catch (e) {} });
+      (v.order || []).forEach(function (sl) { var t = v.tunes[sl], M = v.src && v.src[sl]; if (!t || !M || !(t.road && !t.seq || !t.longs && !M.piano && (M.bars || []).some(function (b) { return b.it && b.it.reduce(function (x, i) { return x + i.d; }, 0) > b.bpb + 0.01; }))) return;      // (and a tune kept from before 28 Dec 2026 whose too-long bars lost their last notes)
+        try { var r = build(M); r.tune.slug = sl; if (t.scanId) r.tune.scanId = t.scanId; v.tunes[sl] = r.tune; n++; } catch (e) {} });
       if (n) write(v); return n;
     },
     fix: (function () {

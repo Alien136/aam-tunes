@@ -10,6 +10,8 @@ moves that block under the new version when Alex says "ship".
 ## 28 Dec 2026 · v1.21, live: sounds on a slow connection, and practice without a microphone
 - Play was stuck on "Loading sounds" on a student's laptop. Each sound file had twelve seconds and was then asked for again from the start, so on a slow line none ever arrived. Now: the loading begins when the page opens, a file may take its time, what arrived is kept on the device, and Play starts within about six seconds in any case with a plain built-in piano until the recordings are here. New check: tools/check_slow.js (12).
 - A student whose computer blocks the microphone gets her homework credit by playing with Play for the minutes asked. The line says "Practiced with the band", and the teacher also reads "Not heard by the app".
+- Fix notes and the page now always show the same notes. A scanned bar with too many beats used to lose its last notes on the page (and in the sound) while Fix notes showed them; now every note stays and the bar lasts as long as they do. Pieces scanned before get theirs back when they are opened.
+- A block of rests at the start of a scan was invisible when its first rest was read too short (since v1.20). It shows again.
 - Test copy only: the page listens while they practice (tools/check_auto.js, 42), quarters, eighths and sixteenths on the Welcome Booklet's scale pages (tools/check_rhythm.js, 38), Fix notes as a slim strip under a full page of music, with the time signature by hand (tools/check_fixer.js, 26), and too-long scanned bars that keep all their notes.
 
 ## 27 December 2026 (live): Keep, New goal and Drop on My students answer, and every tap is stored
