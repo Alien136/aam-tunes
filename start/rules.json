@@ -136,17 +136,17 @@
    "name": "Your first notes",
    "lines": [
     {
-     "t": "Long tones: B, A and G. Hold each one steady for four counts.",
+     "t": "Long tones: B, A and G.",
      "slug": "sax-beginner-{e}-long-tones-b-a-and-g",
      "min": 3
     },
     {
-     "t": "Stepping down, stepping up. The same three notes, one after the other.",
+     "t": "Stepping down, stepping up.",
      "slug": "sax-beginner-{e}-stepping-down-stepping-up",
      "min": 3
     },
     {
-     "t": "Hot Cross Buns. Your first tune.",
+     "t": "Your first tune: Hot Cross Buns.",
      "slug": "sax-beginner-{e}-hot-cross-buns",
      "min": 3,
      "pass": 70

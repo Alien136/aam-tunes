@@ -19,10 +19,11 @@ async function open(b, app, o = {}) {
   await ctx.addInitScript(() => { try { localStorage.setItem("aam-tour", "1"); } catch (e) {} });
   if (o.seed) await ctx.addInitScript(o.seed, o.seedArg);
   const text = rel => { let t = fs.readFileSync(path.join(ROOT, rel), "utf8"); const f = (o.patch || {})[rel]; if (f) { const n = f(t); if (n === t) throw new Error("the patch changed nothing in " + rel); t = n; } return t; };
-  await ctx.route("**/*", r => {
+  await ctx.route("**/*", async r => {
     const u = new URL(r.request().url()), send = rel => { const f = path.join(ROOT, rel); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: "", headers: H }); const e = path.extname(f); return r.fulfill({ body: e === ".html" || e === ".js" ? text(rel) : fs.readFileSync(f), contentType: TYPE[e] || "text/plain; charset=utf-8", headers: H }); };
     if (u.hostname === "alexattardmusic.com") { const a = Object.values(APP).find(x => u.pathname.startsWith(x[0])); return r.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + (a ? fs.readFileSync(path.join(ROOT, a[1]), "utf8") : "") + (o.header ? "<script>" + text(o.live ? "release/account-header.js" : "account/header.js") + "</script>" : "") }); }
     if (u.hostname === "raw.githubusercontent.com") return send(u.pathname.replace(/^\/[^/]+\/[^/]+\/[^/]+\//, ""));
+    if (o.service && u.hostname.endsWith(".run.app")) { const a = await o.service(u.pathname, r.request()); return r.fulfill({ status: a.status || 200, contentType: "application/json", headers: H, body: JSON.stringify(a.body || {}) }); }      // a stand-in for our own service
     if (u.pathname === "/generate_204") return r.fulfill({ status: 204, headers: H });
     if (u.hostname === "www.gstatic.com" && /firebase-(app|auth|firestore|storage)\.js$/.test(u.pathname)) return send("tools/test_fb/" + path.basename(u.pathname));
     if (u.hostname === "cdn.jsdelivr.net" && u.pathname.startsWith("/npm/")) { const f = path.join(NM, u.pathname.replace(/^\/npm\/([^@/]+)@[^/]+/, "$1")); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: "application/javascript", headers: H }) : r.abort(); }

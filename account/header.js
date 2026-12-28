@@ -195,7 +195,9 @@
     hwCss(); var b = el("div", "aam-days"), t = day(); b.setAttribute("role", "img"); b.setAttribute("aria-label", "Done on " + (hwTally(it, date) || "0 days this week"));
     hwWeek(date).forEach(function (d) { var on = (it.days || []).indexOf(d) >= 0, i = el("i", (on ? "on" : "") + (d === t ? " now" : "") + (d > t ? " later" : "")), L = "SMTWTFS".charAt(new Date(d + "T12:00:00").getDay()); i.appendChild(el("b", "", on ? "\u2713" : "")); i.appendChild(el("span", "", L)); b.appendChild(i); }); return b;
   }
-  var hwGet = function () { var h = signedHere() ? jget("aam-hw") : null; if (!h || !h.id || !h.items || !h.items.length) return null; h.items = h.items.map(hwView); return h; };
+  // The first plan (28 Dec 2026, start/start.html): someone who left an email practices at once, and has a day and a half to confirm it. Until then the plan and its ticks live on this device.
+  var planHere = function () { var f = jget("aam-first"); return !!(f && f.email && f.plan && Date.now() - (f.joined || 0) < 1296e5); };
+  var hwGet = function () { var h = signedHere() || planHere() ? jget("aam-hw") : null; if (!h || !h.id || !h.items || !h.items.length) return null; h.items = h.items.map(hwView); return h; };
   var hwKey = function (h, i) { return h.id + "_" + i; };
   var free = function (it) { return !it.go || it.go.to === "scan"; };                     // a line that names no tune: any tune or scan can be it
   function hwLine(tool, label) {                           // -> the line's number, or -1. label: the tune's slug, with "--<key>" on an exercise that goes through the keys
@@ -264,13 +266,15 @@
   }
   function hwList() {                                      // the newest planner from the account, kept on the device -> it, or what the device had
     return me().then(function (u) {
-      var had = hwGet(); if (!u || (had && /^sample-/.test(had.id) && Date.now() - had.at < 864e5)) return had;      // the sample planner of the test copy stays for a day
+      var had = hwGet(); var first = had && had.id === "sample-first" ? jget("aam-first") : null; if (!u || (had && !first && /^sample-/.test(had.id) && Date.now() - had.at < 864e5)) return had;      // the sample planner of the test copy stays for a day
       return fb.then(function (o) {
         var F = o.F, em = String(u.email || "").toLowerCase();
         return F.getDocs(F.query(F.collection(o.db, "planners"), F.where("email", "==", em))).then(function (qs) {
           var all = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
           all.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
-          var p = all[0]; if (!p) { localStorage.removeItem("aam-hw"); return null; }
+          var p = all[0]; if (first && !p) return planMake(u, first).then(function (ok) { return ok ? hwList() : had; });      // a confirmed student with a first plan on this device and none in the account
+          if (!p) { localStorage.removeItem("aam-hw"); return null; }
+          if (first) { localStorage.removeItem("aam-hw"); if (p.auto && !first.moved) return planMove(o, p, had, first).then(hwList); }
           var n = Math.max(1, Math.min(28, Math.round((Date.now() - new Date(p.date + "T00:00:00").getTime()) / 86400000) + 2)), list = []; for (var i = 0; i < n; i++) list.push(day(Date.now() - i * 86400000));
           return Promise.all(list.map(function (d) { return F.getDoc(F.doc(o.db, "users", u.uid, "days", d)).then(function (x) { return x.exists() ? x.data().hw || {} : {}; }, function () { return {}; }); })).then(function (rows) {
             var secs = {}; (p.items || []).forEach(function (_, i) { ["", "h"].forEach(function (x) { secs[i + x] = rows.reduce(function (a, r) { return a + (+r[p.id + "_" + i + x] || 0); }, 0); }); });
@@ -279,6 +283,19 @@
         });
       });
     }).catch(function () { return hwGet(); });
+  }
+  // The service makes the plan in the account from the same rules (scan/app.py, /plan-first), once. -> true when it is there. An older service (404) or no connection: the plan stays on this device.
+  function planMake(u, f) {
+    if (planMake.off) return Promise.resolve(false); var r = {}; ["door", "who", "goal", "song", "inst", "level", "read", "weak", "style", "nps"].forEach(function (k) { r[k] = f[k]; });
+    return u.getIdToken().then(function (tok) { var fd = new FormData(); fd.append("token", tok); fd.append("date", (f.plan || {}).date || day()); fd.append("result", JSON.stringify(r)); if (/[?&]beta(=|&|$)/.test(location.search)) fd.append("test", "1"); return fetch(SERVICE + "/plan-first", { method: "POST", body: fd, keepalive: true }); })
+      .then(function (x) { return x.ok ? x.json() : null; }).then(function (j) { if (!j || !j.ok || !j.id) planMake.off = true; return !!(j && j.ok && j.id); }, function () { planMake.off = true; return false; });
+  }
+  function planMove(o, p, had, f) {                        // what was practiced before the email was confirmed goes along: the ticks on the lines, the minutes onto today
+    var raw = (had && had.items) || [], items = (p.items || []).map(function (it, i) { var w = raw[i], n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); if (w && w.t === it.t) { if ((w.days || []).length) n.done = true; ["how", "best", "bpm", "n", "clean", "from", "days", "nd", "pd", "tk"].forEach(function (k) { if (w[k]) n[k] = w[k]; }); } return n; });
+    return o.F.updateDoc(o.F.doc(o.db, "planners", p.id), { items: items }).then(function () {
+      var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}; Object.keys((had && had.secs) || {}).forEach(function (i) { if (had.secs[i] > 0) d[p.id + "_" + i] = (d[p.id + "_" + i] || 0) + had.secs[i]; });
+      Object.keys(q).forEach(function (k) { Object.keys(q[k]).forEach(function (x) { if (x.indexOf("sample-first_") === 0) { var y = p.id + x.slice(12); q[k][y] = (q[k][y] || 0) + q[k][x]; delete q[k][x]; } }); });
+      jput("aam-hw-q", q); f.moved = p.id; jput("aam-first", f); });
   }
   function hwKeep(all, secs, now) {                             // all: the planners, newest first
     var p = all[0], slugs = [], h0 = jget("aam-hw"); if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
@@ -703,7 +720,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) hwMidnight(); }); window.addEventListener("aam-hw-tick", hwMidnight);
   // theory, ear training and sight-reading: the same bar above the app, when the newest planner has a line for it
   function hwAppBar() {
-    if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere()) return;
+    if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere() && !planHere()) return;
     var tries = 0, wait = setInterval(function () {
       var root = document.getElementById(PAGE_TOOL === "sight" ? "aam-sight" : "aam-cards"); if (!root && ++tries < 60) return; clearInterval(wait); if (!root) return;
       var box = document.getElementById("aam-hw-app") || el("div"), at = -1; box.id = "aam-hw-app"; box.hidden = true; root.parentNode.insertBefore(box, root);
@@ -866,8 +883,24 @@
     b.appendChild(s); b.appendChild(h); b.appendChild(a); return b;
   }
 
+  // An account from an email address alone (28 Dec 2026, Alex: "when they press practice they need an email"). The password is made here, long and random, and nobody keeps it: "Forgot password" sets one later.
+  // -> { state: "new" } or { state: "has" } (that address has an account). The email that goes out confirms the address and opens the plan.
+  function join(email, f) {
+    var b = new Uint8Array(24); crypto.getRandomValues(b); var pass = "aA1-" + [].map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return load().then(function (o) { return o.A.createUserWithEmailAndPassword(o.auth, email, pass).then(function (c) {
+      return o.A.updateProfile(c.user, { displayName: "there" }).catch(function () {}).then(function () { return planMake(c.user, f); }).then(function (ok) { if (ok) return; planMake.off = false;      // the plan's own email went with it; from an older service, the plain confirmation goes out
+        return c.user.getIdToken(true).then(function (tok) { var fd = new FormData(); fd.append("kind", "verify"); fd.append("token", tok); if (/[?&]beta(=|&|$)/.test(location.search)) fd.append("test", "1"); return fetch(SERVICE + "/account-mail", { method: "POST", body: fd, keepalive: true }); }).then(function (r) { if (!r.ok) throw new Error("mail"); }).catch(function () { return o.A.sendEmailVerification(c.user).catch(function () {}); }); })
+        .then(function () { return { state: "new" }; });
+    }, function (e) { if (e && e.code === "auth/email-already-in-use") return { state: "has" }; throw e; }); });
+  }
+  function joined() {                                      // has the address been confirmed since? -> true: this device is signed in from now on
+    if (signedHere()) return Promise.resolve(true);
+    return load().then(function (o) { var u = o.auth.currentUser; return new Promise(function (r) { if (u) return r(u); var off = o.A.onAuthStateChanged(o.auth, function (x) { r(x); if (off) off(); }); }); })
+      .then(function (u) { return !u ? false : u.reload().then(function () { if (!u.emailVerified) return false; return u.getIdToken(true).then(function () { if (!claim(u.uid)) return false; user = u; try { localStorage.setItem("aam-acct", "1"); } catch (e) {} fire("aam-acct-user"); if (window.__aamHeader) window.__aamHeader(); return true; }); }); }).catch(function () { return false; });
+  }
+
   var API = {
-    v: 1,
+    v: 1, join: join, joined: joined, wake: function () { try { fetch(SERVICE + "/").catch(function () {}); } catch (e) {} },
     levels: levels, levelsLoad: levelsLoad, path: path, levelSeen: function (k, v) { lvAcct[k] = Math.max(lvAcct[k] || 0, +v || 0); },
     busy: function (tool, what, on, label) { var k = tool + ":" + what; if (on) busy[k] = { tool: tool, label: label || "" }; else delete busy[k]; },
     count: function (what) { add(what, 1); if (user) flush(); },

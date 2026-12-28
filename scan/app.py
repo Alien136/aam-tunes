@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=35, kinds=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=36, kinds=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1354,6 +1354,88 @@ def account_planners_delete_route():
     return cors(jsonify(ok=True, deleted=n))
 
 
+# ---- The first plan (28 Dec 2026, Alex: "level the person and give them a free planner"). The level test on the site (start/start.html) sends what it found; the plan is made here from the same
+# rules file (start/rules.json), never from the words of whoever calls. One for each account, and none for a student who already has a planner. No AI is involved.
+START_URL = os.environ.get("AAM_START", "https://raw.githubusercontent.com/Alien136/aam-tunes/main/start/rules.json")
+_start = {"at": 0.0, "rules": None}
+
+
+def start_rules():
+    with _lock:
+        if time.time() - _start["at"] > 600:
+            try: _start.update(rules=json.load(urllib.request.urlopen(START_URL, timeout=15)), at=time.time())
+            except Exception:
+                if not _start["rules"]: raise
+        return _start["rules"]
+
+
+def first_result(raw):
+    """What the test found, checked field by field. Raises ValueError."""
+    r = json.loads(raw or "{}"); R = start_rules()
+    if not isinstance(r, dict): raise ValueError("result")
+    one = lambda k, allowed: r.get(k) if r.get(k) in allowed else (_ for _ in ()).throw(ValueError(k))
+    num = lambda k, hi: min(hi, max(0, float(r.get(k) or 0)))
+    song = re.sub(r"\s+", " ", str(r.get("song") or "")).strip()[:60]
+    if re.search(r"[<>@]|https?:|www\.|\.(com|net|org|ru|cn)\b", song, re.I): song = ""          # a name, never a link
+    return {"door": one("door", [d["id"] for d in R["doors"]]), "who": one("who", [w["id"] for w in R["who"]]), "goal": one("goal", [g["id"] for g in R["goals"]]), "inst": one("inst", ["alto", "tenor"]),
+            "level": int(num("level", 8)), "read": int(num("read", 8)), "weak": r.get("weak") if r.get("weak") in ("notes", "speed") else "", "style": r.get("style") if r.get("style") in ("classical", "jazz") else "", "nps": round(num("nps", 12), 2), "song": song}
+
+
+def first_items(x):
+    """The lines of the first week: the same as make() in start/start.html (tools/check_firstplan_api.py compares the two)."""
+    R, G = start_rules(), start_rules()["goal"]; half = lambda v: int(v / 2 + .5) * 2                 # to an even number, a half goes up
+    b = R["bands"][0] if x["door"] == "never" else next(b for b in R["bands"] if b.get("levels") and b["levels"][0] <= x["level"] <= b["levels"][1] and (not b.get("style") or b["style"] == (x["style"] or "classical")))
+    behind = x["door"] != "never" and x["read"] < x["level"]; rows = []
+    for l in b["lines"]:
+        if l.get("weak"): l = R["weak"]["reading" if behind else "else"]
+        if l.get("app"): rows.append({"t": l["t"], "done": False, "go": {"to": "app", "app": l["app"]}}); continue
+        go = {"to": "tune", "slug": l["slug"].replace("{e}", x["inst"]), "min": l["min"]}; row = {"t": l["t"], "done": False, "go": go}
+        if l.get("pass"): go["pass"] = min(l["pass"], 70) if x["door"] == "back" else l["pass"]
+        if l.get("per") and x["nps"]:
+            v = x["nps"] * 60 / l["per"] * (G["notes"] if x["weak"] == "notes" else G["speed"] if x["weak"] == "speed" else G["fine"]) * (G["back"] if x["door"] == "back" else 1)
+            go["bpm"] = max(50, min(160, half(v))); row["from"] = max(40, half(go["bpm"] * .8))
+        rows.append(row)
+    if x["song"] and x["door"] != "never":
+        o = {"t": R["song"]["band" if x["goal"] == "band" else "t"].replace("{s}", x["song"]), "done": False, "go": {"to": "scan", "min": R["song"]["min"], "pass": R["song"]["pass"]}}
+        k = max([i for i, l in enumerate(b["lines"]) if l.get("pass")] or [-1])
+        if k < 0: rows.insert(len(rows) - 1, o)
+        else: rows[k] = o
+    return rows
+
+
+@app.route("/plan-first", methods=["POST", "OPTIONS"])
+def plan_first_route():
+    """token (the student's own sign-in) + result (what the level test found) + date. Makes the first planner in their account, once. A brand-new account gets one email: it confirms the address and opens the plan.
+    An unconfirmed address can't read the planner: the database rules see to that."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    tok = str(request.form.get("token") or "").strip()
+    if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+    x = fbx()
+    try: info = x["auth"].verify_id_token(tok)
+    except Exception: return no("Sign in again, then try once more.", 401)
+    email, uid = str(info.get("email") or "").strip().lower(), str(info.get("uid") or info.get("user_id") or "")
+    if not EMAIL_RE.match(email) or len(email) > 254 or not re.match(r"^[A-Za-z0-9]{1,60}$", uid.replace("-", "")): return no("Sign in first.", 401)
+    if len(request.form.get("result") or "") > 3000: return no("That result isn't one the page makes.")
+    try: r = first_result(request.form.get("result")); rows = first_items(r)
+    except (ValueError, TypeError, KeyError, StopIteration): return no("That result isn't one the page makes.")
+    except Exception as e: print("first plan failed (%s)" % type(e).__name__, flush=True); return no("The plan could not be made just now.", 502)
+    date, now = str(request.form.get("date") or ""), datetime.date.today()
+    if date not in [(now + datetime.timedelta(days=k)).isoformat() for k in (-1, 0, 1)]: date = now.isoformat()      # the student's own day
+    plans, pid = x["db"].collection("planners"), "first-" + uid; ref = plans.document(pid)
+    if not ref.get().exists:
+        if any(True for _ in plans.where("email", "==", email).stream()): return cors(jsonify(ok=True, id=None, has=True))          # a student with homework from Alex keeps that
+        ref.set({"email": email, "student": "", "date": date, "title": "Your first week", "teacher": "Alex Attard Music", "items": rows, "path": "", "seen": False, "auto": True, "result": r, "created": x["fs"].SERVER_TIMESTAMP})
+        print("first plan made: %s level %d" % (r["door"], r["level"]), flush=True)                                             # never the address
+    sent = False
+    if MS_KEY and not info.get("email_verified"):
+        stop = mail_brake(email)
+        if stop: return no(*stop)
+        try: sent = first_mail(email, r["who"], rows, action_link("verify", x["auth"].generate_email_verification_link(email)))
+        except Exception as e: print("first plan mail failed (%s)" % type(e).__name__, flush=True)
+        if not sent: mail_unbrake(); return no("The email could not be sent just now.", 502)
+    return cors(jsonify(ok=True, id=pid, mailed=sent))
+
+
 # ---- Accounts (21 Dec 2026). A signed-in student with a confirmed email gets the free scanner without the emailed link: the sign-in
 # token is checked here and the same pass as the email would carry comes back (same daily limit per address). The teacher reads a
 # student's practice minutes (users/<uid>/days, written by the account core in account/header.js) with tools/send_planner.py --usage.
@@ -1396,6 +1478,46 @@ def acct_mail(kind, email, name, link):
     return mail(ACCT_FROM, email, subject, text, html)
 
 
+def mail_brake(email):
+    """Counts one account email to this address, from this caller, today -> None, or (what to say, status) when it is too many."""
+    hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
+    ke, ki, kd = (hour, "ae:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "ai:" + caller()), ("d", day)
+    kw = ("d", day, ke[1])                                    # this address, today
+    with _lock:
+        for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
+        if _asked.get(ke, 0) >= 4 or _asked.get(ki, 0) >= 12 or _asked.get(kw, 0) >= 8: return "We just sent you a few. Check your inbox and spam folder; you can ask again in an hour.", 429
+        if _asked.get(kd, 0) >= MAILS_PER_DAY: return "No more emails today.", 503                 # the page then uses Google's own email
+        for k in (ke, ki, kd, kw): _asked[k] = _asked.get(k, 0) + 1
+
+
+def mails_today(): return _asked.get(("d", time.strftime("%Y-%m-%d", time.gmtime())), 0)
+
+
+def mail_unbrake():                                           # it did not go out after all: today's total gives it back
+    kd = ("d", time.strftime("%Y-%m-%d", time.gmtime()))
+    with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+
+
+def action_link(kind, raw):
+    """Google's link turned into one that opens the My account page, or "" when there is no code in it."""
+    code = (urllib.parse.parse_qs(urllib.parse.urlparse(raw).query).get("oobCode") or [""])[0]
+    return code and ACCT_LINK + "?mode=" + ("verifyEmail" if kind == "verify" else "resetPassword") + "&oobCode=" + urllib.parse.quote(code, safe="") + ("&beta" if request.form.get("test") == "1" else "")
+
+
+def first_mail(email, who, rows, link):
+    """'Your first week is ready': one email, which also confirms the address. Only our own words: nothing the caller typed."""
+    if not link: return False
+    mins = sum(r["go"].get("min", 5) for r in rows)
+    subject, line = ("Their first week is ready", "Their first week is ready: %d things to practice, about %d minutes a day.") if who == "child" else ("Your first week is ready", "Your first week is ready: %d things to practice, about %d minutes a day.")
+    line = line % (len(rows), mins); after = ("Tap Practice beside each line and it opens. This button also confirms your email, so the plan is kept.", "On another device, open alexattardmusic.com/account and tap Forgot password to choose one.", "If you did not ask for this, ignore this email.")
+    text = "\n\n".join(("Hi,", line, link) + after + ("Alex Attard\nhttps://alexattardmusic.com",))
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    html = ("<div style=\"font:16px/1.55 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#15181D;max-width:520px\"><p>Hi,</p><p>%s</p><p style=\"margin:26px 0\"><a href=\"%s\" style=\"display:inline-block;"
+            "background:#E2B552;color:#15181D;font-weight:700;padding:14px 26px;border-radius:999px;text-decoration:none\">Open %s plan</a></p><p>%s</p><p style=\"color:#5B6470;font-size:14px\">%s</p><p style=\"color:#5B6470;font-size:14px\">%s</p>"
+            "<p>Alex Attard<br><a href=\"https://alexattardmusic.com\" style=\"color:#0C77BA\">alexattardmusic.com</a></p></div>" % (esc(line), esc(link), "the" if who == "child" else "my", esc(after[0]), esc(after[1]), esc(after[2])))
+    return mail(ACCT_FROM, email, subject, text, html)
+
+
 @app.route("/account-mail", methods=["POST", "OPTIONS"])
 def account_mail_route():
     """kind=verify + token (the student's own sign-in): mails the confirmation link. kind=reset + email: mails a new-password link; the
@@ -1414,29 +1536,21 @@ def account_mail_route():
     elif kind == "reset": email = str(request.form.get("email") or "").strip().lower()
     else: return no("Say which email: verify or reset.")
     if len(email) > 254 or not EMAIL_RE.match(email): return no("That does not look like an email address. Check it and try again.")
-    hour, day = int(time.time() // 3600), time.strftime("%Y-%m-%d", time.gmtime())
-    who = caller()
-    ke, ki, kd = (hour, "ae:" + hashlib.sha256(email.encode()).hexdigest()), (hour, "ai:" + who), ("d", day)
-    kw = ("d", day, ke[1])                                    # this address, today
-    with _lock:
-        for k in [k for k in _asked if k[0] not in (hour, "d") or (k[0] == "d" and k[1] != day)]: del _asked[k]
-        if _asked.get(ke, 0) >= 4 or _asked.get(ki, 0) >= 12 or _asked.get(kw, 0) >= 8: return no("We just sent you a few. Check your inbox and spam folder; you can ask again in an hour.", 429)
-        if _asked.get(kd, 0) >= MAILS_PER_DAY: return no("No more emails today.", 503)                 # the page then uses Google's own email
-        _asked[ke] = _asked.get(ke, 0) + 1; _asked[ki] = _asked.get(ki, 0) + 1; _asked[kd] = _asked.get(kd, 0) + 1; _asked[kw] = _asked.get(kw, 0) + 1
+    stop = mail_brake(email)
+    if stop: return no(*stop)
     auth = fbx()["auth"]
     try: raw = auth.generate_email_verification_link(email) if kind == "verify" else auth.generate_password_reset_link(email)
     except Exception as e:
-        with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+        mail_unbrake()
         why = type(e).__name__
         if kind == "reset" and why in ("UserNotFoundError", "EmailNotFoundError"): return cors(jsonify(ok=True))
         print("account link failed (%s)" % why, flush=True)
         return no("The email could not be sent just now.", 502)
-    code = (urllib.parse.parse_qs(urllib.parse.urlparse(raw).query).get("oobCode") or [""])[0]
-    link = ACCT_LINK + "?mode=" + ("verifyEmail" if kind == "verify" else "resetPassword") + "&oobCode=" + urllib.parse.quote(code, safe="") + ("&beta" if request.form.get("test") == "1" else "")
-    if not code or not acct_mail(kind, email, name, link):
-        with _lock: _asked[kd] = max(0, _asked.get(kd, 1) - 1)
+    link = action_link(kind, raw)
+    if not link or not acct_mail(kind, email, name, link):
+        mail_unbrake()
         return no("The email could not be sent just now.", 502)
-    print("account mail sent: %s (%d today)" % (kind, _asked.get(kd, 0)), flush=True)      # a count only: never the address
+    print("account mail sent: %s (%d today)" % (kind, mails_today()), flush=True)      # a count only: never the address
     return cors(jsonify(ok=True))
 
 

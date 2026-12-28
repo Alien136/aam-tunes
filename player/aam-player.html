@@ -6788,12 +6788,15 @@ function aamLibrary() {
     var done = false, fin = function () { if (!done) { done = true; go(window.AAM_ACCT || null); } };
     window.addEventListener("aam-acct-ready", fin, { once: true }); setTimeout(fin, 2500); }); };
   var signedHere = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  // Homework opens its own tunes for a student who is signed in, and for someone who just got the first plan and has a day and a half to confirm the email (28 Dec 2026; the same rule as planHere in account/header.js)
+  var hwHere = function () { if (signedHere()) return true; try { var f = JSON.parse(localStorage.getItem("aam-first") || "null"); return !!(f && f.email && f.plan && Date.now() - (f.joined || 0) < 1296e5); } catch (e) { return false; } };
   function acctBtn() {                                   // signed out: Log in and Sign up. Signed in: "Hi, name" (a phone: the gold initial), which opens a small menu
     var b = $("acct-btn"), m = $("acct-menu"); if (!b || DEMO) return;
     var name = ""; try { name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
     var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com/account/";
     b.href = $("acct-in").href = A + (beta ? "?beta" : ""); $("acct-up").href = A + "?new=1" + (beta ? "&beta" : "");
-    $("acct-in").hidden = $("acct-up").hidden = on; b.hidden = !on; b.classList.toggle("in", on); m.hidden = true;
+    $("acct-in").hidden = $("acct-up").hidden = hwHere(); b.hidden = !on;      // no "Sign up" for someone who left their email a minute ago
+    b.classList.toggle("in", on); m.hidden = true;
     if (!on) return;
     b.innerHTML = '<span class="hi">' + (name ? "Hi, " + esc(name) : "My account") + "</span><i>" + (name ? esc(name.charAt(0).toUpperCase()) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>') + "</i>";
     b.setAttribute("aria-label", "My account" + (name ? " (" + name + ")" : "") + ": your practice is saved"); b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
@@ -6897,7 +6900,7 @@ function aamLibrary() {
     return has.filter(function (p) { return lib.pdfs.indexOf(p.id) >= 0; })[0] || has[0];
   };
   var owned = function (slug) { return myPdfs().some(function (p) { return p.tunes.indexOf(slug) >= 0; }); };
-  var hwCache = function () { if (DEMO || !signedHere()) return null; try { return JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) { return null; } };
+  var hwCache = function () { if (DEMO || !hwHere()) return null; try { return JSON.parse(localStorage.getItem("aam-hw") || "null"); } catch (e) { return null; } };
   var mine = function (slug) { if (!CAT.tunes[slug]) return false; if (owned(slug)) return true; var h = hwCache(); return !!(h && (h.slugs || []).indexOf(slug) >= 0); };      // homework from the teacher opens without the booklet's code
   // The reader service asks for a code so that strangers cannot run up its bill. A device that has used one is not asked again (Alex, 7 Dec 2026: he
   // could not remember his). The code is kept on the device; the teacher code is never kept, only held while the page is open (sessionCode).
@@ -7686,7 +7689,7 @@ function aamLibrary() {
   var HWQ = !DEMO && new URLSearchParams(location.search).get("hw") || "";
   function hwBar(slug) {
     var own = (CAT.pdfs || []).filter(function (p) { return p.id === AAM_MINE.PDF; })[0]; try { localStorage.setItem("aam-own-n", String(own ? own.tunes.length : 0)); } catch (e) {}
-    var bar = $("hw-bar"); if (DEMO || !bar || !signedHere()) return;
+    var bar = $("hw-bar"); if (DEMO || !bar || !hwHere()) return;
     acctCore().then(function (A) {
       if (!A || !A.hw) return;
       var t = CAT.tunes[slug] || {};
@@ -7839,7 +7842,7 @@ function aamLibrary() {
   if (tq) { window.AAM_TUNER = true; if (/^(staff|needle)$/.test(q.get("view") || "")) window.AAM_TUNER_VIEW = q.get("view"); try { if (/^(alto|tenor|clarinet|flute|trumpet|piano)$/.test(tq) && !localStorage.getItem("aam-play-as")) localStorage.setItem("aam-play-as", tq); } catch (e) {} }
   hwPicking = !!HWQ && !want;
   ready.then(function () { return AAM_MINE.woke; }).then(function () { return acctLibGet(); }).then(function () {
-    if (!want || !signedHere() || (CAT.tunes[want] && mine(want))) return;      // a tune this device can't open yet: the newest planner may open it
+    if (!want || !hwHere() || (CAT.tunes[want] && mine(want))) return;      // a tune this device can't open yet: the newest planner may open it
     return Promise.race([acctCore().then(function (A) { return A && A.hw ? A.hw.list() : null; }), new Promise(function (go) { setTimeout(go, 6000); })]).catch(function () {});
   }).then(function () { addMine();
     if (HWQ && want && want.charAt(0) === "~" && !mine(want)) { want = null; hwPicking = true; }      // a scan made on another device

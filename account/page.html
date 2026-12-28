@@ -541,7 +541,7 @@
     }
     var row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px";
     var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "go"; open.textContent = "Open planner (PDF)"; open.style.flex = "1 1 200px";
-    if (p.sample) open.hidden = true;
+    if (p.sample || !p.path) open.hidden = true;      // the plan of the level test has no PDF
     open.onclick = function () {
       openPdf(p);
     };
