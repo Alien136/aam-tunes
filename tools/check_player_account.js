@@ -20,6 +20,7 @@ const { ROOT, NM } = require("./wire.js");
     return route.abort();
   });
   // a new device: signed in (Maya, confirmed), nothing unlocked here; her account holds the alto Beginner Booklet
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("aam-auto")) localStorage.setItem("aam-auto", "0"); } catch (e) {} });      // the one-time "listen while I practice?" card has its own check (check_auto.js)
   await ctx.addInitScript(() => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
     localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya");
     localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "u1x", verified: true } }, current: "maya@example.com", sent: [],

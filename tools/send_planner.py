@@ -115,6 +115,7 @@ def how0(i):
         best = (best + "; " if best else "") + step
     if not i["done"]: return "not done" + (", %s good time%s so far" % (i["times"], "" if i["times"] == 1 else "s") if i.get("times") else "") + (", " + ("best take " if i.get("best") else "") + best if best else "")
     if i.get("how") == "passed": return ("Passed " + best).strip()
+    if i.get("how") == "band": return "Practiced with the band for the minutes asked, not heard by the app" + (", up to %s bpm" % i["bpm"] if i.get("bpm") and not i.get("best") else "")
     if i.get("how") == "practiced": return "Practiced, %d min heard" % (i.get("heard", 0) // 60) + (", " + ("best " if i.get("best") else "") + best if best else "")
     return "Marked by student" + (", " + ("best " if i.get("best") else "") + best if best else "")
 

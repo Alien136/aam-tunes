@@ -1205,7 +1205,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.20 · 2026-12-27 21:47 UTC (after 0d215d3)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.21 · 2026-12-28 04:53 UTC (after 7ac922a)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -2664,7 +2664,7 @@ function aamBoot(TUNE) {
       AAM_TRACK.event("aam_record_done", { tune: TUNE.slug, instrument: TUNE.instrument || "", score: res.score, notes: res.n, bpm: res.bpm });
     });
   }
-  window.AAM_CHECK = { slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; }, tempo: function (v) { setTempo(v); }, now: function () { return state.tempo; }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
+  window.AAM_CHECK = { playing: function () { return state.playing ? { view: state.view, bpm: parseInt(shownTempo(state.tempo), 10) || state.tempo, ears: !!ear.stream() } : null; }, slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on; }, tempo: function (v) { setTempo(v); }, now: function () { return state.tempo; }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
   // Which parts of this study a homework line names (27 Dec 2026, Alex: a line said arpeggios, pattern chorus and lick chorus, and the arpeggios alone finished it) -> [{ id, name }] in the page's order; [] = the line names none
@@ -3541,22 +3541,43 @@ function aamBoot(TUNE) {
   // (a soft note is a softly PLAYED note, not a loud one turned down) and alternate takes, so repeats don't sound stamped out.
   // The essentials load first so the band can start; the remaining layers arrive in the background.
   var SND = null, sndBuf = {}, sndLast = {};
+  // A slow connection (27 Dec 2026, a student's laptop: "stuck on loading sounds"). A file used to get twelve seconds and was then thrown away and asked for again elsewhere, so on a slow line nothing ever
+  // arrived. Now an answer must begin within twelve seconds and may then take its time; what has arrived is kept on the device (the browser's own store, so the next visit needs no download); the loading
+  // begins when the page opens, not when Play is pressed; and Play starts after a few seconds in any case, with a plain built-in piano until the recordings are here (standIn).
+  var sndPre = {}, sndBox = null; try { sndBox = window.caches && window.isSecureContext ? caches.open("aam-sounds") : null; if (sndBox) sndBox = sndBox.catch(function () { return null; }); } catch (e) { sndBox = null; }
   function sndFetch(file, json, set) {                    // set: another folder beside the main one ("v3")
-    var i = 0, src = window.SOUND_SOURCES || [];
+    var key = (set || "") + "/" + file, was = sndPre[key]; if (was) { delete sndPre[key]; return was; }
+    var i = 0, src = window.SOUND_SOURCES || [], url0 = src.length ? (set ? src[0].replace(/v\d+\/$/, set + "/") : src[0]) + file : "", read = function (r) { return json ? r.json() : r.arrayBuffer(); };
     function next() {
       if (i >= src.length) return Promise.reject(new Error("unreachable"));
-      var url = (set ? src[i++].replace(/v\d+\/$/, set + "/") : src[i++]) + file, ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
-      return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { if (!r.ok) throw new Error(r.status); return json ? r.json() : r.arrayBuffer(); })
+      var url = (set ? src[i++].replace(/v\d+\/$/, set + "/") : src[i++]) + file, ctl = window.AbortController ? new AbortController() : null, stopAt = function (ms) { return setTimeout(function () { if (ctl) ctl.abort(); }, ms); }, timer = stopAt(12000);
+      return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { if (!r.ok) throw new Error(r.status); clearTimeout(timer); timer = stopAt(90000); var keep = sndBox && r.clone ? r.clone() : null; return read(r).then(function (v) { if (keep) sndBox.then(function (c) { if (c) return c.put(url0, keep); }).catch(function () {}); return v; }); })
         .then(function (v) { clearTimeout(timer); return v; }, function () { clearTimeout(timer); return next(); });
     }
-    return next();
+    if (!sndBox || !url0) return next();
+    return Promise.race([sndBox.then(function (c) { return c ? c.match(url0) : null; }), new Promise(function (go) { setTimeout(go, 1500); })]).catch(function () { return null; }).then(function (r) {
+      if (!r) return next(); if (json) setTimeout(function () { next().catch(function () {}); }, 4000);      // the list of sounds is looked up again in the background
+      return read(r).catch(function () { return next(); });
+    });
+  }
+  function sndEarly() {                                    // the page is open and quiet: fetch what Play will ask for
+    var c = navigator.connection; if (window.AAM_DEMO || window.SOUND_CLASSIC || state.loaded || c && c.saveData || !(window.SOUND_SOURCES || []).length || sndPre["/manifest.json"]) return;
+    var m = sndFetch("manifest.json", true); sndPre["/manifest.json"] = m; m.catch(function () { delete sndPre["/manifest.json"]; });
+    m.then(function (man) { var fs = sndFiles(man, 1).slice(), go = function () { if (state.loaded || !fs.length) return; var f = fs.shift(); if (sndBuf[f] || sndPre["/" + f + ".mp3"] || sndAsked[f]) return go(); var P = sndFetch(f + ".mp3"); sndPre["/" + f + ".mp3"] = P; P.then(go, function () { delete sndPre["/" + f + ".mp3"]; go(); }); }; go(); go(); go(); }).catch(function () {});
+  }
+  setTimeout(sndEarly, 2500);
+  var sndAsked = {};
+  function standIn(master) {                               // no recordings yet: a plain piano and bass made by the browser, and the count-in on the metronome's click
+    var env = { attack: 0.004, decay: 0.9, sustain: 0.12, release: 0.5 };
+    piano = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: env, volume: -8 }).connect(master); bass = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: env, volume: -4 }).connect(master);
+    kit = { volume: { value: 0 }, has: function (n) { return n === "stick" || n === "hh"; }, player: function () { return { volume: { value: 0 }, start: function (t) { metTick(false, t); } }; } };
   }
   function sndLoad(files, set) {                           // a few at a time; a file that fails is skipped (its neighbours cover for it)
     var raw = Tone.getContext().rawContext, k = 0;
     function one() {
       if (k >= files.length) return Promise.resolve();
       var f = files[k++];
-      if (sndBuf[f]) return one();
+      if (sndBuf[f]) return one(); sndAsked[f] = 1;
       return sndFetch(f + ".mp3", false, set).then(function (ab) { return new Promise(function (ok) { raw.decodeAudioData(ab, function (buf) { sndBuf[f] = buf; ok(); }, function () { ok(); }); }); })
         .catch(function () {}).then(one);
     }
@@ -3707,7 +3728,8 @@ function aamBoot(TUNE) {
       g.connect(pn); g.connect(sd); return g;
     }
     var S = { piano: man.piano, bass: man.bass, drums: man.drums, pOut: bus(0, -0.14, 0.2), bOut: bus(4, 0, 0.04), dOut: bus(9, 0.14, 0.16) };
-    return Promise.all([room.ready, sndLoad(sndFiles(man, 1))]).then(function () {
+    var enough = function () { return new Promise(function (go) { var t0 = Date.now(), id = setInterval(function () { var n = Object.keys(sndBuf).filter(function (f) { return /^p-\d+-2$/.test(f); }).length; if (n >= 8 && (sndBuf["p-60-2"] || sndBuf["p-57-2"]) && Date.now() - t0 > 5000) { clearInterval(id); go(); } if (Date.now() - t0 > 600000) clearInterval(id); }, 500); }); };      // after five seconds, eight notes of the piano are enough to begin with: the others are stretched from them until they arrive
+    return Promise.all([room.ready, Promise.race([sndLoad(sndFiles(man, 1)), enough()])]).then(function () {
       if (!sndBuf["p-60-2"] && !sndBuf["p-57-2"]) throw new Error("no sounds");
       SND = S;
       var c = $("snd-credit");
@@ -3800,7 +3822,12 @@ function aamBoot(TUNE) {
     var master = new Tone.Compressor(-18, 3).connect(musicGate);
     if (STYLE === "drone") drone = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.18, decay: 0.2, sustain: 0.9, release: 0.7 }, volume: -15 }).connect(master);
     if (window.SOUND_CLASSIC || !(window.SOUND_SOURCES || []).length) return buildClassic(master);
-    return sndFetch("manifest.json", true).then(function (man) { return buildStudio(man, master); }).catch(function () { SND = null; return buildClassic(master); });
+    var full = false, real = sndFetch("manifest.json", true).then(function (man) { return buildStudio(man, master); }).then(function () { full = true; applyMix(); });
+    return new Promise(function (go) {
+      var late = function (say) { if (full || SND || piano) return go(); standIn(master); applyMix(); if (say) setTimeout(function () { flash("Your internet is slow, so this starts with a simple piano. The real sounds come in when they arrive.", 6000); }, 1200); AAM_TRACK.event("aam_sounds_late", {}); go(); };
+      setTimeout(function () { late(true); }, 6000);
+      real.then(go, function () { late(true); });          // both places out of reach: the plain piano plays
+    });
   }
   function at(tick, fn) { ids.push(Tone.Transport.schedule(function (time) { if (tick >= state.start) fn(time); }, tick + "i")); }
   // Piano comping: four-note rootless voicings (3-5-7-9 or 7-9-3-5, with the 13th on dominants), voice-led so the

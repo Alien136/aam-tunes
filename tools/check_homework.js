@@ -18,6 +18,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
       if (u.hostname === "cdn.jsdelivr.net" && u.pathname.startsWith("/npm/")) return file(path.join(NM, u.pathname.replace(/^\/npm\/([^@/]+)@[^/]+/, "$1")));
       return route.abort();
     });
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("aam-auto")) localStorage.setItem("aam-auto", "0"); } catch (e) {} });      // the one-time "listen while I practice?" card has its own check (check_auto.js)
     await ctx.addInitScript(o => {
       if (o.noHw) window.__fbNoHw = true; if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
       if (o.out) return; const x = new Date(), d = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
