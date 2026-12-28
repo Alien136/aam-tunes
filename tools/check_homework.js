@@ -8,7 +8,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] }); let bad = 0, n = 0;
   const expect = (c, what) => { n++; if (!c) bad++; console.log((c ? "ok   " : "FAIL ") + what); };
   async function open(url, opt = {}) {
-    const ctx = await b.newContext({ viewport: { width: opt.w || 390, height: 780 }, isMobile: (opt.w || 390) < 700, hasTouch: (opt.w || 390) < 700, deviceScaleFactor: 2 }), H = { "access-control-allow-origin": "*" };
+    const ctx = await b.newContext({ viewport: { width: opt.w || 720, height: 780 }, isMobile: (opt.w || 720) < 900, hasTouch: (opt.w || 720) < 900, deviceScaleFactor: 2 }), H = { "access-control-allow-origin": "*" };
     await ctx.route("**/*", route => {
       const u = new URL(route.request().url()), file = f => fs.existsSync(f) ? route.fulfill({ body: fs.readFileSync(f), contentType: /\.json$/.test(f) ? "application/json" : /\.js$/.test(f) ? "application/javascript" : "text/plain; charset=utf-8", headers: H }) : route.abort();
       if (u.hostname === "alexattardmusic.com" && u.pathname.startsWith("/play")) return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "player/loader.html"), "utf8") + "<script>" + fs.readFileSync(path.join(ROOT, "account/header.js"), "utf8") + "</script>" });
@@ -34,7 +34,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
   const look = page => page.evaluate(() => { const q = s => document.querySelector('#aam-play [data-r="' + s + '"]'), h = q("hw-bar"), r = h.getBoundingClientRect(); return { bar: !h.hidden && r.height > 0 ? h.textContent : "", ask: h.classList.contains("ask"), h: Math.round(r.height), title: q("title").textContent, tempo: +q("tempo").value, key: q("ks-now").textContent, sw: document.documentElement.scrollWidth, gate: !q("gate").hidden, score: !!document.querySelector("#aam-play .score svg"), btns: [...h.querySelectorAll("button")].map(b => b.textContent) }; });
   const T = "?t=sax-welcome-alto-major-chr&hw=plan1_0&key=F&bpm=80&player=test&beta";
   // 1. the Practice button on a scale line; the student doesn't have this booklet
-  for (const w of [390, 360, 1180]) {
+  for (const w of [720, 820, 1180]) {
     const { ctx, page } = await open(P + T, { w }); let v = await look(page);
     expect(/Major Scales/.test(v.title) && !v.gate && v.score, w + " px: the scale opens without the booklet's code (" + v.title + ")");
     expect(/^F\b/.test(v.key) && v.tempo === 50, w + " px: in F, at the first step to the goal of 80 (speed steps: tools/check_steps.js) (" + v.key + ", " + v.tempo + ")");
@@ -42,7 +42,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     const g = await page.evaluate(() => { const r = s => document.querySelector("#aam-play .aam-hwb" + s).getBoundingClientRect(), d = r(" .d"), t = r(" .t"), b = r(""); return [d.height, d.width, t.height, b.right - d.right, t.right <= d.left]; });
     expect(g[0] >= 44 && g[1] >= 60 && g[2] >= 44 && g[3] <= 10 && g[4], w + " px: Check me is a full-size button at the right end of the bar (" + g.map(x => typeof x === "number" ? Math.round(x) : x) + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-" + w + ".png") });
-    if (w === 390) {
+    if (w === 720) {
       expect(await page.evaluate(() => { const t = document.querySelector('#aam-play [data-r="title"]'); return !t.querySelector("button") && !/button/.test(t.getAttribute("role") || ""); }), "the rest of that booklet stays closed");
       await page.evaluate(() => window.AAM_ACCT.busy("player", "band", true, "sax-welcome-alto-major-chr--f")); await page.waitForTimeout(11000); await page.evaluate(() => { window.AAM_ACCT.busy("player", "band", false); return window.AAM_ACCT.hw.sync(); });
       let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs), dk = Object.keys(fb).find(k => /days/.test(k));
@@ -63,7 +63,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     await page.tap('#aam-play [data-r="hw-bar"] .no'); await page.waitForTimeout(200); v = await look(page); expect(v.ask && v.btns.length === 4, "Change asks again (" + v.btns + ")");
     await page.tap('#aam-play [data-r="hw-bar"] [data-i="1"]'); await page.waitForTimeout(200);
     await page.goto(P + "?tune=" + encodeURIComponent(slugs[1]) + "&player=test&beta"); await page.waitForTimeout(4500); v = await look(page);
-    expect(v.ask && v.btns.join("|") === "Jazz band part, bars 9 to 24|Long tones, 5 minutes|F major scale, 3 times at 80|Not homework" && v.sw <= 390, "another scan: asked which line it is, open lines first, reminders and apps left out (" + v.btns.join("|") + ")");
+    expect(v.ask && v.btns.join("|") === "Jazz band part, bars 9 to 24|Long tones, 5 minutes|F major scale, 3 times at 80|Not homework" && v.sw <= 720, "another scan: asked which line it is, open lines first, reminders and apps left out (" + v.btns.join("|") + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-ask.png") });
     await page.tap('#aam-play [data-r="hw-bar"] [data-i="-1"]'); await page.waitForTimeout(200); expect(!(await look(page)).bar, "Not homework: the bar goes"); await page.reload(); await page.waitForTimeout(4500); expect(!(await look(page)).bar, "and it isn't asked again");
     const links = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-hw-map"))); expect(links[slugs[0]] === "plan1_1" && links[slugs[1]] === "plan1", "the choices are kept (" + JSON.stringify(links) + ")");
@@ -79,7 +79,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     expect(/^Homework 3 of 6Long tones/.test(v.bar), "the tune she opens next is that line (" + v.bar + ")"); await ctx.close();
   }
   // 3b. from one line to the next without leaving the app (Alex, 23 Dec 2026: "easy to toggle back to the planner ... to finish more homework")
-  for (const w of [390, 360, 1180]) {
+  for (const w of [720, 820, 1180]) {
     const { ctx, page } = await open(P + T, { w }), tap = s => w < 700 ? page.tap(s) : page.click(s);
     const list = () => page.evaluate(() => { const d = document.querySelector(".aam-hwd"); if (!d || !d.open) return null; const r = d.getBoundingClientRect(); return { n: d.querySelector(".hd span").textContent, rows: [...d.querySelectorAll("li")].map(l => l.querySelector("label").textContent + "|" + [...l.querySelectorAll(":scope > .go, :scope > .here")].map(x => x.textContent).join()), top: Math.round(r.top), bottom: Math.round(r.bottom), l: r.left, r: r.right, taps: [...d.querySelectorAll("a, button, label")].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44), sw: document.documentElement.scrollWidth }; });
     await tap('.aam-hwc.start [data-c="slow"]'); await page.waitForTimeout(400);

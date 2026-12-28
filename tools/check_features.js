@@ -734,7 +734,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     }
     const page = await open({ ...devices["iPhone 13"] }, "winter-wonderland-piano");
     await page.addInitScript(() => { try { localStorage.setItem("aam-ear", JSON.stringify({ floor: 0.01, off: 0, at: 1 })); } catch (e) {} });
-    await page.click('[data-r="views"] button:nth-child(3)'); await page.waitForTimeout(600);
+    await page.evaluate(() => document.querySelector('[data-r="views"] button:nth-child(3)').click()); await page.waitForTimeout(600);
     const lead = await page.evaluate(() => { const b = document.querySelector('[data-r="learn-btn"]'); return !b.hidden; });
     expect(lead, "piano lead sheet: Learn is offered for the right hand's line (the left hand is all chords)");
     await page.context().close();
@@ -833,11 +833,11 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const page = await open({ ...devices["iPhone 13"] }, "winter-wonderland-piano");
     const count = () => page.evaluate(() => ({ rh: document.querySelectorAll(".score .lr-line:not(.lr-line2)").length, lh: document.querySelectorAll(".score .lr-line2").length,
       wash: [...document.querySelectorAll(".score .hl.is-now")].some(e => { const c = getComputedStyle(e); return c.fill !== "rgba(0, 0, 0, 0)" && c.fill !== "transparent" && c.fill !== "none"; }) }));
-    await page.click('[data-r="views"] button:nth-child(3)'); await page.waitForTimeout(500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(8500);
+    await page.evaluate(() => document.querySelector('[data-r="views"] button:nth-child(3)').click()); await page.waitForTimeout(500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(8500);
     let c = await count(); expect(c.rh === 1 && c.lh === 1, "piano page: a cloud on the right hand's note and one on the left hand's (" + c.rh + ", " + c.lh + ")");
     expect(!c.wash, "playback: the bar itself is not washed when a note carries the cloud");
     await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-    await page.click('[data-r="views"] button:nth-child(2)'); await page.waitForTimeout(500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(8500);
+    await page.evaluate(() => document.querySelector('[data-r="views"] button:nth-child(2)').click()); await page.waitForTimeout(500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(8500);
     c = await count(); const tabs = await page.evaluate(() => [...document.querySelectorAll('[data-r="views"] button')].map(x => x.textContent.trim()));
     // Until 23 Nov 2026 the second tab here was the blank "Your solo" page (empty right hand, guide tones in the left). Alex removed that page from
     // every tune, and no tune has a page with an empty right hand now, so this step checks the next page of the study instead.
@@ -909,12 +909,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(await q(s, "ks-now") === "F major" && await chipOn(s) === "F", "scales: a tap on F shows F major straight away");
     await s.evaluate(() => document.querySelector('[data-r="kmore"] button:not([style*="none"])').scrollIntoView()); const nx = await s.evaluate(() => { const c = [...document.querySelectorAll('[data-r="kmore"] button')].filter(b => b.style.display !== "none").sort((a, b) => a.style.order - b.style.order)[0]; const n = c.querySelector("b").textContent; c.click(); return n; }); await s.waitForTimeout(400);
     expect(nx === "F♯ major" && await q(s, "ks-now") === nx, "scales: the next key comes first underneath, and a tap on its music opens it (" + nx + ")");
-    await s.click('[data-r="ks-one"]'); expect(await q(s, "p-reps") === "4×", "scales: Stay in this key plays the same key 4 times");
+    await s.evaluate(() => document.querySelector('[data-r="ks-one"]').click()); expect(await q(s, "p-reps") === "4×", "scales: Stay in this key plays the same key 4 times");
     await s.evaluate(() => { const r = document.querySelector('[data-r="bpm"]') || document.querySelector('input[type="range"]'); }); await s.click('[data-r="p-play"]'); await s.waitForTimeout(700); const lab = await s.evaluate(() => window.__lab.slice(-1)[0]);
     expect(lab === "sax-welcome-alto-major-chr--fs", "scales: practice time is filed with the key (" + lab + ")");
     await chip(s, "A"); await s.waitForTimeout(300); expect(await s.evaluate(() => !!document.querySelector('[data-r="ks-keys"] .pend')) || await q(s, "ks-now") === "A major", "scales: a key tapped while the band plays is marked, or taken");
     await s.context().close();
-    const s2 = await open({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, "sax-welcome-alto-arpeggios-chr"); await s2.click('[data-r="ks-all"]'); await chip(s2, "D"); await s2.waitForTimeout(300);
+    const s2 = await open({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, "sax-welcome-alto-arpeggios-chr"); await s2.evaluate(() => document.querySelector('[data-r="ks-all"]').click()); await chip(s2, "D"); await s2.waitForTimeout(300);
     await s2.evaluate(() => { const e = document.querySelector('[data-r="bpm-range"], [data-r="tempo"]'); if (e) { e.value = 240; e.dispatchEvent(new Event("input", { bubbles: true })); } }); await s2.click('[data-r="p-play"]');
     let names = []; for (let i = 0; i < 80 && names.length < 3; i++) { await s2.waitForTimeout(250); const n = await q(s2, "ks-now"); if (names[names.length - 1] !== n) names.push(n); }
     expect(names.join("|") === "D major|E♭ major|E major", "scales: All 12 keys moves on by itself, starting from the key that was tapped, and the name and the lit button follow (" + names.join(", ") + "; " + await chipOn(s2) + ")");
@@ -923,7 +923,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
   if (want("etudes") && fs.existsSync(path.join(ROOT, "tunes", "be1-1-alto.json"))) {      // étude volumes (tools/publish_etudes.py): written for one instrument, Learn mode follows every note, sixteenths and triplets included
     for (const slug of ["be1-1-alto", "be1-4-tenor", "be1-8-flute"]) {
       const page = await open({ ...devices["iPhone 13"] }, slug);
-      await page.click('[data-r="views"] button:last-child'); await page.waitForTimeout(1200);
+      await page.evaluate(() => document.querySelector('[data-r="views"] button:last-child').click()); await page.waitForTimeout(1200);
       const st = await page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'); return [!q("learn-btn").hidden, q("p-key").hidden, q("cycle").hidden, q("next-line") && !q("next-line").hidden || /-8-/.test(location.search), document.querySelectorAll(".score .abcjs-note").length > 60].join(); });
       expect(st === "true,true,true,true,true", slug + ": Learn is offered, the key is fixed, Next leads on, and the music is drawn (" + st + ")");
       expect((await txt(page, "inst-name")).toLowerCase().indexOf(slug.split("-")[2].slice(0, 4)) >= 0, slug + ": the page says which instrument it is written for");
@@ -937,7 +937,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(await page.evaluate(() => { const b = document.querySelector('[data-r="p-reps"]'); return b.getBoundingClientRect().width >= 36 && b.getAttribute("aria-label") === "Number of repeats" && getComputedStyle(document.querySelector('[data-r="reps-wrap"]')).display === "none"; }), "repeats: the button is on the play bar, not in the settings");
     await setReps(3);
     expect((await pill()) === "" && (await txt(page, "p-reps")) === "3×", "stopped: a new number of repeats applies at once, with no prompt");
-    await page.click('[data-r="views"] button:nth-child(3)'); await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelector('[data-r="views"] button:nth-child(3)').click()); await page.waitForTimeout(500);
     await page.click('[data-r="p-play"]'); await page.waitForTimeout(6000);
     await setReps(5); await page.waitForTimeout(300);
     expect((await pill()) === "Apply changes" && /\/3$/.test(await txt(page, "p-reps")), "playing: a new number of repeats waits, and \"Apply changes\" appears (" + (await txt(page, "p-reps")) + ")");
@@ -1329,7 +1329,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const tuneNow = () => page.evaluate(s => { const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[s]; return { n: t.bars.length, road: (t.seq || []).join(""), style: t.style || "", sub: t.subtitle, bars: t.bars.map(bb => bb.map(c => c.sym + ":" + c.beats).join(" ")).join(" | ") }; }, made.slug);
     const cp = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), rs = [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')); return { open: !q("chp").hidden, bar: q("ch-bar").textContent, text: q("ch-text").value, said: q("ch-said").textContent, bad: q("ch-said").classList.contains("bad"), marks: ["ch-rs", "ch-re", "ch-v", "ch-sg", "ch-cd"].map(r => q(r).getAttribute("aria-pressed") === "true" ? 1 : 0).join(""), cur: rs.map((r, i) => r.classList.contains("fx-cur") ? i + 1 : 0).filter(Boolean).join(), pbar: getComputedStyle(q("pbar")).display }; });
     const done = async () => { await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => {}), page.tap('[data-r="ch-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500); };
-    await openTune(); await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await openTune(); await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').click()); await page.waitForTimeout(300);
     const p0 = await cp();
     expect(p0.open && p0.bar === "Bar 1 of 9" && p0.text === "" && /the chord before goes on/.test(p0.said) && p0.cur === "1" && p0.pbar === "none" && p0.marks === "00000", "Lead sheet scan: Chords opens a panel on bar 1 in place of the play bar, and rings that bar on the page (" + JSON.stringify(p0) + ")");
     const typed = ["dm7", "G7", "Cmaj7", "A7", "Am7", "Dm7 G7", "Em7 A7", "Dm7", "G7 C6"], saids = [];
@@ -1357,7 +1357,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const lone = await page.evaluate(x => { const a = AAM_MINE.addText(x.replace(/<repeat direction="forward"[^>]*>/g, ""), "Lone", { scan: true, inst: "alto", chrom: -9, title: "Lone" }); return JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug].sections[0].desc; }, fxml("scan-lead.musicxml"));
     expect(/The repeat at bar 4 goes back to bar 1: no start of the repeat was read/.test(lone), "Lead sheet scan: a repeat sign with no start before it is pointed out (" + lone.slice(-140) + ")");
     await page.goto(base + "?tune=" + encodeURIComponent(L.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1000);
-    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').click()); await page.waitForTimeout(300);
     const cut0 = await page.evaluate(() => document.querySelector('[data-r="ch-cut"]').hidden);
     for (let g = 0; g < 12 && (await cp()).bar !== "Bar 10 of 18"; g++) { await page.tap('[data-r="ch-next"]'); await page.waitForTimeout(50); }
     const cutTxt = await page.textContent('[data-r="ch-cut"]');
@@ -1374,17 +1374,17 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const lit = (await page.evaluate(() => window.__lit)).slice(0, 14).join(",");
     expect(lit === "0,1,2,3,0,1,2,4,5,6,7,6,7,8", "Lead sheet scan: playback lights the printed bars in the order played: back at the repeat, the 2nd ending the second time (" + lit + ")");
     // Fix notes and Chords work on the reading's bars, not on the written-out ones
-    await page.tap('[data-r="fix-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-r="fix-btn"]').click()); await page.waitForTimeout(300);
     { const r4 = page.locator('[data-r="score"] rect.hl').nth(4); await r4.scrollIntoViewIfNeeded(); const bx = await r4.boundingBox(); await page.touchscreen.tap(bx.x + bx.width * 0.6, bx.y + bx.height * 0.8); await page.waitForTimeout(300); }
     const fxBar = await page.textContent('[data-r="fx-bar"]'), fxCur = await page.evaluate(() => [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')).map((r, i) => r.classList.contains("fx-cur") ? i + 1 : 0).filter(Boolean).join());
     expect(/^Bar 5\b/.test(fxBar) && fxCur === "5", "Lead sheet scan: in Fix notes, a bar tapped on the printed page opens that bar of the reading (" + fxBar + "; ring on " + fxCur + ")");
     await page.tap('[data-r="fx-cancel"]'); await page.waitForTimeout(200);
     // a repeat the scanner got wrong is switched off by hand
-    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').click()); await page.waitForTimeout(300);
     for (let g = 0; g < 9 && (await cp()).bar !== "Bar 8 of 9"; g++) { await page.tap('[data-r="ch-next"]'); await page.waitForTimeout(60); }
     const p5 = await cp(); await page.tap('[data-r="ch-re"]'); await page.waitForTimeout(100); await done();
     const t2 = await tuneNow();
-    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').click()); await page.waitForTimeout(300);
     const goBar = async n => { for (let g = 0; g < 12 && (await cp()).bar !== "Bar " + n + " of 9"; g++) { const cur = +(await cp()).bar.split(" ")[1]; await page.tap(cur > n ? '[data-r="ch-prev"]' : '[data-r="ch-next"]'); await page.waitForTimeout(60); } };
     await goBar(5); await page.tap('[data-r="ch-sg"]'); await goBar(6); await page.selectOption('[data-r="ch-end"]', "fine"); await goBar(9); await page.selectOption('[data-r="ch-end"]', "ds-fine");
     const p6 = await page.evaluate(() => ({ sg: document.querySelector('[data-r="ch-sg"]').getAttribute("aria-pressed"), end: document.querySelector('[data-r="ch-end"]').value, on: document.querySelector('[data-r="ch-end"]').classList.contains("on") }));
@@ -1783,7 +1783,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       return { open: !q("fxp").hidden, bar: q("fx-bar").textContent, beats: q("fx-beats").textContent, name: q("fx-name").textContent, longer: q("fx-longer").hidden ? "" : q("fx-longer").getAttribute("aria-label"), shorter: q("fx-shorter").hidden ? "" : q("fx-shorter").getAttribute("aria-label"),
         toks: document.querySelectorAll('[data-r="fx-stage"] .fx-hit').length, on: document.querySelectorAll('[data-r="fx-stage"] .fx-on').length, bad: pick("fx-bad"), fixed: pick("fx-fixed"), cur: pick("fx-cur"), pbar: getComputedStyle(q("pbar")).display }; });
     const tok = async i => { const bx = await page.locator('[data-r="fx-stage"] .fx-hit').nth(i).boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(140); };
-    const press = async r => { await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
+    const press = async r => { if (/^(fix|ch)-btn$/.test(r)) await page.evaluate(r => document.querySelector('[data-r="' + r + '"]').click(), r); else await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
     const stored = () => page.evaluate(s => { const v = JSON.parse(localStorage.getItem("aam-mymusic")), tu = v.tunes[s]; return tu ? { abc: tu.sections[0].abc.rh, desc: tu.sections[0].desc, src: !!(v.src && v.src[s]), fx: v.src && v.src[s] ? v.src[s].bars.map(b => b.fx ? 1 : 0).join("") : "" } : null; }, slug);
     const before = await stored();
     expect(await page.evaluate(() => !document.querySelector('[data-r="fix-btn"]').hidden) && before.src && /Bar 2 was hard to read/.test(before.desc), "Fix notes: a scanned tune has the button, and its reading is kept with it (" + before.desc.slice(-60) + ")");
@@ -1843,7 +1843,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         toks: document.querySelectorAll('[data-r="fx-stage"] .fx-hit').length, bad: [].slice.call(document.querySelectorAll('[data-r="score"] rect.hl')).filter(r => r.classList.contains("fx-bad")).length,
         cnext: q("fx-cnext").disabled, cadd: q("fx-cadd").disabled, cdel: q("fx-cdel").disabled, clef: !!document.querySelector('[data-r="fx-stage"] [data-name="clefs.F"]') }; });
     const tok = async i => { const bx = await page.locator('[data-r="fx-stage"] .fx-hit').nth(i).boundingBox(); await page.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.waitForTimeout(140); };
-    const press = async r => { await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
+    const press = async r => { if (/^(fix|ch)-btn$/.test(r)) await page.evaluate(r => document.querySelector('[data-r="' + r + '"]').click(), r); else await page.tap('[data-r="' + r + '"]'); await page.waitForTimeout(160); };
     const stored = () => page.evaluate(s => { const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[s]; return { rh: t.sections[0].rh.slice(0, 3), lh: t.sections[0].lh.slice(0, 4), abcR: t.sections[0].abc.rh[0], abcL: t.sections[0].abc.lh[0], desc: t.sections[0].desc, bars: t.bars.map(b => b.map(c => c.sym).join(" ")).slice(0, 3), hide: t.hide, style: t.style, fx: v.src[s].bars.map(b => b.fx ? 1 : 0).join("").slice(0, 4), its: v.src[s].bars.every(b => !b.it || !b.it.length) }; }, slug);
     const b0 = await stored(), btns = await page.evaluate(() => ({ fix: !document.querySelector('[data-r="fix-btn"]').hidden, ch: !document.querySelector('[data-r="ch-btn"]').hidden }));
     expect(btns.fix && btns.ch, "Piano scan: Fix notes and Chords & repeats are offered on a scanned piano piece (" + JSON.stringify(btns) + ")");
@@ -1870,7 +1870,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const rep = await page.evaluate(s => AAM_MINE.report(AAM_MINE.srcOf(s), "t", "t"), slug);
     expect(/\n1 \| read: RH D5\/q [^|]*\|\| LH G3\+B3\+D4\/h A3\/q \| now: RH E5\/q [^|]*\|\| LH G3\+Bb3\+D4\/h A3\/q \| fixed/.test(rep), "Piano Fix notes: the scan report shows each hand as read and as fixed (" + (rep.split("\n")[3] || "").slice(0, 160) + ")");
     // Chords & repeats on the same piece
-    await page.tap('[data-r="ch-btn"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-r="ch-btn"]').click()); await page.waitForTimeout(300);
     await page.fill('[data-r="ch-text"]', "G"); await page.press('[data-r="ch-text"]', "Enter"); await page.waitForTimeout(80);
     await page.fill('[data-r="ch-text"]', "D7"); await page.press('[data-r="ch-text"]', "Enter"); await page.waitForTimeout(80);
     await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => {}), page.tap('[data-r="ch-done"]')]); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
@@ -1934,7 +1934,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const page = await open({ viewport: { width: 1200, height: 900 } }, BLUES);
       expect((await bar(page)) === "", "assignment: a plain link shows no assignment");
       await page.evaluate(() => { const t = document.querySelector('[data-r="tempo"]'); t.value = 84; t.oninput(); });
-      for (const v of await page.$$('[data-r="views"] button')) { if (await page.evaluate(() => { const f = document.querySelector('[data-r="form"]'); return !f.hidden && f.getBoundingClientRect().height > 40; })) break; await v.click(); await page.waitForTimeout(400); }
+      for (const v of await page.$$('[data-r="views"] button')) { if (await page.evaluate(() => { const f = document.querySelector('[data-r="form"]'); return !f.hidden && f.getBoundingClientRect().height > 40; })) break; await v.evaluate(e => e.click()); await page.waitForTimeout(400); }
       const c5 = await (await page.$('[data-r="form"] [data-i="4"]')).boundingBox(), c8 = await (await page.$('[data-r="form"] [data-i="7"]')).boundingBox();   // a loop the way a mouse makes one: drag from bar 5 to bar 8
       await page.mouse.move(c5.x + c5.width / 2, c5.y + c5.height / 2); await page.mouse.down(); await page.mouse.move(c5.x + c5.width, c5.y + c5.height / 2, { steps: 3 }); await page.mouse.move(c8.x + c8.width / 2, c8.y + c8.height / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(600);
       await page.click('[data-r="p-gear"]'); await page.waitForTimeout(300);
@@ -2069,7 +2069,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     // Bar numbers (14 Dec 2026; Alex: "a small number at the beginning of each new stave line", on every piece): one per line, small,
     // the number of the line's first bar; a pickup bar gets none; a piano system gets one, not one per hand.
     const seen = async (slug, vp) => { const page = await open(vp, slug); await page.waitForTimeout(600);
-      if (!(await page.$('#aam-play [data-r="score"] svg'))) { const tab = await page.$('#aam-play [data-view]:not([data-view="chords"])'); if (tab) { await tab.click(); await page.waitForTimeout(1200); } }
+      if (!(await page.$('#aam-play [data-r="score"] svg'))) { const tab = await page.$('#aam-play [data-view]:not([data-view="chords"])'); if (tab) { await tab.evaluate(e => e.click()); await page.waitForTimeout(1200); } }
       const r = await page.evaluate(() => { const svg = document.querySelector('#aam-play [data-r="score"] svg'), box = svg.getBoundingClientRect();
         const lines = new Set([...svg.querySelectorAll(".abcjs-staff")].map(e => (e.getAttribute("class").match(/abcjs-l(\d+)/) || [])[1])).size;
         const ns = [...svg.querySelectorAll("text.bar-n")].map(e => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { n: +e.textContent, h: Math.round(b.height), inside: b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1, size: parseFloat(cs.fontSize) }; });

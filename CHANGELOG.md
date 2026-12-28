@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 28 Dec 2026 · test copy: the phone's song page, redesigned
+- Alex: "Audit all the homework's and how many buttons we could ever possibly have we need to find a solution that looks clean, expensive, elegant and premium like an Apple product and app." The audit (tools/audit_phone.js, 18 pages: every kind of homework on every kind of page): a scale with a goal speed showed 31 buttons at once, 23 of them above the music, which began at 299 of 780 pixels.
+- Now the page is the title, the homework in one line with a ring that fills with today's minutes, at most three small buttons (key, rhythm, page, or Edit on a scan), and the music from edge to edge. What they change opens in a sheet from below. Play, Learn and Check me stand above the big button, as on the computer; the second Check me is gone. 15 buttons at the most, 6 above the music, which begins at 166.
+- Tapping the homework opens the list with this line on top: its speeds, Check me (or Practice without a microphone), and "This is not that homework" on a scan.
+- A phone on its side (live copy too, until this ships): Play, Learn and Check me were missing and Check me hung out of its card. They stand in the play bar now, and a line of music that was hidden there while the band played is visible.
+- A tune that fits the page was drawn smaller for nothing on phones. Full size now.
+- New check: tools/check_pocket.js (56). The older checks that press the wide rows run at tablet width.
+
 ## 28 Dec 2026 · v1.22, live: homework without a microphone, rhythms, Fix notes, a bigger page
 - Alex: "For those students whose computers are in child mode or the mic is not working for some reason we should have a separate failsafe to mark that the homework is getting done." When the microphone is blocked, missing or never answers, the page says so and offers "Practice without it": from then on that device's homework button reads Practice, it starts the music, and the minutes check the line off. Check me comes back by itself when a microphone works. Sight-reading homework counts its minutes with the click the same way. The student reads "Practiced with the band ✓" (or "with the click"), the teacher also "Not heard by the app". New check: tools/check_nomic.js; tools/check_auto.js --band (28).
 - Live from the test copy: quarters, eighths and sixteenths on the Welcome Booklet's scale pages, Fix notes as a slim strip with the time signature by hand, the bigger page on a computer, and no white strip across the second line on phones.
