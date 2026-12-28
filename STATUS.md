@@ -1,5 +1,11 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## The website shows the apps as they look now: LIVE (28 Dec 2026, Alex: "ship it and update the homepage and other pages with all the new designs of all the apps")
+- Changed: Home (3739), /practice-apps/ (4089), Lessons (2012), /scan/ (3833). No other page has a picture of an app. Backups as WordPress drafts: 4126, 4128, 4125, 4127 ("Backup: ... before Dec 28, 2026"). To go back: copy the draft's `_elementor_data` onto the page, clear Elementor's cache, purge LiteSpeed.
+- After an app gets a new look: `tools/lab/film_home.js` + `film_home_cut.py` (six films, home-*-3), `film_lessons.js` + `PLAY_AT=8.9 film_lessons_cut.py` (four, lessons-*-2), `shoot_scan.js` (Hear, Learn, Test, Fix notes for /scan/). Upload under a NEW file name (the old ones are cached), then change the names in the page's `_elementor_data` by REST.
+- The scan film and the scan page play the music that is in the photo (tools/tests/mymusic/chaconne-page.musicxml). It used to be another piece.
+- Lessons, step 3 said a clean take OR five minutes finishes a line. Since v1.20 it takes both, so it says "Five minutes of practice and a clean take finish it for today."
+
 ## One evening lesson, 27 Dec 2026 (Pacific): what is live and what waits for "ship"
 - **LIVE, v1.21**: sounds on a slow line (`sndFetch`, `sndEarly`, `standIn`; the browser store "aam-sounds"), practice without a microphone (`hwBand`, how "band"), no scanned note is dropped (`TUNE.longs`, `barLen`), a block of rests at the start shows.
 - **LIVE, v1.22** (28 Dec, Alex: "Let's ship the others with one addition"): practice without a microphone as a choice (`hwNoMic`, `aam-nomic`, `AAM_CHECK.practice`, `hwFree` for sight-reading), the rhythm picker (`rhy`, `rhythmSet`; speeds count in printed eighths), Fix notes as a slim strip with the time signature by hand (`b.mx`), the computer page (`.roomy`), the white strip on phones (`coverRO`).
