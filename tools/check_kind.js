@@ -11,16 +11,17 @@ const fs = require("fs"), path = require("path");
   const xml = fs.readFileSync(path.join(__dirname, "tests", "mymusic", "scan-reply.musicxml"), "utf8");
   const png = fs.readFileSync(path.join(__dirname, "tests", "scanpages", "page_b_bb_segno.png"));
   const A = r => '#aam-play [data-r="' + r + '"]', K = k => A("scan-kind") + ' [data-kind="' + k + '"]';
-  const open = async ({ phone, store }) => {
+  const open = async ({ phone, store, first, fail }) => {
     const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1180, height: 860 } }); await wire(ctx); const calls = [], events = [];
     if (copy) await ctx.route(/\/player\/aam-player\.html/, r => r.fulfill({ status: 200, contentType: "text/html", body: fs.readFileSync(copy, "utf8") }));
     await ctx.route("https://aam-tunes-793937527349.us-west1.run.app/**", route => {
       const r = route.request(), u = new URL(r.url()); calls.push({ path: u.pathname, body: (r.postDataBuffer() || Buffer.alloc(0)).toString("latin1") });
-      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(u.pathname === "/lines" ? { ok: true, lines: [] } : { ok: true, musicxml: xml, bars: 4, notes: 24, seconds: 1 }) });
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(u.pathname === "/lines" ? { ok: true, lines: [] } : fail ? { ok: false, error: "The page can't be read, not today." } : { ok: true, musicxml: xml, bars: 4, notes: 24, seconds: 1 }) });
     });
     if (store) await ctx.addInitScript(s => { try { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); } catch (e) {} }, store);
     await ctx.addInitScript(() => { window.dataLayer = window.dataLayer || []; window.gtag = function () { try { const l = JSON.parse(sessionStorage.getItem("__ev") || "[]"); l.push([].slice.call(arguments)); sessionStorage.setItem("__ev", JSON.stringify(l)); } catch (e) {} }; });      // kept across the reload that opens the new piece
     const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
+    if (first) { await page.goto("https://alexattardmusic.com/play/?pass=" + "0123456789abcdef".repeat(4) + "&player=test"); return { ctx, page, calls }; }
     await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400);
     await page.click(A("lib-btn")); await page.waitForTimeout(200); await page.click(A("scan-btn")); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE);
     return { ctx, page, calls };
@@ -74,6 +75,43 @@ const fs = require("fs"), path = require("path");
     await addPhoto(page); await page.click(K("line")); expect(await page.inputValue(A("scan-inst")) === "" && (await state(page)).on === "line", "on a piano part, tapping One line of music sets concert pitch: one staff is not both hands");
     await page.click(A("scan-pages") + ' [data-act="del"]'); await page.waitForTimeout(150); expect(!(await state(page)).vis, "with the page taken away the question goes too");
     await ctx.close();
+  }
+  // The guided first scan (28 Dec 2026): the same three after the photo, before anything is sent
+  const guided = async ({ store, phone, fail }) => {
+    const o = await open({ phone, store: Object.assign({ "aam-tour": "1" }, store || {}), first: true, fail }); await o.page.waitForSelector(A("first") + ":not([hidden])", { timeout: 9000 }); await o.page.waitForTimeout(200); return o; };
+  const shoot = async page => { await page.setInputFiles(A("first-pick-file"), { name: "photo.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(600); };
+  const G = k => A("first-kind") + ' [data-kind="' + k + '"]', on = page => page.$$eval(A("first-kind") + ' [aria-pressed="true"]', e => e.map(x => x.getAttribute("data-kind")).join()), who = page => page.$eval(A("first-for3"), e => e.textContent);
+  const seen = (page, r) => page.evaluate(q => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, A(r)), scans = calls => calls.filter(c => c.path === "/scan");
+  { // a phone, an alto player: the likely one is chosen, one tap reads
+    const { ctx, page, calls } = await guided({ phone: true });
+    expect(/Step 1 of 3/.test(await page.textContent(A("first-n"))), "guided: three steps are announced");
+    await page.click(A("first") + ' [data-inst="alto"]'); await page.waitForTimeout(150); await shoot(page);
+    expect(await seen(page, "first-3") && !(await seen(page, "first-2")) && /Step 3 of 3/.test(await page.textContent(A("first-n"))), "guided: after the photo comes the question, as step 3");
+    expect(!calls.length, "guided: nothing has been sent yet (" + calls.length + ")");
+    expect(await on(page) === "line" && /Alto/i.test(await who(page)), "guided: One line of music is chosen for an alto player (" + await on(page) + "; " + await who(page) + ")");
+    expect(await page.$$eval(A("first-kind") + " svg", e => e.length) === 3 && await page.$eval(A("first-shot"), e => e.naturalWidth > 0), "guided: three pictures, and the photo itself");
+    const f = await page.evaluate(q => { const F = document.querySelector(q[0]), bs = [...document.querySelectorAll(q[1] + " [data-kind]")], r = document.querySelector(q[2]).getBoundingClientRect(); return { side: F.scrollWidth - F.clientWidth, row: bs.every(x => Math.abs(x.getBoundingClientRect().top - bs[0].getBoundingClientRect().top) < 2), cut: bs.some(x => x.scrollWidth > x.clientWidth + 1), low: Math.round(r.bottom), h: innerHeight }; }, [A("first"), A("first-kind"), A("first-read")]);
+    expect(f.side <= 1 && f.row && !f.cut && f.low <= f.h, "guided: on a phone it all fits on one screen, the Read button included (" + JSON.stringify(f) + ")");
+    if (shots) await page.screenshot({ path: path.join(shots, "kind-guided-line.png") });
+    await page.click(A("first-read")); await page.waitForURL(/tune=/, { timeout: 20000 }).catch(() => {});
+    expect(scans(calls).length === 1 && kindOf(scans(calls)[0]) === "line" && /tune=/.test(page.url()), "guided: Read my page sends it once, as \"line\", and the piece opens");
+    const e = await ev(page); expect(e.length === 1 && e[0].kind === "line" && e[0].chosen === 0, "guided: Analytics hears the kind once (" + JSON.stringify(e) + ")"); await ctx.close();
+  }
+  { // Melody with chords; then Piano by mistake and back: the instrument comes back too
+    const { ctx, page, calls } = await guided({});
+    await page.click(A("first") + ' [data-inst="tenor"]'); await page.waitForTimeout(150); await shoot(page);
+    await page.click(G("piano")); expect(await on(page) === "piano" && /Piano/.test(await who(page)), "guided: Piano sets the part to piano, and says so (" + await who(page) + ")");
+    await page.click(G("chords")); expect(await on(page) === "chords" && await page.inputValue(A("scan-inst")) === "tenor" && /Tenor/i.test(await who(page)), "guided: from Piano back to Melody with chords gives the tenor part back (" + await who(page) + ")");
+    await page.click(A("first-again")); await page.waitForTimeout(150); expect(await seen(page, "first-2") && !(await seen(page, "first-3")) && !calls.length, "guided: Use another photo goes back a step, nothing sent");
+    await shoot(page); expect(await on(page) === "chords", "guided: the choice is kept for the next photo"); await page.click(A("first-read")); await page.waitForURL(/tune=/, { timeout: 20000 }).catch(() => {});
+    expect(kindOf(scans(calls)[0]) === "chords", "guided: the reader is told \"chords\" (" + kindOf(scans(calls)[0]) + ")"); await ctx.close();
+  }
+  { // a piano player; and a page that can't be read
+    const { ctx, page, calls } = await guided({ fail: true });
+    await page.click(A("first") + ' [data-inst="piano"]'); await page.waitForTimeout(150); await shoot(page);
+    expect(await on(page) === "piano", "guided: a piano player finds Piano chosen"); await page.click(A("first-read")); await page.waitForSelector(A("scan-fail") + ":not([hidden])", { timeout: 15000 }); await page.waitForTimeout(200);
+    await page.click(A("scan-fail") + " button"); expect(kindOf(scans(calls)[0]) === "piano" && await seen(page, "first-2") && /not today/.test(await page.textContent(A("first-err"))), "guided: when a page can't be read, the photo step is back with the reason on it"); 
+    await shoot(page); await page.click(A("first-skip")); await page.waitForTimeout(150); expect(!(await seen(page, "first-3")) && !(await state(page)).vis && !(await page.$$eval(A("scan-pages") + " .scan-page", e => e.length)), "guided: Skip at the question closes it and leaves no page behind"); await ctx.close();
   }
   await b.close(); console.log(bad ? "\nKIND: " + bad + " of " + n + " failed" : "\nKIND: clear (" + n + ")"); process.exit(bad ? 1 : 0);
 })();

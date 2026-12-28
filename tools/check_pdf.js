@@ -84,7 +84,7 @@ const fs = require("fs"), path = require("path");
     await page.tap(A("pdf-grid") + ' button[data-page="1"]'); await page.tap(A("pdf-grid") + ' button[data-page="2"]'); expect(await page.$$eval(A("pdf-grid") + ' button[aria-pressed="true"]', e => e.map(x => x.dataset.page).join()) === "2", "a second tap moves the choice");
     const w = await page.evaluate(q => { const e = document.querySelector(q); return [e.scrollWidth - e.clientWidth, Math.min(...[...e.querySelectorAll(".pdf-grid button")].map(x => x.getBoundingClientRect().width))]; }, A("pdf")); expect(w[0] <= 1 && w[1] > 130, "phone: no sideways scroll, pages wide enough to tell apart (" + Math.round(w[1]) + " px)");
     if (shots) await page.screenshot({ path: path.join(shots, "pdf-phone.png") });
-    await page.tap(A("pdf-go")); await page.waitForURL(/tune=/, { timeout: 20000 }).catch(() => {}); expect(calls.filter(c => c.path === "/scan").length === 1 && /tune=/.test(page.url()), "the page is read and the piece opens"); await ctx.close();
+    await page.tap(A("pdf-go")); await page.waitForSelector(A("first-3") + ":not([hidden])", { timeout: 15000 }); await page.waitForTimeout(400); expect(await page.evaluate(q => document.querySelector(q).naturalWidth, A("first-shot")) > 0, "the PDF page chosen is shown with the question"); await page.tap(A("first-read")); await page.waitForURL(/tune=/, { timeout: 20000 }).catch(() => {}); expect(calls.filter(c => c.path === "/scan").length === 1 && /tune=/.test(page.url()), "the page is read and the piece opens"); await ctx.close();
   }
   await b.close(); console.log(bad ? "PDF: " + bad + " of " + n + " FAILED" : "PDF: clear (" + n + ")"); process.exit(bad ? 1 : 0);
 })();

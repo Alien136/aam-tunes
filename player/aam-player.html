@@ -244,6 +244,8 @@
 #aam-play .first .first-big { min-height: 64px; border-radius: 16px; border: 0; background: var(--now); color: var(--now-ink); font: 700 19px var(--body); text-align: center; }
 #aam-play .first-err { color: #8a2e1e; font-weight: 600; } #aam-play .first-err:empty { display: none; }
 #aam-play .first input[type="email"] { min-height: 54px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 14px; font: 500 16px var(--body); color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
+#aam-play .first-shot { display: block; max-width: 100%; max-height: 32vh; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+#aam-play .first .scan-kind > div { gap: 10px; } #aam-play .first .scan-kind button { min-height: 104px; align-content: center; background: #fff; border-width: 2px; border-radius: 14px; font: 600 14px/1.25 var(--body); }
 #aam-play .first small { font: 500 13px/1.5 var(--body); color: var(--muted); text-align: center; }
 #aam-play .scan-wait i { width: 62px; height: 62px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent, #0d78bd); animation: aam-scan-spin 1s linear infinite; }
 #aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
@@ -697,6 +699,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 @media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 104px; padding: 0 13px 0 9px; gap: 5px; font-size: 17px; } #aam-play.one-start .pbar button.play svg { width: 23px; height: 23px; } }
 @media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 68px; height: 68px; margin-top: -30px; padding: 0; } #aam-play.one-start .pbar button.play svg { width: 28px; height: 28px; } }
 @media (max-height: 430px) { #aam-play.one-start .pbar button.play { height: 58px; margin: -18px 0 -4px; } }      /* a phone on its side: every line of height is music */
+#aam-play.one-start .apply-pill { bottom: calc(100% + 45px); } @media (max-width: 620px) { #aam-play.one-start .apply-pill { bottom: calc(100% + 32px); } } @media (max-height: 430px) { #aam-play.one-start .apply-pill { bottom: calc(100% + 18px); } }      /* "Apply changes" clears the taller button and its collar (28 Dec 2026) */
 @media (prefers-reduced-motion: reduce) { #aam-play.one-start .pbar button.play { transition: none; } }
 #aam-play .music-row [data-r="learn-btn"] { margin-left: auto; } #aam-play .music-row [data-r="learn-btn"] + .chip.next-line, #aam-play .music-row [data-r="learn-btn"]:not([hidden]) ~ .chip.next-line { margin-left: 0; }
 #aam-play .p-met svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -6767,16 +6770,17 @@ function aamLibrary() {
     // music, a melody with chords, piano. The likely one is already chosen (piano when the part is for piano; otherwise the kind of the last
     // scan on this device, or one line), so most people only tap Read. The choice goes to the reader as "kind". Piano and the instrument go
     // together: choosing Piano sets the part to piano, and leaving it on a piano part sets concert pitch.
-    var sKind = $("scan-kind"), kindNow = "line", kindSet = false;
+    var sKind = $("scan-kind"), kindNow = "line", kindSet = false, kindPart = null, kindBtns = [].slice.call(sKind.querySelectorAll("[data-kind]"));      // the guided first scan adds its own three (kindWire); kindPart: the part before a tap on Piano, given back when that tap is undone
     try { var sk = localStorage.getItem("aam-scan-kind"); if (sk === "chords") kindNow = sk; } catch (e) {}
-    var kindDraw = function () { [].forEach.call(sKind.querySelectorAll("[data-kind]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === kindNow)); }); };
+    var kindDraw = function () { kindBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === kindNow)); }); };
     var kindLikely = function () { if (sInst.value === "piano") kindNow = "piano"; else if (kindNow === "piano") kindNow = "line"; kindDraw(); };
-    [].forEach.call(sKind.querySelectorAll("[data-kind]"), function (b) { b.onclick = function (e) {
+    var kindWire = function (b, then) { b.onclick = function (e) {
       e.stopPropagation(); var k = b.getAttribute("data-kind"); if (k === kindNow) return;
-      if (k === "piano") sInst.value = "piano"; else if (sInst.value === "piano") sInst.value = "";
-      kindNow = k; kindSet = true; kindDraw();
-    }; });
-    sInst.addEventListener("change", kindLikely); kindLikely();
+      if (k === "piano") { kindPart = sInst.value; sInst.value = "piano"; } else if (sInst.value === "piano") { sInst.value = kindPart || ""; kindPart = null; }
+      kindNow = k; kindSet = true; kindDraw(); if (then) then();
+    }; };
+    kindBtns.forEach(function (b) { kindWire(b); });
+    sInst.addEventListener("change", function () { kindPart = null; kindLikely(); }); kindLikely();
     var sAsk = false, sLab = $("scan-code-lab"), sKept = $("scan-kept");
     var realCode = function () { return norm(sCode.value) || (sAsk ? "" : scanKept() || sessionCode); };      // what is typed wins; then what this device remembers
     var scanCode = function () { return realCode() || (passKept() ? "pass:" + passKept() : ""); };              // with no code, a free pass
@@ -7126,7 +7130,7 @@ function aamLibrary() {
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
         if (!first.hidden) { try { localStorage.setItem("aam-scan-tour", "1"); } catch (e) {} AAM_TRACK.event("aam_first_scan", { step: "read" }); }      // the piece opens with its pointers
         return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
-      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { fErr.textContent = err.textContent; clearPages(); }
+      }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { var said = err.textContent; clearPages(); fStep(2); err.textContent = fErr.textContent = said; }
         giveBack();
         if (err.textContent) { fail.querySelector("span").textContent = err.textContent; fail.hidden = false; try { fail.querySelector("button").focus({ preventScroll: true }); } catch (e2) {} AAM_TRACK.event("aam_scan_failed", { why: err.textContent.slice(0, 60) }); } });
     };
@@ -7142,15 +7146,19 @@ function aamLibrary() {
       '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*,application/pdf,.pdf" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
       "<small>Use music you own. One page a day, free. The page is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
+      '<section data-r="first-3" hidden><h2>What\u2019s on your page?</h2><img class="first-shot" data-r="first-shot" alt="Your page"><p data-r="first-for3"></p><div class="scan-kind" data-r="first-kind" role="group" aria-label="What\u2019s on your page?">' + sKind.querySelector("div").outerHTML + "</div>" +
+      '<button type="button" class="first-big" data-r="first-read">Read my page</button><button type="button" class="first-alt" data-r="first-again">Use another photo</button></section>' +
       '<section data-r="first-mail" hidden><h2>Make your free account</h2><p>It gives you one free page a day and saves your practice on every device. Under 13? Ask a parent to set it up.</p>' +
       '<a class="first-big" data-r="first-new">Create my free account</a><a class="first-alt" data-r="first-in">I have an account: sign in</a>' +
       '<button type="button" class="first-alt" data-r="first-back2">Change instrument</button></section></div>';
     $("lib").closest("#aam-play").appendChild(first);
     var fq = function (r) { return first.querySelector('[data-r="' + r + '"]'); }, fErr = fq("first-err"), fCam = fq("first-cam"), fPick = fq("first-pick");
+    var fForWho = function () { fq("first-for").textContent = fq("first-for3").textContent = "Set up for: " + ((sInst.options[sInst.selectedIndex] || {}).textContent || "") + "."; };
+    // Step 3 (28 Dec 2026, Upgrade room card scanner-page-type): the form's three picture buttons, after the photo. The likely one is chosen already.
+    [].forEach.call(first.querySelectorAll("[data-kind]"), function (b) { kindBtns.push(b); kindWire(b, fForWho); });
     var fStep = function (n) {
       var need = n === 2 && !scanCode();                    // no pass and no code on this device: offer the free account before any photo is taken (Alex's phone, 17 Dec 2026)
-      fq("first-for").textContent = n === 2 ? "Set up for: " + ((sInst.options[sInst.selectedIndex] || {}).textContent || "") + "." : "";
-      fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2 || need; fq("first-mail").hidden = !need; fq("first-n").textContent = "Step " + n + " of 2"; fErr.textContent = "";
+      fForWho(); fq("first-1").hidden = n !== 1; fq("first-2").hidden = n !== 2 || need; fq("first-3").hidden = n !== 3; fq("first-mail").hidden = !need; fq("first-n").textContent = "Step " + n + " of 3"; fErr.textContent = "";
       [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.setAttribute("aria-pressed", String(n === 2 && b.getAttribute("data-inst") === sInst.value)); });
       first.scrollTop = 0; var h = fq(need ? "first-mail" : "first-" + n).querySelector("h2"); h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {}
     };
@@ -7163,18 +7171,19 @@ function aamLibrary() {
       if (known) sInst.value = was;
       first.hidden = false; fStep(known ? 2 : 1); AAM_TRACK.event("aam_first_scan", { step: "open" });
     };
-    [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); try { localStorage.setItem("aam-first-inst", sInst.value); } catch (e) {} fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
+    [].forEach.call(first.querySelectorAll("[data-inst]"), function (b) { b.onclick = function () { sInst.value = b.getAttribute("data-inst"); kindPart = null; try { localStorage.setItem("aam-first-inst", sInst.value); } catch (e) {} fStep(2); AAM_TRACK.event("aam_first_scan", { step: "instrument" }); }; });
     fq("first-back").onclick = function () { fStep(1); }; fq("first-back2").onclick = function () { fStep(1); };
     fq("first-new").href = ACCT_GO + "&new=1"; fq("first-in").href = ACCT_GO;
     passReady.then(function (on) { if (on && !first.hidden && !fq("first-mail").hidden) fStep(2); });      // a slow account: the photo step replaces the account step as soon as it answers
-    fq("first-skip").onclick = function () { first.hidden = true; AAM_TRACK.event("aam_first_scan", { step: "skip" }); };
+    fq("first-again").onclick = function () { clearPages(); fStep(2); }; fq("first-read").onclick = function () { if (pages.length) sRead.onclick(); };
+    fq("first-skip").onclick = function () { first.hidden = true; if (!fq("first-3").hidden) clearPages(); AAM_TRACK.event("aam_first_scan", { step: "skip" }); };
     fCam.onclick = function () { fErr.textContent = ""; fq("first-cam-file").value = ""; fq("first-cam-file").click(); };
     fPick.onclick = function () { fErr.textContent = ""; fq("first-pick-file").value = ""; fq("first-pick-file").click(); };
     var firstTake = function (inp) {
       var f = (inp.files || [])[0]; inp.value = ""; if (!f) return;
       if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Sign in to your free account to turn it on."; return; }
       clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = "My piece";
-      var read = function (pg) { pages = [pg]; AAM_TRACK.event("aam_first_scan", { step: "photo" }); sRead.onclick(); };
+      var read = function (pg) { pages = [pg]; kindLikely(); kindSet = false; fq("first-shot").src = pg.url; AAM_TRACK.event("aam_first_scan", { step: "photo" }); fStep(3); };      // asked once, then read
       if (!isPdf(f)) return read({ file: f, url: URL.createObjectURL(f) });
       pdfPages(f, 1, /^pass:/.test(scanCode())).then(function (got) { if (!got.length) return; if (got[0].title) sName.value = got[0].title.slice(0, 60); read(got[0]); }).catch(function (e) { fErr.textContent = e.message; });
     };

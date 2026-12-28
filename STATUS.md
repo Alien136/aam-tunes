@@ -1700,3 +1700,15 @@ Alex: "every agent should understand what we are doing this for and why their jo
 
 ## 2026-12-27 · Gig inquiry in two steps (drafts on the site)
 - WordPress drafts 4092 (step 1: name, email, date, form 9) and 4091 (step 2: everything else, optional, form 10). The live page 3955 and form 7 are untouched. To ship: publish 4091, put form 9 and the new words on 3955, then send one real inquiry through both steps.
+
+## 2026-12-28 · What's on your page?, part 2 (TEST COPY, not released; service still v35, not built; Upgrade room card scanner-page-type)
+- Picked by the Upgrade room rule 2a: a card at `building` with a `next` the builder can do (the other one, the staff tuner, waits for Alex to play into it).
+- Skipping `ai_marks` for kind `line` was tried and put back. `tools/scan_gate.py` has a new `--kind line|chords|piano` (every page sent with that answer). With the skip, the "mock flawed" rows of pages A, B, C and E fail: 1st ending at 7-8 (A), segno at 9 (B),
+  end repeat at 4 (E), one natural (C, bar 12), and chord rows. The same pages with every chord taken out of the truth and of the scripted AI lose the same three signs, so it is not only about chords. "Correct" and "chords only" rows do not change. The slips are scripted, so this says what
+  can be lost, not how often. `ai_marks` runs while homr reads, so the skip would have saved one question a page and no seconds. The service's code is unchanged but for a comment.
+- `tools/check_kind_service.py` 13 (three new: those signs are still found for `line`, chordless pages, a slipping AI; they fail on a copy with the skip).
+- Player, guided first scan (`first`): step 3, `first-3` (`first-shot` the photo, `first-kind` the three buttons copied from the form, `first-read`, `first-again`). `firstTake` stops there; `first-read` calls `sRead.onclick`. `kindBtns` holds both sets of buttons, `kindWire` wires one,
+  `kindPart` is the part before a tap on Piano, given back when it is undone. Event: `aam_first_scan` step "photo" now comes before the question, `aam_scan_kind` after the tap: the difference is who stops there. Any check that puts a file in the guided scan must then tap `first-read`.
+- Checks: `check_kind.js` 36 (16 new; two fail on a copy with the two fixes taken out), `check_pass.js` 36, `check_lines.js` 57, `check_meters.js` 27, `check_pdf.js` 29. Scan gate 35 of 35 rows. Release check, full run: 842 tunes, 4162 views, clear. Full feature run: 671 clear and one failure that was on main
+  already and is live in v1.20: the "Apply changes" pill overlapped the taller Play button by 8 px on a phone and 18 on a computer. Fixed in the test copy (`.one-start .apply-pill`; measured at six screen sizes); the `apply` group was run again: 9 clear. The full feature run was not repeated after that one style line.
+- `check_lines.js` and `check_pass.js` are in no list that runs by itself (`release.py` runs `check_pdf` and `check_meters`): run them by hand after any change to the scan form or the guided scan.

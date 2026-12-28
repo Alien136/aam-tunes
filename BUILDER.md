@@ -216,6 +216,8 @@ He starts the request with one of two phrases. Neither phrase: treat it as Beta.
 Newest first. One line each: what went wrong or was nearly wrong, and the rule that now prevents it. The builder adds a line when a
 night taught something; the release retro prunes lines that have become checks.
 
+- 2026-12-28 · Two checks were red on main and nobody knew: `check_lines.js` (in no list that runs by itself) since the scan form got a new answer, and the `apply` group since the Play button grew in v1.20, which is live. After a change to the scan form or the
+  guided first scan, run `check_kind`, `check_pass`, `check_lines`, `check_meters` and `check_pdf`; after a change to the play bar, in a chat too, run `check_features.js --only apply` before a release. A check compares the thing itself (the photo), never the size of everything sent.
 - 2026-12-27 · A scanner job on the nightly machine: `homr` is not installed there, so `tools/scan_gate.py` fails every page in one second ("No such
   file or directory: 'homr'"), which reads like a broken scanner. Before the gate: `pip install --break-system-packages homr==0.7.1` (the version in
   `scan/requirements.txt`) and `homr --init`, about three minutes; the gate then takes 8 minutes with an empty cache. The install puts an older Pillow in:

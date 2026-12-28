@@ -36,13 +36,13 @@ const { wire, CODE } = require("./wire.js");
     const { ctx, page, calls } = await open("https://alexattardmusic.com/play/?pass=" + TOK + "&player=test", { status: 429, json: { ok: false, error: "Your free page for today has been read. Come back tomorrow." } });
     expect(await page.evaluate(() => localStorage.getItem("aam-scan-pass")) === TOK, "the pass is kept on the device");
     expect(!/pass=/.test(page.url()) && /player=test/.test(page.url()), "the pass leaves the address bar; the test copy stays (" + page.url().split("/play/")[1] + ")");
-    expect(await vis(page, "first-1") && !(await vis(page, "first-2")) && /Step 1 of 2/.test(await txt(page, "first-n")), "the guided first scan opens on step 1");
+    expect(await vis(page, "first-1") && !(await vis(page, "first-2")) && /Step 1 of 3/.test(await txt(page, "first-n")), "the guided first scan opens on step 1");
     expect(await page.evaluate(() => document.querySelectorAll('#aam-play .first [data-inst]').length) === 9, "step 1 offers every instrument");
     await page.click('#aam-play .first [data-inst="tenor"]'); await page.waitForTimeout(150);
     expect(await vis(page, "first-2") && !(await vis(page, "first-1")) && await page.evaluate(() => document.querySelector('#aam-play [data-r="scan-inst"]').value) === "tenor", "picking an instrument goes to step 2 and sets it");
     expect(!(await vis(page, "first-cam")) && await page.evaluate(() => document.querySelector('#aam-play [data-r="first-pick"]').className) === "first-big", "on a computer the one big button chooses a file");
     { const w = await page.evaluate(() => { const f = document.querySelector('#aam-play .first'); return f.scrollWidth - f.clientWidth; }); expect(w <= 1, "the guided screen has no sideways scroll (" + w + ")"); }
-    await page.setInputFiles('#aam-play [data-r="first-pick-file"]', { name: "page.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(2500);
+    await page.setInputFiles('#aam-play [data-r="first-pick-file"]', { name: "page.png", mimeType: "image/png", buffer: png }); await page.click('#aam-play [data-r="first-read"]'); await page.waitForTimeout(2500);
     { const s1 = calls.find(c => c.path === "/scan"); expect(!!s1 && s1.body.includes("pass:" + TOK), "the guided photo is sent to the reader with the pass");
       expect(/free page for today/.test(await txt(page, "first-err")) && await vis(page, "first-2"), "the reader's answer is shown on the guided screen"); expect(/free page for today/.test(await txt(page, "scan-fail")), "and on the full screen, until OK"); await page.click('#aam-play [data-r="scan-fail"] button'); calls.length = 0; }
     await page.click('#aam-play [data-r="first-back"]'); await page.waitForTimeout(100); expect(await vis(page, "first-1"), "\"Change instrument\" goes back to step 1");
@@ -100,7 +100,7 @@ const { wire, CODE } = require("./wire.js");
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
     expect(await vis(page, "first-cam") && await page.evaluate(() => document.querySelector('#aam-play [data-r="first-cam-file"]').getAttribute("capture")) === "environment", "on a phone \"Take a photo\" is there and asks for the camera");
     { const bad2 = await page.evaluate(() => [...document.querySelectorAll('#aam-play .first button')].filter(e => e.offsetParent !== null && e.getBoundingClientRect().height < 43.5).map(e => e.textContent)); expect(!bad2.length, "every button on the guided screen is big enough to tap " + bad2.join()); }
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: png });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: png }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(3200);
     expect(/tune=/.test(page.url()) && /player=test/.test(page.url()), "the piece opens in the test player (" + page.url().split("/play/")[1] + ")");
     const tip = await page.evaluate(() => (document.querySelector('#aam-play .tour p') || {}).textContent || "");

@@ -42,7 +42,7 @@ const fs = require("fs"), path = require("path");
   { // the guided first scan on a phone: the page comes up with its lines, two are chosen, the reader is sent their numbers
     const { ctx, page, calls } = await open(good, true);
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
     expect(await pickOpen(page), "after the photo, the page comes up for choosing lines");
     expect(calls.filter(c => c.path === "/lines").length === 1 && !calls.some(c => c.path === "/scan"), "the service was asked where the lines are, and nothing was read yet");
@@ -70,7 +70,8 @@ const fs = require("fs"), path = require("path");
     await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(1500);
     const s = calls.find(c => c.path === "/scan");
     expect(!!s && keepOf(s) === "2,3", "the reader is sent lines 2,3 (" + (s && keepOf(s)) + ")");
-    expect(!!s && s.size === calls[0].size + '\r\n------x\r\nContent-Disposition: form-data; name="keep"\r\n\r\n2,3'.length - 7 || Math.abs(s.size - calls[0].size) < 140, "the same photo goes to both, so the numbers mean the same lines");
+    const photoOf = c => { const h = c.body.indexOf('name="image"'), a = c.body.indexOf("\r\n\r\n", h) + 4; return h < 0 ? "" : c.body.slice(a, c.body.indexOf("\r\n------", a)); };      // the photo itself, not the size of the whole form: other answers travel beside it
+    expect(!!s && photoOf(s).length > 1000 && photoOf(s) === photoOf(calls[0]), "the same photo goes to both, so the numbers mean the same lines");
     expect(/tune=/.test(page.url()) && !(await pickOpen(page)), "the piece opens and the chooser is gone");
     await ctx.close();
   }
@@ -99,7 +100,7 @@ const fs = require("fs"), path = require("path");
     ["an older service with no /lines", { status: 404, json: { ok: false } }], ["a service that is busy", { status: 429, json: { ok: false, error: "busy" } }]]) {
     const { ctx, page, calls } = await open(ans, true);
     await page.tap('#aam-play .first [data-inst="flute"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(800);
     const s = calls.find(c => c.path === "/scan");
     expect(!!s && keepOf(s) === null && /tune=/.test(page.url()), what + ": nobody is asked and the whole page is read");
@@ -108,7 +109,7 @@ const fs = require("fs"), path = require("path");
   { // a tilted photo: the buttons are turned with it
     const { ctx, page } = await open({ status: 200, json: { ok: true, lines: LINES, tilt: -3, w: 1301, h: 1683 } }, true);
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
     expect(/rotate\(-3deg\)/.test(await page.evaluate(() => document.querySelector('#aam-play [data-r="pick-lines"]').style.transform)), "the buttons are turned to match a tilted photo");
     await ctx.close();
@@ -141,7 +142,7 @@ const fs = require("fs"), path = require("path");
   { // on a phone: lines, then measures
     const { ctx, page, calls } = await open(withBars, true, two(""));
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
     await page.tap('#aam-play .pick-lines button[data-line="2"]'); await page.tap('#aam-play .pick-lines button[data-line="3"]'); await page.waitForTimeout(80);
     expect(/Next: choose measures/.test(await txt(page, "pick-go")), "with lines chosen the button goes on to the measures");
@@ -179,7 +180,7 @@ const fs = require("fs"), path = require("path");
   { // measures tapped on one line only: the other line is not read at all; a long line scrolls sideways
     const { ctx, page, calls } = await open(withBars, true, two(""));
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
     await page.tap('#aam-play .pick-lines button[data-line="5"]'); await page.tap('#aam-play .pick-lines button[data-line="6"]'); await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(300);
     const sc = await page.evaluate(() => { const s = document.querySelector('#aam-play .pick-strip'); return [s.scrollWidth, s.clientWidth, document.querySelector('#aam-play .pick').scrollWidth - document.querySelector('#aam-play .pick').clientWidth]; });
@@ -208,7 +209,7 @@ const fs = require("fs"), path = require("path");
     const bb = BARS.map((x, i) => i === 2 ? [x[0]] : x);
     const { ctx, page, calls } = await open({ status: 200, json: { ok: true, lines: LINES, bars: bb, tilt: 0 } }, true, two(""));
     await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo });
+    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
     await page.tap('#aam-play .pick-lines button[data-line="2"]'); await page.tap('#aam-play .pick-lines button[data-line="3"]'); await page.waitForTimeout(80);
     expect(/Read these 2 lines/.test(await txt(page, "pick-go")), "where a chosen line's measures were not found, the button reads the lines");

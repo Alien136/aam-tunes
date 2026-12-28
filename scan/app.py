@@ -2699,7 +2699,7 @@ def scan():
         request that is silent for 60 seconds (seen on the first real scan: read in 64 s, and the phone had already stopped waiting)."""
         try:
             got = {}
-            side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes
+            side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes. For kind "line" too: leaving it out was tried on 28 Dec 2026 and lost a 1st ending, a segno and an end repeat whenever the lined-up reading slipped (tools/scan_gate.py --kind line); it costs no time, only one question
             log = open(os.path.join(work, "homr.log"), "w")
             p = subprocess.Popen(["homr", "--no-title", "--write-staff-positions", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
             while p.poll() is None:

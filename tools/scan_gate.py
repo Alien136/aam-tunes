@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """The scanner's release gate (14 Dec 2026). No scanner or player scan change is reported to Alex until this passes.
 
-    AAM_CODE=<master code> python3 tools/scan_gate.py [--private DIR] [--cache DIR] [--page NAME] [--no-features] [--no-cache] [-v]
+    AAM_CODE=<master code> python3 tools/scan_gate.py [--private DIR] [--cache DIR] [--page NAME] [--kind line|chords|piano] [--no-features] [--no-cache] [-v]
+
+--kind sends every page with that answer to "What's on your page?" (28 Dec 2026), as the player does. The pages, the truth and the scripted AI
+stay the same, so two runs, with and without, show what an answer changes in the reading.
 
 What it does, in one run:
   1. Finds every truth page: tools/tests/scanpages/<name>.png|jpg + <name>.truth.json in this repository (our own pages, safe to commit), the
@@ -333,9 +336,12 @@ def service_checks(A):
     return P
 
 
+KIND = {"say": None}      # --kind: what the person said is on the page, sent with every page; None = nothing said, as an older player
+
+
 def scan_page(A, client, image):
     with open(image, "rb") as f:
-        r = client.post("/scan", data={"code": SCAN_PHRASE, "image": (f, os.path.basename(image))}, content_type="multipart/form-data")
+        r = client.post("/scan", data=dict({"code": SCAN_PHRASE, "image": (f, os.path.basename(image))}, **({"kind": KIND["say"]} if KIND["say"] else {})), content_type="multipart/form-data")
     body = r.get_data(as_text=True).strip()
     try: d = json.loads(body)
     except Exception: return None, "the route answered something that is not JSON: " + body[:120]
@@ -491,6 +497,7 @@ def main():
     ap.add_argument("--private", default="/home/claude/work/scanpages/")
     ap.add_argument("--cache", default="/home/claude/work/scancache/")
     ap.add_argument("--page", action="append", help="only this page (repeatable)")
+    ap.add_argument("--kind", choices=["line", "chords", "piano"], help="send every page with this answer to What's on your page?")
     ap.add_argument("--no-features", action="store_true", help="skip check_features.js")
     ap.add_argument("--no-cache", action="store_true", help="run homr again for every page (the results are still stored)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every point, not just failures")
@@ -498,10 +505,12 @@ def main():
     if not os.environ.get("AAM_CODE"): print("Set AAM_CODE to the master code (never written in the repository)."); return 2
     t0 = time.time(); os.makedirs(a.cache, exist_ok=True)
     CachedHomr.dir = a.cache; CachedHomr.version = homr_version(); CachedHomr.use = not a.no_cache
+    KIND["say"] = a.kind
     A = load_scanner(); client = A.app.test_client()
     pages = find_pages(a.private, a.page)
     print("scan gate: %d page(s): %s; scanner %s, homr %s" % (len(pages), ", ".join("%s (%s, %d answer%s)" % (p["name"], p["where"], len(p["answers"]), "" if len(p["answers"]) == 1 else "s") for p in pages),
                                                              re.search(r"version=(\d+)", open(os.path.join(ROOT, "scan", "app.py")).read()).group(1), CachedHomr.version), flush=True)
+    if a.kind: print("every page is sent as kind \"%s\"" % a.kind, flush=True)
     jobs, meta, rows = [], {}, []
     rows.append(("service", "made-up lines", service_checks(A)))      # the line-start and bar-repair rules, without a photo or homr
     for p in pages:

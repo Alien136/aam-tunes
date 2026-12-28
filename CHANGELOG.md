@@ -7,6 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 28 December 2026 (test copy): the first scan asks what's on the page
+- **Added** (Alex's Upgrade room card "What's on your page?", part 2): someone's guided first scan has a third step. After the photo they see it on the screen with the same three picture buttons as the scan form: One line of music, Melody with chords, Piano. The likely one is already chosen, so most people just tap Read my page. "Use another photo" goes back a step. Nothing is sent before that tap.
+- **Fixed**: a tap on Piano by mistake, then back, left the part in concert pitch. The instrument they picked comes back now, in the form too.
+- **Fixed**: when a page can't be read, the guided scan goes back to the photo step with the reason on it.
+- **Fixed**: "Apply changes" sat on top of the bigger Play button when something was changed while the band played (since v1.20, so students see it until the next release). It sits clear above the button now, at every screen size.
+- **Prevented** (the scan gate, run with every page called "One line of music"): leaving out the second AI look at one-line pages, to save a question a page, would have lost a 1st ending, a segno and an end repeat when the main look slips. It stays in, and check_kind_service.py now fails if anyone takes it out.
+- **Prevented**: check_lines.js had been failing since Dec 27 without anyone seeing it, because it compared the size of what is sent and the page kind had made it bigger. It compares the photo itself now.
+
 ## 27 December 2026 (live, v1.20): homework that needs real practice, a stricter listener, small lessons, one level test after another, the bigger Play button
 - Alex: "Ship all of that".
 - Homework: a line is done for the day when every part it names is passed and there are five minutes on it. After a good take the first button asks for 100%, then ten faster.
