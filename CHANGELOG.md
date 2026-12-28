@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 28 Dec 2026, live: My students keeps the lesson day apart from the new homework
+- Alex: "she practiced more than 40 minutes even with me so im confused i think its a bugg". The new planner carries the lesson's date, so the lesson's own 40 minutes stood as practice "since the planner" over seven lines that said "not practiced in the app": the playing had counted for the homework from before. The card now says "Lesson day: 40 min in the app. New homework not started yet", and the student's page says which homework the lesson's playing counted for. "0 of 7" is "0 of 7 done".
+- New check: tools/check_lessonday.js (18).
+
 ## 28 Dec 2026 · v1.23, live: the phone's song page, redesigned, and Test
 - Alex: "Audit all the homework's and how many buttons we could ever possibly have we need to find a solution that looks clean, expensive, elegant and premium like an Apple product and app." The audit (tools/audit_phone.js, 18 pages: every kind of homework on every kind of page): a scale with a goal speed showed 31 buttons at once, 23 of them above the music, which began at 299 of 780 pixels.
 - Now the page is the title, the homework in one line with a ring that fills with today's minutes, at most three small buttons (key, rhythm, page, or Edit on a scan), and the music from edge to edge. What they change opens in a sheet from below. Play, Learn and Check me stand above the big button, as on the computer; the second Check me is gone. 15 buttons at the most, 6 above the music, which begins at 166.
