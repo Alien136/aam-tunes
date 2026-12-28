@@ -186,6 +186,11 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
 /* FINGERINGS:END */
 (function () {
   var CARDS_VERSION = "test copy";                          // stamped when a version is released
+  if (CARDS_VERSION === "test copy" && /[?&]start(=|&|$)/.test(location.search)) {      // /theory/?beta&start: "find your level, get a practice plan" (start/start.html), a page of its own that has no address yet (28 Dec 2026)
+    var hold = document.getElementById("aam-cards"); hold.innerHTML = ""; fetch("https://raw.githubusercontent.com/Alien136/aam-tunes/main/start/start.html", { cache: "no-cache" }).then(function (r) { return r.text(); }).then(function (h) {
+      var t = document.createElement("template"); t.innerHTML = h; var c = [].slice.call(t.content.querySelectorAll("script")); c.forEach(function (x) { x.remove(); }); hold.parentNode.insertBefore(t.content, hold); hold.remove();
+      c.forEach(function (x) { var n = document.createElement("script"); n.textContent = x.textContent; document.body.appendChild(n); }); }); return;
+  }
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };

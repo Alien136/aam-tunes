@@ -1728,3 +1728,8 @@ Alex: "every agent should understand what we are doing this for and why their jo
 - Checks: `check_kind.js` 36 (16 new; two fail on a copy with the two fixes taken out), `check_pass.js` 36, `check_lines.js` 57, `check_meters.js` 27, `check_pdf.js` 29. Scan gate 35 of 35 rows. Release check, full run: 842 tunes, 4162 views, clear. Full feature run: 671 clear and one failure that was on main
   already and is live in v1.20: the "Apply changes" pill overlapped the taller Play button by 8 px on a phone and 18 on a computer. Fixed in the test copy (`.one-start .apply-pill`; measured at six screen sizes); the `apply` group was run again: 9 clear. The full feature run was not repeated after that one style line.
 - `check_lines.js` and `check_pass.js` are in no list that runs by itself (`release.py` runs `check_pdf` and `check_meters`): run them by hand after any change to the scan form or the guided scan.
+
+## Find your level, first practice plan (28 Dec 2026, TEST COPY)
+- Open: `/theory/?beta&start` (theory/cards.html, test copy only, hands over to `start/start.html`). Rules: `start/rules.json` (doors, scales with their speeds, one band of lines per level, the goal factors). Check: `tools/check_firstplan.js --shots <folder>`.
+- Waiting: Alex plays the scale test on a real saxophone, well and like a beginner; his yes to each line of the rules. Then: a service route that makes the plan once per confirmed account from the same rules file (needs his Cloud Build), its own page address, the "your plan is ready" email, flute next.
+
