@@ -7,6 +7,13 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.23.3, 28 Dec 2026, live: a test that gets stricter as the music gets harder, and measures for every scan
+- Fixed: a test called a note right when the student played another note first and found it later (a whole note in a lesson). What was played first is now heard and marked, recorded or with the band, and a tap on the note says what it was ("G: you played B flat first, then found it").
+- Added: three kinds of marking. Gentle (Units 1 to 4 of the Beginner Booklets): a slip put right within half a beat still counts, a longer hunt counts half. Medium (the later units, Book 2, the Welcome Booklets, scans): a wrong note first counts half. Strict (the Blues Études, audition pieces, and homework that asks for 95% or more): the first try counts, notes of two beats or more must be held for half their length, and the timing is closer. It follows the music by itself; "Test marking" in the settings can fix it. Going back a few notes and playing on still costs nothing.
+- Fixed: a tap on the hole of a half or whole note after a test chose the bar instead of saying what happened there.
+- Fixed: the scanner skipped "Which measures?" for every chosen line when one of them had no measures to choose from (a line that is one long rest), and when every line was chosen. The step now comes up whenever there is something to choose.
+- Checks: new `tools/check_marking.js` (computer-played saxophone, three kinds of marking, recorded and with the band), record 77, choosing lines 61.
+
 ## v1.23.2, 28 Dec 2026, live: "one daily question" as homework
 - Fixed: a homework line that says "one daily question" opened the front page of the theory cards, and answering one question earned nothing (it asked for a whole round and five minutes). Its Practice button now opens today's question, in theory and ear training. One answer, right or wrong, finishes the line for the day, also as the first card of today's mix. In sight-reading one line does.
 - Added: while today's question is open it is the first thing on the theory and ear training pages. Someone without a level gets it right after the level test.

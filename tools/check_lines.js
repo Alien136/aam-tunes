@@ -205,17 +205,24 @@ const fs = require("fs"), path = require("path");
     expect(!!s && keepOf(s) === "0,1" && m.n === 9 && !m.picked, "no measure tapped: lines 1 and 2 are read whole (" + (s && keepOf(s)) + ", " + m.n + " bars)");
     await ctx.close();
   }
-  { // a line where the service found fewer than two measures: the measure step is skipped
-    const bb = BARS.map((x, i) => i === 2 ? [x[0]] : x);
-    const { ctx, page, calls } = await open({ status: 200, json: { ok: true, lines: LINES, bars: bb, tilt: 0 } }, true, two(""));
-    await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
-    await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
-    await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
-    await page.tap('#aam-play .pick-lines button[data-line="2"]'); await page.tap('#aam-play .pick-lines button[data-line="3"]'); await page.waitForTimeout(80);
-    expect(/Read these 2 lines/.test(await txt(page, "pick-go")), "where a chosen line's measures were not found, the button reads the lines");
-    await page.tap('#aam-play [data-r="pick-go"]'); await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(800);
-    expect(calls.some(c => c.path === "/scan" && keepOf(c) === "2,3"), "and they are read whole");
-    await ctx.close();
+  { // a line that is one long rest, or where no measures were found, does not take the step away from the others (28 Dec 2026, a student's part with an intro of rests)
+    const bb = BARS.map((x, i) => i === 2 ? [x[0]] : i === 0 ? [] : x);
+    for (const how of ["some", "one", "all"]) {
+      const { ctx, page, calls } = await open({ status: 200, json: { ok: true, lines: LINES, bars: bb, tilt: 0 } }, true, two("")), go = '#aam-play [data-r="pick-go"]';
+      await page.tap('#aam-play .first [data-inst="alto"]'); await page.waitForTimeout(150);
+      await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.click('#aam-play [data-r="first-read"]');
+      await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+      for (const l of { some: [0, 2, 3], one: [2], all: [0, 1, 2, 3, 4, 5, 6, 7] }[how]) await page.tap('#aam-play .pick-lines button[data-line="' + l + '"]'); await page.waitForTimeout(80);
+      const said = await txt(page, "pick-go"); await page.tap(go); await page.waitForTimeout(500);
+      if (how === "one") expect(said === "Read this line", "only the line without measures chosen: it is read whole (" + said + ")");
+      else {
+        const k = await page.evaluate(() => [...document.querySelectorAll("#aam-play .pick-strip-in")].map(s => s.querySelectorAll("button").length));
+        expect(said === "Next: choose measures" && k[0] === 1 && k[how === "all" ? 2 : 1] === 1 && k[k.length - 1] >= 3, (how === "all" ? "every line chosen" : "a line of one long rest among them") + ": the measures are asked for, that line is one button (" + said + " " + k + ")");
+        await page.tap('#aam-play .pick-strip-in button[data-line="3"][data-bar="1"]'); if (how === "all") await page.tap('#aam-play .pick-strip-in button[data-line="0"][data-bar="0"]'); await page.tap(go);
+      }
+      await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(800); const want = { some: "3", one: "2", all: "0,3" }[how], c = calls.find(c => c.path === "/scan");
+      expect(!!c && keepOf(c) === want, how + ": the right lines go to the reader (" + (c && keepOf(c)) + ")"); await ctx.close();
+    }
   }
   await b.close(); console.log(n - bad + " of " + n + " passed"); process.exit(bad ? 1 : 0);
 })();
