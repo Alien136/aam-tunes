@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.23.2, 28 Dec 2026, live: "one daily question" as homework
+- Fixed: a homework line that says "one daily question" opened the front page of the theory cards, and answering one question earned nothing (it asked for a whole round and five minutes). Its Practice button now opens today's question, in theory and ear training. One answer, right or wrong, finishes the line for the day, also as the first card of today's mix. In sight-reading one line does.
+- Added: while today's question is open it is the first thing on the theory and ear training pages. Someone without a level gets it right after the level test.
+- Checks: new `tools/check_dayhw.js` (16, live and test copy), question of the day 31, homework 55, today's mix 41.
+
 ## v1.23.1, 28 Dec 2026, live: two fixes from a lesson
 - Fixed: after a test, its colors and score stayed on the page when the student went on to Play or Learn. Choosing Play, Learn or Test, or starting the band, now puts the page back to normal. A take that is still being read counts for homework, and its result doesn't come up later.
 - Fixed: in Learn the first blue cloud could stand beside the first note (106 pixels on Jingle Bells on a laptop). It was placed before the music was centered on the page. It now follows the music whenever the page moves.

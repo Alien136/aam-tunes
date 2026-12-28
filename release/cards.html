@@ -185,7 +185,7 @@ var FLUTE_BOX = [-2.1, 2.5, -0.95, 13.35];
 var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: both low keys"],"61":[["Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: low C♯ key"],"62":[["L1","L2","L3","R1","R2","R3","T"],"RH pinky up"],"63":[["Eb","L1","L2","L3","R1","R2","R3","T"],""],"64":[["Eb","L1","L2","L3","R1","R2","T"],""],"65":[["Eb","L1","L2","L3","R1","T"],""],"66":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"67":[["Eb","L1","L2","L3","T"],""],"68":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"69":[["Eb","L1","L2","T"],""],"70":[["Eb","L1","R1","T"],"B plus RH index"],"71":[["Eb","L1","T"],""],"72":[["Eb","L1"],"Thumb off"],"73":[["Eb"],"Only the RH pinky"],"74":[["L2","L3","R1","R2","R3","T"],"LH index up, pinky up"],"75":[["Eb","L2","L3","R1","R2","R3","T"],"LH index up"],"76":[["Eb","L1","L2","L3","R1","R2","T"],""],"77":[["Eb","L1","L2","L3","R1","T"],""],"78":[["Eb","L1","L2","L3","R3","T"],"RH ring finger"],"79":[["Eb","L1","L2","L3","T"],""],"80":[["Eb","Gs","L1","L2","L3","T"],"LH pinky: G♯ key"],"81":[["Eb","L1","L2","T"],""],"82":[["Eb","L1","R1","T"],"B plus RH index"],"83":[["Eb","L1","T"],""],"84":[["Eb","L1"],"Thumb off"],"85":[["Eb"],"Only the RH pinky"],"86":[["Eb","L2","L3","T"],"LH 2 and 3, no right-hand fingers"],"87":[["Eb","Gs","L1","L2","L3","R1","R2","R3","T"],"Every finger, plus the G♯ key"],"88":[["Eb","L1","L2","R1","R2","T"],""],"89":[["Eb","L1","L3","R1","T"],"LH middle finger up"],"90":[["Eb","L1","L3","R3","T"],"LH middle finger up"],"91":[["Eb","L1","L2","L3"],"Thumb off"]};
 /* FINGERINGS:END */
 (function () {
-  var CARDS_VERSION = "v1.20 · 2026-12-27 21:47 UTC (after 0d215d3)";                          // stamped when a version is released
+  var CARDS_VERSION = "v1.23.2 · 2026-12-28 17:19 UTC (after 10fb044)";                          // stamped when a version is released
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -682,7 +682,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
       var z = btn("link", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); keepNow(); if (pathOf(true)) showPlaced(1, "This is the place to start.", true); else home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
     }
     d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>" + WHAT + " Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
-    if (nx) { var p = btn("go" + (MIX && !mixToday() ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }      // one first tap: until today's mix is done, it is the button
+    if (nx) { var p = btn("go" + (MIX && !mixToday() || dayLeft() ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }      // one first tap: until today's mix is done, it is the button
     var m = btn("link", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>What's in Level " + l + "</span>" + CHV; d.appendChild(m);
     if (openSkills) d.appendChild(skillList(l)); return d;
   }
@@ -713,8 +713,17 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     var h = 0; (dayKey() + S.inst + BOOK).split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); var l = theoryLevel(); if (l > 1 && h % 3 === 0) l--;
     var list = skills(l).filter(askable); if (!list.length) list = skills(l); return list[Math.floor(h / 7) % list.length];
   }
+  // Homework that says "one daily question" is done by answering it, here or as the first card of today's mix, right or wrong (28 Dec 2026)
+  var dayHw = function () { var q = mem.qd || {}; if (dayKey() in q) try { var H = window.AAM_ACCT && window.AAM_ACCT.hw; if (H && H.asked) H.asked(BOOK, q[dayKey()]); } catch (e) {} };
+  window.addEventListener("aam-hw-change", function () { setTimeout(dayHw, 0); }); window.addEventListener("aam-acct-ready", function () { setTimeout(dayHw, 0); });
+  var dayWant = false;                                      // asked for today's question before the level was known: it comes right after the level test
+  function dayCard() {                                      // on the home screen while today's question is open: it is the first thing there
+    var d = el("lcard", ""); d.dataset.c = "day-card"; d.innerHTML = "<h2>Today's question</h2><p class=\"muted\">One question at your level. No clock.</p>";
+    var b = btn("go", "Answer today's question", function () { audio(); dayOpen(); }); b.dataset.c = "day-open"; d.appendChild(b); return d;
+  }
+  var dayLeft = function () { return !!mem.th[S.inst] && !(dayKey() in (mem.qd || {})); };
   function dayOpen() {
-    dayOn = true; if (!known || !mem.th[S.inst]) { dayOn = false; return home(); }      // no level yet: the page's own "Find my level" comes first
+    dayOn = true; if (!known || !mem.th[S.inst]) { dayOn = false; dayWant = true; return home(); }      // no level yet: the page's own "Find my level" comes first
     var q = mem.qd || {}; if (dayKey() in q) return dayDone(null);
     if (!EARS) return dayAsk();
     var b = $("placed"); b.innerHTML = '<p class="ask">Today\'s ear training question</p><p class="muted">Level ' + theoryLevel() + ". One question, as many listens as you like.</p>"; var s = btn("go", "Hear it", function () { audio(); loadPiano(); dayAsk(); }); s.dataset.c = "day-go"; b.appendChild(s); title("Question of the day"); show("placed");      // an iPhone only plays sound after a tap
@@ -729,11 +738,11 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     mem.qd = mem.qd || {}; mem.qd[dayKey()] = ok ? 1 : 0; Object.keys(mem.qd).sort().slice(0, -70).forEach(function (d) { delete mem.qd[d]; });
     $("fill").style.transform = "scaleX(1)"; $("said").textContent = ok ? "Yes" : c.said; $("said").className = "said " + (ok ? "good" : "bad"); if (ok) CHEER(3, btns[i]); if (c.play) { $("hearit").hidden = false; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it"; }
     S.mode = G.was; S.level = G.lv; save(); try { if (window.AAM_ACCT && signedHere() && pulled) window.AAM_ACCT.dataPut(BOOK, mem); } catch (e) {}      // now, not in three seconds: the next tap leaves the page
-    track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0 }); $("skip").hidden = false; $("skip").textContent = "Done"; G.over = ok; dayKept();
+    track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0 }); $("skip").hidden = false; $("skip").textContent = "Done"; G.over = ok; dayKept(); dayHw();
     if (!ok) G.wait = setTimeout(function () { if (G && G.day) teach(c, i, function () {}); }, 420);
   }
   function dayDone(ok) {                                    // ok: right or not; null: it was answered earlier today
-    var was = (mem.qd || {})[dayKey()], b = $("placed"), other = TESTING ? (EARS ? "/theory/?beta&today" : "/theory/?beta&ear&today") : EARS ? "/theory/?today" : "/ear-training/?today", o = {}; dropRound();
+    dayHw(); var was = (mem.qd || {})[dayKey()], b = $("placed"), other = TESTING ? (EARS ? "/theory/?beta&today" : "/theory/?beta&ear&today") : EARS ? "/theory/?today" : "/ear-training/?today", o = {}; dropRound();
     try { o = (JSON.parse(localStorage.getItem(EARS ? "aam-cards" : "aam-ear") || "null") || {}).qd || {}; } catch (e) {}
     b.innerHTML = '<p class="ask">' + (ok === null ? "You've answered today's question" : was ? "Right! That's today's question" : "That's today's question") + '</p><p class="muted">' + (was || ok === null ? "A new one tomorrow." : "You'll meet this one again in your rounds. A new question tomorrow.") + "</p>";
     var link = function (cls, t, href, c) { var a = document.createElement("a"); a.className = cls; a.textContent = t; a.href = "https://alexattardmusic.com" + href; a.dataset.c = c; a.style.textDecoration = "none"; b.appendChild(a); };
@@ -799,7 +808,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
   function mixMark(ok, c) {                                 // after each answer: what comes back, and whether the new cards get harder or easier
     var m = S.mode, l = S.level, i = G.asked - 1; G.log.push(ok ? 1 : 0);
-    if (G.kind === "day" && !(dayKey() in (mem.qd || {}))) { mem.qd = mem.qd || {}; mem.qd[dayKey()] = ok ? 1 : 0; track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0, mix: 1 }); setTimeout(dayKept, 0); }
+    if (G.kind === "day" && !(dayKey() in (mem.qd || {}))) { mem.qd = mem.qd || {}; mem.qd[dayKey()] = ok ? 1 : 0; track("aam_day_done", { app: BOOK, inst: S.inst, level: theoryLevel(), right: ok ? 1 : 0, mix: 1 }); setTimeout(dayKept, 0); setTimeout(dayHw, 0); }
     if (ok) {
       G.bad = 0; G.run++; if (G.hadMiss || G.kind === "back") G.fixed[m] = 1;
       if (G.run >= 3 && G.step < TOP) { G.step++; G.run = 0; G.note = "Three in a row. The new cards go a step harder."; var j = G.plan.indexOf("known", G.asked); if (j >= 0) G.plan[j] = "new"; }
@@ -845,7 +854,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     for (var i = 0; i < 7; i++) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + i), k = dayKey(x), on = k in q; if (on) n++; row += '<i class="' + (on ? "on" : "") + (k === dayKey() ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
     d.dataset.c = "mix-card"; d.innerHTML = "<h2>Today's mix</h2><p class=\"muted\">" + (done ? q[dayKey()] + " of " + MIXN + " right today. A new mix tomorrow." : "10 cards at your level, about 2 minutes.") +
       '</p><div class="week" role="img" aria-label="' + n + (n === 1 ? " day" : " days") + ' this week">' + row + "</div>";
-    var b = btn(done ? "link" : "go", done ? "Play another mix" : "Start today's mix", function () { startMix(); }); b.dataset.c = "mix"; d.appendChild(b); return d;
+    var b = btn(done ? "link" : dayLeft() ? "go ghost" : "go", done ? "Play another mix" : "Start today's mix", function () { startMix(); }); b.dataset.c = "mix"; d.appendChild(b); return d;
   }
   var askable = function (x) { return !(EARS ? /^(swing.|enext1|escale1|esev1|ecad1|jprog1)$/ : /^(hear.|cad1|triad1|tones1)$/).test(x[0] + x[1]); };      // no sound cards in theory, and none with only two answers
   function testNext() {                                     // no sound cards, and none with only two answers
@@ -879,7 +888,8 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var keepNow = function () { try { if (window.AAM_ACCT && signedHere() && pulled) window.AAM_ACCT.dataPut(BOOK, mem); } catch (e) {} };      // now, not in three seconds: the next tap leaves the page
   function showPlaced(l, line, first) {
     var P = pathOf(first), b = $("placed"), nx = nextUp(); b.innerHTML = '<span class="badge big" aria-hidden="true">' + l + '</span><p class="ask" data-c="placed-t">You are at ' + WHAT + ' Level ' + l + '</p><p class="muted">' + line + "</p>" + (P ? "" : '<p class="lbl" style="text-align:left">In Level ' + l + "</p>"); if (P) b.appendChild(P); else b.appendChild(skillList(l));      // while a level is still to be found, the way there is the one big button
-    if (nx) b.appendChild(btn("go" + (P ? " ghost" : ""), "Start: " + called(nx), function () { playSkill(nx); }));
+    if (dayWant && dayLeft()) { var dq = btn("go" + (P ? " ghost" : ""), "Answer today's question", function () { audio(); dayWant = false; dayOpen(); }); dq.dataset.c = "day-open"; b.appendChild(dq); }
+    if (nx) b.appendChild(btn("go" + (P || dayWant && dayLeft() ? " ghost" : ""), "Start: " + called(nx), function () { playSkill(nx); }));
     if (!P) b.appendChild(btn("go ghost", "See everything", function () { topic = ""; home(); }));
     if (l > 1 && doneIn(l - 1) < need(l - 1)) b.appendChild(btn("link", "Too hard? Start at Level " + (l - 1), function () { place(l - 1); keepNow(); showPlaced(theoryLevel(), "You can take the test again any time, in the settings.", first); }));
     title("Your " + WHAT.toLowerCase() + " level"); show("placed"); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
@@ -925,7 +935,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     else if (G || !$("done").hidden) { dropRound(); openTopic(topic); } else { topic = ""; openLv = ""; home(); }
   });
   function topicList() {
-    var box = $("decks"); box.innerHTML = ""; if (MIX && mem.th[S.inst]) box.appendChild(mixCard()); box.appendChild(levelCard());
+    var box = $("decks"); box.innerHTML = ""; dayHw(); if (dayLeft()) box.appendChild(dayCard()); if (MIX && mem.th[S.inst]) box.appendChild(mixCard()); box.appendChild(levelCard());
     TOPICS.forEach(function (t) {
       var d = document.createElement("div"); d.className = "deck topic"; d.dataset.topic = t[0];
       var sub = t[2] || (S.inst === "clarinet" ? "Name them fast" : S.inst === "piano" ? "Name them, find the key" : "Name them, find the fingering");
@@ -1194,7 +1204,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (i >= 0 && G.card.opts[i]) { e.preventDefault(); answer(i); }
   });
   try { if (history.state && history.state.aamTopic) history.replaceState(null, ""); } catch (e) {}
-  if (/[?&]today(=|&|$)/.test(location.search)) { dayOn = true; if (signedHere() && !pulled && !mem.th[S.inst]) { home(); setTimeout(function () { if (dayOn && !G && !pulled) dayOpen(); }, 6000); } else dayOpen(); return; }
+  if (/[?&]today(=|&|$)/.test(location.search)) { dayOn = dayWant = true; if (signedHere() && !pulled && !mem.th[S.inst]) { home(); setTimeout(function () { if (dayOn && !G && !pulled) dayOpen(); }, 6000); } else dayOpen(); return; }
   home();
 })();
 </script>

@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.23 · 2026-12-28 13:27 UTC (after 7e3df03)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.23.2 · 2026-12-28 17:19 UTC (after 10fb044)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -316,7 +316,13 @@
   //   practiced  the microphone heard them play this page for go.min minutes (5); twice as long when the line has parts
   //   self       marked by the student: only after go.min minutes on the line (piano, a microphone that doesn't work). A line that opens nothing can always be ticked.
   // On the planner's items: how, best (score), bpm, n (rounds). Heard seconds are filed beside the practice seconds as "<planner>_<line>h".
-  var hwNeed = function (it) { var m = (it.go || {}).min; return 60 * (m === 0 ? 0 : m || 5); }, hwPass = function (it) { return (it.go || {}).pass || 80; };
+  // "One daily question" (28 Dec 2026, Alex, in a lesson: the line opened the front page, and one answer earned nothing): the button opens today's question itself, and answering it, right or wrong, is the homework. No minutes, no pass mark.
+  function hwOne(it) { return !!it && (it.go || {}).to === "app" && /\b(daily|one|1|a) question\b|question of the day|today.?s question|\bquestion (a|per|every|each) day\b/i.test(it.t || ""); }
+  function hwAsked(tool, ok) {                             // the question was answered: from the theory and ear training cards
+    var i = hwLine(tool), h = hwGet(), it = h && h.items[i]; if (!it || it.done || !hwOne(it)) return false;
+    ga("aam_hw_done", { how: "question" }); hwPut(i, { done: true, how: "passed" }).catch(function () {}); return true;
+  }
+  var hwNeed = function (it) { var m = (it.go || {}).min; if (hwOne(it)) return 0; return 60 * (m === 0 ? 0 : m || 5); }, hwPass = function (it) { return (it.go || {}).pass || 80; };
   function hwHeard(i) { return hwTotal(i + "h"); }
   function hwRow(it) { return hwReps(it) > 1 && hwPass(it) >= 95; }                       // the takes must be back to back
   function hwLeft(i, it) { return (it.go || {}).to === "tune" || (it.go || {}).to === "app" || (it.go || {}).to === "scan" || !it.go ? hwReps(it) > 1 && !(it.go || {}).min ? 0 : Math.max(0, hwNeed(it) - hwDay(i)) : 0; }      // seconds still to practice today
@@ -416,7 +422,7 @@
   }
   function hwRound(tool, score) {                          // theory, ear training, sight-reading: a round was finished
     var i = hwLine(tool), h = hwGet(), it = h && h.items[i]; if (!it || it.done) return;
-    var fair = score >= 60, need = hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
+    var fair = score >= 60 || hwOne(it), need = hwOne(it) ? 1 : hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
     var wait = fair && n >= need && hwLeft(i, it) > 0; if (wait) c.tk = day(); else if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
     if (fair) { if (wait) hwWell(i, { kind: "round", score: Math.round(score), n: need, need: 1, taken: true }); else hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need }); }
   }
@@ -544,7 +550,7 @@
     var beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com", id = encodeURIComponent(p.id + "_" + i), t = beta ? "&player=test&beta" : "", g = it.go || {};
     if (g.to === "none") return [];
     if (g.to === "tune") return [["Practice", A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + id + (g.key ? "&key=" + encodeURIComponent(g.key) : "") + (g.bpm ? "&bpm=" + (+g.bpm) : "") + (g.bars ? "&bars=" + encodeURIComponent(g.bars) : "") + t]];
-    if (g.to === "app") return [["Practice", A + (g.app === "ear" ? beta ? "/theory/?beta&ear" : "/ear-training/" : "/" + g.app + "/" + (beta ? "?beta" : ""))]];
+    if (g.to === "app") return [["Practice", A + (g.app === "ear" ? beta ? "/theory/?beta&ear" : "/ear-training/" : "/" + g.app + "/" + (beta ? "?beta" : "")) + (hwOne(it) && g.app !== "sight" ? (beta ? "&" : "?") + "today" : "")]];
     var m = jget("aam-hw-map") || {}, was = Object.keys(m).filter(function (s) { return m[s] === p.id + "_" + i; }).pop();
     if (was) return [["Practice", A + "/play/?t=" + encodeURIComponent(was) + "&hw=" + id + t]];                    // the scan or tune she used for this line last time
     var scan = ["Scan the page", A + "/play/?first=1&hw=" + id + t];
@@ -911,7 +917,7 @@
       }).catch(function () { return null; });
     },
     pending: function () { return getQ(); },
-    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, note: hwNote, lis: hwListening, rhythm: function (t) { t = String(t || ""); return /sixteenth|\b16ths?\b/i.test(t) ? 4 : /quarter[- ]?notes?\b|\bquarters\b/i.test(t) ? 1 : 2; }, noMic: hwNoMic, listen: hwListen, take: hwTake, partsOk: hwPartsOk, left: hwLeft, row: hwRow, pick: hwPick, reps: hwReps, round: hwRound, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, css: hwCss, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
+    hw: { free: true, loose: hwLoose, daily: hwDaily, view: hwView, today: hwDay, days: hwDays, tally: hwTally, week: hwWeek, dots: hwDots, passed: hwPassed, stored: function (i) { var n = jget("aam-hw"); return n && n.items && n.items[i]; }, get: hwGet, list: hwList, keep: hwKeep, open: hwOpen, set: hwSet, now: hwNow, total: hwTotal, tick: hwTick, heard: hwHeard, hear: hwHear, note: hwNote, lis: hwListening, rhythm: function (t) { t = String(t || ""); return /sixteenth|\b16ths?\b/i.test(t) ? 4 : /quarter[- ]?notes?\b|\bquarters\b/i.test(t) ? 1 : 2; }, noMic: hwNoMic, listen: hwListen, take: hwTake, partsOk: hwPartsOk, left: hwLeft, row: hwRow, pick: hwPick, reps: hwReps, round: hwRound, asked: hwAsked, one: hwOne, may: hwMay, say: hwSay, need: hwNeed, pass: hwPass, goal: hwGoal, steps: hwSteps, speed: hwSpeed, begin: hwBegin, up: hwUp, far: hwFar, links: hwLinks, next: hwNext, sheet: hwSheet, css: hwCss, bar: hwBar, sync: function () { return me().then(function (u) { return u ? Promise.all([flush(), hwFlush()]) : null; }); }, key: function (i) { var h = hwGet(); return h ? hwKey(h, i) : ""; } },
     flush: flush,
     leave: leave,
     signOut: function () { user = null; }
