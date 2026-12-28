@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.23.1, 28 Dec 2026, live: two fixes from a lesson
+- Fixed: after a test, its colors and score stayed on the page when the student went on to Play or Learn. Choosing Play, Learn or Test, or starting the band, now puts the page back to normal. A take that is still being read counts for homework, and its result doesn't come up later.
+- Fixed: in Learn the first blue cloud could stand beside the first note (106 pixels on Jingle Bells on a laptop). It was placed before the music was centered on the page. It now follows the music whenever the page moves.
+- Checks: new `tools/check_switch.js` (32, released copy: test then Play, test then Learn, computer and phone), start button 100, homework 55, pass 36, player account 6.
+
 ## 28 Dec 2026, test copy: the first plan asks for an email when they press Practice
 - Alex: "lets make it so when they press practice they need an email". The level and the whole week are free to see. The first Practice (or Start day one) opens one box: an email and "I'm 13 or older" (a parent: "A parent's email", "I'm the parent or guardian"). The exercise opens at once; the email confirms the address and brings them back.
 - It makes a real free account with a long password nobody sees ("Forgot password" sets one). After a day and a half the address has to be confirmed. What was practiced before that goes into the account.

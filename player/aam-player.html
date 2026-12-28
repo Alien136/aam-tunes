@@ -2442,6 +2442,15 @@ function aamBoot(TUNE) {
       if (!second) fingPlace(el);                         // the fingering card keeps clear of the note it is about
     } catch (e) {}
   }
+  // The page is laid out after the notes are drawn (centered, made larger, a bar above it opened or closed), and the cloud stayed where its note had been: on a narrow page the first
+  // one stood well beside the note (28 Dec 2026, Alex, in a lesson). It is placed again whenever the music has moved.
+  function cloudAgain() {
+    if (score.hidden) return; var up = function (e) { return e && e.isConnected; };
+    var L = [].slice.call(score.querySelectorAll(".lr-line")); L.forEach(function (l) { l.style.transition = "none"; }); setTimeout(function () { L.forEach(function (l) { l.style.transition = ""; }); }, 60);      // straight there: only the next note is a glide
+    if (learn && learn.on && learn.seq) { var e = learnEls()[learn.i]; if (up(e) && e.classList.contains("lr-now")) cloudAt(e); return; }
+    if (up(playEl)) cloudAt(playEl); if (up(playEl2)) cloudAt(playEl2, true);
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { cloudAgain(); }).observe($("score-in"));
   function cloudOff() {
     [].forEach.call(score.querySelectorAll(".lr-line"), function (l) { l.remove(); });
     if (playEl) { playEl.classList.remove("lr-now"); playEl = null; }
@@ -2894,8 +2903,9 @@ function aamBoot(TUNE) {
   function rcStop(drop) {
     if (!rc.on) return; rc.on = false; clearInterval(rc.timer); $("pt-stop").hidden = true; $("pt-close").hidden = false; ear.off(rcHear); roomTake(false);
     if (drop) { recStop(); ptClear(); return; }
-    $("pt-msg").textContent = "Listening back to your take…"; pt.mode = "rec";
+    $("pt-msg").textContent = "Listening back to your take…"; pt.mode = "rec"; var gen = pt.gen;
     recStop().then(function () { return takeRead(pt.blob, pt.frames); }).then(function (res) {
+      if (pt.gen !== gen) { if (res && res.heard) takeSay(res, "record"); return; }
       if (rc.on || pt.on) return;
       if (!res || !res.heard) { $("pt-msg").textContent = "I couldn't hear any notes. Move closer to the microphone, then try again."; ptButtons(!!pt.url); $("pt-again").hidden = false; return; }
       pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); takeSay(res, "record");
@@ -2976,11 +2986,13 @@ function aamBoot(TUNE) {
   function ptClear() {
     if (rc.on) { rcStop(true); return; }
     if (!pt.on) { micCancel0(); roomTake(false); }         // closed while the browser was still asking
-    pt.res = null; $("pt-bar").hidden = true; $("pt-btn").setAttribute("aria-pressed", "false");
+    pt.gen = (pt.gen || 0) + 1; pt.res = null; $("pt-bar").hidden = true; $("pt-btn").setAttribute("aria-pressed", "false");
     var svg = score.querySelector("svg"); if (svg) [].slice.call(svg.querySelectorAll(".pt-good, .pt-time, .pt-tune, .pt-bad, .pt-miss")).forEach(function (e) { e.classList.remove("pt-good", "pt-time", "pt-tune", "pt-bad", "pt-miss"); });
     if (pt.audio) { pt.audio.pause(); ptHearLbl(false); }
     perShown = 0; drawScore();
   }
+  // A finished test left its colors and its score on the page when the student went on to Play or Learn (28 Dec 2026, Alex, in a lesson): choosing anything else puts the page back to normal.
+  function ptLeave() { if (pt.tail) pt.tail(); if (pt.on) { pt.cut = true; stop(); } if (rc.on) rcStop(true); if (!$("pt-bar").hidden || pt.res) ptClear(); }
   function ptStart() {
     if (!ptCan() || !window.Tone) return;
     if (pt.tail) pt.tail(); learnStop(); if (state.playing) stop();
@@ -3013,10 +3025,10 @@ function aamBoot(TUNE) {
     var ready = recStop(), secs = (Date.now() - pt.t0) / 1000 - 8 * 60 / Tone.Transport.bpm.value;
     if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; pt.keep = null; syncDemo(); }
     pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
-    var live = pt.res, right = live ? Math.round(100 * (live.good + live.time + 0.5 * live.tuned) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
+    var gen = pt.gen, live = pt.res, right = live ? Math.round(100 * (live.good + live.time + 0.5 * live.tuned) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
     ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {
-      if (!res || pt.on || rc.on || pt.res !== live) return;
-      if (res.heard && res.score >= right + 10) { res.behindBand = right; pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; if (res.runs) res.runs[0] = { score: res.score, start: res.start }; } else return;
+      var gone = pt.gen !== gen; if (!res || pt.on || rc.on || !gone && pt.res !== live) return;
+      if (res.heard && res.score >= right + 10) { res.behindBand = right; if (!gone) { pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; if (res.runs) res.runs[0] = { score: res.score, start: res.start }; } else return;
       if (res.score >= 40) heardSay(Math.max(0, Math.min(600, secs)));      // with the band in the room the microphone hears it too: the minutes count when the page itself was heard
       takeSay(res, "band");
     }).catch(function () {});
@@ -3428,6 +3440,7 @@ function aamBoot(TUNE) {
     showRange();
     score.scrollTop = 0; setSnaps(); fitGlove();
     if (state.playing) { pagingStart(); markNow(curBar, true); }
+    cloudAgain();
   }
   function notationShift() { return shiftOf(keyState.key) + octAt(keyState.key); }   // semitones to move the written notes, kept near the staff
   function paint(per, sp) {
@@ -4536,6 +4549,7 @@ function aamBoot(TUNE) {
   $("play").onclick = function () {
     if (!window.Tone) { $("now-where").textContent = "The sound engine didn't load. Check your connection and reload."; flash("The sound engine didn't load. Check your connection and reload.", 4500); return; }
     if (state.playing) { stop(); return; }
+    if (!pt.on && !rc.on && (!$("pt-bar").hidden || pt.res)) ptLeave();
     iosUnmute();
     Tone.start().then(function () {
       if (!state.loaded) {
@@ -4659,7 +4673,7 @@ function aamBoot(TUNE) {
     var A = window.AAM_ACCT, ways = { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }; if (A && A.hw && A.hw.free) A.hw.pick(-1, ways); else if (A) ways.rec(); else ways.band();
   };
   [].forEach.call($("mode").querySelectorAll("button"), function (b) { b.onclick = function () {
-    if (learn && learn.on) learnStop(); if (state.playing) stop(); modeSet(b.getAttribute("data-mode")); var p = $("p-play"); p.classList.remove("tell"); void p.offsetWidth; p.classList.add("tell"); }; });
+    if (learn && learn.on) learnStop(); ptLeave(); if (state.playing) stop(); modeSet(b.getAttribute("data-mode")); var p = $("p-play"); p.classList.remove("tell"); void p.offsetWidth; p.classList.add("tell"); }; });
   holdRepeat($("p-slower"), function () { stepTempo(-5); });
   holdRepeat($("p-faster"), function () { stepTempo(5); });
 
