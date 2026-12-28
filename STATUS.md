@@ -7,6 +7,7 @@
   - Rhythm picker on the Welcome Booklet's even-eighth pages (`rhy`, `rhythmSet`, tools/check_rhythm.js). Speeds and homework goals count in the printed eighths; "sixteenths" or "quarter notes" in a homework line opens the page that way. Arpeggios (triplets) have no picker.
   - Fix notes as a slim strip, notes tapped on the page, the page follows every change (`live`, `AAM_MINE.preview`), time signature by hand (`b.mx`), tools/check_fixer.js.
   - The computer page (`.roomy`, `roomyPlace`, 1000 px and wider): homework beside the title, Play / Learn / Check me beside the big button, Fix notes and Chords under the music, tools/check_roomy.js. In a short window the title gives way, never the homework bar.
+- **Bug still in the live copy**: the white strip across the second line of a scale on phones (`coverRO`, `fitGlove`). Fixed in the test copy, goes out with the next "ship".
 - Next: faster page opening on slow laptops; the scanner read this Chaconne in 4/4 on the first try (no photo to look at yet).
 
 ## My students, Keep / New goal / Drop: LIVE (27 Dec 2026)

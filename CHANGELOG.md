@@ -7,6 +7,10 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 28 Dec 2026 · test copy: the phone page
+- A white strip lay across the second line of a scale on phones (live copy too, until the next release): the page-turn cover stayed where the music had been when the homework bar appeared above it. It now follows the music.
+- On a phone the three rhythms share the keys' row as pictures, "Listening" stands beside the instrument's name instead of pushing the page down, and the homework's minutes are no longer cut off beside Change. tools/check_roomy.js (34) looks at phones too.
+
 ## 28 Dec 2026 · v1.21, live: sounds on a slow connection, and practice without a microphone
 - Play was stuck on "Loading sounds" on a student's laptop. Each sound file had twelve seconds and was then asked for again from the start, so on a slow line none ever arrived. Now: the loading begins when the page opens, a file may take its time, what arrived is kept on the device, and Play starts within about six seconds in any case with a plain built-in piano until the recordings are here. New check: tools/check_slow.js (12).
 - A student whose computer blocks the microphone gets her homework credit by playing with Play for the minutes asked. The line says "Practiced with the band", and the teacher also reads "Not heard by the app".

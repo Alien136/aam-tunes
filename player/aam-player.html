@@ -285,6 +285,11 @@
 #aam-play .rhy + .seg.mode { margin-left: 10px; } #aam-play .ks-now:not([hidden]) ~ .rhy { margin-left: 0; margin-right: 0; }
 @media (min-width: 701px) and (max-width: 940px) { #aam-play .rhy button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 700px) { #aam-play .rhy { display: flex; margin: 0; } #aam-play .rhy button { flex: 1 1 0; padding: 0 6px; gap: 7px; } } @media (max-width: 345px) { #aam-play .rhy button { gap: 5px; font-size: 13px; padding: 0 2px; } }
+@media (max-width: 700px) { #aam-play .head-text:has(> .mic-on:not([hidden])) { position: relative; } #aam-play .head-text > .mic-on { margin-top: 0; } #aam-play .head-text > .mic-on.soft { position: absolute; right: 0; bottom: 0; background: none; padding: 0; } }      /* on a phone the sign stands in the instrument's row: it used to push the whole page down */
+/* on a phone the three rhythms share the keys' row, as pictures: a row of their own took the next key's place and made the scale small (28 Dec 2026) */
+@media (max-width: 700px) { #aam-play .kstrip:has(> .rhy:not([hidden])) { display: flex; align-items: center; gap: 8px; } #aam-play .kstrip > .ks-keys { flex: 1 1 0; min-width: 0; } #aam-play .kstrip > .rhy { flex: none; border-radius: 12px; padding: 1px; gap: 0; } #aam-play .kstrip > .rhy button { flex: none; width: 40px; min-height: 40px; padding: 0; border-radius: 10px; } #aam-play .kstrip > .rhy button[data-n="4"] { width: 46px; } #aam-play .kstrip > .rhy svg { height: 18px; width: auto; max-width: 36px; } #aam-play .kstrip > .rhy button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #aam-play .fx-beats { font-size: 11px; letter-spacing: -0.1px; } }
+@media (max-width: 380px) { #aam-play .fxp .fx-beats { white-space: normal; line-height: 1.15; } }
 #aam-play .ks-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); flex: none; }
 #aam-play .ks-mode button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 999px; min-height: 40px; padding: 0 13px; font: 600 14px var(--body); color: var(--muted); cursor: pointer; }
 #aam-play .ks-mode button[aria-pressed="true"] { background: var(--range); color: var(--accent-text); }
@@ -3297,6 +3302,9 @@ function aamBoot(TUNE) {
     mask.style.width = score.clientWidth + "px"; mask.style.height = Math.max(0, vh - y) + "px"; mask.hidden = false;
   }
   score.addEventListener("scroll", fitGlove);
+  // The cover follows the box (28 Dec 2026): a row that appears late above the music (the homework bar) pushes the box down without changing its size, and the cover stayed where it was: a white strip
+  // across the second line of a scale, on phones. So every row beside the box is watched, the ones that come later too.
+  if (window.ResizeObserver) { var coverRO = new ResizeObserver(function () { fitGlove(); }), coverAll = function () { [].forEach.call(score.parentNode.children, function (x) { if (x !== mask) coverRO.observe(x); }); }; coverRO.observe(score.parentNode); coverAll(); if (window.MutationObserver) new MutationObserver(coverAll).observe(score.parentNode, { childList: true }); }
   var lastVH = 0;
   window.addEventListener("resize", function () { setTimeout(function () {
     if (mq.matches && !score.hidden && Math.abs(score.clientHeight - lastVH) > 40) { perShown = 0; drawScore(); return; }   // a different-sized box: fit the music to it again
@@ -3712,7 +3720,7 @@ function aamBoot(TUNE) {
     if (!rhy.can) return; var box = $("rhy"), row = $("row-music"), small = window.matchMedia("(max-width: 700px)"), heads = function (k) { var o = "", w = k === 1 ? 14 : 8 + (k - 1) * 11, i; for (i = 0; i < k; i++) o += '<ellipse cx="' + (4.6 + i * 11) + '" cy="18.600" rx="4.100" ry="3" transform="rotate(-20 ' + (4.6 + i * 11) + ' 18.600)"/><path d="M' + (7.9 + i * 11) + ' 18V3.500h1.500V18z"/>'; if (k > 1) o += '<path d="M7.900 3h' + ((k - 1) * 11 + 1.5) + 'v3.400H7.900z"/>'; if (k > 2) o += '<path d="M7.900 8h' + ((k - 1) * 11 + 1.5) + 'v3.200H7.900z"/>'; return '<svg viewBox="0 0 ' + (w + 3) + ' 23" height="20" width="' + Math.round((w + 3) * 20 / 23) + '" fill="currentColor" aria-hidden="true">' + o + "</svg>"; };
     box.innerHTML = [[1, "Quarters"], [2, "Eighths"], [4, "Sixteenths"]].map(function (x) { return '<button type="button" data-n="' + x[0] + '" aria-label="' + x[1].replace(/s$/, "") + ' notes">' + heads(x[0]) + "<span>" + x[1] + "</span></button>"; }).join("");
     [].forEach.call(box.children, function (b) { b.onclick = function () { var n = +b.getAttribute("data-n"); if (n === rhy.n) return; rhythmSet(n); AAM_TRACK.event("aam_rhythm", { tune: TUNE.slug, notes: n * 4 }); try { sessionStorage.setItem("aam-rhythm", TUNE.slug + "|" + n); } catch (e) {} }; });
-    var place = function () { if (small.matches) row.parentNode.insertBefore(box, row.nextSibling); else row.insertBefore(box, $("mode")); }; place(); (small.addEventListener ? small.addEventListener.bind(small, "change") : small.addListener.bind(small))(place);
+    var place = function () { var ks = $("ks-keys"), strip = ks && ks.parentNode; if (small.matches && strip && FIXED_KEY !== true && TUNE.keys !== "off") strip.insertBefore(box, ks); else if (small.matches) row.parentNode.insertBefore(box, row.nextSibling); else if (box.parentNode !== row) row.insertBefore(box, $("mode").parentNode === row ? $("mode") : null); }; place(); (small.addEventListener ? small.addEventListener.bind(small, "change") : small.addListener.bind(small))(place);
     box.hidden = false; root.classList.add("has-rhy"); rhythmShow();
   })();
   // ---------- a computer: the rows above the music move where there is room (see .roomy)
