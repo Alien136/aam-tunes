@@ -96,6 +96,38 @@
 /* more on one phone screen (27 Dec 2026, Alex): same words and numbers, less empty space; every tap target stays 44 px */
 @media (max-width: 759px) { #aam-cards header { min-height: 44px; } #aam-cards header h1 { font-size: 23px; } #aam-cards .panel { padding: 12px 14px; gap: 9px; } #aam-cards .lcard h2 { font-size: 17.5px; line-height: 1.2; } #aam-cards .lcard .go { min-height: 48px; font-size: 16px; line-height: 1.2; } #aam-cards .lcard .link { margin: -5px 0 -9px; }
   #aam-cards .lhead { gap: 12px; } #aam-cards .badge:not(.big) { width: 46px; height: 46px; font-size: 20px; } #aam-cards .decks { gap: 8px; } #aam-cards .deck { padding: 9px 12px; grid-template-columns: 50px minmax(0, 1fr) 44px; column-gap: 12px; } #aam-cards .deck .dpic { width: 50px; height: 50px; } #aam-cards .deck .dpic .kb { width: 42px; } #aam-cards .deck .dpic .fg { height: 44px; } #aam-cards .deck .deck-go { font-size: 16.5px; line-height: 1.2; } }
+/* HOME KIT */
+/* One home screen for Theory, Ear training and Sight-reading (29 Dec 2026, Alex: "they lack cohesiveness ... all the buttons are in different locations. We need a redesign and simplification so everything looks more uniform and premium").
+   The same four parts in the same places: the title with the instrument; today, with the one gold button; your level, with Play under it; everything else as six or eight tiles. It fits one phone screen (393 x 536 px between the bars).
+   Source: site/home-kit.css, written into both pages by tools/home_kit.py ("&" is the page's own box). Change it there, never here. */
+#aam-cards .h-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+#aam-cards .h-top h1, #aam-cards header h1 { font: 700 25px/1.15 var(--display) !important; margin: 0; min-width: 0; }
+#aam-cards .h-day { background: #15181d; color: #fff; border-radius: 18px; padding: 13px 12px 13px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+#aam-cards .h-day > div:first-child { min-height: 48px; align-content: center; } #aam-cards .h-day h2 { font: 600 20px/1.2 var(--display); color: #fff; margin: 0; padding: 0; letter-spacing: 0; text-transform: none; } #aam-cards .h-day p { margin: 2px 0 0; color: #c9d3de; font: 400 14px/1.35 var(--body); }
+#aam-cards .h-go { min-height: 48px; min-width: 96px; padding: 0 20px; border-radius: 999px; background: #e2b552; color: #15181d; font: 700 17px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; white-space: nowrap; }
+#aam-cards .h-go.q { background: none; color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--line); } #aam-cards .h-day .h-go.q { color: #fff; box-shadow: inset 0 0 0 1.5px #55606d; }
+#aam-cards .h-wk { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding-top: 12px; border-top: 1px solid #333c47; }
+#aam-cards .h-wk i { height: 28px; border-radius: 9px; background: #262c34; color: #9fabb8; font: 600 12.5px/28px var(--body); font-style: normal; text-align: center; } #aam-cards .h-wk .on { background: #e2b552; color: #15181d; } #aam-cards .h-wk .now:not(.on) { box-shadow: inset 0 0 0 1.5px #e2b552; color: #fff; }
+#aam-cards .h-day .h-alt { grid-column: 1 / -1; min-height: 44px; margin-bottom: -13px; border-top: 1px solid #333c47; color: #f0cd7d; font: 600 14.5px/1.25 var(--body); display: flex; align-items: center; }
+#aam-cards .h-lvl { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 11px 11px 0 13px; display: grid; gap: 9px; }
+#aam-cards .h-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; } #aam-cards .h-row h2 { font: 600 17.5px/1.2 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; } #aam-cards .h-row p { margin: 2px 0 0; color: var(--muted); font: 400 14px/1.3 var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#aam-cards .h-n { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(155deg, #39414b, #15181d 58%); color: #ecc871; font: 700 19px/46px var(--display); text-align: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+#aam-cards .h-bar { display: flex; gap: 5px; } #aam-cards .h-bar i { flex: 1; height: 6px; border-radius: 99px; background: #dceaf5; } #aam-cards .h-bar .on { background: var(--good); }
+#aam-cards .h-more { min-height: 44px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 14.5px/1.25 var(--body); color: var(--ink); padding: 0 6px 0 2px; } #aam-cards .h-more .cv { width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); flex: none; } #aam-cards .h-more[aria-expanded="true"] .cv { transform: translateY(2px) rotate(225deg); }
+#aam-cards .h-in { display: grid; gap: 10px; padding-bottom: 12px; }
+#aam-cards .h-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#aam-cards .h-t { min-height: 58px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px 6px 10px; display: flex; align-items: center; gap: 10px; color: var(--ink); font: 600 14.5px/1.2 var(--body); text-decoration: none; text-align: left; } #aam-cards .h-t.now { border-color: #c99a35; box-shadow: inset 0 0 0 1px #c99a35; }
+#aam-cards .h-g { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(155deg, #39414b, #15181d 58%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); color: #ecc871; font: 700 15px/1 var(--display); } #aam-cards .h-g svg { width: 24px; height: 24px; display: block; fill: none; stroke: #ecc871; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } #aam-cards .h-g .f { fill: #ecc871; stroke: none; } #aam-cards .h-g .d { stroke: #7b7462; stroke-width: 1.3; }
+#aam-cards .h-grid.eight { gap: 6px 8px; } #aam-cards .h-grid.eight .h-t { min-height: 45px; padding-block: 4px; font-size: 13.5px; line-height: 1.18; } #aam-cards .h-grid.eight .h-g { width: 31px; height: 31px; border-radius: 10px; }
+#aam-cards .h-chip { min-height: 44px; padding: 0 15px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
+#aam-cards .h-item { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 12px; min-height: 62px; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; gap: 12px; align-items: center; text-align: left; } #aam-cards .h-item b { display: block; font: 600 16px/1.25 var(--display); } #aam-cards .h-item small { display: block; color: var(--muted); font: 400 13.5px/1.35 var(--body); } #aam-cards .h-item .h-n { width: 42px; height: 42px; font-size: 17px; line-height: 42px; } #aam-cards .h-item.now { border-color: #c99a35; box-shadow: inset 0 0 0 1px #c99a35; }
+#aam-cards .h-item .pl { width: 40px; height: 40px; border-radius: 50%; background: var(--now); display: grid; place-items: center; } #aam-cards .h-item .pl svg { width: 15px; height: 15px; margin-left: 3px; }
+#aam-cards .h-back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; gap: 6px; }
+#aam-cards .h-go:focus-visible, #aam-cards .h-t:focus-visible, #aam-cards .h-more:focus-visible, #aam-cards .h-chip:focus-visible, #aam-cards .h-item:focus-visible, #aam-cards .h-back:focus-visible, #aam-cards .h-alt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { #aam-cards .h-t:hover, #aam-cards .h-item:hover, #aam-cards .h-chip:hover { border-color: var(--now); } #aam-cards .h-go:not(.q):hover { background: #ecc871; } }
+@media (prefers-reduced-motion: no-preference) { #aam-cards .h-go, #aam-cards .h-t, #aam-cards .h-item { transition: transform .25s cubic-bezier(.32, .72, 0, 1), border-color .2s, background-color .2s; } #aam-cards .h-go:active, #aam-cards .h-t:active, #aam-cards .h-item:active { transform: scale(.97); transition-duration: .08s; } }
+/* END HOME KIT */
+@media (max-width: 759px) { #aam-cards { padding: 8px 14px 28px; gap: 8px; } }
 /* topics and the theory decks (23 Dec 2026) */
 #aam-cards .back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px var(--body); display: inline-flex; align-items: center; gap: 6px; }
 #aam-cards .topic .sub { line-height: 1.35; margin-top: 2px; } #aam-cards .topic .more { color: var(--accent-text); justify-self: center; display: grid; }
@@ -129,8 +161,8 @@
 </style>
 <div id="aam-cards">
   <header>
-    <div><button class="back" type="button" data-c="back" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All topics</button><h1 data-c="title">Theory cards</h1><p data-c="title-sub" hidden></p></div>
-    <button class="chip" type="button" data-c="chip" aria-expanded="false" aria-controls="aam-cards-set"></button>
+    <div><button class="back" type="button" data-c="back" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All topics</button><h1 data-c="title">Theory</h1><p data-c="title-sub" hidden></p></div>
+    <button class="chip h-chip" type="button" data-c="chip" aria-expanded="false" aria-controls="aam-cards-set"></button>
     <button class="snd" type="button" data-c="snd" role="switch" aria-label="Sound for right answers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M3.200 9.900c0-.6.4-1 1-1h2.900l4.200-3.600c.7-.6 1.700-.1 1.700.8v11.800c0 .9-1 1.400-1.700.8l-4.200-3.600H4.200c-.6 0-1-.4-1-1z"/><path class="w" d="M16.200 9.200a4.200 4.200 0 0 1 0 5.600M18.900 6.700a7.900 7.900 0 0 1 0 10.600"/><path class="x" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
   </header>
 
@@ -832,16 +864,17 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   }
   var openSkills = false;
   function levelCard() {
-    var d = el("lcard", ""), l = theoryLevel(), nx = nextUp();
+    var d, l = theoryLevel(), nx = nextUp();
     if (!mem.th[S.inst]) {
-      d.innerHTML = "<h2>Find your " + WHAT.toLowerCase() + " level</h2><p class=\"muted\">The questions start easy and get harder. Three misses in a row and it stops. Each question has a clock. About 3 minutes.</p>";
-      var a = btn("go", "Find my level", startTest); a.dataset.c = "test"; d.appendChild(a);
-      var z = btn("link", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); keepNow(); if (pathOf(true)) showPlaced(1, "This is the place to start.", true); else home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
+      d = heroCard("find-card", "Find your " + WHAT.toLowerCase() + " level", "About 3 minutes. The questions start easy and get harder. Three misses in a row and it stops.", pill("Start", "Find my level", "test", false, startTest));
+      var z = btn("h-alt", "I'm new to " + (EARS ? "ear training" : "theory") + ". Start at Level 1", function () { place(1); keepNow(); if (pathOf(true)) showPlaced(1, "This is the place to start.", true); else home(); }); z.dataset.c = "new"; d.appendChild(z); return d;
     }
-    d.innerHTML = '<div class="lhead"><span class="badge" aria-hidden="true">' + l + "</span><div><h2>" + WHAT + " Level " + l + '</h2><p class="muted">' + (nx ? Math.min(need(l), doneIn(l)) + " of " + need(l) + (l < TOP ? " decks cleared for Level " + (l + 1) : " decks cleared") : "Every level cleared. Keep it fresh.") + "</p></div></div>" + levelBar();
-    if (nx) { var p = btn("go" + (MIX && !mixToday() || dayLeft() ? " ghost" : ""), "Play: " + called(nx), function () { playSkill(nx); }); p.dataset.c = "play"; d.appendChild(p); }      // one first tap: until today's mix is done, it is the button
-    var m = btn("link", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>What's in Level " + l + "</span>" + CHV; d.appendChild(m);
-    if (openSkills) d.appendChild(skillList(l)); return d;
+    var n = need(l), did = Math.min(n, doneIn(l)), open = EARS ? dayLeft() : MIX && !mixToday(); d = el("h-lvl", ""); d.dataset.c = "level-card";
+    d.innerHTML = '<div class="h-row"><span class="h-n" aria-hidden="true">' + l + "</span><div><h2>" + WHAT + " Level " + l + "</h2><p>" + (nx ? esc(called(nx)) : "Every level cleared. Keep it fresh.") + '</p></div></div><div class="h-bar" role="img" aria-label="' + did + " of " + n + ' decks cleared">' + new Array(n + 1).join("<i></i>") + "</div>";
+    [].forEach.call(d.querySelectorAll(".h-bar i"), function (x, k) { if (k < did) x.className = "on"; });
+    if (nx) d.firstChild.appendChild(pill("Play", "Play: " + called(nx), "play", open, function () { playSkill(nx); }));
+    var m = btn("h-more", "", function () { openSkills = !openSkills; home(); }); m.dataset.c = "skills"; m.setAttribute("aria-expanded", String(openSkills)); m.innerHTML = "<span>" + did + " of " + n + " decks cleared" + (l < TOP ? " for Level " + (l + 1) : "") + '</span><i class="cv" aria-hidden="true"></i>'; d.appendChild(m);
+    if (openSkills) { var o = el("h-in", ""); o.appendChild(skillList(l)); d.appendChild(o); } return d;
   }
   // set the student's step, and open every deck at the level that comes next for them
   function place(l) {
@@ -874,9 +907,15 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var dayHw = function () { var q = mem.qd || {}; if (dayKey() in q) try { var H = window.AAM_ACCT && window.AAM_ACCT.hw; if (H && H.asked) H.asked(BOOK, q[dayKey()]); } catch (e) {} };
   window.addEventListener("aam-hw-change", function () { setTimeout(dayHw, 0); }); window.addEventListener("aam-acct-ready", function () { setTimeout(dayHw, 0); });
   var dayWant = false;                                      // asked for today's question before the level was known: it comes right after the level test
-  function dayCard() {                                      // on the home screen while today's question is open: it is the first thing there
-    var d = el("lcard", ""); d.dataset.c = "day-card"; d.innerHTML = "<h2>Today's question</h2><p class=\"muted\">One question at your level. No clock.</p>";
-    var b = btn("go", "Answer today's question", function () { audio(); dayOpen(); }); b.dataset.c = "day-open"; d.appendChild(b); return d;
+  // today, at the top of the home screen: the same card in every app. One gold button a screen: when today is done, it moves to the level under it
+  function weekRow(on) {                                    // Monday to Sunday; on(day key): something was done that day
+    var t = new Date(), row = "", n = 0; for (var i = 0; i < 7; i++) { var k = dayKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + i)), y = on(k); if (y) n++; row += '<i class="' + (y ? "on" : "") + (k === dayKey() ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
+    return '<div class="h-wk" role="img" aria-label="' + n + (n === 1 ? " day" : " days") + ' this week">' + row + "</div>";
+  }
+  function heroCard(id, h, sub, b, on) { var d = el("h-day", ""); d.dataset.c = id; d.innerHTML = "<div><h2>" + h + "</h2><p>" + sub + "</p></div>"; if (b) d.appendChild(b); if (on) d.insertAdjacentHTML("beforeend", weekRow(on)); return d; }
+  function pill(t, say, id, quiet, fn) { var b = btn("h-go" + (quiet ? " q" : ""), t, fn); b.setAttribute("aria-label", say); b.dataset.c = id; return b; }
+  function dayCard() {                                      // ear training: the question of the day
+    var q = mem.qd || {}, left = dayLeft(); return heroCard("day-card", "Today's question", left ? "One question. No clock." : (q[dayKey()] ? "Right! " : "Answered. ") + "A new one tomorrow.", left ? pill("Start", "Start today's question", "day-open", false, function () { audio(); dayOpen(); }) : null, function (k) { return k in q; });
   }
   var dayLeft = function () { return !!mem.th[S.inst] && !(dayKey() in (mem.qd || {})); };
   function dayOpen() {
@@ -1010,12 +1049,9 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     return G && G.mix ? { kind: G.kind, kinds: G.kinds.slice(), plan: G.plan.slice(), step: G.step, from: G.from, back: G.back.map(function (b) { return { m: b.m, l: b.l, at: b.at, id: b.id }; }), mode: S.mode, level: S.level, id: G.card.id, at: G.card.at, n: G.card.opts.length, asked: G.asked, lock: G.lock, held: !!G.held,
       decks: skills(G.step).map(function (x) { return x[0] + x[1]; }), mine: skills(G.from).map(function (x) { return x[0] + x[1]; }) } : null;
   };
-  function mixCard() {                                      // the first thing on the home screen: one button, and the week
-    var d = el("lcard", ""), q = mem.mx || {}, done = mixToday(), t = new Date(), row = "", n = 0;
-    for (var i = 0; i < 7; i++) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + i), k = dayKey(x), on = k in q; if (on) n++; row += '<i class="' + (on ? "on" : "") + (k === dayKey() ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
-    d.dataset.c = "mix-card"; d.innerHTML = "<h2>Today's mix</h2><p class=\"muted\">" + (done ? q[dayKey()] + " of " + MIXN + " right today. A new mix tomorrow." : "10 cards at your level, about 2 minutes.") +
-      '</p><div class="week" role="img" aria-label="' + n + (n === 1 ? " day" : " days") + ' this week">' + row + "</div>";
-    var b = btn(done ? "link" : dayLeft() ? "go ghost" : "go", done ? "Play another mix" : "Start today's mix", function () { startMix(); }); b.dataset.c = "mix"; d.appendChild(b); return d;
+  function mixCard() {                                      // theory: the mix of the day; today's question is its first card
+    var q = mem.mx || {}, d = mem.qd || {}, done = mixToday();
+    return heroCard("mix-card", "Today's mix", done ? q[dayKey()] + " of " + MIXN + " right. A new mix tomorrow." : "10 cards, about 2 minutes.", pill(done ? "Again" : "Start", done ? "Play another mix" : "Start today's mix", "mix", done, function () { startMix(); }), function (k) { return k in q || k in d; });
   }
   var askable = function (x) { return !(EARS ? /^(swing.|enext1|escale1|esev1|ecad1|jprog1)$/ : /^(hear.|cad1|triad1|tones1)$/).test(x[0] + x[1]); };      // no sound cards in theory, and none with only two answers
   function testNext() {                                     // no sound cards, and none with only two answers
@@ -1071,6 +1107,11 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   var CLEFPIC = '<svg width="44" height="44" viewBox="0 0 44 44"><g stroke="#8fa3b3" stroke-width="1.3">' + [8, 15, 22, 29, 36].map(function (y) { return '<path d="M2 ' + y + 'h40"/>'; }).join("") + '</g><path d="M2 8v28M42 8v28" stroke="#14171a" stroke-width="2"/><path d="M4 22h36" stroke="#0c77ba" stroke-width="0"/><ellipse cx="15" cy="29" rx="5" ry="3.7" transform="rotate(-18 15 29)" fill="#14171a"/><ellipse cx="29" cy="18.500" rx="5" ry="3.700" transform="rotate(-18 29 18.500)" fill="#0c77ba"/></svg>';
   var PICS = { signs: CLEFPIC, bars: "| 4 |", rhythms: beam, keys: "♯♭", classical: "V – I", jazz: "Δ7", beats: beam, fill: "♩ ?", hear: ear, ksig: "♯♯", kacc: "♯♭♮", ktrans: "B♭→" , krel: "C  Am", ivl: "3rd", triad: "1 3 5", roman: "IV", cad: "V – I", sym: "C–7", tones: "3  7", two5: "2 5 1", scale: "C7 ?", blues: "12",
     "e-notes": ear, "e-rhythms": beam, "e-scales": "5th", "e-chords": "I  V", "e-jazz": "Δ7", hilo: "↑ ↓", degree: "1 3 5", tune: "?", meter: "3/4", eiv: "5th", escale: "1 – 8", etri: "M  m", enext: "I → ?", ecad: "V – I", esev: "Δ7", jprog: "2 5 1", swing: "swing" };
+  var DOT = function (x, y, d) { return '<ellipse class="f" cx="' + x + '" cy="' + y + '" rx="' + (d || 3.1) + '" ry="' + (d || 3.1) * .76 + '" transform="rotate(-18 ' + x + " " + y + ')"/>'; }, CH = function (y) { return '<ellipse class="f" cx="11.500" cy="' + y + '" rx="4.200" ry="2.300" transform="rotate(-14 11.500 ' + y + ')"/>'; }, SVG = function (x) { return '<svg viewBox="0 0 24 24">' + x + "</svg>"; };
+  var GLYPH = {                                             // the tiles' pictures: gold on graphite, like the tabs at the bottom
+    notes: SVG('<path class="d" d="M2 6h20M2 12h20M2 18h20"/>' + DOT(6.5, 18) + DOT(12, 12) + DOT(17.5, 6)), rhythms: SVG('<path d="M8.300 17.500V6l11-2v11.500"/><path class="f" d="M7.400 5.200l12.800-2.300v3.500L7.400 8.700z"/>' + DOT(5.6, 18) + DOT(16.600, 16)),
+    keys: SVG('<path d="M9 3.500v17M15 2.500v17M5 9.500l14-2.600M5 16.500l14-2.600"/>'), classical: SVG('<path d="M15.600 19V2.500"/>' + CH(19) + CH(13) + CH(7)), jazz: "C7", ear: SVG('<path d="M7.500 15.500c-1.200-1.500-2-3.300-2-5.300a6.700 6.700 0 0 1 13.400 0c0 2.800-1.500 4-2.900 5.300-1.500 1.400-1.500 2.500-2.300 3.900-1.200 2-4.600 1.900-5.300-.6"/><path d="M9.300 10.200a2.900 2.900 0 0 1 5.800 0c0 1.900-2.300 2-2.300 4"/>'),
+    "e-notes": SVG(DOT(4.500, 16) + DOT(9.700, 11.500) + DOT(14.700, 6.500) + DOT(19.600, 13)), "e-scales": SVG('<path d="M3 20h4v-4h4v-4h4V8h4V4"/>') }; GLYPH["e-rhythms"] = GLYPH.rhythms; GLYPH["e-chords"] = GLYPH.classical; GLYPH["e-jazz"] = GLYPH.jazz;
   function deckPic(mode) {                                  // what the deck shows, in small
     if (mode === "key") return keySvg(5);
     if (mode === "fing") return fingerSvg(FGS[S.inst], 67);
@@ -1097,23 +1138,17 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     else if (G || !$("done").hidden || !$("placed").hidden) { dropRound(); $("placed").className = "panel placed"; openTopic(topic); } else { topic = ""; openLv = ""; home(); }
   });
   function topicList() {
-    var box = $("decks"); box.innerHTML = ""; dayHw(); if (dayLeft()) box.appendChild(dayCard()); if (MIX && mem.th[S.inst]) box.appendChild(mixCard()); box.appendChild(levelCard());
-    TOPICS.forEach(function (t) {
-      var d = document.createElement("div"); d.className = "deck topic"; d.dataset.topic = t[0];
-      var sub = t[2] || (S.inst === "clarinet" ? "The staff, note names" : S.inst === "piano" ? "The staff, note names, piano keys" : "The staff, note names, fingerings");
-      d.innerHTML = '<span class="dpic" aria-hidden="true">' + deckPic(t[0] === "notes" ? "staff" : t[0]) + '</span><div><button type="button" class="deck-go">' + t[1] + '</button><div class="sub">' + sub + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-      d.querySelector(".deck-go").onclick = function () { openTopic(t[0]); }; box.appendChild(d);
-    });
-    var o = document.createElement("a"), other = EARS ? ["Know the theory", "Notes, keys, chords and jazz", "/theory/" + (TESTING ? "?beta" : ""), "staff"] : ["Train your ear", "Name what you hear", TESTING ? "/theory/?beta&ear" : "/ear-training/", "hear"];      // the way to the other half: ears from eyes, eyes from ears
-    o.className = "deck topic other"; o.href = "https://alexattardmusic.com" + other[2]; o.dataset.c = "other";
-    o.innerHTML = '<span class="dpic" aria-hidden="true">' + (other[3] === "hear" ? ear : deckPic("staff")) + '</span><div><span class="deck-go">' + other[0] + '</span><div class="sub">' + other[1] + '</div></div><span class="more" aria-hidden="true"><svg viewBox="0 0 12 12" width="16" height="16"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; box.appendChild(o);
+    var box = $("decks"), g = el("h-grid", ""); box.innerHTML = ""; dayHw(); if (mem.th[S.inst]) box.appendChild(MIX ? mixCard() : dayCard()); box.appendChild(levelCard()); box.appendChild(g);
+    TOPICS.forEach(function (t) { var b = btn("h-t", "", function () { openTopic(t[0]); }); b.dataset.topic = t[0]; b.innerHTML = '<span class="h-g" aria-hidden="true">' + GLYPH[t[0]] + "</span><span>" + t[1] + "</span>"; b.title = t[2] || "The staff and note names"; g.appendChild(b); });
+    var o = document.createElement("a"), other = EARS ? ["Know the theory", "/theory/" + (TESTING ? "?beta" : ""), "notes"] : ["Train your ear", TESTING ? "/theory/?beta&ear" : "/ear-training/", "ear"];      // the way to the other half: ears from eyes, eyes from ears
+    o.className = "h-t"; o.href = "https://alexattardmusic.com" + other[1]; o.dataset.c = "other"; o.innerHTML = '<span class="h-g" aria-hidden="true">' + GLYPH[other[2]] + "</span><span>" + other[0] + "</span>"; g.appendChild(o);
     show("decks"); save();
   }
   // a homework line can name its deck: /theory/?deck=bars opens Measures and time at the student's own level (28 Dec 2026)
   var askDeck = (/[?&]deck=([a-z0-9]+)/.exec(location.search) || [])[1] || "";
   function home() {
     if (askDeck && known) { var ad = askDeck; askDeck = ""; if (decksIn(topicOf(ad)).indexOf(ad) >= 0) return start(ad); }
-    $("round-grp").hidden = EARS; foot(); title(topic ? TOPICS.filter(function (t) { return t[0] === topic; })[0][1] : EARS ? "Ear cards" : "Theory cards");
+    $("round-grp").hidden = EARS; foot(); title(topic ? TOPICS.filter(function (t) { return t[0] === topic; })[0][1] : EARS ? "Ear training" : "Theory");
     if (!known) {                                           // the first visit asks one thing, once
       seg($("first-inst"), INSTS.map(function (i) { return [i[0], i[2] || i[1]]; }), "", function (v) { S.inst = v; known = true; save(); home(); window.scrollTo && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); });
       $("first-inst").style.setProperty("--k", 1);

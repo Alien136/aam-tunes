@@ -7,6 +7,12 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## Unreleased (test copies: /theory/?beta, /theory/?beta&ear, /sight/?beta)
+- Changed: Theory, Ear training and Sight-reading open on one and the same home screen, all on one phone screen: the title with the instrument, today's card with the one gold button and the week, your level with Play and what is left, then the topics as tiles. When today is done, the gold button moves to Play.
+- Changed: Sight-reading's section and level arrows are eight section tiles; a section lists its ten levels with their stars, and a tap starts reading there. Theory shows today's mix, which begins with today's question.
+- The look of all three comes from one file, `site/home-kit.css` (`python3 tools/home_kit.py` writes it into both pages, `--check` compares).
+- Checks: sight-reading 138, cards 79, today's mix 41, level path 36, today's question 31, daily homework 16, lessons 63.
+
 ## v1.25.1, 28 Dec 2026, live: nothing above the music in a test, and My account fits a phone
 - Changed: the line above the music in Test ("Two bars of count-in, then play to the end ...") is gone, before and during a test. The space belongs to the music. The bar comes back for the result, and only when there is a problem to tell (no microphone sound). "Test with: The band / Metronome" and "Microphone not working?" are in the settings, under Listening.
 - Changed: My account fits one phone screen, down to the bottom lines of Sight-reading and My music (measured on an iPhone in Chrome: 393 x 536 px between the bars). With homework the row Theory / Ear / Reading goes, because the cards under it say the same.

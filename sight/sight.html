@@ -95,6 +95,37 @@
 #aam-sight .acct .block { display: grid; gap: 8px; background: #fdf1dc; border: 1px solid #e9c98a; border-radius: 12px; padding: 14px; font-size: 14.5px; line-height: 1.45; }
 #aam-sight .acct .block b { font: 600 16px/1.3 var(--display); }
 /* END ACCOUNT CSS */
+/* HOME KIT */
+/* One home screen for Theory, Ear training and Sight-reading (29 Dec 2026, Alex: "they lack cohesiveness ... all the buttons are in different locations. We need a redesign and simplification so everything looks more uniform and premium").
+   The same four parts in the same places: the title with the instrument; today, with the one gold button; your level, with Play under it; everything else as six or eight tiles. It fits one phone screen (393 x 536 px between the bars).
+   Source: site/home-kit.css, written into both pages by tools/home_kit.py ("&" is the page's own box). Change it there, never here. */
+#aam-sight .h-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+#aam-sight .h-top h1, #aam-sight header h1 { font: 700 25px/1.15 var(--display) !important; margin: 0; min-width: 0; }
+#aam-sight .h-day { background: #15181d; color: #fff; border-radius: 18px; padding: 13px 12px 13px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+#aam-sight .h-day > div:first-child { min-height: 48px; align-content: center; } #aam-sight .h-day h2 { font: 600 20px/1.2 var(--display); color: #fff; margin: 0; padding: 0; letter-spacing: 0; text-transform: none; } #aam-sight .h-day p { margin: 2px 0 0; color: #c9d3de; font: 400 14px/1.35 var(--body); }
+#aam-sight .h-go { min-height: 48px; min-width: 96px; padding: 0 20px; border-radius: 999px; background: #e2b552; color: #15181d; font: 700 17px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; white-space: nowrap; }
+#aam-sight .h-go.q { background: none; color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--line); } #aam-sight .h-day .h-go.q { color: #fff; box-shadow: inset 0 0 0 1.5px #55606d; }
+#aam-sight .h-wk { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding-top: 12px; border-top: 1px solid #333c47; }
+#aam-sight .h-wk i { height: 28px; border-radius: 9px; background: #262c34; color: #9fabb8; font: 600 12.5px/28px var(--body); font-style: normal; text-align: center; } #aam-sight .h-wk .on { background: #e2b552; color: #15181d; } #aam-sight .h-wk .now:not(.on) { box-shadow: inset 0 0 0 1.5px #e2b552; color: #fff; }
+#aam-sight .h-day .h-alt { grid-column: 1 / -1; min-height: 44px; margin-bottom: -13px; border-top: 1px solid #333c47; color: #f0cd7d; font: 600 14.5px/1.25 var(--body); display: flex; align-items: center; }
+#aam-sight .h-lvl { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 11px 11px 0 13px; display: grid; gap: 9px; }
+#aam-sight .h-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; } #aam-sight .h-row h2 { font: 600 17.5px/1.2 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; } #aam-sight .h-row p { margin: 2px 0 0; color: var(--muted); font: 400 14px/1.3 var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#aam-sight .h-n { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(155deg, #39414b, #15181d 58%); color: #ecc871; font: 700 19px/46px var(--display); text-align: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+#aam-sight .h-bar { display: flex; gap: 5px; } #aam-sight .h-bar i { flex: 1; height: 6px; border-radius: 99px; background: #dceaf5; } #aam-sight .h-bar .on { background: var(--good); }
+#aam-sight .h-more { min-height: 44px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 14.5px/1.25 var(--body); color: var(--ink); padding: 0 6px 0 2px; } #aam-sight .h-more .cv { width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); flex: none; } #aam-sight .h-more[aria-expanded="true"] .cv { transform: translateY(2px) rotate(225deg); }
+#aam-sight .h-in { display: grid; gap: 10px; padding-bottom: 12px; }
+#aam-sight .h-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#aam-sight .h-t { min-height: 58px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px 6px 10px; display: flex; align-items: center; gap: 10px; color: var(--ink); font: 600 14.5px/1.2 var(--body); text-decoration: none; text-align: left; } #aam-sight .h-t.now { border-color: #c99a35; box-shadow: inset 0 0 0 1px #c99a35; }
+#aam-sight .h-g { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(155deg, #39414b, #15181d 58%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); color: #ecc871; font: 700 15px/1 var(--display); } #aam-sight .h-g svg { width: 24px; height: 24px; display: block; fill: none; stroke: #ecc871; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } #aam-sight .h-g .f { fill: #ecc871; stroke: none; } #aam-sight .h-g .d { stroke: #7b7462; stroke-width: 1.3; }
+#aam-sight .h-grid.eight { gap: 6px 8px; } #aam-sight .h-grid.eight .h-t { min-height: 45px; padding-block: 4px; font-size: 13.5px; line-height: 1.18; } #aam-sight .h-grid.eight .h-g { width: 31px; height: 31px; border-radius: 10px; }
+#aam-sight .h-chip { min-height: 44px; padding: 0 15px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none; }
+#aam-sight .h-item { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 12px; min-height: 62px; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; gap: 12px; align-items: center; text-align: left; } #aam-sight .h-item b { display: block; font: 600 16px/1.25 var(--display); } #aam-sight .h-item small { display: block; color: var(--muted); font: 400 13.5px/1.35 var(--body); } #aam-sight .h-item .h-n { width: 42px; height: 42px; font-size: 17px; line-height: 42px; } #aam-sight .h-item.now { border-color: #c99a35; box-shadow: inset 0 0 0 1px #c99a35; }
+#aam-sight .h-item .pl { width: 40px; height: 40px; border-radius: 50%; background: var(--now); display: grid; place-items: center; } #aam-sight .h-item .pl svg { width: 15px; height: 15px; margin-left: 3px; }
+#aam-sight .h-back { min-height: 44px; margin: -8px 0 -6px; color: var(--accent-text); font: 600 15px/1 var(--body); display: inline-flex; align-items: center; gap: 6px; }
+#aam-sight .h-go:focus-visible, #aam-sight .h-t:focus-visible, #aam-sight .h-more:focus-visible, #aam-sight .h-chip:focus-visible, #aam-sight .h-item:focus-visible, #aam-sight .h-back:focus-visible, #aam-sight .h-alt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { #aam-sight .h-t:hover, #aam-sight .h-item:hover, #aam-sight .h-chip:hover { border-color: var(--now); } #aam-sight .h-go:not(.q):hover { background: #ecc871; } }
+@media (prefers-reduced-motion: no-preference) { #aam-sight .h-go, #aam-sight .h-t, #aam-sight .h-item { transition: transform .25s cubic-bezier(.32, .72, 0, 1), border-color .2s, background-color .2s; } #aam-sight .h-go:active, #aam-sight .h-t:active, #aam-sight .h-item:active { transform: scale(.97); transition-duration: .08s; } }
+/* END HOME KIT */
 #aam-sight .hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #aam-sight .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #fdeee3; color: #8a3a06; border-radius: 999px; padding: 6px 11px; font: 700 14px/1 var(--body); white-space: nowrap; }
 #aam-sight .today { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
@@ -121,37 +152,26 @@
 #aam-sight .note .btns .go { background: var(--now); color: #fff; border: 0; min-height: 48px; padding: 0 18px; font: 600 15px/1 var(--display); }
 #aam-sight .note .btns .alt { min-height: 48px; }
 #aam-sight .mini { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); flex: none; }
-@media (max-width: 480px) { #aam-sight { padding: 10px 10px 28px; } #aam-sight h1 { font-size: 23px; } #aam-sight .panel { padding: 12px; } #aam-sight .count { font-size: 68px; } }
+@media (max-width: 759px) { #aam-sight { padding: 8px 14px 28px; } #aam-sight [data-r="setup"] { gap: 8px !important; } }
+@media (min-width: 760px) { #aam-sight:has(> [data-r="setup"]:not([hidden])) { max-width: 560px; border-radius: 20px; padding: 20px 20px 24px; } #aam-sight [data-r="setup"] { gap: 10px !important; } }
+@media (max-width: 480px) { #aam-sight h1 { font-size: 23px; } #aam-sight .panel { padding: 12px; } #aam-sight .count { font-size: 68px; } }
 @media (prefers-reduced-motion: no-preference) { #aam-sight .mic i { animation: aam-sr-pulse 1.6s ease-in-out infinite; } }
 @keyframes aam-sr-pulse { 50% { opacity: .35; } }
 </style>
 <div id="aam-sight">
   <!-- ---- setup -->
   <div data-r="setup" class="narrow" style="display:grid;gap:12px">
-    <div class="hello">
-      <div><h1>Sight-reading</h1><p class="muted" style="margin-top:6px">A new line of music every time. Play it with the click, see how you did, and earn stars as you climb the levels.</p></div>
-      <span class="streak" data-r="streak" hidden title="Days in a row with at least one line"></span>
+    <div class="h-top"><div><button class="h-back" type="button" data-r="all" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections</button><h1 data-r="h1">Sight-reading</h1></div><button class="h-chip" type="button" data-r="chip" aria-expanded="false" aria-controls="aam-sight-set"></button></div>
+    <div class="panel" data-r="set" id="aam-sight-set" hidden><div class="grp"><span class="lbl">Instrument</span><div class="seg" data-r="inst"></div></div><button class="link" type="button" data-r="rewarm" style="justify-self:start;min-height:44px">Find my level again</button></div>
+    <div class="h-day" data-r="first" hidden><div><h2>Find your reading level</h2><p>Three short lines, about a minute. Your browser will ask for the microphone. Nothing is recorded.</p></div><button class="h-go" type="button" data-r="warm" aria-label="Find my level">Start</button><button class="h-alt" type="button" data-r="know">I know my level</button></div>
+    <div data-r="pick" style="display:grid;gap:8px">
+      <div class="h-day" data-r="todaybox"><div><h2>Today's line</h2><p data-r="today-s"></p></div><button class="h-go" type="button" data-r="lotd" aria-label="Start today's line">Start</button><div class="h-wk" data-r="week" role="img"></div></div>
+      <div class="h-lvl"><div class="h-row"><span class="h-n" data-r="lv-n" aria-hidden="true"></span><div><h2 data-r="lv-name"></h2><p data-r="lv-book"></p></div><button class="h-go q" type="button" data-r="start">Play</button></div>
+        <div class="h-bar" data-r="lv-bar" role="img"></div><button class="h-more" type="button" data-r="more" aria-expanded="false"><span data-r="more-t"></span><i class="cv" aria-hidden="true"></i></button>
+        <div class="h-in" data-r="more-in" hidden><div class="step"><button type="button" data-r="lv-down" aria-label="Level down">−</button><div class="mid"><b data-r="step-n"></b><span data-r="lv-mine"></span></div><button type="button" data-r="lv-up" aria-label="Level up">+</button></div><div class="sample"><div data-r="sample"></div><span data-r="sample-cap"></span></div></div></div>
+      <div class="h-grid eight" data-r="secs"></div>
     </div>
-    <div class="panel today" data-r="todaybox" hidden><div class="ring" data-r="ring"></div><div><b data-r="today-t"></b><span class="muted" data-r="today-s"></span></div></div>
-    <div class="panel">
-      <div class="grp"><span class="lbl">1. Your instrument</span><div class="seg" data-r="inst" style="--k:3"></div></div>
-      <div class="grp" data-r="first" hidden>
-        <span class="lbl">2. Find your level</span>
-        <p>Play three short warm-up lines. Each one is a little harder. It takes about a minute.</p>
-        <p class="micnote">Your browser will ask to use the microphone. The page listens the way a teacher would. <b>Nothing is recorded.</b></p>
-        <button class="go" data-r="warm">Find my level</button>
-        <button class="link" data-r="know" style="justify-self:center;padding:8px">I know my level</button>
-      </div>
-      <div class="grp" data-r="pick">
-        <span class="lbl">2. Your level</span>
-        <div class="sec"><button data-r="sec-down" aria-label="Previous section">‹</button><span data-r="sec-name"></span><button data-r="sec-up" aria-label="Next section">›</button></div>
-        <div class="step"><button data-r="lv-down" aria-label="Level down">−</button><div class="mid"><b data-r="lv-name"></b><span data-r="lv-book"></span></div><button data-r="lv-up" aria-label="Level up">+</button></div>
-        <div class="sample"><div data-r="sample"></div><span data-r="sample-cap"></span></div>
-        <p class="muted" data-r="lv-mine" hidden></p>
-        <button class="go" data-r="start">Start reading</button>
-        <div class="row2"><button class="alt" data-r="lotd">Line of the day</button><button class="alt" data-r="rewarm">Find my level</button></div>
-      </div>
-    </div>
+    <div data-r="sec" hidden style="display:grid;gap:8px"></div>
     <!-- ACCOUNT PANEL: shared with the account page -->
     <div class="panel acct" data-r="acct">
       <div data-r="acct-out">
@@ -738,32 +758,40 @@
       '<span style="font-size:' + (size > 50 ? 14 : 11) + 'px">' + Math.min(done, goal) + "/" + goal + "</span>";
   }
   function drawDay() {
-    var t = save.days[today()] || 0, g = save.goal || 3, s = streak();
-    $("todaybox").hidden = !save.total; $("ring").innerHTML = ringSvg(t, g, 56); $("ring").setAttribute("role", "img"); $("ring").setAttribute("aria-label", t + " of " + g + " lines today");
-    $("today-t").textContent = t >= g ? "Today's goal done" : "Today: " + g + " lines";
-    $("today-s").textContent = t >= g ? (t > g ? t + " lines today. " : "") + "Come back tomorrow to keep your streak going." : t ? (g - t) + " more to fill today's goal." : "About 5 minutes. One line keeps your streak going.";
-    $("streak").hidden = s < 1; $("streak").innerHTML = FLAME + "<b>" + s + "</b>&nbsp;" + (s === 1 ? "day" : "days");
+    var t = save.days[today()] || 0, g = save.goal || 3, s = streak(), n = 0, w = "", d = new Date();
+    $("today-s").textContent = t ? t + (t === 1 ? " line" : " lines") + " read today." + (s > 1 ? " " + s + " days in a row." : "") : s > 1 ? s + " days in a row. Keep it going." : "One line, about a minute."; $("lotd").textContent = t ? "Again" : "Start"; $("lotd").classList.toggle("q", t > 0); $("start").classList.toggle("q", !t);      // one gold button a screen: today's line first, then your level
+    for (var i = 0; i < 7; i++) { var k = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + i)), on = save.days[k] > 0; if (on) n++; w += '<i class="' + (on ? "on" : "") + (k === dayKey(d) ? " now" : "") + '">' + "MTWTFSS"[i] + "</i>"; }
+    $("week").innerHTML = w; $("week").setAttribute("aria-label", n + (n === 1 ? " day" : " days") + " this week");
     $("rd-ring").hidden = !save.total || warm.on; $("rd-ring").innerHTML = '<span class="ring">' + ringSvg(t, g, 34) + "</span>today";
   }
 
   // ---------------------------------------------------------------- the start page
   var showPick = false, sampleKey = "", linkBars = 0, warm = { on: false, k: 0, li: 1, scores: [] };
   var shortNew = function (lv) { return lv.name.replace(/^New notes: /, "New: ").replace(/ · /g, ", "); };
+  var SET = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g stroke="#0c77ba" stroke-width="1.8" stroke-linecap="round" fill="#fff"><path d="M2 5.5h14M2 12.5h14"/><circle cx="11.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="12.5" r="2.3"/></g></svg>', PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg>', openSec = 0, setOn = false, moreOn = false;
+  // the home screen (29 Dec 2026): the same four parts as Theory and Ear training (site/home-kit.css). A section opens its ten levels, like a topic opens its decks
   function drawSetup() {
-    var seg = $("inst"); seg.innerHTML = ""; seg.style.setProperty("--k", Object.keys(INST).length);
-    Object.keys(INST).forEach(function (id) { var b = document.createElement("button"); b.textContent = INST[id].name; b.setAttribute("aria-pressed", String(save.inst === id)); b.onclick = function () { save.inst = id; keep(); drawSetup(); }; seg.appendChild(b); });
-    var ls = levels(), i = lvIdx(), lv = ls[i], fresh = !save.placed && !save.total && !showPick;
-    $("first").hidden = !fresh; $("pick").hidden = fresh;
-    $("lv-name").textContent = "Level " + (i + 1) + " of " + ls.length; $("lv-book").textContent = shortNew(lv);
-    $("lv-down").disabled = i === 0; $("lv-up").disabled = i === ls.length - 1;
-    var nsec = ls[ls.length - 1].section || 1; $("sec-name").textContent = lv.section ? "Section " + lv.section + " of " + nsec + ": " + lv.sectionName : "";
-    $("sec-down").disabled = i === 0; $("sec-up").disabled = !lv.section || lv.section >= nsec;
-    var mine = [], st = starsAt(histKey()), b = save.best[histKey()], g = goodRun();
-    if (st) mine.push("Stars here: " + st + " of 9"); if (b != null) mine.push("Your best: " + b + "%"); if (g && i < ls.length - 1) mine.push(g + " of 3 good lines toward Level " + (i + 2));
-    $("lv-mine").hidden = !mine.length; $("lv-mine").textContent = mine.join(" · ");
-    if (!fresh) drawSample();
+    var seg = $("inst"), ids = Object.keys(INST); seg.innerHTML = ""; seg.style.setProperty("--k", ids.length);
+    ids.forEach(function (id) { var b = document.createElement("button"); b.type = "button"; b.textContent = INST[id].name; b.setAttribute("aria-pressed", String(save.inst === id)); b.onclick = function () { save.inst = id; keep(); drawSetup(); }; seg.appendChild(b); });
+    var ls = levels(), i = lvIdx(), lv = ls[i], fresh = !save.placed && !save.total && !showPick, g = Math.min(3, goodRun()), last = i === ls.length - 1; if (fresh) openSec = 0;
+    $("chip").innerHTML = "<span>" + INST[save.inst].name + "</span>" + SET; $("chip").setAttribute("aria-label", "Settings: " + INST[save.inst].name); $("chip").setAttribute("aria-expanded", String(setOn || fresh)); $("set").hidden = !(setOn || fresh); $("rewarm").hidden = fresh; $("chip").hidden = fresh || !!openSec;      // new here: the instrument is asked first, in the open
+    $("first").hidden = !fresh; $("pick").hidden = fresh || !!openSec; $("sec").hidden = !openSec; $("all").hidden = !openSec; $("h1").textContent = openSec ? ls[secStart(openSec)].sectionName : "Sight-reading";
+    if (openSec) return drawSec(ls, i);
+    $("lv-n").textContent = i + 1; $("lv-name").textContent = "Reading Level " + (i + 1); $("lv-book").textContent = shortNew(lv); $("start").setAttribute("aria-label", "Play: Level " + (i + 1));
+    $("lv-bar").innerHTML = [0, 1, 2].map(function (k) { return '<i class="' + (k < g ? "on" : "") + '"></i>'; }).join(""); $("lv-bar").setAttribute("aria-label", g + " of 3 good lines"); $("more-t").textContent = last ? "The top level" : g + " of 3 good lines for Level " + (i + 2); $("more").setAttribute("aria-expanded", String(moreOn)); $("more-in").hidden = !moreOn;
+    $("lv-down").disabled = i === 0; $("lv-up").disabled = last; $("step-n").textContent = "Level " + (i + 1) + " of " + ls.length;
+    var mine = [], st = starsAt(histKey()), b = save.best[histKey()]; if (st) mine.push(st + " of 9 stars"); if (b != null) mine.push("best " + b + "%"); $("lv-mine").textContent = mine.join(", ") || "No stars here yet";
+    var box = $("secs"), n = ls[ls.length - 1].section || 1; box.innerHTML = ""; box.className = "h-grid" + (n > 6 ? " eight" : "");
+    for (var s = 1; s <= n; s++) (function (s) { var o = document.createElement("button"), at = lv.section === s; o.type = "button"; o.className = "h-t" + (at ? " now" : ""); o.innerHTML = '<span class="h-g" aria-hidden="true">' + s + "</span><span></span>"; o.lastChild.textContent = ls[secStart(s)].sectionName; o.setAttribute("aria-label", "Section " + s + ": " + ls[secStart(s)].sectionName + (at ? ", you are here" : "")); o.setAttribute("data-sec", s); o.onclick = function () { openSec = s; drawSetup(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); }; box.appendChild(o); })(s);
+    if (!fresh && moreOn) drawSample();
     drawDay();
   }
+  function drawSec(ls, at) {                              // one section: its levels, each with its stars. A tap starts reading there
+    var box = $("sec"), set = INST[save.inst].set; box.innerHTML = ""; ls.forEach(function (l, i) { if (l.section !== openSec) return; var o = document.createElement("button"), st = starsAt(set + "|" + i), b = save.best[set + "|" + i];
+      o.type = "button"; o.className = "h-item" + (i === at ? " now" : ""); o.setAttribute("data-lv", i + 1); o.innerHTML = '<span class="h-n" aria-hidden="true">' + (i + 1) + '</span><span><b></b><small></small></span><span class="pl" aria-hidden="true">' + PLAY + "</span>"; o.querySelector("b").textContent = shortNew(l); o.querySelector("small").textContent = (i === at ? "You are here. " : "") + (st ? st + " of 9 stars" + (b != null ? ", best " + b + "%" : "") : b != null ? "Best " + b + "%" : "New"); o.setAttribute("aria-label", "Level " + (i + 1) + ": " + shortNew(l) + ". Play");
+      o.onclick = function () { setLevel(i); $("start").onclick(); }; box.appendChild(o); });
+  }
+  $("chip").onclick = function () { setOn = !setOn; drawSetup(); }; $("more").onclick = function () { moreOn = !moreOn; drawSetup(); }; $("all").onclick = function () { openSec = 0; drawSetup(); };
   function drawSample() {                                 // a 4-bar sample near the middle of the level's band
     var k = save.inst + "|" + lvIdx(); if (k === sampleKey) return;
     if (!window.ABCJS) { setTimeout(drawSample, 200); return; }
@@ -771,13 +799,11 @@
     [11, 23, 37, 41, 59, 61, 73, 89].forEach(function (n) { var L = makeLine(save.inst, lvIdx(), 4, n), d = Math.abs(L.diff.value - mid) + (L.fresh ? 0 : 100); if (d < bd) { bd = d; best = L; } });   // a sample that shows what is new
     var body = best.bars.map(function (b, j) { return b + (j === best.bars.length - 1 ? " |]" : " |"); }).join(" ");
     ABCJS.renderAbc($("sample"), "X:1\nM:" + best.M.abc + "\nL:1/16\nK:" + best.key.abc + " clef=treble\n" + body, { responsive: "resize", staffwidth: 520, paddingleft: 0, paddingright: 0, paddingtop: 2, paddingbottom: 2, scale: 1 });
-    $("sample-cap").textContent = "A 4-bar sample of Level " + (lvIdx() + 1);
+    $("sample-cap").textContent = "What Level " + (lvIdx() + 1) + " looks like";
   }
   $("lv-down").onclick = function () { setLevel(lvIdx() - 1); drawSetup(); };
   $("lv-up").onclick = function () { setLevel(lvIdx() + 1); drawSetup(); };
   function secStart(sec) { var ls = levels(); for (var j = 0; j < ls.length; j++) if (ls[j].section === sec) return j; return 0; }
-  $("sec-down").onclick = function () { var i = lvIdx(), sec = levels()[i].section || 1, st = secStart(sec); setLevel(i > st ? st : secStart(sec - 1)); drawSetup(); };
-  $("sec-up").onclick = function () { var sec = levels()[lvIdx()].section || 1; setLevel(secStart(sec + 1) || lvIdx()); drawSetup(); };
   function setLevel(i) { save.level[INST[save.inst].set] = Math.max(0, Math.min(levels().length - 1, i)); keep(); }
   function lotdNo() { var d = today() + "|" + INST[save.inst].set + "|" + lvIdx(), h = 2166136261; for (var j = 0; j < d.length; j++) { h ^= d.charCodeAt(j); h = Math.imul(h, 16777619); } return 100000 + ((h >>> 0) % 900000); }
   $("start").onclick = function () { audio(); linkBars = 0; show("read"); newLine(); };
