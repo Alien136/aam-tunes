@@ -1,0 +1,290 @@
+<!-- Alex Attard Music · FIND YOUR LEVEL, GET A PRACTICE PLAN (28 Dec 2026, Alex: "level the person and give them a free planner"). TEST COPY, not released.
+     One question, a short test (a scale played into the microphone at the player's own speed, then a few reading questions), the result, and a first week of homework made from
+     start/rules.json: no AI writes to anybody. Try it at /theory/?beta&start (theory/cards.html hands over to this file). Nothing is recorded or uploaded.
+     In the test copy the plan lives on this device as a "sample-" planner, so the apps treat it as homework and nothing goes to the account. -->
+<style>
+#aam-start { --ink: #14171a; --muted: #56697a; --line: #d6e6f2; --blue: #0c77ba; --gold: #e2b552; --good: #12805c; max-width: 560px; margin: 0 auto; padding: 22px 16px 40px; box-sizing: border-box; display: grid; gap: 16px; font: 16px/1.5 Inter, system-ui, sans-serif; color: var(--ink); text-align: left; }
+#aam-start *, #aam-start *::before { box-sizing: border-box; }
+#aam-start [hidden] { display: none !important; }
+#aam-start button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#aam-start button:focus-visible, #aam-start a:focus-visible, #aam-start h1:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#aam-start h1:focus { outline: none; }
+#aam-start h1 { font: 700 28px/1.15 Poppins, Inter, sans-serif; margin: 0; padding: 0; color: var(--ink); letter-spacing: -.01em; text-transform: none; text-wrap: balance; }
+#aam-start p { margin: 0; color: var(--muted); }
+#aam-start .top { display: grid; gap: 8px; }
+#aam-start .seg { display: grid; grid-template-columns: 1fr 1fr; background: #dfeefa; border-radius: 12px; padding: 4px; }
+#aam-start .seg button { min-height: 44px; border-radius: 9px; text-align: center; font-weight: 600; color: #3d5264; }
+#aam-start .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 40, 60, .16); }
+#aam-start .doors { display: grid; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+#aam-start .doors button { min-height: 68px; padding: 11px 44px 11px 18px; position: relative; display: grid; align-content: center; }
+#aam-start .doors button + button { border-top: 1px solid var(--line); }
+#aam-start .doors button::after { content: ""; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border: solid #8aa3b8; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+#aam-start .doors b { font: 600 17px/1.3 Poppins, Inter, sans-serif; } #aam-start .doors span { color: var(--muted); font-size: 14.5px; line-height: 1.35; }
+#aam-start .doors button:active, #aam-start .ans button:active { background: #f1f8fd; }
+#aam-start .lab { font-weight: 600; color: var(--ink); margin: 0 0 7px; } #aam-start .doors.slim button { min-height: 54px; }
+#aam-start .in { width: 100%; min-height: 56px; border: 1.5px solid #9fb9cc; border-radius: 14px; padding: 0 16px; font: 500 17px/1.3 Inter, sans-serif; color: var(--ink); background: #fff; } #aam-start .in:focus { outline: 3px solid var(--blue); outline-offset: 1px; }
+#aam-start .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #aam-start .two div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; } #aam-start .two div + div { background: #15181d; border-color: #15181d; color: #fff; }
+#aam-start .two span { font-weight: 600; margin-bottom: 6px; } #aam-start .two b { font: 700 30px/1.15 Poppins, Inter, sans-serif; } #aam-start .two i { font-style: normal; font-size: 14px; color: var(--muted); } #aam-start .two div + div i { color: #c3c9d2; } #aam-start .two i + b { margin-top: 6px; } #aam-start .next .fine { font-size: 14.5px; }
+#aam-start .go { min-height: 54px; padding: 0 24px; border-radius: 999px; background: var(--gold); color: #15181d; font: 700 17px/1.2 Inter, sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+#aam-start .go:active { transform: scale(.985); }
+#aam-start .alt { min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #9fb9cc; color: var(--ink); font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #fff; }
+#aam-start .txt { min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--blue); font-weight: 600; }
+#aam-start .sheet { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px 8px; min-height: 120px; }
+#aam-start .sheet svg { display: block; width: 100%; height: auto; }
+#aam-start .sheet .abcjs-note path { transition: fill .12s; } #aam-start .sheet .abcjs-note.ok path { fill: var(--good); } #aam-start .sheet .abcjs-note.at path { fill: var(--blue); }
+#aam-start .ears { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; border-radius: 999px; background: #15181d; color: #fff; font-weight: 600; }
+#aam-start .ears i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); transform: scale(var(--v, 1)); transition: transform .08s; }
+#aam-start .say { min-height: 24px; text-align: center; font-weight: 600; color: var(--ink); }
+#aam-start .step { font-size: 14.5px; color: var(--muted); }
+#aam-start .ans { display: grid; gap: 10px; } #aam-start .ans.two { grid-template-columns: 1fr 1fr; }
+#aam-start .ans button { min-height: 56px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; text-align: center; font-weight: 600; padding: 6px 12px; display: flex; align-items: center; justify-content: center; }
+#aam-start .ans button.ok { border-color: var(--good); background: #e2f5ec; color: #0b5c41; } #aam-start .ans button.no { border-color: #c9d6e0; color: #7a8c9b; background: #f4f7f9; }
+#aam-start .res { background: #15181d; color: #fff; border-radius: 18px; padding: 18px 20px; display: grid; gap: 14px; }
+#aam-start .res .r { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; font-weight: 600; } #aam-start .res .r span { color: #c3c9d2; font-weight: 500; font-size: 15px; }
+#aam-start .res .b { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } #aam-start .res .b i { height: 8px; border-radius: 3px; background: #3a414c; } #aam-start .res .b i.on { background: var(--gold); }
+#aam-start .res p { color: #dfe3e8; font-size: 15.5px; }
+#aam-start .plan { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; } #aam-start .plan ul { list-style: none; margin: 0; padding: 0; }
+#aam-start .plan .h { padding: 15px 18px 12px; } #aam-start .plan h2 { font: 700 19px/1.25 Poppins, Inter, sans-serif; margin: 0; padding: 0; color: var(--ink); text-transform: none; letter-spacing: 0; } #aam-start .plan .h p { font-size: 15px; }
+#aam-start .plan li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 11px 14px 11px 18px; border-top: 1px solid var(--line); margin: 0; }
+#aam-start .plan li b { font-weight: 600; line-height: 1.35; display: block; } #aam-start .plan li span { color: var(--muted); font-size: 14px; } #aam-start .plan li.done b { color: var(--muted); } #aam-start .plan li.done span { color: var(--good); font-weight: 600; }
+#aam-start .plan li a { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #9fb9cc; color: var(--ink); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; text-decoration: none; }
+#aam-start .next { background: #dfeefa; border-radius: 16px; padding: 16px 18px; display: grid; gap: 12px; } #aam-start .next b { font: 600 17px/1.3 Poppins, Inter, sans-serif; display: block; margin-bottom: 4px; } #aam-start .next p { color: #33485a; }
+#aam-start dialog.gate { width: min(440px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-radius: 22px; padding: 26px 22px 14px; color: var(--ink); background: #fff; box-shadow: 0 20px 60px rgba(10, 20, 30, .35); } #aam-start dialog.gate::backdrop { background: rgba(15, 22, 30, .55); }
+#aam-start .gate form { display: grid; gap: 12px; position: relative; } #aam-start .gate h2 { font: 700 23px/1.2 Poppins, Inter, sans-serif; margin: 0; padding: 0 40px 0 0; color: var(--ink); text-transform: none; letter-spacing: -.01em; } #aam-start .gate label { font-weight: 600; margin: 4px 0 -5px; } #aam-start .gate .x { position: absolute; right: -10px; top: -12px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; color: var(--muted); }
+#aam-start .gate .tick { display: flex; gap: 11px; align-items: flex-start; font-weight: 400; font-size: 15.5px; line-height: 1.4; margin: 2px 0 0; min-height: 44px; padding-top: 9px; cursor: pointer; } #aam-start .gate .tick input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--blue); } #aam-start .gate .err { color: #a3261c; font-size: 15px; font-weight: 600; } #aam-start .gate .err:empty { display: none; } #aam-start .gate .fine { font-size: 14px; text-align: center; } #aam-start .gate a { color: var(--blue); } #aam-start .go[disabled] { opacity: .65; }
+@media (prefers-reduced-motion: reduce) { #aam-start * { transition: none !important; } }
+</style>
+<div id="aam-start" aria-live="off"></div>
+<script>
+(function () {
+  var root = document.getElementById("aam-start"), RAW = ["https://raw.githubusercontent.com/Alien136/aam-tunes/main/", "https://cdn.jsdelivr.net/gh/Alien136/aam-tunes@main/"], R = null, S = null, A = "https://alexattardmusic.com", T = "beta";
+  var NAMES = { alto: "Alto", tenor: "Tenor" }, DOWN = { alto: 9, tenor: 14 }, esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var jget = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, jput = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  var signed = function () { try { return localStorage.getItem("aam-acct") === "1"; } catch (e) { return false; } };
+  var ga = function (n, p) { try { if (window.gtag) window.gtag("event", n, p || {}); } catch (e) {} };
+  var day = function (t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  function fetchRules(i) { return fetch(RAW[i] + "release/start-rules.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { if (i + 1 < RAW.length) return fetchRules(i + 1); throw e; }); }
+  function show(html, wire) { ear.listen(null); root.innerHTML = html; [].forEach.call(root.querySelectorAll("[data-go]"), function (b) { b.addEventListener("click", function () { wire[b.getAttribute("data-go")](b); }); }); var h = root.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (show.n++) { var y = root.getBoundingClientRect().top + window.pageYOffset - 90; if (window.pageYOffset > y) window.scrollTo(0, Math.max(0, y)); } }
+  show.n = 0;
+
+  // ---- the microphone: every sample is read in order, a pitch about every 20 ms (the same method as sight-reading and the player's Learn mode)
+  var ctx = null, ear = (function () {
+    var pr, buf, stream = null, src, n = 0, sub = null, quiet = [], floor = .01, hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    function pitch(x, sr) {
+      var N = 1536, o = x.length - N, i, t, sum = 0; for (i = 0; i < N; i++) sum += x[o + i] * x[o + i]; var rms = Math.sqrt(sum / N); if (rms < .0015) return { rms: rms };
+      var t0 = Math.max(2, Math.floor(sr / hz(100))), t1 = Math.min(N * .7 | 0, Math.ceil(sr / hz(43))), a = new Float32Array(t1 + 2), best = 0, pk = [];
+      for (t = t0 - 1; t <= t1 + 1; t++) { var ac = 0, m = 0; for (i = 0; i < N - t; i++) { var p = x[o + i], q = x[o + i + t]; ac += p * q; m += p * p + q * q; } a[t] = m > 0 ? 2 * ac / m : 0; }
+      for (t = t0; t <= t1; t++) if (a[t] > 0 && a[t] > a[t - 1] && a[t] >= a[t + 1]) { pk.push(t); if (a[t] > best) best = a[t]; }
+      if (!pk.length) return { rms: rms }; t = pk.filter(function (k) { return a[k] >= .9 * best; })[0]; var d = a[t - 1] - 2 * a[t] + a[t + 1];
+      return { rms: rms, clarity: a[t], midi: 69 + 12 * Math.log(sr / (t + (d ? .5 * (a[t - 1] - a[t + 1]) / d : 0)) / 440) / Math.LN2 };
+    }
+    function tick(e) { var d = e.inputBuffer.getChannelData(0); buf.copyWithin(0, d.length); buf.set(d, buf.length - d.length); n += d.length; var r = pitch(buf, ctx.sampleRate); if (quiet.length < 60) { quiet.push(r.rms); if (quiet.length > 11) floor = Math.min(.02, Math.max(.005, 1.6 * quiet.slice().sort(function (a, b) { return a - b; })[Math.floor(quiet.length * .1)])); } r.heard = r.rms > floor; r.ok = r.heard && r.clarity >= .8; r.at = n / ctx.sampleRate; if (sub) sub(r); }
+    return {
+      listen: function (f) { sub = f; }, live: function () { return !!stream; },
+      start: function () {
+        if (stream) return Promise.resolve(); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("none"));
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); var up = ctx.resume && ctx.resume();
+        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
+          stream = s; quiet = []; n = 0; buf = new Float32Array(2048); src = ctx.createMediaStreamSource(s); pr = ctx.createScriptProcessor(1024, 1, 1); pr.onaudioprocess = tick; src.connect(pr); pr.connect(ctx.destination); return up; });
+      },
+      stop: function () { sub = null; if (pr) { pr.onaudioprocess = null; try { pr.disconnect(); } catch (e) {} } if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); if (src) try { src.disconnect(); } catch (e) {} stream = pr = src = null; }
+    };
+  })();
+  window.addEventListener("pagehide", ear.stop); document.addEventListener("visibilitychange", function () { if (document.hidden && ear.live()) { ear.stop(); if (S && S.on) playScale(); } });
+
+  // ---- scales: the notes, as written for the saxophone, and as abc
+  var STEPS = [0, 2, 4, 5, 7, 9, 11], LET = "CDEFGAB", NAT = [0, 2, 4, 5, 7, 9, 11];
+  function scaleOf(x) { var up = [], i; if (x.notes) for (i = 0; i < x.notes; i++) up.push(x.from + STEPS[i]); else for (i = 0; i <= 7 * x.oct; i++) up.push(x.from + 12 * Math.floor(i / 7) + STEPS[i % 7]); return up.concat(up.slice(0, -1).reverse()); }
+  function abcOf(x) {
+    var ns = scaleOf(x), l0 = LET.indexOf(x.key.charAt(0)), acc = x.key.charAt(1) === "b" ? -1 : x.key.charAt(1) === "#" ? 1 : 0, o0 = Math.round((x.from - NAT[l0] - acc) / 12) - 1, top = (ns.length + 1) / 2, out = "";
+    ns.forEach(function (m, i) { var k = l0 + (i < top ? i : ns.length - 1 - i), o = o0 + Math.floor(k / 7), c = LET.charAt(k % 7), n = o > 4 ? c.toLowerCase() + "'".repeat(o - 5) : c + ",".repeat(4 - o); out += n + (i === ns.length - 1 ? "2" : ""); if (i % 4 === 3) out += i % 8 === 7 ? " |" + (i % 16 === 15 && i < ns.length - 1 ? "\n" : " ") : " "; });
+    return "X:1\nM:none\nL:1/8\nK:" + x.key + " treble\n" + out + " |]";
+  }
+  function draw(el, abc, o) { var go = function () { if (!window.ABCJS) return setTimeout(go, 150); window.ABCJS.renderAbc(el, abc, Object.assign({ add_classes: true, responsive: "resize", staffwidth: 340, scale: 1.1, paddingleft: 2, paddingright: 2, paddingtop: 4, paddingbottom: 6 }, o || {})); }; go(); }
+
+  // What was played, against what was asked. heard: [{ m, at }] one entry a note. Any octave counts: a saxophone's overtones can fool the reading. -> how much was right (%), and notes a second
+  function mark(want, heard) {
+    var n = want.length, k = heard.length, D = [], i, j, same = function (a, b) { return (((a - b) % 12) + 12) % 12 === 0; };
+    for (i = 0; i <= n; i++) { D[i] = [i]; for (j = 1; j <= k; j++) D[i][j] = i ? Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (same(want[i - 1], heard[j - 1].m) ? 0 : 1)) : j; }
+    var hit = []; for (i = n, j = k; i && j;) { if (same(want[i - 1], heard[j - 1].m) && D[i][j] === D[i - 1][j - 1]) { hit.unshift([i - 1, heard[j - 1].at]); i--; j--; } else if (D[i][j] === D[i - 1][j - 1] + 1) { i--; j--; } else if (D[i][j] === D[i - 1][j] + 1) i--; else j--; }
+    var gaps = []; for (i = 1; i < hit.length; i++) if (hit[i][0] === hit[i - 1][0] + 1) gaps.push(hit[i][1] - hit[i - 1][1]); gaps.sort(function (a, b) { return a - b; });
+    var sum = gaps.reduce(function (a, b) { return a + b; }, 0); return { clean: Math.max(0, Math.round(100 * (1 - D[n][k] / n))), nps: sum > 0 ? gaps.length / sum : 0, hits: hit.length };
+  }
+  // The readings become notes: the same note three times in a row (60 ms) is a note.
+  function hearing(f) {
+    var out = [], cur = null, run = 0, at = 0, last = null, gone = 0;
+    return { notes: out, feed: function (r) {
+      if (!r.ok) { if (++gone > 7) { cur = null; run = 0; last = null; } return; } gone = 0; var m = Math.round(r.midi); if (Math.abs(r.midi - m) > .42) return;
+      if (m !== cur) { cur = m; run = 1; at = r.at; } else run++;
+      if (run === 3 && m !== last) { if (last !== null && (m - last) % 12 === 0) { last = m; return; } last = m; out.push({ m: m, at: at }); f(m); } } };
+  }
+
+  // ---- 1. three questions: who and what instrument, how far along, what for
+  var kid = function () { return S.who === "child"; }, V = new URLSearchParams(location.search);
+  function gate() {
+    var was = jget("aam-first"); if (was && was.plan && !gate.again) return plan(was); S = { who: (S || was || {}).who || (V.get("who") === "child" ? "child" : "me"), takes: 0, miss: 0, top: -1 };
+    show('<div class="top"><h1>Find your level. Get your first practice plan.</h1><p>Three quick questions and a short test, then a week of practice made for you. Free, no card.</p></div><div><p class="lab" id="aam-st-w">Who is it for?</p><div class="seg" role="group" aria-labelledby="aam-st-w">' + R.who.map(function (w) { return '<button data-go="who" data-k="' + w.id + '" aria-pressed="' + (S.who === w.id) + '">' + w.name + "</button>"; }).join("") + '</div></div><div><p class="lab">What instrument?</p><div class="doors slim">' +
+      R.instruments.map(function (d) { return '<button data-go="inst" data-k="' + d.id + '"><b>' + esc(d.name) + "</b></button>"; }).join("") + "</div></div>", {
+      who: function (b) { S.who = b.getAttribute("data-k"); [].forEach.call(root.querySelectorAll(".seg button"), function (x) { x.setAttribute("aria-pressed", x === b); }); },
+      inst: function (b) { S.inst = b.getAttribute("data-k"); ga("aam_start_inst", { instrument: S.inst, who: S.who }); if (R.instruments.filter(function (x) { return x.id === S.inst; })[0].soon) return soon(); level(); } });
+  }
+  function soon() { var n = R.instruments.filter(function (x) { return x.id === S.inst; })[0].name.toLowerCase(); show('<div class="top"><h1>The ' + n + ' test isn\'t ready yet</h1><p>Alex teaches ' + n + ", so start with him: a free first lesson, 30 minutes, online. He finds " + (kid() ? "your child's" : "your") + ' level and writes the first plan himself.</p></div><a class="go" href="' + A + '/contact/">Book a free lesson</a><button class="txt" data-go="back">Choose another instrument</button>', { back: gate }); }
+  function level() {
+    show('<div class="top"><h1>' + (kid() ? "Which sounds like your child?" : "Which sounds like you?") + '</h1></div><div class="doors">' + R.doors.map(function (d) { return '<button data-go="door" data-k="' + d.id + '"><b>' + esc(kid() ? d.child : d.name) + "</b><span>" + esc(kid() ? d.childsub : d.sub) + "</span></button>"; }).join("") + '</div><button class="txt" data-go="back">Back</button>', { back: gate,
+      door: function (b) { S.door = R.doors.filter(function (d) { return d.id === b.getAttribute("data-k"); })[0]; ga("aam_start_door", { door: S.door.id, instrument: S.inst }); goal(); } });
+  }
+  function goal() {
+    show('<div class="top"><h1>' + (kid() ? "What matters most to you both?" : "What do you want most?") + '</h1></div><div class="doors">' + R.goals.map(function (d) { return '<button data-go="g" data-k="' + d.id + '"><b>' + esc(kid() ? d.child : d.name) + "</b><span>" + esc(d.sub) + "</span></button>"; }).join("") + '</div><button class="txt" data-go="back">Back</button>', { back: level,
+      g: function (b) { S.goal = b.getAttribute("data-k"); ga("aam_start_goal", { goal: S.goal }); if (S.door.start === undefined) return song(); S.lv = S.door.start; playScale(); } });
+  }
+  // The song they want: only its name here. The photo or PDF comes from its Practice button, once the plan is saved, so nobody waits a minute for a scan in the middle of a test.
+  function song() {
+    var band = S.goal === "band";
+    show('<div class="top"><h1>' + (band ? (kid() ? "What are they working on?" : "What are you working on?") : kid() ? "What song would they love to play?" : "What song would you love to play?") + "</h1><p>" + (S.door.start === undefined ? "It's your goal from day one. First come three notes and a first tune." : "It goes in the plan. You'll add a photo or PDF of the page, and the app plays it with you, as slowly as you need.") + '</p></div><input class="in" type="text" maxlength="60" autocomplete="off" aria-label="Name of the song" placeholder="' + (band ? "Band part, exam piece, solo\u2026" : "Name of the song") + '"><button class="go" data-go="add">Add it to my plan</button><button class="txt" data-go="no">Not sure yet</button>', {
+      add: function () { var i = root.querySelector(".in"), v = i.value.replace(/\s+/g, " ").trim(); if (!v) return i.focus(); S.song = v; finish(); }, no: function () { S.song = ""; finish(); } });
+    root.querySelector(".in").addEventListener("keydown", function (e) { if (e.key === "Enter") root.querySelector('[data-go="add"]').click(); });
+  }
+
+  // ---- 2. a scale, at their own speed
+  var at = function (l) { return R.scales.filter(function (x) { return x.level === l; })[0]; }, MAX = 8;
+  function playScale(note) {
+    var x = S.week2 ? S.week2 : at(S.lv); S.on = true; if (!note && kid() && !S.takes && !S.week2) note = "Hand over the phone. Play it up and down, as fast as you can keep it clean. Your own speed, no click.";
+    show('<div class="top"><h1>' + esc(x.name) + "</h1><p>" + (note || "Play it up and down, as fast as you can keep it clean. Your own speed, no click.") + '</p></div><div class="sheet" data-r="s"></div><div class="say" data-r="say" role="status"></div><button class="go" data-go="go">I\'m ready, listen</button><div><button class="txt" style="width:100%" data-go="skip">I don\'t know this one</button><button class="txt" style="width:100%" data-go="nomic">I can\'t play right now</button></div>', {
+      go: listen, skip: function () { judge({ clean: 0, nps: 0, skip: true }); }, nomic: said });
+    draw(root.querySelector('[data-r="s"]'), abcOf(x));
+  }
+  function listen(b) {
+    var say = root.querySelector('[data-r="say"]'), x = S.week2 || at(S.lv), want = scaleOf(x).map(function (m) { return m - DOWN[S.inst]; }), els, k = 0, t0 = 0, silent = 0, over = false; b.textContent = "Starting the microphone\u2026";
+    ear.start().then(function () {
+      if (!root.contains(b)) return ear.stop(); var box = document.createElement("div"); box.className = "ears"; box.innerHTML = "<i></i><span>Listening. Play when you're ready</span>"; b.replaceWith(box); var dot = box.firstChild, tx = box.lastChild; els = [].slice.call(root.querySelectorAll(".sheet .abcjs-note")); if (els[0]) els[0].classList.add("at");
+      var alt = root.querySelector('[data-go="skip"]'), done = alt.cloneNode(false); done.textContent = "I've finished"; done.hidden = true; alt.replaceWith(done); done.addEventListener("click", end);
+      var h = hearing(function (m) { if (!t0) { t0 = 1; tx.textContent = "Listening"; done.hidden = false; }
+        for (var j = k; j < Math.min(want.length, k + 3); j++) if ((want[j] - m) % 12 === 0) { for (var i = k; i <= j; i++) if (els[i]) els[i].classList.remove("at"); if (els[j]) els[j].classList.add("ok"); k = j + 1; if (els[k]) els[k].classList.add("at"); break; } });
+      function end() { if (over) return; over = true; ear.listen(null); var r = mark(want, h.notes); S.heard = h.notes; S.want = want; if (h.notes.length < 3) return playScale("I couldn't hear the notes. Move closer to the microphone and play it again."); judge(r); }
+      S.end = end;
+      ear.listen(function (r) { dot.style.setProperty("--v", r.heard ? Math.min(1.9, 1 + r.rms * 9) : .7); h.feed(r); if (r.ok) silent = 0; else silent += .02; if (t0 && (k >= want.length && silent > .5 || silent > 2.2 && h.notes.length >= want.length * .5 || silent > 5)) end(); });
+    }, function () { if (root.contains(b)) said(null, "The microphone isn't available here."); });
+  }
+  // One take: clean and quick enough goes up (two steps when it was easy), wrong notes go down, clean but slower than the level finds the level by the speed.
+  function judge(r) {
+    if (S.week2) { ear.stop(); S.on = false; return S.after(r); } var x = at(S.lv), clean = r.clean >= R.clean, quick = r.nps >= x.nps * .95; S.takes++; S.last = r; S.log = (S.log || []).concat({ lv: S.lv, clean: r.clean, nps: Math.round(r.nps * 100) / 100 });
+    if (clean && quick) { S.top = Math.max(S.top, S.lv); S.nps = r.nps; if (S.lv === MAX) return read(); var up = at(Math.min(MAX, S.lv + 1)); S.lv = Math.min(MAX, S.lv + (r.nps >= up.nps * 1.15 && S.lv + 2 <= MAX && !S.miss ? 2 : 1)); if (S.takes >= 4 || S.low !== undefined && S.lv >= S.low) return read(); return playScale("That was clean. Now this one."); }
+    if (clean) { S.nps = r.nps; S.weak = "speed"; var by = R.scales.filter(function (y) { return y.level <= S.lv && r.nps >= y.nps * .95; }).pop(); S.top = Math.max(S.top, by.level); return read(); }
+    S.weak = "notes"; S.low = Math.min(S.low === undefined ? 99 : S.low, S.lv); S.miss++; if (S.miss > 1 || S.lv === 0 || S.takes >= 4 || S.top === S.lv - 1) return read(); S.lv = Math.max(0, S.top >= 0 ? S.top + 1 : S.lv - (r.skip ? 2 : 1) - (S.lv > 5 ? 1 : 0)); playScale("Good to know. Try this one.");
+  }
+  function said(b, why) {
+    ear.stop(); S.on = false; show('<div class="top"><h1>What can you play today?</h1><p>' + (why ? why + " " : "") + 'Pick the hardest one you can play clean, without stopping.</p></div><div class="ans">' + R.said.map(function (x) { return '<button data-go="lv" data-k="' + x.level + '">' + esc(x.name) + "</button>"; }).join("") + '</div><button class="txt" data-go="back">Play it instead</button>', {
+      lv: function (b) { S.top = +b.getAttribute("data-k"); S.said = true; S.nps = at(S.top).nps; delete S.weak; read(); }, back: function () { playScale(); } });
+  }
+
+  // ---- 3. reading: up to five questions, up after a right answer, down after a wrong one
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; }, mix = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var MAJ = { 0: "C", 1: "G", 2: "D", 3: "A", 4: "E", 5: "B", "-1": "F", "-2": "B\u266d", "-3": "E\u266d", "-4": "A\u266d", "-5": "D\u266d" }, ABCK = { "B\u266d": "Bb", "E\u266d": "Eb", "A\u266d": "Ab", "D\u266d": "Db" };
+  var staffNote = function (list) { var n = pick(list), c = n.replace(/[^A-Ga-g]/g, "").toUpperCase(); return { q: "What is this note?", abc: "X:1\nM:none\nL:1\nK:C treble\n" + n, right: c, no: mix("ABCDEFG".split("").filter(function (x) { return x !== c; })).slice(0, 3) }; };
+  var keySig = function (ns) { var n = pick(ns), k = MAJ[n]; return { q: "Which major key is this?", abc: "X:1\nM:none\nL:1\nK:" + (ABCK[k] || k) + " treble\nx", right: k, no: mix(Object.keys(MAJ).map(Number).filter(function (m) { return m !== n && Math.abs(m - n) <= 3 || m === -n && n; })).slice(0, 3).map(function (m) { return MAJ[m]; }) }; };
+  var ask = function (rows, tail) { var x = pick(rows); return { q: x[0], right: x[1], no: mix(x.slice(2)).slice(0, 3) }; };
+  var BANK = [null,
+    function () { return staffNote(["E", "F", "G", "A", "B", "c", "d", "e", "f"]); },
+    function () { return ask([["How many beats is a half note in 4/4?", "2", "1", "3", "4"], ["How many beats is a whole note in 4/4?", "4", "1", "2", "3"], ["How many beats is a dotted half note in 4/4?", "3", "1", "2", "4"], ["How many eighth notes fit in one beat of 4/4?", "2", "1", "3", "4"]]); },
+    function () { return staffNote(["C", "D", "g", "a", "b", "c'"]); },
+    function () { return keySig([1, 2, -1]); },
+    function () { return ask([["How many eighth notes fit in a dotted quarter note?", "3", "2", "4", "6"], ["How many sixteenth notes fit in a quarter note?", "4", "2", "3", "8"], ["How many eighth notes fit in a dotted half note?", "6", "3", "4", "8"], ["How many eighth notes are in a bar of 6/8?", "6", "3", "4", "8"]]); },
+    function () { return keySig([3, 4, 5, -2, -3, -4]); },
+    function () { return ask([["What is the third of E\u266d major?", "G", "G\u266d", "F", "A\u266d"], ["What is the fifth of B minor?", "F\u266f", "F", "G", "E"], ["What is the third of F minor?", "A\u266d", "A", "G", "B\u266d"], ["Which note is a perfect fifth above A\u266d?", "E\u266d", "D", "E", "D\u266d"]]); },
+    function () { return ask([["What is the ii chord in B\u266d major?", "Cm7", "C7", "Dm7", "Gm7"], ["What is the V chord in A\u266d major?", "E\u266d7", "D\u266d7", "B\u266d7", "E\u266dm7"], ["Which chord does Am7\u266d5 D7\u266d9 lead to?", "Gm", "Cm", "Fm", "Dm"], ["What is the seventh of F\u266f7?", "E", "E\u266f", "D\u266f", "F"]]); }];
+  function read() { ear.stop(); S.on = false; S.rd = { lv: S.door.read, n: 0, miss: 0, top: 0, low: 9 }; ask1(true); }
+  function ask1(first) {
+    var r = S.rd, q = BANK[r.lv](), a; r.right = q.right; a = mix([q.right].concat(q.no)); r.n++;
+    show('<div class="top"><p class="step">' + (first ? "Now a few reading questions. No instrument needed." : "Question " + r.n + " of 5 at most") + "</p><h1>" + esc(q.q) + "</h1></div>" + (q.abc ? '<div class="sheet" data-r="s"></div>' : "") + '<div class="ans two">' + a.map(function (x) { return '<button data-go="a" data-k="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>", {
+      a: function (b) {
+        if (r.busy) return; r.busy = true; var ok = b.getAttribute("data-k") === q.right; b.classList.add(ok ? "ok" : "no"); [].forEach.call(root.querySelectorAll(".ans button"), function (x) { if (x.getAttribute("data-k") === q.right) x.classList.add("ok"); });
+        if (ok) { r.top = Math.max(r.top, r.lv); r.lv = Math.min(8, r.lv + (r.miss ? 1 : 2)); } else { r.miss++; r.low = Math.min(r.low, r.lv); r.lv = Math.max(1, r.lv - 1); }
+        if (r.lv >= r.low) r.lv = Math.max(1, r.low - (ok ? 0 : 1)); setTimeout(function () { r.busy = false; if (r.n >= 5 || r.miss >= 2 || ok && r.top >= 8 || ok && r.top >= r.low) return song(); ask1(); }, ok ? 550 : 1300);
+      } });
+    if (q.abc) draw(root.querySelector('[data-r="s"]'), q.abc, { staffwidth: 150, scale: 1.5 });
+  }
+
+  // ---- 4. the plan, from the rules
+  function finish() {
+    var never = S.door.start === undefined, L = never ? 0 : Math.max(0, S.top);
+    if (!never && L >= 6 && !S.style) return show('<div class="top"><h1>One last thing. What do you want to play more of?</h1></div><div class="ans"><button data-go="s" data-k="classical">Classical</button><button data-go="s" data-k="jazz">Jazz</button></div>', { s: function (b) { S.style = b.getAttribute("data-k"); finish(); } });
+    var res = { door: S.door.id, who: S.who, goal: S.goal, song: S.song || "", first: (S.log || [])[0] || null, inst: S.inst, level: L, read: never ? 0 : S.rd.top, weak: S.weak || "", said: !!S.said, style: S.style || "", nps: Math.round((S.nps || 0) * 100) / 100 }; ga("aam_start_result", { door: res.door, level: res.level, reading: res.read, weak: res.weak });
+    var o = Object.assign(res, { at: Date.now(), plan: make(res) }); jput("aam-first", o); keep(o); try { localStorage.setItem("aam-first-inst", o.inst); } catch (e) {}      // the scanner knows the instrument too
+    gate.again = false; plan(o, true);
+  }
+  function make(x) {
+    var b = x.door === "never" ? R.bands[0] : R.bands.filter(function (b) { return b.levels && x.level >= b.levels[0] && x.level <= b.levels[1] && (!b.style || b.style === x.style); })[0], G = R.goal, weakRead = x.door !== "never" && x.read < x.level;
+    var items = b.lines.map(function (l) {
+      if (l.weak) { l = weakRead ? R.weak.reading : R.weak["else"]; } if (l.app) return { t: l.t, go: { to: "app", app: l.app } };
+      var go = { to: "tune", slug: l.slug.replace("{e}", x.inst), min: l.min }, t = l.t, from = 0; if (l.pass) go.pass = x.door === "back" ? Math.min(l.pass, 70) : l.pass;
+      if (l.per && x.nps) { var v = x.nps * 60 / l.per * (x.weak === "notes" ? G.notes : x.weak === "speed" ? G.speed : G.fine) * (x.door === "back" ? G.back : 1); go.bpm = Math.max(50, Math.min(160, Math.round(v / 2) * 2)); from = Math.max(40, Math.round(go.bpm * .8 / 2) * 2); }      // they showed their speed in the test, so Practice doesn't ask where to start
+      return from ? { t: t, go: go, from: from } : { t: t, go: go }; });
+    if (x.song && x.door !== "never") { var k = b.lines.map(function (l) { return !!l.pass; }).lastIndexOf(true), o = { t: (x.goal === "band" ? R.song.band : R.song.t).replace("{s}", x.song), song: true, go: { to: "scan", min: R.song.min, pass: R.song.pass } }; if (k < 0) items.splice(-1, 0, o); else items[k] = o; }      // their song takes the place of our tune: the minutes stay the same
+    return { id: "sample-first", date: day(), title: b.name, teacher: "Alex Attard Music", seen: true, sample: true, auto: true, band: b.id, items: items };
+  }
+  function keep(o) { var h = jget("aam-hw"), real = h && h.id && !/^sample-/.test(h.id) && signed(); if (!real && window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.keep([o.plan], {}, null); }      // never over a student's real homework
+       // the apps see it as this week's homework (they count it for a signed-in student)
+  var minutes = function (p) { return p.items.reduce(function (n, x) { return n + (x.go.min || 5); }, 0); };
+  function link(p, i) { var g = p.items[i].go; return g.to === "scan" ? A + "/play/?first=1&hw=" + p.id + "_" + i : g.to === "app" ? A + (g.app === "ear" ? "/ear-training/" : "/" + g.app + "/") : A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + p.id + "_" + i + (g.bpm ? "&bpm=" + g.bpm : ""); }
+  function words(o) {
+    var c = o.who === "child", Y = c ? "Their" : "Your", y = c ? "their" : "your";
+    if (o.door === "never") return (c ? "They start from the first note" : "You start from the first note") + ", and that's a good place to be. Three notes and one tune this week." + (o.song ? " " + o.song + " is the goal." : "");
+    var s = o.weak === "notes" ? "Slow and clean comes first this week. Speed follows." : o.weak === "speed" ? Y + " notes are clean. This week builds speed, a little each day." : "Clean and quick. This week goes into harder keys."; if (o.said) s = "This level is what you told me, so check it against the first scale.";
+    return (o.door === "back" ? "The first week is easy on purpose, to get " + y + " sound back. " : "") + s + (o.read < o.level ? " " + Y + " reading is behind " + y + " fingers, so there's a sight-reading line." : "");
+  }
+  var inn = function (o) { return signed() || !!(o && o.email); };
+  // ---- the gate (28 Dec 2026, Alex: "when they press practice they need an email"). The level and the whole week are free to see; the first Practice asks where to send them.
+  function gateMail(o, to) {
+    var c = o.who === "child", d = document.createElement("dialog"); d.className = "gate"; d.setAttribute("aria-labelledby", "aam-st-g"); if (window.AAM_ACCT && window.AAM_ACCT.wake) window.AAM_ACCT.wake(); ga("aam_start_gate", { door: o.door, level: o.level, who: o.who });
+    d.innerHTML = '<form novalidate><button type="button" class="x" aria-label="Close">\u00d7</button><h2 id="aam-st-g">Where should we send ' + (c ? "the" : "your") + ' plan?</h2><p>Open it any day, on any device. Practice starts right away.</p><label for="aam-st-e">' + (c ? "A parent's email" : "Your email") + '</label><input class="in" id="aam-st-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254"><label class="tick"><input type="checkbox"><span>' + (c ? "I'm the parent or guardian, and this plan is for my child." : "I'm 13 or older.") +
+      '</span></label><p class="err" role="alert"></p><button class="go">Send it and start</button><p class="fine">Free, no card. This makes a free account that keeps the plan. <a href="' + A + '/privacy-policy/" target="_blank" rel="noopener">Privacy policy</a></p><a class="txt" href="' + A + '/account/">I have an account: sign in</a></form>';
+    var f = d.querySelector("form"), err = d.querySelector(".err"), b = d.querySelector(".go"), e = d.querySelector(".in"), shut = function () { d.close(); }; d.querySelector(".x").onclick = shut; d.addEventListener("close", function () { d.remove(); }); d.addEventListener("click", function (v) { if (v.target === d) shut(); });
+    f.addEventListener("submit", function (v) {
+      v.preventDefault(); var m = e.value.trim().toLowerCase(); err.textContent = ""; if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(m)) { err.textContent = "Check the email address."; return e.focus(); }
+      if (!d.querySelector(".tick input").checked) { err.textContent = c ? "Tick the box to say you're the parent or guardian." : "Tick the box if you're 13 or older. Younger? Ask a parent to put in their email."; return; }
+      b.disabled = true; b.textContent = "Sending\u2026"; var slow = new Promise(function (r) { setTimeout(function () { r({ state: "slow" }); }, 15000); });
+      Promise.race([window.AAM_ACCT.join(m, o), slow]).then(function (r) {
+        if (r.state === "has") { b.disabled = false; b.textContent = "Send it and start"; err.innerHTML = 'That email already has an account. <a href="' + A + '/account/">Sign in</a> and the plan will be there.'; return; }
+        o.email = m; o.joined = Date.now(); jput("aam-first", o); keep(o); ga("aam_start_email", { door: o.door, level: o.level, who: o.who }); shut(); if (to) location.href = to; else plan(o);
+      }).catch(function () { b.disabled = false; b.textContent = "Send it and start"; ga("aam_start_gate_failed", {}); err.innerHTML = "That didn't go through. Check your connection and try again. In a Private tab, open this page in a normal one."; });
+    });
+    root.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); e.focus();
+  }
+  // A day and a half after the email was left, it has to be confirmed: a made-up address ends here.
+  function confirmFirst(o) {
+    show('<div class="top"><h1>Confirm your email to keep going</h1><p>We sent it to <b>' + esc(o.email) + '</b>. Tap the button in that email, then come back here. ' + (o.who === "child" ? "The" : "Your") + ' plan and everything practiced so far are waiting.</p></div><button class="go" data-go="look">I\'ve confirmed it</button><button class="txt" data-go="other">Use another email</button><p class="say" data-r="say" role="status"></p>', {
+      look: function () { var say = root.querySelector('[data-r="say"]'); say.textContent = "Checking\u2026"; window.AAM_ACCT.joined().then(function (y) { if (y) plan(o); else if (say.isConnected) say.textContent = "Not confirmed yet. Look in your spam folder too."; }); },
+      other: function () { gateMail(o); } });
+  }
+  function plan(o, fresh) {
+    if (o.email && !signed()) { if (Date.now() - (o.joined || 0) > 1296e5 && !(Date.now() - o.at > 6.5 * 864e5 || V.get("day") === "7")) return confirmFirst(o); if (!plan.asked && window.AAM_ACCT && window.AAM_ACCT.joined) { plan.asked = true; window.AAM_ACCT.joined().then(function (y) { if (y && root.querySelector(".plan")) plan(o); }); } }
+    var p = o.plan, kept = jget("aam-hw"), mine = kept && kept.id === p.id ? kept.items : null, HW = window.AAM_ACCT && window.AAM_ACCT.hw; if (!mine && HW && inn(o)) keep(o);
+    if (Date.now() - o.at > 6.5 * 864e5 || V.get("day") === "7") return week(o); var over = false, bar = function (n) { var h = ""; for (var i = 1; i <= 8; i++) h += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return '<div class="b" aria-hidden="true">' + h + "</div>"; }, lv = function (n) { return n ? "Level " + n + " of 8" : "Getting started"; };
+    var res = '<div class="res">' + (o.door === "never" ? "" : '<div class="r">Playing<span>' + lv(o.level) + "</span>" + bar(o.level) + '</div><div class="r">Reading<span>' + lv(o.read) + "</span>" + bar(o.read) + "</div>") + "<p>" + esc(words(o)) + "</p></div>";
+    var list = p.items.map(function (x, i) { var d = mine && inn(o) && (HW && HW.get() ? ((HW.get().items || [])[i] || {}).done : mine[i].done); return '<li class="' + (d ? "done" : "") + '"><div><b>' + esc(x.t) + "</b><span>" + (d ? "Done today" : (x.go.min || 5) + " minutes" + (x.go.bpm ? ", goal " + x.go.bpm : "") + (x.song ? ", add the page first" : "")) + '</span></div><a href="' + esc(link(p, i)) + '" aria-label="Practice: ' + esc(x.t) + '">Practice</a></li>'; }).join("");
+    var book = '<div class="next"><div><b>' + (over ? "Your first week is done" : "Next week's plan comes from Alex") + "</b><p>" + (over ? "" : "" + (o.who === "child" ? "The first lesson is free. He'll already know their level and what they practiced." : "Your first lesson with him is free. He'll already know your level and what you practiced.")) + '</p></div><a class="' + (over ? "go" : "alt") + '" href="' + A + '/contact/" data-b>Book my free lesson</a></div>';
+    show('<div class="top"><h1>' + (o.who === "child" ? "Their first week" : fresh ? "Here's your first week" : "Your first week") + "</h1></div>" + (over ? book : res) + '<div class="plan"><div class="h"><h2>' + esc(p.title) + "</h2><p>About " + minutes(p) + " minutes a day for a week. Tap Practice and it opens.</p></div><ul>" + list + "</ul></div>" +
+      (over ? "" : '<a class="go" href="' + esc(link(p, 0)) + '">Start day one</a>' + (o.email && !signed() ? '<p style="text-align:center">Sent to <b>' + esc(o.email) + "</b>. Tap the button in that email to keep the plan.</p>" : "")) + (over ? "" : book) + (o.door === "never" ? '<p style="text-align:center">New saxophone? The <a href="' + A + '/starter-pack/" style="color:#0c77ba;font-weight:600">free Starter Pack</a> shows how to put it together.</p>' : "") + '<button class="txt" data-go="again">Take the test again</button>', { again: function () { gate.again = true; gate(); } });
+    var b = root.querySelector("[data-b]"); if (b) b.addEventListener("click", function () { ga("aam_start_book", { door: o.door, week: 1 }); });
+    if (!inn(o)) [].forEach.call(root.querySelectorAll(".plan li a, .go"), function (x) { if (/\/contact\//.test(x.href)) return; x.addEventListener("click", function (v) { v.preventDefault(); gateMail(o, x.href); }); });
+  }
+  // ---- 5. day seven: the scale of day one again, the two side by side, and the lesson
+  var eighths = function (n) { return Math.round(n * 30 / 2) * 2; };
+  function week(o) {
+    var c = o.who === "child", HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && signed() && HW.get(), D = {}, m = 0; if (h && h.id === o.plan.id) { h.items.forEach(function (x, i) { (x.days || []).forEach(function (d) { D[d] = 1; }); m += +(h.secs || {})[i] || 0; }); }
+    var n = Object.keys(D).length, w = o.door === "never" ? R.week2 : o.first ? at(o.first.lv) : null; if (o.again || !w) return offer(o, n, m); ga("aam_start_week", { door: o.door, days: n });
+    show('<div class="top"><h1>' + (c ? "One week done. Let's hear the difference" : "One week done. Hear the difference") + "</h1><p>" + (n ? "You practiced on " + n + (n === 1 ? " day" : " days") + ", " + Math.round(m / 60) + " minutes in all. " : "") + (o.door === "never" ? "Seven days ago there were no notes. Now play these three." : "Play the scale from day one again, and see what a week did.") + '</p></div><div class="sheet" data-r="s"></div><button class="go" data-go="p">Play it again</button><button class="txt" data-go="no">Skip this</button>', {
+      p: function () { S = { inst: o.inst, who: o.who, takes: 1, week2: w, door: { id: o.door }, after: function (r) { o.again = { clean: r.skip ? 0 : r.clean, nps: Math.round(r.nps * 100) / 100, skip: !!r.skip }; jput("aam-first", o); offer(o, n, m); } }; playScale("Same as day one: your own speed, as clean as you can."); }, no: function () { o.again = { skip: true }; jput("aam-first", o); offer(o, n, m); } });
+    draw(root.querySelector('[data-r="s"]'), abcOf(w));
+  }
+  function offer(o) {
+    var c = o.who === "child", a = o.again || { skip: true }, f = o.first, up = !a.skip && f && a.clean >= R.clean && (a.clean > f.clean + 2 || eighths(a.nps) > eighths(f.nps)), never = o.door === "never", good = !a.skip && a.clean >= R.clean;
+    var row = function (t, r) { return "<div><span>" + t + "</span><b>" + r.clean + "%</b><i>notes right</i><b>" + eighths(r.nps) + "</b><i>speed</i></div>"; };
+    show('<div class="top"><h1>' + (never && good ? "Those are real notes" : up ? "That's a week of practice" : "That's the free week") + "</h1></div>" + (!a.skip && f && !never ? '<div class="two">' + row("Day one", f) + row("Today", a) + "</div>" : "") + '<div class="next"><div><b>To keep going, ' + (c ? "they need" : "you need") + " a teacher</b><p>An app can't hear " + (c ? "their" : "your") + " tone or see how " + (c ? "they" : "you") + " sit, breathe and hold the saxophone. Alex can. He fixes that first, then writes week two" + (o.song ? ", built around " + esc(o.song) : "") + '.</p></div><a class="go" href="' + A + '/contact/" data-b>Book ' + (c ? "a" : "my") + ' free lesson</a><p class="fine">The first lesson is free: 30 minutes, online, no card. After that, weekly lessons are paid, and Alex sends his rates with his reply.</p></div><button class="txt" data-go="later">Not now</button>', {
+      later: function () { ga("aam_start_later", { door: o.door }); show('<div class="top"><h1>No problem</h1><p>The practice apps stay free, and this week\'s plan is still here. The free lesson is too, whenever you want it.</p></div><a class="go" href="' + A + '/practice-apps/">Open the practice apps</a><button class="txt" data-go="again">Take the level test again</button>', { again: function () { gate.again = true; gate(); } }); } });
+    root.querySelector("[data-b]").addEventListener("click", function () { ga("aam_start_book", { door: o.door, week: 2 }); });
+  }
+  window.AAM_START = { mark: mark, scale: scaleOf, make: function (x) { return make(x); }, state: function () { return S; }, rules: function () { return R; } };      // for the checks
+  root.innerHTML = '<p style="text-align:center;padding:60px 0">Loading\u2026</p>'; fetchRules(0).then(function (r) { R = r; gate(); }, function () { root.innerHTML = '<p style="text-align:center;padding:60px 0">This page could not load. Check your connection, then <a href="">try again</a>.</p>'; });
+})();
+</script>

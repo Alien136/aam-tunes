@@ -479,7 +479,7 @@
       h.textContent = miss.length === L.length ? "Find your levels" : miss.length === 1 ? "One level to go" : L.length - miss.length + " of " + L.length + " levels found"; sub.textContent = miss.length === L.length ? (L.length > 2 ? "Three" : "Two") + " short tests, about " + (L.length > 2 ? 7 : 6) + " minutes, so everything here fits you." : "Next is " + miss[0].say + ". " + miss[0].how; href = miss[0].href; label = miss.length === L.length ? "Start" : "Next"; say = "Find my level";
     } else if (x && HW) {
       var dl = HW.daily && HW.daily(x.it), ls = hwLinks(p, x.i, x.it), g = HW.goal(x.it), sp = g ? HW.steps(x.it) : [], at = g ? HW.up(x.it) || HW.speed(x.it) : 0, s = dl ? hwDay(p, x.i) : hwSecs(p, x.i), days = dl ? HW.tally(x.it, p.date) : ""; h.textContent = x.it.t;
-      sub.textContent = g ? "One clean take at " + at + " finishes it for " + (dl ? "today." : "this week.") + (days ? " " + days + " so far." : "") : s >= 60 ? mins(s) + " practiced " + (dl ? "today." : "so far.") : days ? days + ". Keep it going." : x.it.carried ? "From last week." : "From your " + shortDate(p.date) + " lesson.";
+      sub.textContent = g ? "One clean take at " + at + " finishes it for " + (dl ? "today." : "this week.") + (days ? " " + days + " so far." : "") : s >= 60 ? mins(s) + " practiced " + (dl ? "today." : "so far.") : days ? days + ". Keep it going." : x.it.carried ? "From last week." : p.auto ? "From your level test." : "From your " + shortDate(p.date) + " lesson.";
       if (g) { var row = add(box, "div", "sp"); sp.forEach(function (v) { var got = (x.it.clean || 0) >= v * 0.97; add(row, "span", (got ? "got" : v === at ? "at" : "") + (v === g && !got ? " goal" : ""), v + (got ? " ✓" : v === at ? " now" : v === g ? " goal" : "")); }); }
       href = ls.length === 1 ? ls[0][1] : ""; label = s >= 60 ? "Continue" : "Start";
     } else if (items.length) { h.textContent = left.length ? "Your homework" : allDone(0) ? "That's today done!" : "Today's homework is done!"; sub.textContent = allDone(left.length) ? "See you tomorrow. Everything here is ticked." : "Still warm? One more thing."; href = day.th || day.ear || WEB + APPQ.si; label = day.th || day.ear ? "Answer today's question" : "Sight-read a line"; }
@@ -528,6 +528,8 @@
       plans = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; plans.push(x); });
       plans.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
       if (SAMPLE) plans = [SAMPLE].concat(SAMPLE_OLD, plans);
+      if (!plans.length) try {      // the plan of the level test (start/start.html) lives on this device until the service can put it in the account
+        var f1 = JSON.parse(localStorage.getItem("aam-first") || "null"), h1 = JSON.parse(localStorage.getItem("aam-hw") || "null"); if (f1 && f1.plan) { f1.plan.title = "Your first week"; if (h1 && h1.id === f1.plan.id) f1.plan.items = h1.items; plans = [f1.plan]; } } catch (e) {}
       plansIn = true; drawPlans(); drawPractice();
     }, function () { plansFor = ""; $("plans-none").hidden = false; $("plans-none").textContent = "Couldn't load your planners. Check your connection, then reload the page."; });
   }
@@ -607,7 +609,7 @@
     }
     var row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px";
     var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "go"; open.textContent = "Open planner (PDF)"; open.style.flex = "1 1 200px";
-    if (p.sample) open.hidden = true;
+    if (p.sample || !p.path) open.hidden = true;      // the plan of the level test has no PDF
     open.onclick = function () {
       openPdf(p);
     };

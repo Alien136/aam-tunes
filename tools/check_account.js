@@ -8,6 +8,7 @@ const expect = (c, m) => { (c ? ok : problems).push(m); if (!c) console.log("  F
 const R = r => '#aam-sight [data-r="' + r + '"]';
 const txt = (p, r) => p.evaluate(s => (document.querySelector(s) || {}).textContent || "", R(r));
 async function wire(ctx, opt = {}) {                        // opt.noGoogle: www.gstatic.com out of reach (opt.server: our own server answers, as in a Private tab) · opt.mail(form): our own mailer answers · opt.band: the site page's own heading
+  await ctx.addInitScript(() => { window.AAM_NOLETTER = true; });      // the letter of a new planner has its own check (check_letter.js)
   if (!opt.board) await ctx.addInitScript(() => { window.AAM_OPEN = window.AAM_OPEN || "hw"; });      // the homework drawer is open, as with /account/?open=hw (section 11 checks the board as a student finds it)
   await ctx.route("**/*", route => {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
@@ -17,8 +18,8 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
       return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body>" + HEADER + band + loader + fs.readFileSync(path.join(ROOT, "account", "header-loader.html"), "utf8") + "</body>" });
     }
     if (u.hostname === "raw.githubusercontent.com") {
-      const f = { "/account/account.html": "account/account.html", "/account/header.js": "account/header.js", "/sight/sight.html": "sight/sight.html", "/account/firebase-12.0.0.js": "account/firebase-12.0.0.js",
-        "/release/account.html": "account/account.html", "/release/account-header.js": "account/header.js", "/release/sight.html": "sight/sight.html" };      // the live addresses, with the files about to be released
+      const f = { "/account/account.html": LIVE ? "release/account.html" : "account/account.html", "/account/header.js": LIVE ? "release/account-header.js" : "account/header.js", "/sight/sight.html": "sight/sight.html", "/account/firebase-12.0.0.js": "account/firebase-12.0.0.js",
+        "/release/account.html": LIVE ? "release/account.html" : "account/account.html", "/release/account-header.js": LIVE ? "release/account-header.js" : "account/header.js", "/release/sight.html": "sight/sight.html" };      // the live addresses, with the files about to be released
       for (const k in f) if (u.pathname.endsWith(k)) return route.fulfill({ body: fs.readFileSync(path.join(ROOT, f[k])), contentType: "text/plain; charset=utf-8", headers: H });
       return route.fulfill({ status: 404, body: "", headers: H });
     }
@@ -31,6 +32,7 @@ async function wire(ctx, opt = {}) {                        // opt.noGoogle: www
     return route.abort();
   });
 }
+const LIVE = process.argv.includes("--live");
 (async () => {
   const t0 = Date.now(), b = await chromium.launch();
   try {

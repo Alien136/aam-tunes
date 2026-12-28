@@ -1,0 +1,34 @@
+/* Shorten rests (28 Dec 2026, Alex, for a student's band part: "the tune had a lot of rests and an intro so I wanted her to be able to ignore some of the rests"): each long rest of a scan is
+   played whole, cut to its last two bars, or left out, and can come back.   Usage: node tools/check_rests.js [--live] [--shots dir] [--file player.html] */
+const fs = require("fs"), { launch, open } = require("./lab/open.js"), arg = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : "", LIVE = process.argv.includes("--live"), SH = arg("--shots"), FILE = arg("--file");
+let n = 0, bad = 0; const expect = (ok, t) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + t); }, q = r => `#aam-play [data-r="${r}"]`;
+const head = '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
+const note = s => `<note><pitch><step>${s}</step><octave>4</octave></pitch><duration>4</duration><type>whole</type><voice>1</voice></note>`, rest = '<note><rest measure="yes"/><duration>4</duration><type>whole</type><voice>1</voice></note>';
+// 15 bars of rest, C D E F, 3 of rest (a repeat ends on G before them), G, one bar of rest, A, 4 of rest at the end
+const LINE = [].concat(Array(15).fill(0), ["C", "D", "E", "F", "G"], [0, 0, 0], ["B"], [0], ["A"], [0, 0, 0, 0]);
+const xml = more => '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">' + LINE.concat(more || []).map((s, i) => `<measure number="${i + 1}">${i ? "" : head}${s ? note(s) : rest}</measure>`).join("") + "</part></score-partwise>";
+(async () => {
+  const b = await launch(), patch = FILE ? { [LIVE ? "release/player.html" : "player/aam-player.html"]: () => fs.readFileSync(FILE, "utf8") } : {};
+  for (const w of [390, 1180]) {
+    const p = await open(b, "player", { live: LIVE, w, h: w < 900 ? 780 : 820, patch, query: "t=demo-blues-riff", wait: 4000 }), tap = s => w < 900 ? p.tap(s) : p.click(s), at = w + ": ";
+    const slug = await p.evaluate(x => AAM_MINE.addText(x, "Band part", { scan: true, inst: "alto", chrom: -9, title: "Band part", scanId: "rs1" }).slug, xml());
+    const go = async () => { await p.goto("https://alexattardmusic.com/play/?" + (LIVE ? "" : "player=test&beta&") + "tune=" + encodeURIComponent(slug)); await p.waitForSelector(q("score") + " svg", { timeout: 20000 }); await p.waitForTimeout(1200); }; await go();
+    const st = () => p.evaluate(s => { const v = JSON.parse(localStorage.getItem("aam-mymusic")), t = v.tunes[s]; return { n: t.bars.length, desc: t.sections[0].desc, first: (t.sections[0].rh[0] || [])[0], notes: t.sections[0].rh.length }; }, slug);
+    const panel = async () => { if (w < 900 && await p.isVisible('#aam-play [data-p="edit"]')) { await tap('#aam-play [data-p="edit"]'); await p.waitForTimeout(400); if (SH) await p.screenshot({ path: `${SH}/rests-${w}-edit.png` }); } await tap(q("rs-btn")); await p.waitForTimeout(300); return p.evaluate(() => [...document.querySelectorAll("#aam-play .rs-row")].map(r => r.querySelector("b").textContent + "|" + r.querySelector('[aria-pressed="true"]').textContent)); };
+    const pick = async (row, i) => tap(`#aam-play .rs-row:nth-child(${row}) button:nth-child(${i})`), done = async () => { await Promise.all([p.waitForNavigation({ timeout: 15000 }).catch(() => {}), tap(q("rs-go"))]); await p.waitForSelector(q("score") + " svg", { timeout: 20000 }); await p.waitForTimeout(1200); };
+    let s = await st(); expect(s.n === LINE.length && s.first === 60, at + "the scan comes in with every rest (" + s.n + " bars, first note on beat " + s.first + ")"); if (SH) await p.screenshot({ path: `${SH}/rests-${w}-0.png` });
+    let rows = await panel(); expect(rows.join() === "The first 15 bars|Play all 15,Bars 21 to 23|Play all 3,Bars 27 to 30|Play all 4", at + "each long rest is listed, a single bar is not (" + rows + ")");
+    const fit = await p.evaluate(() => { const c = document.querySelector("#aam-play .rs-card").getBoundingClientRect(), B = [...document.querySelectorAll("#aam-play .rs-card button")]; return c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight && B.every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height >= 40); }); expect(fit, at + "the pop-up fits, nothing cut off, every button is big enough");
+    await pick(1, 2); await pick(2, 3); if (SH) await p.screenshot({ path: `${SH}/rests-${w}-1.png` }); await done(); s = await st(); if (SH) await p.screenshot({ path: `${SH}/rests-${w}-2.png` });
+    expect(s.n === LINE.length - 16 && s.first === 8 && s.notes === 7 && /16 bars of rest are left out\. Shorten rests brings them back/.test(s.desc), at + "two bars of the intro stay, the middle rest is gone, every note is there (" + s.n + " bars, first note on beat " + s.first + ", " + s.notes + " notes)");
+    rows = await panel(); expect(rows.join() === "The first 15 bars|Last 2,Bars 21 to 23|Leave out,Bars 27 to 30|Play all 4", at + "opened again, it shows what was chosen (" + rows + ")"); await pick(3, 3); await done(); s = await st(); expect(s.n === LINE.length - 20 && s.notes === 7, at + "the rest at the end can go too (" + s.n + ")");
+    // a page added later: the same rests stay out
+    const more = await p.evaluate(([x, y]) => { const a = AAM_MINE.addText([x, y], "Band part", { scan: true, inst: "alto", chrom: -9, title: "Band part", scanId: "rs1" }), v = JSON.parse(localStorage.getItem("aam-mymusic")), out = [v.tunes[a.slug].bars.length, a.slug]; return out; }, [xml(), xml()]);
+    expect(more[0] === 2 * LINE.length - 20, at + "a page added later leaves the same rests out (" + more[0] + " bars)");
+    const back = await p.evaluate(sl => { const M = AAM_MINE.srcOf(sl), R = AAM_MINE.rests.runs(M); AAM_MINE.saveFix(sl, AAM_MINE.rests.keep(M, R.map(r => r.n))); const v = JSON.parse(localStorage.getItem("aam-mymusic")); return [v.tunes[sl].bars.length, /left out/.test(v.tunes[sl].sections[0].desc), JSON.stringify(v.src[sl]).includes('"lo"')]; }, more[1]);
+    expect(back[0] === 2 * LINE.length && !back[1] && !back[2], at + "every rest can come back (" + back + ")");
+    expect(!p.errors.length, at + "no script errors " + (p.errors[0] || "")); await p.context().close();
+  }
+  { const p = await open(b, "player", { live: LIVE, w: 390, patch, query: "t=demo-blues-riff", wait: 3500 }); expect(!(await p.evaluate(() => { const e = document.querySelector('#aam-play [data-r="rs-btn"]'); return e && !e.hidden; })), "a tune that is not a scan has no such button"); await p.context().close(); }
+  await b.close(); console.log(bad ? bad + " PROBLEM(S) of " + n : n + " rest checks passed"); process.exit(bad ? 1 : 0);
+})();

@@ -1,7 +1,7 @@
 /* The start page (start/start.html, /theory/?beta&start): the four doors, the scale test with a pretend saxophone through a pretend microphone, the reading questions, the plan and its links.
    node tools/check_firstplan.js [--shots <folder>] */
 const fs = require("fs"), path = require("path"), { launch, open, ROOT } = require("./lab/open.js"), shots = (process.argv.indexOf("--shots") + 1 || 0) && process.argv[process.argv.indexOf("--shots") + 1];
-let n = 0, bad = 0; const ok = (t, v, x) => { n++; if (!v) bad++; console.log((v ? "  ok   " : "  FAIL ") + t + (v || x === undefined ? "" : "  " + JSON.stringify(x))); };
+const LIVE = process.argv.includes("--live"); let n = 0, bad = 0; const ok = (t, v, x) => { n++; if (!v) bad++; console.log((v ? "  ok   " : "  FAIL ") + t + (v || x === undefined ? "" : "  " + JSON.stringify(x))); };
 const fake = () => {                                          // a saxophone-like tone (eight partials, breath, vibrato) that plays what it is told into the microphone
   localStorage.setItem("aam-tour", "1"); let c, out;
   navigator.mediaDevices.getUserMedia = async () => { if (window.__nomic) throw new DOMException("no", "NotAllowedError"); c = new AudioContext(); await c.resume(); out = c.createMediaStreamDestination(); const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * .004; const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(out); s.start(); return out.stream; };
@@ -11,7 +11,7 @@ const fake = () => {                                          // a saxophone-lik
 const down = { alto: 9, tenor: 14 };
 (async () => {
   const b = await launch(), rules = JSON.parse(fs.readFileSync(path.join(ROOT, "start/rules.json"), "utf8")), err = [];
-  const start = async (o = {}) => { const p = await open(b, "theory", { header: true, query: "start", w: o.w || 390, h: o.h || 780, seed: fake, wait: 1500 }); p._e = p.errors; err.push(p); if (o.nomic) await p.evaluate(() => { window.__nomic = 1; }); return p; };
+  const start = async (o = {}) => { const p = await open(b, "start", { header: true, live: LIVE, w: o.w || 390, h: o.h || 780, seed: fake, wait: 1500 }); p._e = p.errors; err.push(p); if (o.nomic) await p.evaluate(() => { window.__nomic = 1; }); return p; };
   const snap = async (p, name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await p.waitForTimeout(250); await p.screenshot({ path: path.join(shots, name + ".png"), fullPage: false }); await p.screenshot({ path: path.join(shots, name + "-full.png"), fullPage: true }); } };
   const h1 = p => p.$eval("#aam-start h1", e => e.textContent), inst = (p, k) => p.click(`#aam-start [data-go="inst"][data-k="${k}"]`), pick = (p, k) => p.click(`#aam-start [data-go="door"][data-k="${k}"]`), door = async (p, k, o = {}) => { if (o.who) await p.click(`[data-go="who"][data-k="${o.who}"]`); await inst(p, o.inst || "alto"); if (o.snap) await snap(p, o.snap + "-level"); await pick(p, k); if (o.snap) await snap(p, o.snap + "-goal"); await p.click(`[data-go="g"][data-k="${o.goal || "basics"}"]`); if (k === "never") await song(p, o.song, o.snap); }, song = async (p, name, sn) => { await p.waitForSelector(".in"); if (!name) return p.click('[data-go="no"]'); await p.fill(".in", name); if (sn) await snap(p, sn + "-song"); await p.click('[data-go="add"]'); };
   const over = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

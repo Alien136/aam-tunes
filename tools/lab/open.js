@@ -8,7 +8,7 @@
 const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
 const NM = [path.join(ROOT, "tools/node_modules"), process.env.AAM_NODE_MODULES || ""].find(d => d && fs.existsSync(path.join(d, "tone")));
 let pw; try { pw = require("playwright"); } catch (e) { pw = require("/opt/npm-tools/node_modules/playwright"); }
-const APP = { player: ["/play/", "player/loader.html"], theory: ["/theory/", "theory/loader.html"], ear: ["/ear-training/", "ear/loader.html"], sight: ["/sight/", "sight/loader.html"], account: ["/account/", "account/loader.html"] };
+const APP = { player: ["/play/", "player/loader.html"], theory: ["/theory/", "theory/loader.html"], ear: ["/ear-training/", "ear/loader.html"], sight: ["/sight/", "sight/loader.html"], account: ["/account/", "account/loader.html"], start: ["/start/", "start/loader.html"] };
 const TYPE = { ".json": "application/json", ".js": "application/javascript", ".mp3": "audio/mpeg" }, H = { "access-control-allow-origin": "*" };
 const launch = () => pw.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 async function open(b, app, o = {}) {

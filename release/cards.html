@@ -186,6 +186,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
 /* FINGERINGS:END */
 (function () {
   var CARDS_VERSION = "v1.23.2 · 2026-12-28 17:19 UTC (after 10fb044)";                          // stamped when a version is released
+  if (/[?&]start(=|&|$)/.test(location.search)) { location.replace("https://alexattardmusic.com/start/"); return; }      // the level test has its own page (28 Dec 2026)
   var root = document.getElementById("aam-cards"), $ = function (k) { return root.querySelector('[data-c="' + k + '"]'); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };

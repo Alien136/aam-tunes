@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.23.2 · 2026-12-28 17:19 UTC (after 10fb044)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.24 · 2026-12-28 20:10 UTC (after 61d6d27)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -195,7 +195,9 @@
     hwCss(); var b = el("div", "aam-days"), t = day(); b.setAttribute("role", "img"); b.setAttribute("aria-label", "Done on " + (hwTally(it, date) || "0 days this week"));
     hwWeek(date).forEach(function (d) { var on = (it.days || []).indexOf(d) >= 0, i = el("i", (on ? "on" : "") + (d === t ? " now" : "") + (d > t ? " later" : "")), L = "SMTWTFS".charAt(new Date(d + "T12:00:00").getDay()); i.appendChild(el("b", "", on ? "\u2713" : "")); i.appendChild(el("span", "", L)); b.appendChild(i); }); return b;
   }
-  var hwGet = function () { var h = signedHere() ? jget("aam-hw") : null; if (!h || !h.id || !h.items || !h.items.length) return null; h.items = h.items.map(hwView); return h; };
+  // The first plan (28 Dec 2026, start/start.html): someone who left an email practices at once, and has a day and a half to confirm it. Until then the plan and its ticks live on this device.
+  var planHere = function () { var f = jget("aam-first"); return !!(f && f.email && f.plan && Date.now() - (f.joined || 0) < 1296e5); };
+  var hwGet = function () { var h = signedHere() || planHere() ? jget("aam-hw") : null; if (!h || !h.id || !h.items || !h.items.length) return null; h.items = h.items.map(hwView); return h; };
   var hwKey = function (h, i) { return h.id + "_" + i; };
   var free = function (it) { return !it.go || it.go.to === "scan"; };                     // a line that names no tune: any tune or scan can be it
   function hwLine(tool, label) {                           // -> the line's number, or -1. label: the tune's slug, with "--<key>" on an exercise that goes through the keys
@@ -264,13 +266,15 @@
   }
   function hwList() {                                      // the newest planner from the account, kept on the device -> it, or what the device had
     return me().then(function (u) {
-      var had = hwGet(); if (!u || (had && /^sample-/.test(had.id) && Date.now() - had.at < 864e5)) return had;      // the sample planner of the test copy stays for a day
+      var had = hwGet(); var first = had && had.id === "sample-first" ? jget("aam-first") : null; if (!u || (had && !first && /^sample-/.test(had.id) && Date.now() - had.at < 864e5)) return had;      // the sample planner of the test copy stays for a day
       return fb.then(function (o) {
         var F = o.F, em = String(u.email || "").toLowerCase();
         return F.getDocs(F.query(F.collection(o.db, "planners"), F.where("email", "==", em))).then(function (qs) {
           var all = []; qs.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
           all.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""); });
-          var p = all[0]; if (!p) { localStorage.removeItem("aam-hw"); return null; }
+          var p = all[0]; if (first && !p) return planMake(u, first).then(function (ok) { return ok ? hwList() : had; });      // a confirmed student with a first plan on this device and none in the account
+          if (!p) { localStorage.removeItem("aam-hw"); return null; }
+          if (first) { localStorage.removeItem("aam-hw"); if (p.auto && !first.moved) return planMove(o, p, had, first).then(hwList); }
           var n = Math.max(1, Math.min(28, Math.round((Date.now() - new Date(p.date + "T00:00:00").getTime()) / 86400000) + 2)), list = []; for (var i = 0; i < n; i++) list.push(day(Date.now() - i * 86400000));
           return Promise.all(list.map(function (d) { return F.getDoc(F.doc(o.db, "users", u.uid, "days", d)).then(function (x) { return x.exists() ? x.data().hw || {} : {}; }, function () { return {}; }); })).then(function (rows) {
             var secs = {}; (p.items || []).forEach(function (_, i) { ["", "h"].forEach(function (x) { secs[i + x] = rows.reduce(function (a, r) { return a + (+r[p.id + "_" + i + x] || 0); }, 0); }); });
@@ -279,6 +283,19 @@
         });
       });
     }).catch(function () { return hwGet(); });
+  }
+  // The service makes the plan in the account from the same rules (scan/app.py, /plan-first), once. -> true when it is there. An older service (404) or no connection: the plan stays on this device.
+  function planMake(u, f) {
+    if (planMake.off) return Promise.resolve(false); var r = {}; ["door", "who", "goal", "song", "inst", "level", "read", "weak", "style", "nps"].forEach(function (k) { r[k] = f[k]; });
+    return u.getIdToken().then(function (tok) { var fd = new FormData(); fd.append("token", tok); fd.append("date", (f.plan || {}).date || day()); fd.append("result", JSON.stringify(r)); if (/[?&]beta(=|&|$)/.test(location.search)) fd.append("test", "1"); return fetch(SERVICE + "/plan-first", { method: "POST", body: fd, keepalive: true }); })
+      .then(function (x) { return x.ok ? x.json() : null; }).then(function (j) { if (!j || !j.ok || !j.id) planMake.off = true; return !!(j && j.ok && j.id); }, function () { planMake.off = true; return false; });
+  }
+  function planMove(o, p, had, f) {                        // what was practiced before the email was confirmed goes along: the ticks on the lines, the minutes onto today
+    var raw = (had && had.items) || [], items = (p.items || []).map(function (it, i) { var w = raw[i], n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); if (w && w.t === it.t) { if ((w.days || []).length) n.done = true; ["how", "best", "bpm", "n", "clean", "from", "days", "nd", "pd", "tk"].forEach(function (k) { if (w[k]) n[k] = w[k]; }); } return n; });
+    return o.F.updateDoc(o.F.doc(o.db, "planners", p.id), { items: items }).then(function () {
+      var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}; Object.keys((had && had.secs) || {}).forEach(function (i) { if (had.secs[i] > 0) d[p.id + "_" + i] = (d[p.id + "_" + i] || 0) + had.secs[i]; });
+      Object.keys(q).forEach(function (k) { Object.keys(q[k]).forEach(function (x) { if (x.indexOf("sample-first_") === 0) { var y = p.id + x.slice(12); q[k][y] = (q[k][y] || 0) + q[k][x]; delete q[k][x]; } }); });
+      jput("aam-hw-q", q); f.moved = p.id; jput("aam-first", f); });
   }
   function hwKeep(all, secs, now) {                             // all: the planners, newest first
     var p = all[0], slugs = [], h0 = jget("aam-hw"); if (!p) { try { localStorage.removeItem("aam-hw"); } catch (e) {} return; }
@@ -466,7 +483,7 @@
       two.appendChild(btn("go", "rec", "Record myself", "Your own speed", start("rec"))); two.appendChild(btn("go alt", "band", "With the band", "Two bars of count-in", start("band"))); d.appendChild(two);
       if (i < 0) { fact(ul, "You get: ", "every note marked, and a score."); fact(ul, "Private: ", "the recording stays on this device."); d.appendChild(ul); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row); return; }
       if (hwGoal(it) && !hwAtGoal(it)) fact(ul, "Gold star: ", "clean at " + hwGoal(it) + ". Any speed counts for this week.");
-      fact(ul, "To pass: ", hwPass(it) + "% of the notes right" + (hwRow(it) ? ", " + reps + " times in a row" : reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all" : "") + ". Go for 100%.");
+      fact(ul, "To pass: ", hwPass(it) + "% of the notes right, in time" + (hwRow(it) ? ", " + reps + " times in a row" : reps > 1 ? ", " + reps + " times" + (it.n ? " (" + it.n + " done)" : "") + ". One recording can hold them all" : "") + ". Go for 100%.");
       if (hwNeed(it) && !(reps > 1 && !(it.go || {}).min)) fact(ul, "Done for today: ", ((it.pn || []).length > 1 ? "every part passed, and " : "a pass, and ") + min + " of playing."); d.appendChild(ul);
       row.appendChild(btn("stay", "mic", "Microphone not working?", "", mic)); row.appendChild(btn("stay", "x", "Not now", "", function () { d.close(); })); d.appendChild(row);
     };
@@ -476,9 +493,9 @@
       var note = el("ul"); fact(note, "Your teacher sees: ", "practiced with the band, not heard by the app."); d.appendChild(note);
       if (run.practice) d.appendChild(btn("go", "nomic", "Start practicing", "", function () { d.close(); hwNoMic(true); ga("aam_hw_check", { how: "nomic" }); run.practice(); }));
       if (may) d.appendChild(btn("go", "self", "Mark it done", "", function () { d.close(); ga("aam_hw_check", { how: "self" }); hwTick(i, true).catch(function () {}); }));
-      row.appendChild(btn("stay", "back", "Go back", "", main)); d.appendChild(row);
+      row.appendChild(btn("stay", "back", run.mic ? "Close" : "Go back", "", run.mic ? function () { d.close(); } : main)); d.appendChild(row);
     };
-    main(); d.addEventListener("cancel", function (e) { e.preventDefault(); }); d.addEventListener("close", function () { d.remove(); });
+    (run.mic ? mic : main)(); d.addEventListener("cancel", function (e) { e.preventDefault(); }); d.addEventListener("close", function () { d.remove(); });
     document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true });
   }
   // After every good take (27 Dec 2026, Alex, watching a student: "its asking the student to move on to the next homework instead of asking if they want to speed it up ... we should make kids strive for 100%"). The first
@@ -494,7 +511,7 @@
     var title = all ? "All done for today!" : o.kind === "time" ? "Done for today!" : row ? "Clean! " + o.n + " of " + o.need + (o.row ? " in a row" : "") : o.need > 1 && o.row && !o.was ? o.need + " in a row!" : o.won ? "Goal speed reached!" : fin ? "Done for today!" : o.kind === "round" ? "Good round!" : o.score >= 100 ? "Perfect!" : clean ? "Clean!" : "You passed!"; if (o.goal && !o.won && !all && !row && o.at) title = (clean ? "Clean" : "Passed") + " at " + o.at + "!";
     var d = el("dialog", "aam-hwc well" + (fin ? "" : " part") + (all ? " all" : "")), top = el("div", "big" + (fin ? "" : " small")); if (o.need > 1 && o.kind === "take") for (var k = 0; k < o.need; k++) { var c = el("i", k < o.n ? "on" + (k === o.n - 1 ? " new" : "") : ""); c.innerHTML = k < o.n ? STAR : String(k + 1); top.appendChild(c); } else top.innerHTML = STAR;
     var tt = el("h2", "", title); tt.id = "aam-hwc-t"; d.setAttribute("aria-labelledby", "aam-hwc-t"); d.appendChild(top); d.appendChild(tt);
-    d.appendChild(el("p", "what", mine ? mine.name : it.t)); var res = [o.score ? o.score + (o.kind === "round" ? "% right" : "% of the notes right") : "", o.bpm ? Math.round(o.bpm) + " bpm" : ""].filter(Boolean).join("  ·  "); if (res) d.appendChild(el("p", "res", res));
+    d.appendChild(el("p", "what", mine ? mine.name : it.t)); var res = [o.score ? (o.kind === "round" ? o.score + "% right" : "Score " + o.score + "%") : "", o.bpm ? Math.round(o.bpm) + " bpm" : ""].filter(Boolean).join("  ·  "); if (res) d.appendChild(el("p", "res", res));
     if (o.goal) d.appendChild(hwLadder(it, o.at));
     if (pn.length > 1) { var ps = el("ul", "ps"); pn.forEach(function (x) { var y = (pp[x.id] || {}).ok, l = el("li", y ? "on" : ""); l.appendChild(el("i", "", y ? "\u2713" : "")); l.appendChild(document.createTextNode(x.name)); ps.appendChild(l); }); d.appendChild(ps); }
     if (!it.done && hwNeed(it) && !(hwReps(it) > 1 && !(it.go || {}).min)) { var need = hwNeed(it), got = Math.min(need, hwDay(i)), tm = el("div", "tm"), bar = el("div", "tb"), f = el("i"); f.style.width = Math.round(100 * got / need) + "%"; bar.appendChild(f); tm.appendChild(bar); tm.appendChild(el("span", "", left > 0 ? Math.floor(got / 60) + " of " + need / 60 + " minutes. " + (partsLeft.length ? "Every part and the minutes, then it's done for today." : Math.ceil(left / 60) + (left > 60 ? " more minutes" : " more minute") + " and it's done for today.") : need / 60 + " minutes done. " + partsLeft.length + (partsLeft.length === 1 ? " part to go." : " parts to go."))); d.appendChild(tm); }
@@ -525,7 +542,7 @@
     var title = part ? "That's " + o.n + " of " + o.need + "!" : all ? hwDaily(it) ? "All done for today!" : "All your homework is done!" : o.kind === "practiced" || o.kind === "band" ? "Done for today!" : o.kind === "round" ? "Round finished!" : "You passed!";
     var top = el("div", "big"); top.innerHTML = part ? "" : STAR; if (part) for (var k = 0; k < o.need; k++) { var c = el("i", k < o.n ? "on" + (k === o.n - 1 ? " new" : "") : ""); c.innerHTML = k < o.n ? STAR : String(k + 1); top.appendChild(c); }
     var climb = o.goal && !part, nextUp = climb && !o.won && !hwAtGoal(it) ? hwUp(it) : 0; if (climb) title = o.won ? "Goal speed reached!" : "Clean at " + o.at + "!";
-    var res = [o.score ? o.score + (o.kind === "round" ? "% right" : "% of the notes right") : "", o.kind === "practiced" ? Math.floor(hwDay(i + "h") / 60) + " minutes of playing" : o.kind === "band" ? Math.floor(hwDay(i) / 60) + (it.go && it.go.app === "sight" ? " minutes with the click" : " minutes with the band") : "", o.bpm ? o.bpm + " bpm" : ""].filter(Boolean).join("  ·  ");
+    var res = [o.score ? (o.kind === "round" ? o.score + "% right" : "Score " + o.score + "%") : "", o.kind === "practiced" ? Math.floor(hwDay(i + "h") / 60) + " minutes of playing" : o.kind === "band" ? Math.floor(hwDay(i) / 60) + (it.go && it.go.app === "sight" ? " minutes with the click" : " minutes with the band") : "", o.bpm ? o.bpm + " bpm" : ""].filter(Boolean).join("  ·  ");
     d.appendChild(top); var tt = el("h2", "", title); tt.id = "aam-hwc-t"; d.setAttribute("aria-labelledby", "aam-hwc-t"); d.appendChild(tt); d.appendChild(el("p", "what", it.t)); if (res) d.appendChild(el("p", "res", res));
     if (!part) { var row = el("div", "stars"); h.items.forEach(function (x, k) { var s = el("i", x.done ? "on" + (k === i ? " new" : "") : ""); s.innerHTML = STAR; row.appendChild(s); }); d.appendChild(row); d.appendChild(el("p", "count", all ? "Every line finished. Great week!" : (h.items.length - left) + " of " + h.items.length + " finished")); }
     var daily = !part && hwDaily(it), dn = daily ? hwInWeek(it, h.date) : 0, fin = (h.items.length - left) + " of " + h.items.length + " finished today", dw = all ? "Every line finished today. See you tomorrow!" : fin;
@@ -709,7 +726,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) hwMidnight(); }); window.addEventListener("aam-hw-tick", hwMidnight);
   // theory, ear training and sight-reading: the same bar above the app, when the newest planner has a line for it
   function hwAppBar() {
-    if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere()) return;
+    if (!PAGE_TOOL || PAGE_TOOL === "player" || !signedHere() && !planHere()) return;
     var tries = 0, wait = setInterval(function () {
       var root = document.getElementById(PAGE_TOOL === "sight" ? "aam-sight" : "aam-cards"); if (!root && ++tries < 60) return; clearInterval(wait); if (!root) return;
       var box = document.getElementById("aam-hw-app") || el("div"), at = -1; box.id = "aam-hw-app"; box.hidden = true; root.parentNode.insertBefore(box, root);
@@ -872,8 +889,24 @@
     b.appendChild(s); b.appendChild(h); b.appendChild(a); return b;
   }
 
+  // An account from an email address alone (28 Dec 2026, Alex: "when they press practice they need an email"). The password is made here, long and random, and nobody keeps it: "Forgot password" sets one later.
+  // -> { state: "new" } or { state: "has" } (that address has an account). The email that goes out confirms the address and opens the plan.
+  function join(email, f) {
+    var b = new Uint8Array(24); crypto.getRandomValues(b); var pass = "aA1-" + [].map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return load().then(function (o) { return o.A.createUserWithEmailAndPassword(o.auth, email, pass).then(function (c) {
+      return o.A.updateProfile(c.user, { displayName: "there" }).catch(function () {}).then(function () { return planMake(c.user, f); }).then(function (ok) { if (ok) return; planMake.off = false;      // the plan's own email went with it; from an older service, the plain confirmation goes out
+        return c.user.getIdToken(true).then(function (tok) { var fd = new FormData(); fd.append("kind", "verify"); fd.append("token", tok); if (/[?&]beta(=|&|$)/.test(location.search)) fd.append("test", "1"); return fetch(SERVICE + "/account-mail", { method: "POST", body: fd, keepalive: true }); }).then(function (r) { if (!r.ok) throw new Error("mail"); }).catch(function () { return o.A.sendEmailVerification(c.user).catch(function () {}); }); })
+        .then(function () { return { state: "new" }; });
+    }, function (e) { if (e && e.code === "auth/email-already-in-use") return { state: "has" }; throw e; }); });
+  }
+  function joined() {                                      // has the address been confirmed since? -> true: this device is signed in from now on
+    if (signedHere()) return Promise.resolve(true);
+    return load().then(function (o) { var u = o.auth.currentUser; return new Promise(function (r) { if (u) return r(u); var off = o.A.onAuthStateChanged(o.auth, function (x) { r(x); if (off) off(); }); }); })
+      .then(function (u) { return !u ? false : u.reload().then(function () { if (!u.emailVerified) return false; return u.getIdToken(true).then(function () { if (!claim(u.uid)) return false; user = u; try { localStorage.setItem("aam-acct", "1"); } catch (e) {} fire("aam-acct-user"); if (window.__aamHeader) window.__aamHeader(); return true; }); }); }).catch(function () { return false; });
+  }
+
   var API = {
-    v: 1,
+    v: 1, join: join, joined: joined, wake: function () { try { fetch(SERVICE + "/").catch(function () {}); } catch (e) {} },
     levels: levels, levelsLoad: levelsLoad, path: path, levelSeen: function (k, v) { lvAcct[k] = Math.max(lvAcct[k] || 0, +v || 0); },
     busy: function (tool, what, on, label) { var k = tool + ":" + what; if (on) busy[k] = { tool: tool, label: label || "" }; else delete busy[k]; },
     count: function (what) { add(what, 1); if (user) flush(); },

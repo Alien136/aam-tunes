@@ -7,6 +7,16 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.24, 28 Dec 2026, live: a test that keeps the beat, and "Find your level"
+- Changed: Test starts with one tap. There is no "How do you want to play it?" any more: two bars of count-in, then the beat runs and the music moves by itself. On a tune with a band the line above the music offers the one choice there is, "With the band" or "Just the metronome". Until now "Record myself" stood first; it kept no beat and didn't move the page, so a student stopped to scroll and still passed.
+- Added: rhythm is marked, and shown beside the notes ("Score 74%, notes 98%, rhythm 67%"). Early, late, let go early, and (with the metronome) held on into a rest. A note out of time counts half in the first units, a quarter after that, and nothing in strict marking. A tap on the note says what happened.
+- Fixed: homework took the score of the notes alone, so late notes counted in full. It now takes the score with its rhythm.
+- Changed: someone who plays steadily at another speed than the beat sees how it went at that speed, but doesn't pass: the beat is set to their speed for the next try.
+- Added: "Find your level" at alexattardmusic.com/start/ (saxophone): three questions, a scale at your own speed, a few reading questions, then a first week of practice made for that level. The plan is free to see; Practice asks for an email, which makes a free account. After a week the first scale is played again beside day one, and the free lesson is offered. Other instruments go to the free lesson for now.
+- My account shows that first week as homework ("From your level test").
+- Checks, on the released copies: new `tools/check_testmode.js` (15), marking, first plan 44, email gate 32.
+- Test copies, not live: a picture and a music tip while a page is read (`player/tips.js`, `tools/check_tips.js`), "Shorten rests" for scans (`tools/check_rests.js`), a new planner arrives as a letter on My account (`tools/check_letter.js`), "Staff and clefs" and "Measures and time" in the theory cards.
+
 ## v1.23.3, 28 Dec 2026, live: a test that gets stricter as the music gets harder, and measures for every scan
 - Fixed: a test called a note right when the student played another note first and found it later (a whole note in a lesson). What was played first is now heard and marked, recorded or with the band, and a tap on the note says what it was ("G: you played B flat first, then found it").
 - Added: three kinds of marking. Gentle (Units 1 to 4 of the Beginner Booklets): a slip put right within half a beat still counts, a longer hunt counts half. Medium (the later units, Book 2, the Welcome Booklets, scans): a wrong note first counts half. Strict (the Blues Études, audition pieces, and homework that asks for 95% or more): the first try counts, notes of two beats or more must be held for half their length, and the timing is closer. It follows the music by itself; "Test marking" in the settings can fix it. Going back a few notes and playing on still costs nothing.

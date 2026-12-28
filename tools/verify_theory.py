@@ -57,6 +57,27 @@ for c in O:
         exp(c,[nt(s["n"]).midi+snd],c["play"][0]["m"])
     elif d=="ktrans":
         iv={"alto":"M6","tenor":"M2","clarinet":"M2"}[c["inst"]]; k=key.KeySignature(s["k"]).asKey("major").tonic; w=k.transpose(iv); a=k if s.get("back") else w; exp(c,a.pitchClass,pc(c["right"])); exp(c,False,any(pc(x)==a.pitchClass for x in c["wrong"]))
+    elif d in ("signs","bars"):                              # how a page works (28 Dec 2026): worked out again from the card's own data, or from a table written here by hand
+        import re as _r; k=s["kind"]; LET="CDEFGAB"; NB=lambda p:[float(dur(T[x][0])) for x in p.split()]; g=c["right"]
+        if k=="place": n=["1st","2nd","3rd","4th","5th"][s["d"]//2]; exp(c,n+(" space" if s["d"]%2 else " line"),g)
+        elif k=="next": exp(c,LET[(s["s"]+s["d"])%7],g); exp(c,[nt({"s":s["s"],"a":0}).midi+snd,nt({"s":s["s"]+s["d"],"a":0}).midi+snd],[e["m"][0] for e in c["play"]])
+        elif k=="move": e=[x["m"][0] for x in c["play"]]; iv=interval.Interval(pitch.Pitch(e[0]-snd),pitch.Pitch(e[1]-snd)).semitones; w="Same note" if iv==0 else ("Step" if abs(iv)<3 else "Skip")+(" up" if iv>0 else " down"); exp(c,w,g)
+        elif k=="lines": exp(c,"5" if c["ask"].startswith("How many lines") else "4",g)
+        elif k=="clefnote": exp(c,{"treble":"G","bass":"F"}[s["cl"]],g)
+        elif k=="lasts": L=LET[s["s"]%7]; exp(c,L if s["bar"] else L+("♯" if s["a"]>0 else "♭"),g); exp(c,False,pc(g)==pitch.Pitch(L).pitchClass and not s["bar"])
+        elif k=="reach": exp(c,"Every "+key.KeySignature(s["k"]).alteredPitches[0].step+", high or low",g)
+        elif k=="many": exp(c,str(len(s["b"])),g); [exp(c,float(s["m"]),sum(NB(p))) for p in s["b"]]
+        elif k=="top": exp(c,str(s["m"]),g)
+        elif k=="fits": exp(c,sum(NB(s["p"])),float(g[0])); exp(c,"4",g[-1])
+        elif k=="beat": exp(c,str(int(sum(NB(s["p"])[:s["i"]]))+1),g); exp(c,sum(len(T[x][2]) if len(T[x])>2 else 1 for x in s["p"].split()[:s["i"]]),s["n"])
+        elif k=="draw": q=NB(s["p"]); exp(c,float(s["m"]),sum(q[:int(g)])); exp(c,0.0,sum(q)%s["m"])
+        elif k=="same": exp(c,"2/2" if s["cut"] else "4/4",g)
+        elif k=="gets": exp(c,{"2":"Half note","4":"Quarter note","8":"Eighth note"}[s["M"].split("/")[1]],g)
+        elif k=="eighths": n=int(s["M"].split("/")[0]); exp(c,str(n//3 if s.get("big") else n),g)
+        else:
+            HAND={"does:Repeat sign":"Go back and play it again","does:Tie":"Hold it as one long note","does:Slur":"Play the notes smoothly","does:Fermata":"Hold the note longer than written","does:Double bar line":"One part ends, another begins","road:D.C.":"Go back to the beginning","road:D.S.":"Go back to the sign","road:Fine":"The end","road:Coda":"The closing part","road:D.C. al Fine":"Go back to the start, stop at Fine","nums:0":"How many beats are in a measure","nums:1":"Which note gets one beat","ottava:":"Play an octave higher","before:":"In front of the note","does:Sharp":"Play it a half step higher","does:Flat":"Play it a half step lower","does:Natural":"Cancel the sharp or flat"}
+            if k=="name": exp(c,s["n"],g)
+            else: exp(c,HAND[k+":"+(str(s["low"]) if k=="nums" else "" if k in("ottava","before") else s["n"])],g)
     elif d=="krel":
         k=key.KeySignature(s["k"]); M=k.asKey("major").tonic.name; m=k.asKey("minor").tonic.name; exp(c,uni(M) if s.get("back") else uni(m)+"m",c["right"])
     elif d=="ivl":

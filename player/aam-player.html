@@ -251,6 +251,33 @@
 #aam-play .scan-wait b { font: 700 21px var(--body); } #aam-play .scan-wait span { font: 500 15px/1.45 var(--body); max-width: 300px; } #aam-play .scan-wait em { font: 700 15px/1.45 var(--body); font-style: normal; color: var(--accent-text); max-width: 300px; }
 @keyframes aam-scan-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #aam-play .scan-wait i { animation-duration: 4s; } }
+/* the picture and the tip while a page is read (player/tips.js) */
+#aam-play .scan-wait .sw-art, #aam-play .scan-wait .sw-tip, #aam-play .scan-wait .sw-bar { display: none; }
+#aam-play .scan-wait.tips { place-content: stretch; justify-items: stretch; grid-template-rows: minmax(0, 1fr) auto; gap: 0; padding: 0; color: #fff; overflow: hidden; transition: background .3s; }
+#aam-play .scan-wait.tips .sw-art { display: block; min-height: 0; border: 0; background: none; padding: 26px 18px 6px; margin: 0; cursor: pointer; overflow: visible; color: inherit; font-family: var(--display); } #aam-play .scan-wait.tips .sw-art:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+#aam-play .scan-wait .sw-art svg { width: 100%; height: 100%; overflow: visible; display: block; font-family: var(--display); }
+#aam-play .scan-wait.tips .sw-low { position: relative; display: grid; justify-items: center; gap: 8px; padding: 44px 24px max(22px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(8,8,20,.72) 34px, rgba(8,8,20,.86)); }
+#aam-play .scan-wait:not(.tips) .sw-low { display: contents; }
+#aam-play .scan-wait.tips .sw-tip { display: block; margin: 0 0 14px; font: 600 21px/1.4 var(--display); max-width: 640px; text-wrap: balance; }
+#aam-play .scan-wait.tips .sw-bar { display: block; width: min(420px, 100%); height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; margin-bottom: 4px; } #aam-play .scan-wait .sw-bar u { display: block; height: 100%; width: 0; border-radius: 3px; background: #ffc14d; }
+#aam-play .scan-wait.tips i { display: none; } #aam-play .scan-wait.tips b { font-size: 17px; } #aam-play .scan-wait.tips em { color: #ffd98a; } #aam-play .scan-wait.tips span { font-size: 14px; max-width: 460px; color: rgba(255,255,255,.82); }
+@media (min-width: 900px) { #aam-play .scan-wait.tips .sw-tip { font-size: 27px; max-width: 820px; } #aam-play .scan-wait.tips .sw-art { padding-top: 34px; } }
+@media (max-height: 460px) { #aam-play .scan-wait.tips { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr); } #aam-play .scan-wait.tips .sw-low { align-content: center; padding: 14px 24px; background: linear-gradient(90deg, transparent, rgba(8,8,20,.72) 34px, rgba(8,8,20,.86)); } #aam-play .scan-wait.tips .sw-tip { font-size: 18px; margin-bottom: 6px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #aam-play .scan-wait .sw-art svg { animation: sw-in .5s ease-out; } @keyframes sw-in { from { opacity: 0; transform: scale(.96); } }
+  #aam-play .t-step { transform-origin: 200px 200px; animation: sw-step 18s steps(12) infinite; } @keyframes sw-step { to { transform: rotate(360deg); } }
+  #aam-play .t-win { animation: sw-win 8.4s linear infinite; } @keyframes sw-win { 0%, 8% { opacity: 1; } 8.4%, 100% { opacity: .5; } }
+  #aam-play .t-glow { transform-box: fill-box; transform-origin: center; animation: sw-glow 2.4s ease-in-out infinite alternate; } @keyframes sw-glow { from { transform: scale(.8); opacity: .6; } to { transform: scale(1.25); } }
+  #aam-play .t-beat { animation: sw-beat 2.4s linear infinite; } @keyframes sw-beat { 0%, 10% { opacity: 1; } 16%, 100% { opacity: .42; } }
+  #aam-play .t-stick { transform-origin: 424px 16px; animation: sw-stick .6s ease-in-out infinite alternate; } @keyframes sw-stick { from { transform: rotate(-5deg); } to { transform: rotate(1deg); } } #aam-play .t-rock { transform-origin: 200px 150px; animation: sw-rock 1.2s ease-in-out infinite alternate; } @keyframes sw-rock { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+  #aam-play .t-rise { animation: sw-rise 3.2s ease-out infinite; } @keyframes sw-rise { 0% { opacity: 0; transform: translateY(46px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px); } }
+  #aam-play .t-walk { animation: sw-walk .7s ease-in-out infinite alternate; } @keyframes sw-walk { to { transform: translateY(-3px); } } #aam-play .t-crawl { animation: sw-crawl 3s ease-in-out infinite alternate; } @keyframes sw-crawl { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+  #aam-play .t-sweep { animation: sw-sweep 5s linear infinite; } @keyframes sw-sweep { to { transform: translateX(360px); } }
+  #aam-play .t-swing { transform-origin: 200px 300px; animation: sw-swing .9s ease-in-out infinite alternate; } @keyframes sw-swing { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+  #aam-play .t-spin { transform-origin: 196px 200px; animation: sw-spin 3.6s linear infinite; } @keyframes sw-spin { to { transform: rotate(360deg); } } #aam-play .t-flow { animation: sw-flow 3s linear infinite; } @keyframes sw-flow { to { transform: translateX(-180px); } }
+  #aam-play .t-ball { animation: sw-ball 4.8s infinite; } @keyframes sw-ball { 0% { transform: translate(62px, 199px); animation-timing-function: cubic-bezier(.2,.7,.5,1); } 12% { transform: translate(122px, 150px); animation-timing-function: cubic-bezier(.5,0,.8,.4); } 25%, 32% { transform: translate(186px, 277px); animation-timing-function: cubic-bezier(.2,.7,.5,1); } 44% { transform: translate(236px, 226px); animation-timing-function: cubic-bezier(.5,0,.8,.4); } 57%, 92% { transform: translate(270px, 351px); opacity: 1; } 100% { transform: translate(270px, 351px); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { #aam-play .t-ball { transform: translate(270px, 351px); } }
 #aam-play .scan-kept { font: 500 12px var(--body); color: var(--muted); } #aam-play .scan-kept[hidden], #aam-play .lib-scan label[hidden] { display: none; }
 #aam-play .scan-kept button { border: 0; background: none; padding: 6px 4px; font: 600 12px var(--body); color: var(--now); text-decoration: underline; }
 #aam-play .scan-free[hidden], #aam-play .scan-free-form[hidden] { display: none; } #aam-play .scan-free-form { display: grid; gap: 8px; }
@@ -318,6 +345,12 @@
 #aam-play .chp .fx-row.ch-road { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #aam-play .chp .ch-road button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .chp .ch-signs { margin-top: 6px; }
+#aam-play .pt-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; margin: 0 0 8px; border-radius: 14px; background: var(--tint, #e8f4fe); } #aam-play .pt-idle[hidden], #aam-play .pt-idle [hidden] { display: none; } #aam-play .pt-idle p { margin: 0; flex: 1 1 260px; font: 600 14px/1.4 var(--body); color: var(--ink); }
+#aam-play .pti-ways { display: inline-flex; border-radius: 999px; background: #fff; padding: 3px; } #aam-play .pti-ways button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 600 14px/1 var(--body); white-space: nowrap; } #aam-play .pti-ways button[aria-pressed="true"] { background: #0b74ba; color: #fff; }
+#aam-play .pti-mic { border: 0; background: none; color: var(--accent-text); font: 600 14px/1 var(--body); min-height: 40px; padding: 0; } @media (max-width: 700px) { #aam-play .pt-idle { margin: 0 14px 6px; } #aam-play .pt-idle p { flex-basis: 100%; } }
+#aam-play .rs-list { display: grid; gap: 14px; max-height: 46vh; overflow-y: auto; margin: 4px 0 16px; } #aam-play .rs-row b { display: block; font-size: 16px; } #aam-play .rs-row small { color: var(--muted); font-size: 14px; }
+#aam-play .rs-row div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; } #aam-play .rs-row button { min-height: 46px; border-radius: 12px; border: 1.5px solid var(--line, #d5e0ea); background: #fff; color: #15181d; font: 600 15px/1.2 var(--body); text-align: center; justify-content: center; padding: 4px 6px; }
+#aam-play .rs-row button[aria-pressed="true"] { border-color: #0b74ba; background: #e8f4fe; color: #0b5c94; } #aam-play .rs-go { width: 100%; min-height: 50px; border: 0; border-radius: 25px; background: #0b74ba; color: #fff; font: 700 17px/1 var(--body); text-align: center; justify-content: center; } #aam-play .rs-card .btn-done { background: none; min-height: 44px; color: var(--accent-text); box-shadow: none; }
 #aam-play .chp .ch-cut { width: 100%; margin-top: 8px; }
 #aam-play .chp .ch-signs select { font: 600 14px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 0 6px; min-width: 0; width: 100%; }
 #aam-play .chp .ch-signs select.on { background: var(--now); color: var(--now-ink); border-color: var(--now); }
@@ -887,7 +920,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 @media (min-width: 760px) { #aam-play.is-tight2.has-bar:not(.is-busy):not(.roomy) .head, #aam-play.roomy.is-tight2:not(.is-busy) .head:not(:has([data-r="hw-bar"]:not([hidden]))) { display: none !important; } }      /* a short laptop window (24 Dec 2026): when nothing plays, the menu bar, the homework bar and its buttons are always there; only the title gives way */
 /* a phone on its side, on a homework line: the homework bar and the buttons share one row */
 #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2) [data-r="hw-bar"]:not(.ask) { margin-right: 262px; } #aam-play.is-tight.is-short.has-hw:not(.is-take):not(.is-tight2):not(:has(.hw-bar.ask)) .music-row { position: absolute; right: 16px; top: 20px; width: 250px; justify-content: flex-end; }
-#aam-play.is-tight.is-short.has-hw .music-row .seg, #aam-play.is-tight.is-short.has-hw .music-row .ks-now, #aam-play.is-tight.is-short.has-hw .music-row .lbl, #aam-play.is-tight.is-short.has-hw .music-row [data-r="fix-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="ch-btn"] { display: none; }
+#aam-play.is-tight.is-short.has-hw .music-row .seg, #aam-play.is-tight.is-short.has-hw .music-row .ks-now, #aam-play.is-tight.is-short.has-hw .music-row .lbl, #aam-play.is-tight.is-short.has-hw .music-row [data-r="fix-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="ch-btn"], #aam-play.is-tight.is-short.has-hw .music-row [data-r="rs-btn"] { display: none; }
 /* on its side during a take: only the music, and Stop in the corner of the play bar */
 #aam-play.is-short.is-take .pt-bar { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 18px; z-index: 99995; padding: 0; border: 0; background: none; } #aam-play.is-short.is-take .pt-bar > b, #aam-play.is-short.is-take .p-key, #aam-play.is-short.is-take .p-gear { display: none; }
 #aam-play.is-take .cnt { top: 68%; } #aam-play.is-short .cnt-dots i { width: 40px; height: 40px; font-size: 18px; }      /* the count-in sits under the first lines, so they can be read before it ends */
@@ -1065,10 +1098,12 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
         <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
         <button class="chip" data-r="fix-btn" hidden><span class="lg">Fix notes</span><span class="sm">Fix</span></button>
+        <button class="chip" data-r="rs-btn" hidden><span class="lg">Shorten rests</span><span class="sm">Rests</span></button>
         <button class="chip" data-r="ch-btn" hidden><span class="lg">Chords &amp; repeats</span><span class="sm">+ Chords</span></button>
         <span class="fx-hint" data-r="fx-hint" hidden>Fixing notes: tap any bar to open it below</span>
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
+      <div class="pt-idle" data-r="pt-idle" hidden><p data-r="pti-t"></p><div class="pti-ways" data-r="pti-ways" role="group" aria-label="What plays with you"><button type="button" data-way="band">With the band</button><button type="button" data-way="click">Just the metronome</button></div><button type="button" class="pti-mic" data-r="pti-mic" hidden>Microphone not working?</button></div>
       <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-stop" class="go" hidden>Stop</button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i><span data-r="pt-kg">In time</span></span><span><i class="a"></i><span data-r="pt-ka">Early or late</span></span><span><i class="r"></i>Wrong or not heard</span><span>Tap a colored note to see what happened. <span data-r="pt-kl"></span></span></div></div>
       <div class="learn-bar asg-bar" data-r="asg-bar" hidden><b data-r="asg-msg"></b><span><button data-r="asg-go">Start</button><button data-r="asg-close">Close</button></span></div>
 
@@ -1266,6 +1301,15 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <div class="khead"><h2>Which hand?</h2><button class="btn-done" data-r="h-close">Cancel</button></div>
         <div class="st-list" data-r="h-hands"><button data-hand="rh"><b>Right hand</b><small>The upper staff</small></button><button data-hand="lh"><b>Left hand</b><small>The lower staff</small></button></div>
         <p class="k-note">Learn mode listens to one hand at a time. Play each note in the blue cloud; it moves on when the note is right.</p>
+      </div>
+    </div>
+    <!-- shorten rests: which of the long rests of a scan are played -->
+    <div class="kdlg" data-r="rsdlg" hidden role="dialog" aria-label="Shorten rests">
+      <div class="kcard rs-card">
+        <div class="khead"><h2>Shorten rests</h2><button class="btn-done" data-r="rs-close">Cancel</button></div>
+        <p class="k-note" data-r="rs-note"></p>
+        <div class="rs-list" data-r="rs-list"></div>
+        <button class="rs-go" data-r="rs-go">Done</button>
       </div>
     </div>
     <!-- band style: what kind of band plays the chords -->
@@ -2818,7 +2862,7 @@ function aamBoot(TUNE) {
   // How strict a test is (28 Dec 2026, Alex, in a lesson: "she missed the note but hit it eventually [and] the test said it was correct ... for someone new [nice] is a good thing but as we learn more it
   // should be harder"). Hunting for a note is always seen now. Gentle: a slip put right within half a beat still counts, a longer hunt counts half. Medium: every wrong note first counts half.
   // Strict: the first try counts, long notes are held, and the timing is closer. The music sets it (the first units, then the rest, then the \u00e9tudes); homework with a 95% mark is always strict; the settings can fix it.
-  var MARK = [null, { n: "Gentle", slip: 0.5, t: "A quick slip still counts. Finding a note late counts half." }, { n: "Medium", slip: 0.15, t: "Playing a wrong note first counts half." }, { n: "Strict", slip: 0.15, hold: 0.5, first: true, t: "The first try counts, long notes are held, closer timing." }];
+  var MARK = [null, { n: "Gentle", slip: 0.5, tb: 0.22, ts: 0.12, lt: 0.5, t: "A quick slip still counts. Finding a note late, or playing it out of time, counts half." }, { n: "Medium", slip: 0.15, hold: 0.4, tb: 0.17, ts: 0.1, lt: 0.25, t: "A wrong note first counts half. Out of time, or a long note let go early, counts a quarter." }, { n: "Strict", slip: 0.15, hold: 0.5, first: true, tb: 0.13, ts: 0.085, lt: 0, t: "The first try counts, and only notes in time and held count." }];
   function markAuto() {
     var s = TUNE.slug || "", H = window.AAM_ACCT && window.AAM_ACCT.hw, h = H && H.get && H.get(), u = window.AAM_UNIT ? window.AAM_UNIT(s) : 0;
     if (h && h.items && h.items.some(function (it) { return it.go && it.go.to === "tune" && it.go.slug === s && (it.go.pass || 0) >= 95; })) return 3;
@@ -2837,6 +2881,20 @@ function aamBoot(TUNE) {
       x = x.filter(function (g) { return !same(g.p, want[k].p); }); var d = 0, top = null; x.forEach(function (g) { d += g.b - g.a; if (!top || g.b - g.a > top.b - top.a) top = g; });
       if (top && d >= Math.max(0.1, L.slip * spb)) out[k] = top.p;
     }); return out;
+  }
+  // Rhythm at their own speed (28 Dec 2026, Alex: "she obviously broke the time and the grading still came back positive ... we need to be able to grade rhythms"). Their beat is followed from note to note: a note
+  // off it is early or late; one that comes more than a beat late is a stop, and the beat starts again there. A speed that drifts a little is not a mistake. -> { off: { index: beats late (minus: early) }, stops, steady }
+  function takeTime(want, M, slips, L, got) {
+    var spb = M.spb, off = {}, stops = 0, n = 0, ph = null, pb = 0, pe = 0, last = null, free = false, ms = Object.keys(M.hits).map(function (k) { return M.hits[k]; }), hunted = function (h) { var g = got[got.indexOf(h) - 1]; return L.slip > 0.3 && !!g && ms.indexOf(g) < 0 && h.a - g.b < 0.08; }; if (!spb) return { off: off, stops: 0, steady: true }; var tol = Math.max(L.ts / spb, L.tb) * 1.25;
+    Object.keys(M.hits).map(Number).sort(function (a, b) { return a - b; }).forEach(function (k) {
+      var h = M.hits[k]; if (h === last) return; last = h; var a = h.a / spb, b = want[k].beat; if (ph === null) { ph = a; pb = b; return; }
+      if (k in slips || hunted(h)) { ph += b - pb; pb = b; pe = 0; free = true; n++; return; }                // looked for: marked for that already. The next note may keep the old beat or start a new one
+      var e = a - (ph + b - pb); n++; ph += b - pb; pb = b;
+      if (Math.abs(e) <= tol) { ph += 0.5 * e; pe = 0; free = false; return; } if (free && e <= 1) { ph = a; pe = 0; free = false; return; } free = false;
+      if (e > 1) { off[k] = e; stops++; ph = a; pe = 0; return; }
+      if (pe && Math.abs(e - pe) <= tol) { ph = a; pe = 0; return; }                                  // the note before was off by as much: their beat moved there, and this note is right on it
+      off[k] = e; pe = e;
+    }); return { off: off, stops: stops, steady: !stops && Object.keys(off).length <= 0.2 * n };
   }
   function takeHeld(want, got, M, k) {                     // how much of its written length a note was held (the same note again right after it counts too)
     var h = M.hits[k], i = got.indexOf(h), d = 0, nx = Object.keys(M.hits).filter(function (x) { return +x !== k; }).map(function (x) { return M.hits[x]; }); while (i < got.length && nx.indexOf(got[i]) < 0 && (((got[i].p - want[k].p) % 12) + 12) % 12 === 0) { d += got[i].b - got[i].a; i++; } return d / (want[k].len * (M.spb || 0.6));
@@ -2883,17 +2941,17 @@ function aamBoot(TUNE) {
   function spread(fs) { var out = [], j = 0; if (!fs.length) return out; for (var t = 0; t <= fs[fs.length - 1].t; t += 0.01) { while (j < fs.length - 1 && fs[j + 1].t <= t) j++; out.push({ m: fs[j].m, r: fs[j].r }); } return out; }      // live readings -> one every 10 ms
   function takeMark(W, got, key, view) {
       var want = W.want, map = W.map, bm = W.bm, seq = W.seq, r = W.r, bpmOf = function (spb) { return spb ? parseInt(shownTempo(Math.round(60 / spb)), 10) || Math.round(60 / spb) : 0; };
-      var M = takeMatch(want, got), hit = Object.keys(M.hits).length, items = bm.notes.map(function () { return null; }), bad = 0, tuned = 0, fix = 0, lost = 0, wide = TUNE_W[tuneW()].c, L = markLv(), slips = takeSlips(want, got, M, L);
+      var M = takeMatch(want, got), hit = Object.keys(M.hits).length, items = bm.notes.map(function () { return null; }), bad = 0, tuned = 0, fix = 0, lost = 0, wide = TUNE_W[tuneW()].c, L = markLv(), slips = takeSlips(want, got, M, L), tm = takeTime(want, M, slips, L, got);
       // one mark for each note of a time through: 1 right, 0.5 out of tune, found late or let go early, 0 wrong. Strict: the first try is the one that counts
-      var state1 = function (m1, sl, g, k) { return !m1.hits[k] ? k in m1.bad ? "bad" : "miss" : k in sl ? L.first ? "first" : "fix" : L.hold && want[k].len >= 2 && takeHeld(want, g, m1, k) < L.hold ? "short" : Math.abs(m1.hits[k].c) > wide ? "tune" : "good"; }, PT = { good: 1, tune: 0.5, fix: 0.5, short: 0.5 };
-      want.forEach(function (w, k) { var s = state1(M, slips, got, k); if (s === "bad") bad++; if (s === "first") { bad++; lost++; } if (s === "tune") tuned++; if (s === "fix" || s === "short") fix++;
-        items[map[k]] = { want: w.p, res: s === "fix" || s === "short" ? "time" : s === "first" ? "bad" : s, fix: s === "fix" || s === "first" ? slips[k] : null, short: s === "short", got: s === "bad" ? M.bad[k] : s === "first" ? slips[k] : null, cents: M.hits[k] ? M.hits[k].c : 0 }; });
+      var state1 = function (m1, sl, g, k, tt) { return !m1.hits[k] ? k in m1.bad ? "bad" : "miss" : k in sl ? L.first ? "first" : "fix" : L.hold && want[k].len >= 2 && takeHeld(want, g, m1, k) < L.hold ? "short" : k in tt.off ? "late" : Math.abs(m1.hits[k].c) > wide ? "tune" : "good"; }, PT = { good: 1, tune: 0.5, fix: 0.5, short: L.lt, late: L.lt }, beatOff = 0;
+      want.forEach(function (w, k) { var s = state1(M, slips, got, k, tm); if (s === "short" || s === "late") beatOff++; if (s === "bad") bad++; if (s === "first") { bad++; lost++; } if (s === "tune") tuned++; if (s === "fix" || s === "short" || s === "late") fix++;
+        items[map[k]] = { want: w.p, res: s === "fix" || s === "short" || s === "late" ? "time" : s === "first" ? "bad" : s, late: s === "late" && tm.off[k] > 0, stop: s === "late" && tm.off[k] > 1, secs: s === "late" ? Math.abs(tm.off[k]) * M.spb : 0, fix: s === "fix" || s === "first" ? slips[k] : null, short: s === "short", got: s === "bad" ? M.bad[k] : s === "first" ? slips[k] : null, cents: M.hits[k] ? M.hits[k].c : 0 }; });
       bm.notes.forEach(function (n, i) { if (seq[i] < 0 && i && items[i - 1]) items[i] = { tie: true, res: items[i - 1].res }; });
       // played more than once in one take ("3 times"): what is left before and after the best time through is matched again
       var runs = [], more = function (g, m0, depth) { var m1 = m0 || takeMatch(want, g), ks = Object.keys(m1.hits), at = ks.map(function (k) { return g.indexOf(m1.hits[k]); }); if (!ks.length) return; var a = Math.min.apply(null, at), z = Math.max.apply(null, at);
-        var s1 = m0 ? slips : takeSlips(want, g, m1, L); runs.push({ score: Math.round(100 * ks.reduce(function (a, k) { return a + (PT[state1(m1, s1, g, +k)] || 0); }, 0) / want.length), start: !!(m1.hits[0] || m1.hits[1]) }); if (depth < 6) [g.slice(0, a), g.slice(z + 1)].forEach(function (x) { if (x.length >= 0.5 * want.length) more(x, null, depth + 1); }); };
+        var s1 = m0 ? slips : takeSlips(want, g, m1, L), t1 = m0 ? tm : takeTime(want, m1, s1, L, g); runs.push({ flow: t1.stops <= (L.n === "Gentle" ? 1 : 0), score: Math.round(100 * ks.reduce(function (a, k) { return a + (PT[state1(m1, s1, g, +k, t1)] || 0); }, 0) / want.length), start: !!(m1.hits[0] || m1.hits[1]) }); if (depth < 6) [g.slice(0, a), g.slice(z + 1)].forEach(function (x) { if (x.length >= 0.5 * want.length) more(x, null, depth + 1); }); };
       more(got, M, 0);
-      return { runs: runs, items: items, n: want.length, good: hit - lost - tuned - fix, time: fix, fix: fix, tuned: tuned, bad: bad, miss: want.length - hit - bad + lost, score: Math.round(100 * (hit - lost - 0.5 * tuned - 0.5 * fix) / want.length), mark: L.n, key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
+      return { runs: runs, items: items, n: want.length, good: hit - lost - tuned - fix, time: fix, fix: fix, tuned: tuned, bad: bad, miss: want.length - hit - bad + lost, score: Math.round(100 * (hit - lost - 0.5 * tuned - 0.5 * fix - (0.5 - L.lt) * beatOff) / want.length), mark: L.n, stops: tm.stops, flow: tm.stops <= (L.n === "Gentle" ? 1 : 0), steady: tm.steady, notes: Math.round(100 * (hit - lost) / want.length), rhythm: hit ? Math.round(100 * (hit - beatOff) / hit) : 0, key: key, view: view, upTo: null, free: true, bpm: bpmOf(M.spb), start: !!(M.hits[0] || M.hits[1]), whole: r[0] === 0 && r[1] === NB - 1, r: r, heard: got.length };
   }
   // the minutes the microphone hears them playing this page (homework: "Practiced"): a note of the page in the last four seconds
   var hc = { at: 0, last: 0, acc: 0, set: null, id: "" };
@@ -2905,7 +2963,7 @@ function aamBoot(TUNE) {
     if (hc.acc >= 2000) { heardSay(hc.acc / 1000); hc.acc = 0; }
   }
   function heardSay(secs) { try { window.dispatchEvent(new CustomEvent("aam-heard", { detail: { name: practiceName(), secs: Math.round(secs) } })); } catch (e) {} }
-  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, runs: res.runs || [], view: res.view, bpm: rhy.eq(res.bpm), how: how, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { if (how === "auto") auNote(res, t); else $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
+  function takeSay(res, how) { try { window.dispatchEvent(new CustomEvent("aam-take", { detail: { name: practiceName(), score: res.score, runs: res.runs || [], view: res.view, bpm: rhy.eq(res.bpm), how: how, flow: res.flow !== false, stops: res.stops || 0, off: !!res.off, whole: res.whole, bars: res.r && [res.r[0] + TUNE.first_bar, res.r[1] + TUNE.first_bar], start: res.start, say: function (t) { if (how === "auto") auNote(res, t); else $("pt-msg").textContent += "  ·  " + t; } } })); } catch (e) {} }
   // Record myself: no band and no count-in, at their own speed. The page is marked when they tap Stop
   var rc = { on: false, t0: 0, timer: null };
   function recMedia(done) {                                // the recording beside the listening. done: when the file is ready (at once when this browser can't record)
@@ -3000,7 +3058,7 @@ function aamBoot(TUNE) {
   function auChip() { var b = $("auto-btn"); b.hidden = !au.here; b.setAttribute("aria-pressed", String(auPref() === "1")); b.textContent = "Listen while I practice: " + (auPref() === "1" ? "on" : "off"); }
   $("auto-btn").onclick = function () { auSet(auPref() !== "1"); };
   $("mic-on").onclick = function () { if (au.off && !ear.stream()) micHelp({ name: "NotAllowedError" }, "auto"); };
-  window.AAM_CHECK = { practice: practiceNow, notes: function () { var W = takeWant(keyState.key); return W ? W.want.map(function (w) { return [w.beat - W.want[0].beat, w.p, w.len]; }) : []; }, playing: function () { return state.playing ? { view: state.view, bpm: rhy.eq(parseInt(shownTempo(state.tempo), 10) || state.tempo), ears: !!ear.stream() } : null; }, auto: { here: auHere, pref: auPref, set: auSet, on: function () { return au.on && !!ear.stream(); }, can: ptCan }, slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on || !!au.hot; }, tempo: function (v) { rhythmSet(rhy.base, true); setTempo(v); }, now: function () { return rhy.eq(state.tempo); }, rhythm: function (n) { if (!rhy.can || [1, 2, 4].indexOf(n) < 0 || rhy.base === n) return; rhy.base = n; rhythmSet(n, true); }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
+  window.AAM_CHECK = { practice: practiceNow, notes: function () { var W = takeWant(keyState.key); return W ? W.want.map(function (w) { return [w.beat - W.want[0].beat, w.p, w.len]; }) : []; }, playing: function () { return state.playing ? { view: state.view, bpm: rhy.eq(parseInt(shownTempo(state.tempo), 10) || state.tempo), ears: !!ear.stream() } : null; }, auto: { here: auHere, pref: auPref, set: auSet, on: function () { return au.on && !!ear.stream(); }, can: ptCan }, slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart("band"); }, click: function () { checkView(); ptStart("click"); }, rec: function () { checkView(); ptStart("click"); }, start: function () { modeSet("check"); checkView(); ptStart(); }, free: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on || !!au.hot; }, tempo: function (v) { rhythmSet(rhy.base, true); setTempo(v); }, now: function () { return rhy.eq(state.tempo); }, rhythm: function (n) { if (!rhy.can || [1, 2, 4].indexOf(n) < 0 || rhy.base === n) return; rhy.base = n; rhythmSet(n, true); }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
   // Which parts of this study a homework line names (27 Dec 2026, Alex: a line said arpeggios, pattern chorus and lick chorus, and the arpeggios alone finished it) -> [{ id, name }] in the page's order; [] = the line names none
@@ -3026,18 +3084,19 @@ function aamBoot(TUNE) {
   }
   // A finished test left its colors and its score on the page when the student went on to Play or Learn (28 Dec 2026, Alex, in a lesson): choosing anything else puts the page back to normal.
   function ptLeave() { if (pt.tail) pt.tail(); if (pt.on) { pt.cut = true; stop(); } if (rc.on) rcStop(true); if (!$("pt-bar").hidden || pt.res) ptClear(); }
-  function ptStart() {
-    if (!ptCan() || !window.Tone) return;
+  function ptWay(v) { if (v) { try { localStorage.setItem("aam-test-way", v); } catch (e) {} } var w = "band"; try { w = localStorage.getItem("aam-test-way") || "band"; } catch (e) {} return STYLE !== "swing" || w === "click" ? "click" : "band"; }
+  function ptStart(way) {                                  // way: "band" or "click" (only the metronome). The page moves by itself in both (28 Dec 2026)
+    if (!ptCan() || !window.Tone) return; pt.way = STYLE !== "swing" ? "click" : way === "band" || way === "click" ? way : ptWay();
     if (pt.tail) pt.tail(); learnStop(); if (state.playing) stop();
     if (pt.res) ptClear();
-    pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps };
+    pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps, met: [met.on, met.only] };
     try { Tone.start(); } catch (e) {}
     $("pt-bar").hidden = false; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");
     $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
     micOpen("band", function (m) { $("pt-msg").textContent = m; }).then(function () {
       roomTake(true); pt.on = true; $("pt-stop").hidden = false; $("pt-close").hidden = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
       recMedia(); pt.t0 = Date.now(); pt.mode = "band"; pt.live = [];
-      state.hear = false; syncDemo(); state.countin = true; state.reps = 1;          // just the student, once through, after two bars of count-in
+      state.hear = false; syncDemo(); state.countin = true; state.reps = 1; if (pt.way === "click") { met.on = true; met.only = STYLE === "swing"; metApply(); }          // just the student, once through, after two bars of count-in
       ear.off(ptHear); ear.on(ptHear);
       $("pt-msg").textContent = (keyWord() ? keyWord() + ": count-in" : "Two bars of count-in") + ", then play.";
       $("play").onclick();
@@ -3056,12 +3115,12 @@ function aamBoot(TUNE) {
   function ptDone() {
     pt.on = false; ear.off(ptHear); $("pt-stop").hidden = true; $("pt-close").hidden = false; roomTake(false);
     var ready = recStop(), secs = (Date.now() - pt.t0) / 1000 - 8 * 60 / Tone.Transport.bpm.value;
-    if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; pt.keep = null; syncDemo(); }
+    if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; met.on = pt.keep.met[0]; met.only = pt.keep.met[1]; metApply(); pt.keep = null; syncDemo(); }
     pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
-    var gen = pt.gen, live = pt.res, right = live ? Math.round(100 * (live.good + live.time - 0.5 * (live.fix || 0) + 0.5 * live.tuned) / live.n) : 0;      // then the recording is read too: right notes that fell behind the band still count
-    ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {
+    var gen = pt.gen, live = pt.res, right = live ? live.score : 0;      // the score with its rhythm. Until 28 Dec 2026 homework got the notes alone, so late notes counted in full
+    ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {      // then the recording is read too: a student who kept a steady speed of their own, not the one set, is marked at that speed
       var gone = pt.gen !== gen; if (!res || pt.on || rc.on || !gone && pt.res !== live) return;
-      if (res.heard && res.score >= right + 10) { res.behindBand = right; if (!gone) { pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } } else if (live) { res.score = Math.max(res.score, right); res.start = res.start || right >= 80; if (res.runs) res.runs[0] = { score: res.score, start: res.start }; } else return;
+      if (res.heard && res.steady && res.flow && res.score >= right + 10) { res.behindBand = right; res.beat = rhy.eq(state.tempo); if (res.bpm && Math.abs(res.bpm - res.beat) > 0.05 * res.beat) { res.flow = false; res.off = true; (res.runs || []).forEach(function (x) { x.flow = false; }); if (!gone) setTempo(Math.max(40, Math.min(240, Math.round(state.tempo * res.bpm / res.beat / 2) * 2))); } if (!gone) { pt.res = res; ptPaint(); ptSummary(); ptButtons(!!pt.url); } } else if (live) { res.score = right; res.start = res.start || right >= 80; res.flow = true; res.runs = [{ score: right, start: res.start, flow: true }]; } else return;
       if (res.score >= 40) heardSay(Math.max(0, Math.min(600, secs)));      // with the band in the room the microphone hears it too: the minutes count when the page itself was heard
       takeSay(res, "band");
     }).catch(function () {});
@@ -3074,7 +3133,7 @@ function aamBoot(TUNE) {
     Object.keys(bm.bars).forEach(function (k) { bm.bars[k].forEach(function (it) { flat.push(it); }); });
     flat.sort(function (a, b) { return a.k - b.k || a.beat - b.beat; });
     var tickOf = function (it) { return BT(it.k) + Math.round(it.beat * PPQ); };
-    var tps = PPQ * Tone.Transport.bpm.value / 60, MK = markLv(), tol = MK.first ? Math.max(0.1 * tps, 0.17 * PPQ) : Math.max(0.12 * tps, 0.22 * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
+    var tps = PPQ * Tone.Transport.bpm.value / 60, MK = markLv(), tol = Math.max(MK.ts * tps, MK.tb * PPQ), early = Math.max(tol * 1.5, 0.3 * PPQ);
     var c = ear.cal() || { off: 0 }, fr = pt.frames, last = fr[fr.length - 1].tick, r = rng();
     var cents = function (f, want) { var d = 100 * (f.midi - want) - (c.off || 0); return ((d % 1200) + 1800) % 1200 - 600; }, wide = TUNE_W[tuneW()].c;
     var near = function (f, want) { return !!f && f.ok && Math.abs(cents(f, want)) <= 50; };   // the right note in any octave, as the big practice apps do. Never more than half way to the next note (it was 60 until 27 Dec 2026)
@@ -3119,11 +3178,12 @@ function aamBoot(TUNE) {
         return { s: s, e: e, want: want, got: best === null ? null : +best, res: best === null ? "miss" : "bad" };
       }
       tune.sort(function (a, b) { return a - b; }); var mid = Math.round(tune[Math.floor(tune.length / 2)]);
-      return { s: s, e: e, want: want, on: onset === null ? s : onset, legato: onset === null, res: "good", fix: slip, short: !!MK.hold && e - s >= 2 * PPQ && s + 0.9 * (e - s) < last && heldT < MK.hold * (e - s), cents: mid, off: Math.abs(mid) > wide };
+      var over = 0; if (pt.way === "click" && nx && nx.rest) { var fl = tickOf(nx), re = flat[j + 2] ? tickOf(flat[j + 2]) : BT(nx.k + 1); if (re - fl >= PPQ) for (; q < fr.length && fr[q].tick < re; q++) if (fr[q].heard && near(fr[q], want) && fr[q + 1]) over += Math.min(re, fr[q + 1].tick) - fr[q].tick; }
+      return { s: s, e: e, long: over > 0.6 * PPQ, want: want, on: onset === null ? s : onset, legato: onset === null, res: "good", fix: slip, short: !!MK.hold && e - s >= 2 * PPQ && s + 0.9 * (e - s) < last && heldT < MK.hold * (e - s), cents: mid, off: Math.abs(mid) > wide };
     });
     var offs = items.filter(function (x) { return x && x.on != null && !x.legato; }).map(function (x) { return x.on - x.s; }).sort(function (a, b) { return a - b; });
     var lag = offs.length >= 3 ? offs[Math.floor(offs.length / 2)] : 0; lag = Math.max(-0.1 * tps, Math.min(0.35 * tps, lag));   // a steady delay from the equipment is not the player's fault
-    var n = 0, good = 0, time = 0, tuned = 0, bad = 0, miss = 0, fix = 0, lastIt = null, lastOk = false;
+    var n = 0, good = 0, time = 0, tuned = 0, bad = 0, miss = 0, fix = 0, out = 0, lastIt = null, lastOk = false;
     items.forEach(function (x, i) {
       if (!x) { lastOk = false; return; }
       // The second half of a tie takes its mark from the note it is tied to, and only when that note was marked. It used to take the mark of
@@ -3131,14 +3191,14 @@ function aamBoot(TUNE) {
       // (Alex, 13 Dec 2026: "i see maybe colored notes that i never got to").
       if (x.tie) { items[i] = lastIt && lastOk && x.at <= last && x.k >= r[0] && x.k <= r[1] ? { tie: true, res: lastIt.res } : null; return; }
       if (x.on != null && !x.legato) { var d = x.on - x.s - lag; if (Math.abs(d) > tol) { x.res = "time"; x.late = d > 0; x.secs = Math.abs(d) / tps; } }
-      if (x.fix != null) { if (MK.first) { x.res = "bad"; x.got = x.fix; } else { x.res = "time"; fix++; } } else if (x.res === "good" && x.short) { x.res = "time"; fix++; } else x.short = false;
+      if (x.fix != null) { if (MK.first) { x.res = "bad"; x.got = x.fix; } else { x.res = "time"; fix++; } } else if (x.res === "good" && (x.short || x.long && MK.hold)) { x.res = "time"; fix++; } else x.short = x.long = false;
       if (x.res === "good" && x.off) x.res = "tune";
-      n++; if (x.res === "good") good++; else if (x.res === "tune") tuned++; else if (x.res === "time") time++; else if (x.res === "bad") bad++; else miss++;
+      n++; if (x.res === "good") good++; else if (x.res === "tune") tuned++; else if (x.res === "time") { time++; if (x.fix == null) out++; } else if (x.res === "bad") bad++; else miss++;
       lastIt = x; lastOk = true;
     });
     if (!n) return null;
     var lastBar = Math.min(r[1], barOfTick(last));
-    return { items: items, n: n, good: good, time: time, tuned: tuned, bad: bad, miss: miss, fix: fix, mark: MK.n, score: Math.round(100 * (good + 0.5 * time + 0.5 * tuned) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
+    return { items: items, n: n, good: good, time: time, tuned: tuned, bad: bad, miss: miss, fix: fix, mark: MK.n, notes: Math.round(100 * (good + time + tuned) / n), rhythm: good + time + tuned ? Math.round(100 * (good + tuned) / (good + time + tuned)) : 0, score: Math.round(100 * (good + 0.5 * (time - out) + MK.lt * out + 0.5 * tuned) / n), key: pt.key, view: pt.view, upTo: lastBar < r[1] ? lastBar : null, behind: slide ? Math.round(100 * slide / tps) / 100 : 0 };
   }
   function ptPaint() {
     $("pt-btn").hidden = !ptCan(); modeShow();
@@ -3154,17 +3214,16 @@ function aamBoot(TUNE) {
     var r = pt.res, best = null, k = TUNE.slug + "|" + r.view + "|" + r.key;
     try { var all = JSON.parse(localStorage.getItem("aam-pt") || "{}"); best = all[k] || null; if (!best || r.score > best.score) { all[k] = { score: r.score, at: Date.now() }; localStorage.setItem("aam-pt", JSON.stringify(all)); } } catch (e) {}
     if (r.free) {                                         // read from the recording: right notes in order, at any speed
-      $("pt-msg").textContent = (r.behindBand !== undefined ? "You got away from the band, so I followed your own speed: " : "") + r.score + "%  ·  " + r.good + " of " + r.n + " notes right" + (r.fix ? "  ·  " + r.fix + (r.fix === 1 ? " more counts" : " more count") + " half" : "") + (r.tuned ? "  ·  " + r.tuned + " more out of tune" : "") + (r.bpm ? "  ·  your speed " + r.bpm + " bpm" : ""); ptKey(r); return;
+      $("pt-msg").textContent = (r.behindBand !== undefined ? (r.off ? "Steady, but at " + r.bpm + " while the beat was at " + r.beat + ". At your speed: " : "At your own steady speed: ") : "") + r.score + "%  ·  notes " + r.notes + "%  ·  rhythm " + r.rhythm + "%" + (r.tuned ? "  ·  " + r.tuned + " more out of tune" : "") + (r.bpm && !r.off ? "  ·  your speed " + r.bpm + " bpm" : ""); ptKey(r); return;
     }
-    var right = r.good + r.time - (r.fix || 0) + (r.tuned || 0), msg = "Score " + r.score + "%  ·  " + right + " of " + r.n + " notes right  ·  " + r.good + " in time" + (r.fix ? "  ·  " + r.fix + (r.fix === 1 ? " counts" : " count") + " half" : "");
+    var right = r.good + r.time - (r.fix || 0) + (r.tuned || 0), msg = "Score " + r.score + "%  ·  notes " + r.notes + "%  ·  rhythm " + r.rhythm + "%";
     if (best && best.score > r.score) msg += "  ·  your best " + best.score + "%"; else if (best && r.score > best.score) msg += "  ·  a new best";
     if (r.tuned) msg += "  ·  " + r.tuned + " out of tune";
     if (r.upTo !== null) msg += "  ·  marked up to bar " + (r.upTo + TUNE.first_bar);
-    if (r.behind >= 0.15) msg += "  ·  your microphone is about " + r.behind.toFixed(1) + " s behind (wireless earbuds do this): the marks allow for it";
     $("pt-msg").textContent = msg; ptKey(r);
     AAM_TRACK.event("aam_playthrough_done", { tune: TUNE.slug, tune_title: TUNE.title, instrument: TUNE.instrument || "", score: r.score, notes: r.n, in_time: r.good, early_late: r.time, wrong: r.bad, missed: r.miss, mic_behind: r.behind || 0, content_type: "playthrough", content_id: TUNE.slug });
   }
-  function ptKey(r) { $("pt-key").hidden = !!r.free && r.score === 100; $("pt-kg").textContent = r.free ? "Right" : "In time"; $("pt-ka").textContent = r.free ? "Half a point" : r.fix ? "Half a point" : "Early or late"; $("pt-kl").textContent = r.mark ? r.mark + " marking." : ""; }
+  function ptKey(r) { $("pt-key").hidden = !!r.free && r.score === 100; $("pt-kg").textContent = r.free ? "Right" : "In time"; $("pt-ka").textContent = "Early, late or let go"; $("pt-kl").textContent = (r.mark ? r.mark + " marking." : "") + (r.behind >= 0.15 ? " Your microphone is about " + r.behind.toFixed(1) + " s behind (wireless earbuds do this). That is allowed for." : ""); }
   function ptButtons(take) {
     $("pt-hear").hidden = !take; $("pt-save").hidden = !take; $("pt-again").hidden = !pt.res; if (pt.res) ptKey(pt.res); else $("pt-key").hidden = true;
   }
@@ -3174,6 +3233,8 @@ function aamBoot(TUNE) {
     var name = noteName(x.want + EAR_SHIFT), t;
     if (x.res === "good") t = name + (pt.res.free ? ": right note." : ": right note, in time.");
     else if (x.res === "time" && x.fix != null) t = name + ": you played " + noteName(x.fix + EAR_SHIFT) + " first, then found it. Half a point.";
+    else if (x.res === "time" && x.long) t = name + ": right note, held on into the rest. Let the rest be silent.";
+    else if (x.res === "time" && x.stop) t = name + ": right note, after a stop of " + x.secs.toFixed(1) + " s. Keep going with the beat.";
     else if (x.res === "time" && x.short) t = name + ": right note, let go early. Hold it for its full length.";
     else if (x.res === "bad" && x.fix != null) t = name + ": you played " + noteName(x.fix + EAR_SHIFT) + " first. In strict marking the first try counts.";
     else if (x.res === "time") t = name + ": right note, " + (x.late ? "late" : "early") + " by " + x.secs.toFixed(2) + " s.";
@@ -3834,10 +3895,10 @@ function aamBoot(TUNE) {
   var roomyPlace = function () {};
   (function () {
     if (window.AAM_DEMO || !ONE_START) return; var big = window.matchMedia("(min-width: 1000px)"), row = $("row-music"), kr = root.querySelector(".key-row"), pr = root.querySelector(".p-right"), head = root.querySelector(".head"), hw = $("hw-bar"), panel = hw.parentNode;
-    var home = [[hw, panel, row], [$("mode"), row, null], [$("fix-btn"), row, null], [$("ch-btn"), row, null]].map(function (x) { var m = document.createComment("place"); x[0].parentNode.insertBefore(m, x[0]); return [x[0], m]; }), on = null;
+    var home = [[hw, panel, row], [$("mode"), row, null], [$("fix-btn"), row, null], [$("rs-btn"), row, null], [$("ch-btn"), row, null]].map(function (x) { var m = document.createComment("place"); x[0].parentNode.insertBefore(m, x[0]); return [x[0], m]; }), on = null;
     roomyPlace = function () {
       var b = big.matches, nx = root.querySelector(".next-line");
-      if (b) { head.appendChild(hw); pr.insertBefore($("mode"), pr.firstChild); kr.appendChild($("fix-btn")); kr.appendChild($("ch-btn")); if (nx) kr.appendChild(nx); }
+      if (b) { head.appendChild(hw); pr.insertBefore($("mode"), pr.firstChild); kr.appendChild($("fix-btn")); kr.appendChild($("rs-btn")); kr.appendChild($("ch-btn")); if (nx) kr.appendChild(nx); }
       else if (on) { home.forEach(function (x) { x[1].parentNode.insertBefore(x[0], x[1]); }); if (nx) row.appendChild(nx); }
       if (b !== on) { on = b; root.classList.toggle("roomy", b); } roomyRow();
     };
@@ -3931,12 +3992,12 @@ function aamBoot(TUNE) {
     $("psh-x").onclick = function () { close(); }; sh.onclick = function (e) { if (e.target === sh) return close(); var b = e.target.closest("button"); if (b && now !== "x" && body.contains(b) && !b.closest(".ks-mode")) setTimeout(close, now === "edit" ? 0 : 140); };      // one choice, and back to the music
     sh.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); return close(); } if (e.key !== "Tab") return; var f = [].filter.call(sh.querySelectorAll("button"), function (b) { return b.offsetParent; }), a = document.activeElement; if (!f.length) return; if (e.shiftKey && (a === f[0] || a === sh)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } });
     var later = 0, soon = function () { if (!later) later = requestAnimationFrame(function () { later = 0; paint(); }); };
-    [$("ks-now"), $("views"), $("rhy"), $("fix-btn"), $("ch-btn"), $("kstrip"), $("title")].forEach(function (el) { new MutationObserver(soon).observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed"], childList: true, characterData: true, subtree: true }); });
+    [$("ks-now"), $("views"), $("rhy"), $("fix-btn"), $("rs-btn"), $("ch-btn"), $("kstrip"), $("title")].forEach(function (el) { new MutationObserver(soon).observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed"], childList: true, characterData: true, subtree: true }); });
     var lay = function () { var lie = on && window.innerHeight < 431; root.classList.toggle("lie", lie); if (!on) return; var m = $("mode"), to = lie ? pr : kr; if (m.parentNode !== to) to.insertBefore(m, to.firstChild); };      // on its side: Play, Learn and Check me stand in the play bar, every line of height is music
     window.addEventListener("resize", function () { head.k = ""; lay(); soon(); });
     function turn() {
       var want = fits.matches; if (want === on) return; on = want; close(true); root.classList.toggle("pocket", on);
-      if (on) { move($("ks-keys"), S.key); S.key.appendChild(after); move($("ks-mode"), S.key); move($("rhy"), S.rhythm); move($("views"), S.page); move($("fix-btn"), S.edit); move($("ch-btn"), S.edit); move($("mode"), kr, kr.firstChild); nx = nx || root.querySelector(".next-line"); if (nx) move(nx, kr); lay(); paint(); }
+      if (on) { move($("ks-keys"), S.key); S.key.appendChild(after); move($("ks-mode"), S.key); move($("rhy"), S.rhythm); move($("views"), S.page); move($("fix-btn"), S.edit); move($("rs-btn"), S.edit); move($("ch-btn"), S.edit); move($("mode"), kr, kr.firstChild); nx = nx || root.querySelector(".next-line"); if (nx) move(nx, kr); lay(); paint(); }
       else { held.reverse().forEach(function (x) { if (x[0].parentNode === x[2] || x[0] === $("mode")) x[1].parentNode.insertBefore(x[0], x[1]); x[1].remove(); }); held = []; pills.hidden = true; lay(); head(); rhyPlace(); if (window.AAM_ROOMY) window.AAM_ROOMY(); }
       if (up) { window.dispatchEvent(new CustomEvent("aam-pocket")); perShown = 0; drawScore(); }      // the first time the page draws itself a moment later
     }
@@ -4567,8 +4628,17 @@ function aamBoot(TUNE) {
     if (!ONE_START) return;
     var m = modeNow(), b = $("p-play"), take = !!(room && room.take), run = !!(learn && learn.on && !learn.done) || take || state.playing, IC = { play: '<path d="M7 4v16l13-8z"/>', learn: '<path d="M10 17.500V5.500L19 4v11.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="7.300" cy="17.800" rx="3" ry="2.400"/><ellipse cx="16.300" cy="15.800" rx="3" ry="2.400"/>', check: '<circle cx="12" cy="12" r="7"/>' };
     $("mode").hidden = !modeCan("learn") && !modeCan("check"); [].forEach.call($("mode").querySelectorAll("button"), function (x) { var k = x.getAttribute("data-mode"); x.hidden = !modeCan(k); x.setAttribute("aria-pressed", String(k === m)); });
-    $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Record" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start recording" }[m]);
+    $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Start" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start the test" }[m]); idleShow();
   }
+  // Test chosen and not started: what will happen, and the one choice there is
+  function idleShow() {
+    var e = $("pt-idle"); if (!e) return; var on = modeNow() === "check" && !(room && room.take) && !state.playing && !pt.on && !pt.res && $("pt-bar").hidden && ptCan(); if (on) {
+      var A = window.AAM_ACCT, H = A && A.hw, r = H && H.get && H.get() && H.open(TUNE.slug, TUNE.title), it = r && r.i >= 0 && H.get().items[r.i];
+      $("pti-t").textContent = "Two bars of count-in, then play to the end. The music moves by itself." + (it ? " " + H.pass(it) + "% passes." : ""); $("pti-ways").hidden = STYLE !== "swing"; [].forEach.call($("pti-ways").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-way") === ptWay())); });
+      $("pti-mic").hidden = !(it && H.pick); $("pti-mic").onclick = function () { H.pick(r.i, { mic: true, practice: practiceNow }); }; }
+    if (e.hidden === on) { e.hidden = !on; perShown = 0; if (!score.hidden) drawScore(); }
+  }
+  [].forEach.call($("pti-ways").children, function (b) { b.onclick = function () { ptWay(b.getAttribute("data-way")); idleShow(); AAM_TRACK.event("aam_test_way", { way: ptWay() }); }; });
   function setIcon(p) {
     var ic = p ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
     $("play-ic").innerHTML = ic; $("p-play-ic").innerHTML = ic;
@@ -4710,8 +4780,7 @@ function aamBoot(TUNE) {
     if (room.take || rc.on || pt.on || pt.tail) return $("pt-stop").onclick();
     if (state.playing) return $("play").onclick();
     var m = modeNow(); if (m === "learn") return learnStart(); if (m !== "check") return $("play").onclick();
-    if (window.AAM_ASK) return window.AAM_ASK();          // this tune is homework: the pop-up says what passes
-    var A = window.AAM_ACCT, ways = { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }; if (A && A.hw && A.hw.free) A.hw.pick(-1, ways); else if (A) ways.rec(); else ways.band();
+    window.AAM_CHECK.start();                              // one tap and it starts (28 Dec 2026, Alex: "two choices ... it's just a bit confusing"). The choice is in the line above the music (pt-idle)
   };
   [].forEach.call($("mode").querySelectorAll("button"), function (b) { b.onclick = function () {
     if (learn && learn.on) learnStop(); ptLeave(); if (state.playing) stop(); modeSet(b.getAttribute("data-mode")); var p = $("p-play"); p.classList.remove("tell"); void p.offsetWidth; p.classList.add("tell"); }; });
@@ -4983,7 +5052,7 @@ function aamBoot(TUNE) {
     MARKS.forEach(function (x) { $(x[0]).onclick = function () { var b = M.bars[k]; if (b[x[1]]) delete b[x[1]]; else b[x[1]] = 1; dirty = true; $(x[0]).setAttribute("aria-pressed", b[x[1]] ? "true" : "false"); }; });
     $("ch-cut").onclick = function () {                       // other music above the title was read too: the bars before this one are left out (Alex, 8 Dec 2026)
       if (!keepBar() || k < 1) return;
-      M.cut = (M.cut || 0) + k; M.bars = M.bars.slice(k); M.edited = true;
+      M.cut = (M.cut || 0) + k + M.bars.slice(0, k + 1).reduce(function (n, b) { return n + (b.lo || []).length; }, 0); M.bars = M.bars.slice(k); delete M.bars[0].lo; M.edited = true;
       try { AAM_MINE.saveFix(TUNE.slug, M); } catch (e) { said.classList.add("bad"); said.textContent = e && e.plain ? e.message : "This could not be saved (" + ((e && e.message) || e) + ")."; return; }
       AAM_TRACK.event("aam_chords", { how: "cut", bars: k });
       AAM_MINE.settle().then(function () { location.reload(); });
@@ -4999,6 +5068,31 @@ function aamBoot(TUNE) {
       AAM_MINE.settle().then(function () { location.reload(); });
     };
     window.addEventListener("resize", function () { if (chorder.on) setTimeout(function () { if (chorder.on) spacer.style.height = (panel.offsetHeight + 40) + "px"; }, 120); });
+  })();
+
+  // ---------- Shorten rests: a scan's long rests, each played whole, cut to its last two bars, or left out (AAM_MINE.rests)
+  (function () {
+    var btn = $("rs-btn"), dlg = $("rsdlg"), list = $("rs-list"), M = null, R = [], keep = [];
+    if (!(TUNE.mine && TUNE.scanId && !window.AAM_DEMO) || PLAYER_VERSION !== "test copy") return;      // test copy only until Alex says ship
+    try { M = AAM_MINE.srcOf(TUNE.slug); btn.hidden = !(roadFits(M) && AAM_MINE.rests.runs(M).length); } catch (e) { return; }
+    var span = function (r) { return r.a ? "Bars " + (r.a + 1) + " to " + (r.a + r.n) : "The first " + r.n + " bars"; };
+    var draw = function () {
+      list.innerHTML = ""; R.forEach(function (r, i) {
+        var d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("small"), w = document.createElement("div"); d.className = "rs-row"; b.textContent = span(r); s.textContent = r.n + " bars of rest"; w.setAttribute("role", "group"); w.setAttribute("aria-label", span(r));
+        [[r.n, "Play all " + r.n], r.n > 2 ? [2, "Last 2"] : [1, "Last 1"], [0, "Leave out"]].forEach(function (o) { var x = document.createElement("button"); x.type = "button"; x.textContent = o[1]; x.setAttribute("aria-pressed", String(keep[i] === o[0])); x.onclick = function () { keep[i] = o[0]; draw(); }; w.appendChild(x); });
+        d.appendChild(b); d.appendChild(s); d.appendChild(w); list.appendChild(d);
+      });
+    };
+    btn.onclick = function () {
+      if (state.playing) stop(); if (typeof learn !== "undefined" && learn.on) learnStop(); M = AAM_MINE.srcOf(TUNE.slug); R = AAM_MINE.rests.runs(M); keep = R.map(function (r) { return r.kept; });
+      $("rs-note").textContent = "Choose how much of each long rest you want to play. You can bring them back here."; draw(); dlg.hidden = false;
+    };
+    $("rs-close").onclick = function () { dlg.hidden = true; }; dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.hidden = true; });
+    $("rs-go").onclick = function () {
+      if (R.every(function (r, i) { return r.kept === keep[i]; })) { dlg.hidden = true; return; }
+      try { AAM_MINE.saveFix(TUNE.slug, AAM_MINE.rests.keep(M, keep)); } catch (e) { $("rs-note").textContent = e && e.plain ? e.message : "This could not be saved (" + ((e && e.message) || e) + ")."; return; }
+      AAM_TRACK.event("aam_rests", { rests: R.length, left_out: AAM_MINE.rests.gone(M) }); AAM_MINE.settle().then(function () { location.reload(); });
+    };
   })();
 
   // ---------- assignment links (test copy only until Alex has tried them, see ASSIGN_LIVE): one link opens this line at the tempo,
@@ -6501,6 +6595,7 @@ var AAM_MINE = (function () {
     if (M.ai && M.ai.qroad && !M.edited) notes.push("The AI read the page twice and the two readings put a To Coda, D.S., segno or Coda in different bars; the one at bar " + M.ai.qroad.join(", ") + " was kept: check it under Chords & repeats.");
     if (M.ai && M.ai.bad && !M.edited) notes.push((M.ai.bad === 1 ? "One bar's chords" : M.ai.bad + " bars' chords") + " could not be read and " + (M.ai.bad === 1 ? "was" : "were") + " left empty.");
     if (M.ai && M.ai.cut) notes.push((M.ai.cut === 1 ? "One bar" : M.ai.cut + " bars") + " of another piece on the page " + (M.ai.cut === 1 ? "was" : "were") + " left out.");
+    var gone = (M.loEnd || []).length + M.bars.reduce(function (n, b) { return n + (b.lo || []).length; }, 0); if (gone) notes.push((gone === 1 ? "One bar of rest is" : gone + " bars of rest are") + " left out. Shorten rests brings " + (gone === 1 ? "it" : "them") + " back.");
     if (M.cut) notes.push(M.cut === 1 ? "The first bar read was left out." : "The first " + M.cut + " bars read were left out.");
     if (M.stacked) notes.push("Chords were read as their top note.");
     if (M.grace) notes.push("Grace notes were left out.");
@@ -6587,11 +6682,12 @@ var AAM_MINE = (function () {
       var old = opt.scanId && v.scans && v.scans[opt.scanId] ? v.scans[opt.scanId].slugs.filter(function (x) { return v.tunes[x]; }) : [], at = old.length ? v.order.indexOf(old[0]) : -1;
       var r = parse(texts.length > 1 ? texts : texts[0], name, opt);      // one tune, whatever its meters (until 6 Dec 2026 a piece was cut into a tune for each meter)
       var was = old.length && v.src && v.src[old[0]];                    // a piece whose notes were put right by hand, now read again with one more page: the bars that were there keep their fixes
-      if (was && (was.fixed || was.edited || was.cut) && opt.scan && was.pages < texts.length) {
+      var hid = was && this.rests.gone(was) ? this.rests.full(was).map(function (x) { return x.out ? 1 : 0; }) : null, wasAll = was; if (hid) wasAll = this.rests.hide(JSON.parse(JSON.stringify(was)), []);      // rests left out: everything back for the comparison, and out again after it
+      if (was && (was.fixed || was.edited || was.cut || hid) && opt.scan && was.pages < texts.length) {
         try {
           var again = parse(was.pages > 1 ? texts.slice(0, was.pages) : texts[0], name, opt).model;
           var cut = was.cut || 0;
-          if (again.bars.length === was.bars.length + cut && r.model.bars.length >= was.bars.length + cut) { if (cut) { r.model.bars = r.model.bars.slice(cut); r.model.cut = cut; } was.bars.forEach(function (b, k) { var nb = r.model.bars[k]; if (b.fx) { nb.it = b.it; nb.fx = true; } if (b.mx && nb) { nb.sig = b.sig; nb.bpb = b.bpb; nb.kind = b.kind; nb.mx = 1; } if (was.edited) ["ch", "rs", "re", "v", "sg", "cd", "end"].forEach(function (f) { if (b[f]) nb[f] = b[f]; else delete nb[f]; }); }); r.model.fixed = was.fixed; if (was.edited) r.model.edited = true; r = build(r.model); }
+          if (again.bars.length === wasAll.bars.length + cut && r.model.bars.length >= wasAll.bars.length + cut) { if (cut) { r.model.bars = r.model.bars.slice(cut); r.model.cut = cut; } wasAll.bars.forEach(function (b, k) { var nb = r.model.bars[k]; if (b.fx) { nb.it = b.it; nb.fx = true; } if (b.mx && nb) { nb.sig = b.sig; nb.bpb = b.bpb; nb.kind = b.kind; nb.mx = 1; } if (was.edited) ["ch", "rs", "re", "v", "sg", "cd", "end"].forEach(function (f) { if (b[f]) nb[f] = b[f]; else delete nb[f]; }); }); r.model.fixed = was.fixed; if (was.edited) r.model.edited = true; if (hid) this.rests.hide(r.model, hid); r = build(r.model); }
         } catch (e) {}
       }
       var slug; do { slug = "~" + Math.random().toString(36).slice(2, 8); } while (v.tunes[slug]);
@@ -6634,6 +6730,20 @@ var AAM_MINE = (function () {
       var b = M.bars[k], W = writeBars(M, k);
       return { abc: "X:1\nL:1/8\nM:" + (b.sig === "2/2" ? "C|" : b.sig || b.bpb + "/4") + "\nK:" + (b.mn ? MIN : MAJ)[b.f + 7] + (b.mn ? "m" : "") + "\n" + (W.abc || "x8") + " |]\n", map: W.map, total: W.total, bpb: b.bpb, sig: b.sig, kind: b.kind };
     },
+    // Shorten rests (28 Dec 2026, Alex, for a student's band part: "the tune had a lot of rests and an intro so I wanted her to be able to ignore some of the rests"). The bars left out are kept beside
+    // the bar after them (b.lo; M.loEnd after the last), so they can come back. Only whole bars of rest with no repeat, ending or sign on them.
+    rests: (function () {
+      var quiet = function (M, b) { return (M.piano ? (b.h || []).every(function (h) { return !(h || []).length; }) : !(b.it || []).some(function (i) { return !i.rest; })) && !(b.rs || b.re || b.v || b.sg || b.cd || b.end); };
+      var full = function (M) { var o = []; M.bars.forEach(function (b) { (b.lo || []).forEach(function (x) { o.push({ b: x, out: true }); }); o.push({ b: b, out: false }); }); (M.loEnd || []).forEach(function (x) { o.push({ b: x, out: true }); }); return o; };
+      var runs = function (M) { var o = [], c = null; full(M).forEach(function (x, i) { if (!quiet(M, x.b)) { c = null; return; } if (!c) o.push(c = { a: i, n: 0, kept: 0 }); c.n++; if (!x.out) c.kept++; }); return o.filter(function (r) { return r.n > 1; }); };
+      var hide = function (M, out) {
+        var F = full(M).map(function (x) { return x.b; }), wait = [], bars = [], end = F.some(function (b) { return b.last; });
+        F.forEach(function (b, i) { delete b.lo; delete b.last; if (b.chLo) { delete b.ch; delete b.chLo; } if (out[i]) { wait.push(b); return; } if (wait.length) { b.lo = wait; var c = wait.filter(function (x) { return x.ch; }).pop(); if (c && !b.ch) { b.ch = c.ch.trim().split(/\s+/).pop(); b.chLo = 1; } } wait = []; bars.push(b); });
+        if (!bars.length) return M; M.bars = bars; if (wait.length) M.loEnd = wait; else delete M.loEnd; if (end) bars[bars.length - 1].last = true; return M;
+      };
+      return { runs: runs, full: function (M) { return full(M); }, hide: hide, gone: function (M) { return full(M).filter(function (x) { return x.out; }).length; },
+        keep: function (M, n) { var out = {}; runs(M).forEach(function (r, i) { for (var k = 0; k < r.n - n[i]; k++) out[r.a + k] = 1; }); return hide(M, out); } };      // n[i]: how many bars of rest i stay; the last ones do, for the count into the next entry
+    })(),
     preview: function (M) { var c = JSON.parse(JSON.stringify(M)); return build(c).tune; },      // the tune as it would be written now: for the page behind Fix notes
     saveFix: function (slug, M) {
       var v = read(), old = v.tunes[slug]; if (!old) throw plain("This tune is no longer on this device.");
@@ -7354,7 +7464,22 @@ function aamLibrary() {
     // While pages are read, a screen covers the player: on a phone, leaving the browser for another app freezes this page and cuts the answer off
     // (Alex, 6 Dec 2026). The screen is kept awake where the phone allows it, and a page that has been read is kept, so a second try carries on.
     var wait = document.createElement("div"); wait.className = "scan-wait"; wait.setAttribute("data-r", "scan-wait"); wait.setAttribute("role", "status"); wait.hidden = true;
-    wait.innerHTML = '<i aria-hidden="true"></i><b></b><em>Keep this page open until it finishes.</em><span>Switching to another app or locking the phone stops the reading. A page takes from half a minute to four minutes.</span>';
+    wait.innerHTML = '<button type="button" class="sw-art" aria-label="Another tip"></button><div class="sw-low"><p class="sw-tip"></p><div class="sw-bar" aria-hidden="true"><u></u></div><i aria-hidden="true"></i><b></b><em>Keep this page open until it finishes.</em><span>Switching to another app or locking the phone stops the reading. A page takes from half a minute to four minutes.</span></div>';
+    // A picture and one thing to know about music while the page is read (28 Dec 2026, Alex: "a nice picture along with a simple sentence that gives them a tip while they wait"). They come from their own file;
+    // until it is here, or if it never comes, the plain screen stays. Each wait goes on where the last one stopped, so nobody sees the same one twice in a row.
+    var tipAt = 0, tipTimer = null, barTimer = null, tipsAsked = null; try { tipAt = +localStorage.getItem("aam-tip") || 0; } catch (e) {}
+    var tipShow = function () {
+      var T = window.AAM_TIPS; if (!T || !T.length || wait.hidden) return; var x = T[tipAt % T.length]; wait.classList.add("tips"); wait.style.background = x.bg; wait.querySelector(".sw-art").innerHTML = x.art; wait.querySelector(".sw-tip").textContent = x.t;
+      tipAt = (tipAt + 1) % T.length; try { localStorage.setItem("aam-tip", String(tipAt)); } catch (e) {} clearTimeout(tipTimer); tipTimer = setTimeout(tipShow, 15000);
+    };
+    wait.querySelector(".sw-art").onclick = tipShow;
+    var tipsOn = function (secs) {                          // secs: about how long this reading takes. The bar slows down as it goes and never says finished before it is
+      var u = wait.querySelector(".sw-bar u"), t0 = Date.now(); clearInterval(barTimer); u.style.width = "0"; barTimer = setInterval(function () { u.style.width = (96 * (1 - Math.exp(-1.6 * (Date.now() - t0) / 1000 / secs))).toFixed(1) + "%"; }, 400);
+      if (wait.classList.contains("tips")) return;
+      tipsAsked = tipsAsked || fetch(TUNE_SOURCES[0][0] + (PLAYER_VERSION === "test copy" ? "player/tips.js" : "release/tips.js")).then(function (r) { return r.ok ? r.text() : ""; }).then(function (s) { if (s && !window.AAM_TIPS) (new Function(s))(); }).catch(function () { tipsAsked = null; });
+      tipsAsked.then(tipShow);
+    };
+    var tipsOff = function () { clearTimeout(tipTimer); clearInterval(barTimer); wait.classList.remove("tips"); wait.style.background = ""; wait.querySelector(".sw-art").innerHTML = ""; };
     $("lib").closest("#aam-play").appendChild(wait);
     // A page that was not added says so on the same full screen, until it is closed (Alex, 26 Dec 2026: he and a friend each waited 3 1/2 minutes, and the
     // reason was one small line in the menu: "it loaded i waited and it crashed out and didnt produce anything").
@@ -7370,8 +7495,9 @@ function aamLibrary() {
       if (on === wait.hidden) {
         wait.hidden = !on;
         if (on) { away = false; try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { if (wait.hidden) l.release(); else lock = l; }, function () {}); } catch (e) {} }
-        else if (lock) { try { lock.release(); } catch (e) {} lock = null; }
+        else { tipsOff(); if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
       }
+      if (on && /^Reading/.test(text || "")) tipsOn(60);
     };
     var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
     var send = function (blob, tries, keep) {              // the reader takes one page at a time: when it is busy, wait and ask again
@@ -7765,22 +7891,21 @@ function aamLibrary() {
           return;
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
-        if (C && C.can()) window.AAM_ASK = function () { ask(r.i); };
         A.hw.bar(bar, r.i, { slim: !!P, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
         if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
         if (C && C.auto && C.can()) { C.auto.here(true); if (!asked && C.auto.can() && A.hw.listen) { asked = true; A.hw.listen({ pref: C.auto.pref, set: C.auto.set }); } }
       }, opened = -1, asked = false;
-      var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); }, practice: window.AAM_CHECK.practice }); };      // Check me: the pop-up is in account/header.js
+      var ask = function () { window.AAM_CHECK.start(); };      // Test: no pop-up any more, it starts
       window.addEventListener("aam-pocket", draw);         // the phone was turned
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
       window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); else if (A.hw.loose) A.hw.loose(e.detail.name, e.detail.secs, true); });
       window.addEventListener("aam-take", function (e) {
         var d = e.detail, i = line(d.name), h = A.hw.get(), here = A.hw.open(slug, t.title); if (i < 0) { if (here && here.i >= 0 && h.items[here.i].go && h.items[here.i].go.key) d.say("This homework is in " + h.items[here.i].go.key + "."); return; }
         var it = h.items[i], b = /^(\d+)-(\d+)$/.exec((it.go || {}).bars || ""), all = b ? d.bars[0] <= +b[1] && d.bars[1] >= +b[2] : d.whole;
-        var good = d.runs.filter(function (x) { return x.start && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start, count: good, quiet: d.how === "auto", again: function () { if (d.how !== "auto") window.AAM_CHECK[d.how === "band" ? "band" : "rec"](); }, tempo: window.AAM_CHECK.tempo, part: d.view, parts: window.AAM_CHECK.parts(it.t), go: window.AAM_CHECK.go, top: window.AAM_CHECK.top });
+        var good = d.runs.filter(function (x) { return x.start && x.flow !== false && x.score >= A.hw.pass(it); }).length, got = A.hw.take(i, { score: d.score, bpm: d.bpm, pass: all && d.start && d.flow !== false, count: good, quiet: d.how === "auto", again: function () { if (d.how !== "auto") window.AAM_CHECK.start(); }, tempo: window.AAM_CHECK.tempo, part: d.view, parts: window.AAM_CHECK.parts(it.t), go: window.AAM_CHECK.go, top: window.AAM_CHECK.top });
         if (got === "again") { if (d.how === "auto") d.say("✓"); return; } it = A.hw.get().items[i]; var goal = A.hw.goal(it), low = goal && d.bpm ? A.hw.steps(it).filter(function (x) { return x < d.bpm * 0.97; }).pop() : 0;
-        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Done for today ✓" : got === "passed" ? "Passed ★ Done for today." : got === "more" ? (it.pp && it.pp[d.view] ? it.pp[d.view].n : it.n) + " of " + A.hw.reps(it) + (A.hw.row(it) ? " in a row." : " times done.") : got === "part" ? "This part is passed ✓" : got === "time" ? "Passed ✓ Keep playing: " + Math.ceil(A.hw.left(i, it) / 60) + " min to go." : got === "row" ? A.hw.pass(it) + "% or better, " + A.hw.reps(it) + " times in a row. The row starts again." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
+        d.say(got === "step" ? "New speed earned ✓" : got === "passed" && goal ? "Done for today ✓" : got === "passed" ? "Passed ★ Done for today." : got === "more" ? (it.pp && it.pp[d.view] ? it.pp[d.view].n : it.n) + " of " + A.hw.reps(it) + (A.hw.row(it) ? " in a row." : " times done.") : got === "part" ? "This part is passed ✓" : got === "time" ? "Passed ✓ Keep playing: " + Math.ceil(A.hw.left(i, it) / 60) + " min to go." : got === "row" ? A.hw.pass(it) + "% or better, " + A.hw.reps(it) + " times in a row. The row starts again." : !all ? "Play " + (b ? "bars " + b[1] + " to " + b[2] : "the whole line") + " to pass. The minutes count." : d.off && d.score >= A.hw.pass(it) ? "The beat is set to your speed now. Try again with it to pass." : d.flow === false && d.score >= A.hw.pass(it) ? (d.stops === 1 ? "You stopped once. " : "You stopped " + d.stops + " times. ") + "Keep going with the beat to pass." : !d.start && d.score >= A.hw.pass(it) ? "Begin on the first note to pass." : A.hw.pass(it) + "% passes. " + (low ? "Stay here, or drop to " + low + " and get it clean." : "Try again, or keep practicing."));
       });
       window.addEventListener("aam-hw-change", draw); window.addEventListener("aam-check-ready", draw);
       draw();
