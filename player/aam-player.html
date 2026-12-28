@@ -818,7 +818,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-grid button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
 #aam-play .mic-help { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #15181d; box-shadow: 0 18px 60px rgba(20,24,29,.35); font: 400 16px/1.45 var(--body); } #aam-play .mic-help::backdrop { background: rgba(20,24,29,.5); }
 #aam-play .mic-help h2 { font: 700 21px/1.25 var(--display); margin: 0 0 12px; } #aam-play .mic-help ol { margin: 0 0 18px; padding: 0 0 0 22px; display: grid; gap: 10px; list-style: decimal; } #aam-play .mic-help p { margin: 0 0 18px; max-width: none; }
-#aam-play .mic-help button { display: block; width: 100%; min-height: 48px; border-radius: 999px; text-align: center; font: 700 16px/1.2 var(--body); } #aam-play .mic-help .go { background: #0c77ba; color: #fff; } #aam-play .mic-help .no { color: #0c6aa3; font-weight: 600; margin-top: 4px; }
+#aam-play .mic-help button { display: block; width: 100%; min-height: 48px; border-radius: 999px; text-align: center; font: 700 16px/1.2 var(--body); } #aam-play .mic-help .go { background: #0c77ba; color: #fff; } #aam-play .mic-help .go.alt, #aam-play .mic-help .alt { background: #e3eff8; color: #0c5a8c; margin-top: 10px; } #aam-play .mic-help .go2 { background: #0c77ba; color: #fff; } #aam-play .mic-help .why { display: block; margin: 7px 0 4px; text-align: center; font: 500 13.5px/1.35 var(--body); color: #565d65; } #aam-play .mic-help .no { color: #0c6aa3; font-weight: 600; margin-top: 4px; }
 #aam-play .k-grid button:disabled { opacity: .35; cursor: default; }
 #aam-play .k-grid button.home { box-shadow: inset 0 0 0 2px var(--accent); }
 #aam-play .m-alone { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: var(--tint); color: var(--ink); font: 600 15px var(--body); text-decoration: none; } #aam-play .m-alone:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
@@ -2104,7 +2104,7 @@ function aamBoot(TUNE) {
           stream = s;
           an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; ctx.createMediaStreamSource(s).connect(an);
           var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);      // Safari only runs a chain that reaches the speakers; the volume of 0 keeps it silent
-          buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micSign();
+          buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micSign(); micWorks();
           return ctx.state !== "running" ? ctx.resume().catch(function () {}) : null;
         }, function (e) { if (ctx === mine) { try { mine.close(); } catch (x) {} ctx = null; } throw e; });
       },
@@ -2172,12 +2172,21 @@ function aamBoot(TUNE) {
     micShut(); var d = document.createElement("dialog"); d.className = "mic-help"; d.innerHTML = "<h2></h2>" + body + '<button type="button" class="go"></button><button type="button" class="no">Not now</button>'; d.querySelector("h2").textContent = title; d.querySelector(".go").textContent = label;
     d.querySelector(".go").onclick = function () { micShut(); go(); }; d.querySelector(".no").onclick = function () { micShut(); micCancel(); }; root.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); return d;
   }
+  // No microphone, for whatever reason (a school or child account, a broken one): the homework can still be practiced and counted. See hwNoMic in account/header.js
+  var hwApi = function () { var A = window.AAM_ACCT; return A && A.hw && A.hw.noMic && root.classList.contains("has-hw") ? A.hw : null; };
+  function micWorks() { var A = window.AAM_ACCT; try { if (A && A.hw && A.hw.noMic && (A.hw.noMic() || localStorage.getItem("aam-nomic-n"))) A.hw.noMic(false); } catch (e) {} }
+  function practiceNow() { if (learn && learn.on) learnStop(); if (pt.on || rc.on || pt.res) ptClear(); if (!state.playing) { $("play").onclick(); setTimeout(function () { flash("Play along. Your minutes are counted, no microphone needed.", 5000); }, 900); } }
   function micShut() { [].forEach.call(root.querySelectorAll(".mic-help"), function (d) { d.remove(); }); }
   function micHelp(e, what) {
     AAM_TRACK.event("aam_mic_blocked", { why: (e && (e.name || e.message)) || "", where: what }); if (window.AAM_DEMO || e && e.message === "nomic") return;
     var blocked = !e || !/NotFound|Overconstrained|NotReadable|Abort/.test(e.name || "");
     micCard(blocked ? e && e.waits ? "Waiting for the microphone" : "The microphone is blocked" : "The microphone didn't start", blocked ? "<ol>" + micSteps(e).map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" : "<p>" + micWhy(e) + "</p>",
       blocked ? function () { try { sessionStorage.setItem("aam-mic-redo", JSON.stringify({ s: TUNE.slug, w: what, t: Date.now() })); } catch (x) {} location.reload(); } : function () { micRuns[what](); }, blocked ? "Reload and try again" : "Try again");
+    var H = hwApi(), card = root.querySelector(".mic-help"); if (H && card) {
+      var n = 0; try { n = +(localStorage.getItem("aam-nomic-n") || 0) + 1; localStorage.setItem("aam-nomic-n", String(n)); } catch (x) {} if (n >= 2) H.noMic(true);      // the second time: the homework's button changes by itself
+      var w = document.createElement("button"), t = document.createElement("small"); w.type = "button"; w.className = "alt"; w.textContent = "Practice without it"; t.className = "why"; t.textContent = "Press Play and play along. Your minutes check the homework off.";
+      w.onclick = function () { micShut(); micCancel(); H.noMic(true); AAM_TRACK.event("aam_nomic_practice", { where: what }); practiceNow(); }; card.insertBefore(w, card.querySelector(".no")); card.insertBefore(t, card.querySelector(".no")); if (n >= 2) { card.querySelector(".go").classList.add("alt"); w.classList.remove("alt"); w.classList.add("go2"); card.insertBefore(w, card.querySelector(".go")); card.insertBefore(t, card.querySelector(".go")); }
+    }
     try { navigator.permissions.query({ name: "microphone" }).then(function (p) { p.onchange = function () { if (p.state === "granted" && root.querySelector(".mic-help")) { micShut(); micRuns[what](); } }; }, function () {}); } catch (x) {}      // turned on in the browser while the card is up: it goes on by itself
   }
   setTimeout(function () {                                 // back after that reload: one tap (the browser wants one), then its question
@@ -2905,7 +2914,7 @@ function aamBoot(TUNE) {
   function auChip() { var b = $("auto-btn"); b.hidden = !au.here; b.setAttribute("aria-pressed", String(auPref() === "1")); b.textContent = "Listen while I practice: " + (auPref() === "1" ? "on" : "off"); }
   $("auto-btn").onclick = function () { auSet(auPref() !== "1"); };
   $("mic-on").onclick = function () { if (au.off && !ear.stream()) micHelp({ name: "NotAllowedError" }, "auto"); };
-  window.AAM_CHECK = { notes: function () { var W = takeWant(keyState.key); return W ? W.want.map(function (w) { return [w.beat - W.want[0].beat, w.p, w.len]; }) : []; }, playing: function () { return state.playing ? { view: state.view, bpm: rhy.eq(parseInt(shownTempo(state.tempo), 10) || state.tempo), ears: !!ear.stream() } : null; }, auto: { here: auHere, pref: auPref, set: auSet, on: function () { return au.on && !!ear.stream(); }, can: ptCan }, slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on || !!au.hot; }, tempo: function (v) { rhythmSet(rhy.base, true); setTempo(v); }, now: function () { return rhy.eq(state.tempo); }, rhythm: function (n) { if (!rhy.can || [1, 2, 4].indexOf(n) < 0 || rhy.base === n) return; rhy.base = n; rhythmSet(n, true); }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
+  window.AAM_CHECK = { practice: practiceNow, notes: function () { var W = takeWant(keyState.key); return W ? W.want.map(function (w) { return [w.beat - W.want[0].beat, w.p, w.len]; }) : []; }, playing: function () { return state.playing ? { view: state.view, bpm: rhy.eq(parseInt(shownTempo(state.tempo), 10) || state.tempo), ears: !!ear.stream() } : null; }, auto: { here: auHere, pref: auPref, set: auSet, on: function () { return au.on && !!ear.stream(); }, can: ptCan }, slug: TUNE.slug, look: function (on) { $("pt-bar").hidden = !on; $("pt-stop").hidden = !on; $("pt-close").hidden = on; $("pt-msg").textContent = "Two bars of count-in, then play."; roomTake(on); }, band: function () { checkView(); ptStart(); }, rec: function () { checkView(); rcStart(); }, busy: function () { return pt.on || rc.on || !!au.hot; }, tempo: function (v) { rhythmSet(rhy.base, true); setTempo(v); }, now: function () { return rhy.eq(state.tempo); }, rhythm: function (n) { if (!rhy.can || [1, 2, 4].indexOf(n) < 0 || rhy.base === n) return; rhy.base = n; rhythmSet(n, true); }, top: TUNE.chart_tempo || 0, view: function () { return state.view; }, go: function (id) { if (state.playing) stop(); ptClear(); setView(id); }, parts: lineParts, learn: learnAny() ? function () { $("learn-btn").click(); } : null,
     can: function () { return !IS_PIANO && !window.AAM_DEMO && TUNE.sections.some(function (s) { return s.rh && s.rh.length && !(s.lh && s.lh.length); }); } };
   setTimeout(function () { try { window.dispatchEvent(new Event("aam-check-ready")); } catch (e) {} }, 0);      // the homework bar was drawn before the tune was here
   // Which parts of this study a homework line names (27 Dec 2026, Alex: a line said arpeggios, pattern chorus and lick chorus, and the arpeggios alone finished it) -> [{ id, name }] in the page's order; [] = the line names none
@@ -7604,12 +7613,12 @@ function aamLibrary() {
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
         if (C && C.can()) window.AAM_ASK = function () { ask(r.i); };
-        A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, tempo: C && C.tempo, now: C && C.now });
+        A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
         if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
         if (C && C.auto && C.can()) { C.auto.here(true); if (!asked && C.auto.can() && A.hw.listen) { asked = true; A.hw.listen({ pref: C.auto.pref, set: C.auto.set }); } }
       }, opened = -1, asked = false;
-      var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); } }); };      // Check me: the pop-up is in account/header.js
+      var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); }, practice: window.AAM_CHECK.practice }); };      // Check me: the pop-up is in account/header.js
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
       window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); else if (A.hw.loose) A.hw.loose(e.detail.name, e.detail.secs, true); });
       window.addEventListener("aam-take", function (e) {

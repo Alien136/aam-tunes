@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 28 Dec 2026 · v1.22, live: homework without a microphone, rhythms, Fix notes, a bigger page
+- Alex: "For those students whose computers are in child mode or the mic is not working for some reason we should have a separate failsafe to mark that the homework is getting done." When the microphone is blocked, missing or never answers, the page says so and offers "Practice without it": from then on that device's homework button reads Practice, it starts the music, and the minutes check the line off. Check me comes back by itself when a microphone works. Sight-reading homework counts its minutes with the click the same way. The student reads "Practiced with the band ✓" (or "with the click"), the teacher also "Not heard by the app". New check: tools/check_nomic.js; tools/check_auto.js --band (28).
+- Live from the test copy: quarters, eighths and sixteenths on the Welcome Booklet's scale pages, Fix notes as a slim strip with the time signature by hand, the bigger page on a computer, and no white strip across the second line on phones.
+- Not live: the page listening by itself while they practice (`AU_LIVE = false` in release/player.html).
+
 ## 28 Dec 2026 · test copy: the phone page
 - A white strip lay across the second line of a scale on phones (live copy too, until the next release): the page-turn cover stayed where the music had been when the homework bar appeared above it. It now follows the music.
 - On a phone the three rhythms share the keys' row as pictures, "Listening" stands beside the instrument's name instead of pushing the page down, and the homework's minutes are no longer cut off beside Change. tools/check_roomy.js (34) looks at phones too.

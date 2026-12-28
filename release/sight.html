@@ -211,7 +211,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.20 · 2026-12-27 21:47 UTC (after 0d215d3)";
+  var SIGHT_VERSION = "v1.22 · 2026-12-28 10:24 UTC (after 48e2688)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -943,7 +943,7 @@
   function startTake() {
     stopHear(); audio(); result = null; paint();
     var go = function () {
-      var s = schedule(false); take = { on: true, raf: 0, frames: [], t0: s.t0, spq: s.spq, cin: s.cin, end: s.end, mode: save.mic && ear.live() ? "mic" : "free" };
+      var s = schedule(false); take = { on: true, raf: 0, frames: [], t0: s.t0, spq: s.spq, cin: s.cin, end: s.end, mode: save.mic && ear.live() ? "mic" : "free" }; if (window.AAM_ACCT) window.AAM_ACCT.busy("sight", "take", take.mode === "free", "free");      // no microphone: the minutes of reading count, and finish the homework (account/header.js)
       tries++; $("play").textContent = "Stop"; $("again").hidden = true; $("skip").hidden = true; $("key").hidden = true;
       if (take.mode === "mic") ear.listen(function (r) { if (take.on) take.frames.push({ t: r.at - LAT - take.t0, ok: r.ok, midi: r.midi, heard: r.heard, rms: r.rms }); });
       try { root.dispatchEvent(new CustomEvent("aam-sight-take", { detail: { t0: s.t0, spq: s.spq, notes: sounding(), below: line.below, ctx: ctx } })); } catch (e) {}
@@ -964,7 +964,7 @@
     if (now > take.end + 0.3) return finish();
     take.raf = requestAnimationFrame(run);
   }
-  function stopTake(silent) {
+  function stopTake(silent) { if (window.AAM_ACCT) window.AAM_ACCT.busy("sight", "take", false);
     if (!take.on) return; take.on = false; cancelAnimationFrame(take.raf); ear.listen(null); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; }
     $("count").hidden = true; cloudOff(); if (ear.live()) ear.rest(); if (silent) { tries = Math.max(0, tries - 1); }
   }
