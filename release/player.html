@@ -730,6 +730,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 @media (max-width: 379px) { #aam-play.one-start .pbar button.play { min-width: 104px; padding: 0 13px 0 9px; gap: 5px; font-size: 17px; } #aam-play.one-start .pbar button.play svg { width: 23px; height: 23px; } }
 @media (max-width: 339px) { #aam-play.one-start .pbar button.play { min-width: 68px; height: 68px; margin-top: -30px; padding: 0; } #aam-play.one-start .pbar button.play svg { width: 28px; height: 28px; } }
 @media (max-height: 430px) { #aam-play.one-start .pbar button.play { height: 58px; margin: -18px 0 -4px; } }      /* a phone on its side: every line of height is music */
+#aam-play.one-start .apply-pill { bottom: calc(100% + 45px); } @media (max-width: 620px) { #aam-play.one-start .apply-pill { bottom: calc(100% + 32px); } } @media (max-height: 430px) { #aam-play.one-start .apply-pill { bottom: calc(100% + 18px); } }      /* "Apply changes" clears the taller button and its collar (28 Dec 2026) */
 @media (prefers-reduced-motion: reduce) { #aam-play.one-start .pbar button.play { transition: none; } }
 #aam-play .music-row [data-r="learn-btn"] { margin-left: auto; } #aam-play .music-row [data-r="learn-btn"] + .chip.next-line, #aam-play .music-row [data-r="learn-btn"]:not([hidden]) ~ .chip.next-line { margin-left: 0; }
 #aam-play .p-met svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -819,6 +820,47 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-insts button { display: flex; align-items: baseline; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--tint); color: var(--ink); text-align: left; }
 #aam-play .k-insts button b { font: 600 18px "Fredoka", var(--display); min-width: 30px; } #aam-play .k-insts button small { font-size: 13px; color: var(--muted); }
 #aam-play .k-insts button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); } #aam-play .k-insts button[aria-pressed="true"] small { color: var(--now-ink); opacity: .85; }
+/* A phone held upright (28 Dec 2026, Alex: "a solution that looks clean, expensive, elegant and premium"): white paper, one line for the title, one for the homework, small buttons for what is on the page, and the
+   music from edge to edge. Nothing has a box unless it can be pressed. One strong color on the page: the big button. */
+#aam-play .pills[hidden], #aam-play:not(.pocket) .pills, #aam-play .psh[hidden] { display: none !important; }
+#aam-play.pocket.is-open { background: #fff; gap: 6px; padding-left: 0; padding-right: 0; --edge: 14px; }
+#aam-play.pocket .head { padding: 0 var(--edge); min-height: 44px; gap: 10px; } #aam-play.pocket .content > .panel:first-child { border: 0; border-radius: 0; padding: 0; background: #fff; gap: 8px; }
+#aam-play.pocket .head h1 { font: 600 var(--t, 19px)/1.25 var(--display) !important; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; display: block; width: fit-content; max-width: 100%; } #aam-play.pocket.long-t .head h1 { white-space: normal; line-height: 1.24 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: balance; } #aam-play.pocket.long-t .head .sub { display: none; }
+#aam-play.pocket .sub, #aam-play.pocket .sub.inst { gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); } #aam-play.pocket .sub .inst-ic { font-size: 17px; color: var(--muted); }
+#aam-play.pocket .head-text:has(> .mic-on:not([hidden]):not(.soft)) > .sub { display: none; } #aam-play.pocket .st-pill { margin-left: 2px; padding: 0 16px 0 4px; border-color: transparent; background-color: transparent; background-position: right 3px center; } #aam-play.pocket .lib { gap: 4px; } #aam-play.pocket .lib-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--ink); } #aam-play.pocket .acct-btn.in { width: 34px; height: 34px; font-size: 15px; margin: 3px; }
+#aam-play.pocket .music-row:not(:has(.fx-hint:not([hidden]))), #aam-play.pocket .kstrip, #aam-play.pocket .key-row > .key { display: none !important; }
+#aam-play.pocket [data-r="hw-bar"] { margin: 0 var(--edge); } #aam-play.pocket .learn-bar { margin: 0 var(--edge); }
+#aam-play.pocket .pills { display: flex; gap: 8px; padding: 0 var(--edge); flex: none; min-width: 0; }
+#aam-play.pocket .pills button { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 40px; padding: 0 13px 0 15px; border-radius: 999px; background: #f0f4f8; color: var(--ink); font: 600 15px/1 var(--body); white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background .12s; } #aam-play.pocket .pills button:active { background: #dfe7ee; }
+#aam-play.pocket .pills span { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; } #aam-play.pocket .pills span i { font-style: normal; } #aam-play.pocket .pills .v { flex: none; width: 11px; height: 8px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #aam-play.pocket .pills svg:not(.v) { height: 19px; width: auto; flex: none; }
+#aam-play.pocket .score, #aam-play.pocket .form { border: 0; border-radius: 0; margin: 0 8px; } #aam-play.pocket .form { padding: 2px 6px; } #aam-play.pocket .kmore { padding: 0 8px; gap: 0; } #aam-play.pocket .kmore button { border: 0; border-top: 1px solid #e8eef4; border-radius: 0; padding: 10px 6px 4px; } #aam-play.pocket .kmore b { color: var(--muted); }
+#aam-play.pocket .key-row { display: flex; align-items: center; gap: 8px; padding: 2px var(--edge) 0; min-height: 44px; flex: none; margin-bottom: 22px; } #aam-play.pocket.is-tight:not(.is-busy):not(.is-take):not(.lie) .key-row { display: flex !important; }
+#aam-play.pocket .key-row > .seg.mode { display: flex; flex: 1 1 0; min-width: 0; margin: 0; padding: 3px; gap: 0; border: 0; border-radius: 12px; background: #eef2f6; overflow: visible; } #aam-play.pocket .key-row > .seg.mode[hidden] { display: none; }
+#aam-play.pocket .key-row > .seg.mode button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: 9.5px; background: none; color: #3d4a56; font: 600 14px/36px var(--body); text-align: center; white-space: nowrap; -webkit-tap-highlight-color: transparent; } #aam-play.pocket .key-row > .seg.mode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 29, .16), 0 0 0 .5px rgba(20, 24, 29, .05); }
+#aam-play.pocket .key-row > .p-hear { width: 42px; height: 42px; border: 0; border-radius: 12px; background: #eef2f6; color: var(--muted); } #aam-play.pocket .key-row > .p-hear[aria-pressed="true"] { background: var(--range); color: var(--accent-text); } #aam-play.pocket .key-row:not(:has(> .seg.mode:not([hidden]))) { justify-content: flex-end; }
+#aam-play.pocket .key-row > .next-line { flex: none; height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: #eef2f6; color: var(--ink); font: 600 14px/42px var(--body); }
+#aam-play.pocket .pbar { box-shadow: none; border-top-color: #e6ecf2; } #aam-play.pocket .pbar .p-bpm, #aam-play.pocket .pbar .p-met, #aam-play.pocket .pbar .p-reps, #aam-play.pocket .pbar .p-gear, #aam-play.pocket .pbar .p-key { border-color: transparent; background: none; color: var(--ink); } #aam-play.pocket .pbar .p-met[aria-pressed="true"] { background: var(--range); color: var(--accent-text); border-color: transparent; } #aam-play.pocket .pbar .p-reps[aria-expanded="true"] { background: var(--range); color: var(--accent-text); }
+#aam-play.pocket.fixing .pills, #aam-play.pocket.is-take .pills, #aam-play.pocket.is-tight.is-busy .pills { display: none !important; }
+#aam-play.pocket.is-learning .pills { display: none !important; } #aam-play.pocket.one-start .apply-pill { bottom: calc(100% + 74px); }      /* Learn: its own line takes their place. "Apply changes" stands clear of Play, Learn and Check me */
+/* on its side: the homework and the small buttons share one row, and Play, Learn and Check me are in the play bar */
+#aam-play.pocket.lie.is-open { --edge: max(14px, env(safe-area-inset-left)); } #aam-play.pocket.lie .content > .panel:first-child { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); gap: 4px 0; } #aam-play.pocket.lie .content > .panel:first-child > * { grid-column: 1 / -1; } #aam-play.pocket.lie .content > .panel:first-child > .score, #aam-play.pocket.lie .content > .panel:first-child > .form { grid-row: 3; height: auto !important; } #aam-play.pocket.lie .content > .panel:first-child > .learn-bar { grid-row: 2; }
+#aam-play.pocket.lie .content > .panel:first-child > [data-r="hw-bar"] { grid-area: 1 / 1; margin-right: 8px !important; } #aam-play.pocket.lie .content > .panel:first-child > .pills { grid-area: 1 / 2; padding-left: 0; align-items: center; } #aam-play.pocket.lie .content > .panel:first-child:not(:has(> [data-r="hw-bar"]:not([hidden]))) > .pills { grid-area: 1 / 1; padding-left: var(--edge); }
+#aam-play.pocket.lie .key-row, #aam-play.pocket.lie .kmore, #aam-play.pocket.lie .tbar { display: none !important; } #aam-play.pocket.lie.is-open { padding-top: calc(8px + env(safe-area-inset-top)) !important; } #aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head { display: none; }
+#aam-play.pocket.lie .pbar .step, #aam-play.pocket.lie .pbar .p-range, #aam-play.pocket.lie .pbar .p-key { display: none; } #aam-play.pocket.lie .pbar { gap: 14px; } #aam-play.pocket.lie .pbar .p-bpm { min-height: 44px; } #aam-play.pocket.lie.one-start .pbar button.play { min-width: 116px; padding: 0 14px 0 10px; } #aam-play.pocket.lie .p-right { gap: 4px; } #aam-play.pocket.lie .p-right > .seg.mode { display: flex; flex: none; flex-wrap: nowrap; margin: 0 auto 0 0; padding: 3px; gap: 0; border: 0; border-radius: 12px; background: #eef2f6; overflow: visible; } #aam-play.pocket.lie .p-right > .seg.mode[hidden] { display: none; }
+#aam-play.pocket.lie .p-right > .seg.mode button { flex: none; height: 36px; padding: 0 7px; border: 0; border-radius: 9.5px; background: none; color: #3d4a56; font: 600 13px/36px var(--body); white-space: nowrap; } #aam-play.pocket.lie .p-right > .seg.mode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 29, .16); } #aam-play.pocket.lie .pbar .p-reps { min-width: 38px; padding: 0 4px; } #aam-play.pocket.lie.one-start .apply-pill { bottom: calc(100% + 18px); }
+/* the sheet */
+#aam-play .psh { position: fixed; inset: 0; z-index: 99994; display: grid; align-items: end; justify-items: center; background: rgba(20, 24, 29, .38); animation: pshIn .2s ease-out; outline: 0; } @keyframes pshIn { from { background: rgba(20, 24, 29, 0); } } @keyframes pshUp { from { transform: translateY(40%); opacity: .4; } }
+#aam-play .psh-c { width: 100%; max-width: 560px; max-height: 82vh; max-height: 82dvh; display: flex; flex-direction: column; background: #fff; border-radius: 22px 22px 0 0; padding: 0 18px calc(18px + env(safe-area-inset-bottom)); animation: pshUp .28s cubic-bezier(.2, .9, .3, 1); } #aam-play .psh-c::before { content: ""; flex: none; width: 38px; height: 5px; border-radius: 3px; background: #d5dde5; margin: 8px auto 0; }
+#aam-play .psh-h { display: flex; align-items: center; justify-content: space-between; min-height: 54px; } #aam-play .psh-h b { font: 600 20px/1.2 var(--display); } #aam-play .psh-h button { min-height: 44px; padding: 0 4px; color: var(--accent-text); font: 600 16px/44px var(--body); }
+#aam-play .psh-b { overflow-y: auto; overscroll-behavior: contain; } #aam-play .psh-p, #aam-play .psh-list { display: grid; gap: 10px; } #aam-play .psh-b p { margin: 8px 0 0; color: var(--muted); font: 500 14px/1.4 var(--body); } #aam-play .psh-list p { margin: 0 0 4px; }
+#aam-play .psh .ks-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; overflow: visible; padding: 0; } #aam-play .psh .ks-keys button { min-width: 0; height: 54px; border: 0; border-radius: 14px; background: #f0f4f8; font: 600 18px/1 var(--body); } #aam-play .psh .ks-keys button[aria-pressed="true"] { background: var(--now); color: #fff; }
+#aam-play .psh .ks-mode { display: flex; padding: 3px; border: 0; border-radius: 12px; background: #eef2f6; } #aam-play .psh .ks-mode button { flex: 1 1 0; min-height: 42px; border-radius: 9.5px; color: #3d4a56; font: 600 14.5px/1 var(--body); } #aam-play .psh .ks-mode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 24, 29, .16); }
+#aam-play .psh .rhy, #aam-play .psh .seg[data-r="views"] { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+#aam-play .psh .rhy button, #aam-play .psh .seg[data-r="views"] button, #aam-play .psh .psh-p > .chip, #aam-play .psh-list button { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: 54px; padding: 8px 18px; border: 0; border-radius: 14px; background: #f0f4f8; color: var(--ink); font: 600 16px/1.3 var(--body); text-align: left; white-space: normal; }
+#aam-play .psh .rhy button span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; } #aam-play .psh .rhy svg { width: 52px; height: 24px; } #aam-play .psh .seg[data-r="views"] .lg, #aam-play .psh .psh-p > .chip .lg { display: inline; } #aam-play .psh .seg[data-r="views"] .sm, #aam-play .psh .psh-p > .chip .sm { display: none; }
+#aam-play .psh .rhy button[aria-pressed="true"], #aam-play .psh .seg[data-r="views"] button[aria-pressed="true"] { background: var(--now); color: #fff; } #aam-play .psh .chip[hidden] { display: none; } #aam-play .psh-list .no { background: none; color: var(--accent-text); justify-content: center; }
+@media (max-width: 359px) { #aam-play.pocket.is-open { --edge: 10px; } #aam-play.pocket .key-row > .seg.mode button { font-size: 13px; padding: 0 3px; } #aam-play.pocket .key-row > .next-line { font-size: 0; width: 42px; padding: 0; text-align: center; } #aam-play.pocket .key-row > .next-line::after { content: "\203A"; font-size: 24px; } #aam-play.pocket .pills button { padding: 0 10px 0 12px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #aam-play .psh, #aam-play .psh-c { animation: none; } }
 /* on a homework line there is one Next, the homework's: the booklet's own took a student to a page that was not homework */
 #aam-play.has-hw .next-line, #aam-play.has-hw [data-r="learn-next"] { display: none !important; }
 /* room to read: see roomLow() */
@@ -994,12 +1036,13 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       </div>
 
       <div class="hw-bar" data-r="hw-bar" hidden></div>
+      <div class="pills" data-r="pills" role="group" aria-label="This page" hidden></div>
       <div class="row music-row" data-r="row-music">
         <b class="ks-now" data-r="ks-now" aria-live="polite" hidden></b>
         <span class="lbl">Music</span>
         <div class="seg" role="group" aria-label="Music on screen" data-r="views"></div>
         <div class="rhy" role="group" aria-label="Rhythm" data-r="rhy" hidden></div>
-        <div class="seg mode" role="group" aria-label="How to practice" data-r="mode" hidden><button data-r="m-play" data-mode="play" aria-pressed="true">Play</button><button data-r="m-learn" data-mode="learn" aria-pressed="false">Learn</button><button data-r="m-check" data-mode="check" aria-pressed="false">Check me</button></div>
+        <div class="seg mode" role="group" aria-label="How to practice" data-r="mode" hidden><button data-r="m-play" data-mode="play" aria-pressed="true">Play</button><button data-r="m-learn" data-mode="learn" aria-pressed="false">Learn</button><button data-r="m-check" data-mode="check" aria-pressed="false">Test</button></div>
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
         <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
         <button class="chip" data-r="fix-btn" hidden><span class="lg">Fix notes</span><span class="sm">Fix</span></button>
@@ -1136,6 +1179,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     </div>
     <div class="backdrop" data-r="backdrop"></div>
     <!-- key and instrument: what key the band plays in, and what key you read in -->
+    <div class="psh" data-r="psh" hidden role="dialog" aria-modal="true" aria-labelledby="aam-psh-t" tabindex="-1"><div class="psh-c"><div class="psh-h"><b id="aam-psh-t" data-r="psh-t"></b><button type="button" data-r="psh-x">Done</button></div><div class="psh-b" data-r="psh-b"></div></div></div>
     <div class="kdlg" data-r="kdlg" hidden role="dialog" aria-label="Key and instrument">
       <div class="kcard">
         <div class="khead"><h2>Key</h2><button class="btn-done" data-r="k-close">Done</button></div>
@@ -1260,7 +1304,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.22 · 2026-12-28 10:24 UTC (after 48e2688)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.23 · 2026-12-28 13:27 UTC (after 7e3df03)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -3167,7 +3211,7 @@ function aamBoot(TUNE) {
     var n = 1; while (need(n + 1) <= vh) n++;
     var s = vh / need(n + 1) * 0.985;
     var minS = Math.min(0.86, Math.max(0.72, 1 / k));       // big screens draw the music large, so there it may shrink further for one more line
-    if (s >= minS && s < 1) { score.style.paddingLeft = score.style.paddingRight = (Math.ceil((cw * (1 - s) / 2 + 2) / 3) * 3) + "px"; return null; }   // in 3px steps, so tabs that differ by a hair match
+    if (n < staffTops.length && s >= minS && s < 1) { score.style.paddingLeft = score.style.paddingRight = (Math.ceil((cw * (1 - s) / 2 + 2) / 3) * 3) + "px"; return null; }   // in 3px steps, so tabs that differ by a hair match. Only when there is another line: a tune that fits already was drawn smaller for nothing (28 Dec 2026)
     if (n < 2) return null;
     var want = (vh - 8 - first) / (n - 1) / k;
     return { sep: base.sep, sys: base.sys, P: Math.floor(Math.min(want, base.P * 1.3)), tail: base.tail };
@@ -3608,11 +3652,12 @@ function aamBoot(TUNE) {
     return { rh: rh, abc: { rh: out, marks: marks } };
   }
   function rhythmShow() { [].forEach.call($("rhy").children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === rhy.n)); }); }
+  var rhyPlace = function () {};
   (function () {
     if (!rhy.can) return; var box = $("rhy"), row = $("row-music"), small = window.matchMedia("(max-width: 700px)"), heads = function (k) { var o = "", w = k === 1 ? 14 : 8 + (k - 1) * 11, i; for (i = 0; i < k; i++) o += '<ellipse cx="' + (4.6 + i * 11) + '" cy="18.600" rx="4.100" ry="3" transform="rotate(-20 ' + (4.6 + i * 11) + ' 18.600)"/><path d="M' + (7.9 + i * 11) + ' 18V3.500h1.500V18z"/>'; if (k > 1) o += '<path d="M7.900 3h' + ((k - 1) * 11 + 1.5) + 'v3.400H7.900z"/>'; if (k > 2) o += '<path d="M7.900 8h' + ((k - 1) * 11 + 1.5) + 'v3.200H7.900z"/>'; return '<svg viewBox="0 0 ' + (w + 3) + ' 23" height="20" width="' + Math.round((w + 3) * 20 / 23) + '" fill="currentColor" aria-hidden="true">' + o + "</svg>"; };
     box.innerHTML = [[1, "Quarters"], [2, "Eighths"], [4, "Sixteenths"]].map(function (x) { return '<button type="button" data-n="' + x[0] + '" aria-label="' + x[1].replace(/s$/, "") + ' notes">' + heads(x[0]) + "<span>" + x[1] + "</span></button>"; }).join("");
     [].forEach.call(box.children, function (b) { b.onclick = function () { var n = +b.getAttribute("data-n"); if (n === rhy.n) return; rhythmSet(n); AAM_TRACK.event("aam_rhythm", { tune: TUNE.slug, notes: n * 4 }); try { sessionStorage.setItem("aam-rhythm", TUNE.slug + "|" + n); } catch (e) {} }; });
-    var place = function () { var ks = $("ks-keys"), strip = ks && ks.parentNode; if (small.matches && strip && FIXED_KEY !== true && TUNE.keys !== "off") strip.insertBefore(box, ks); else if (small.matches) row.parentNode.insertBefore(box, row.nextSibling); else if (box.parentNode !== row) row.insertBefore(box, $("mode").parentNode === row ? $("mode") : null); }; place(); (small.addEventListener ? small.addEventListener.bind(small, "change") : small.addListener.bind(small))(place);
+    var place = rhyPlace = function () { if (window.AAM_POCKET && window.AAM_POCKET.on()) return; var ks = $("ks-keys"), strip = ks && ks.parentNode; if (small.matches && strip && FIXED_KEY !== true && TUNE.keys !== "off") strip.insertBefore(box, ks); else if (small.matches) row.parentNode.insertBefore(box, row.nextSibling); else if (box.parentNode !== row) row.insertBefore(box, $("mode").parentNode === row ? $("mode") : null); }; place(); (small.addEventListener ? small.addEventListener.bind(small, "change") : small.addListener.bind(small))(place);
     box.hidden = false; root.classList.add("has-rhy"); rhythmShow();
   })();
   // ---------- a computer: the rows above the music move where there is room (see .roomy)
@@ -3685,6 +3730,48 @@ function aamBoot(TUNE) {
       var plainKey = function (x) { var m = /^([a-g])([b♭]|[s#♯])?/.exec(String(x).toLowerCase()); return m ? (({ c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 })[m[1]] + (!m[2] ? 0 : /[b♭]/.test(m[2]) ? 11 : 1)) % 12 : -1; };
       order.forEach(function (k) { if (plainKey(nameAt(k)) === plainKey(want)) { go(k); state.cycle = 0; state.reps = 4; cycleLabel(); applyRange(null); sync(); } });
     };
+  })();
+  // ---------- a phone held upright (28 Dec 2026, Alex: "clean, expensive, elegant and premium like an Apple product"). The page is the title, the homework in one line, at most three small
+  // buttons that say what is on the page, and the music. What they change opens in a sheet from below; Play, Learn and Check me stand right above the big button they change. The real
+  // buttons are moved, never copied, so everything they do is the same as on a computer. tools/audit_phone.js counts what can be pressed; tools/check_pocket.js
+  (function () {
+    if (window.AAM_DEMO || !ONE_START) return; var fits = window.matchMedia("(max-width: 700px), (max-width: 960px) and (max-height: 430px)"), pr = root.querySelector(".p-right"), on = false, pills = $("pills"), sh = $("psh"), body = $("psh-b"), store = document.createElement("div"), held = [], back = null, now = "", up = false, kr = root.querySelector(".key-row"), nx = null;
+    store.hidden = true; root.appendChild(store); var CH = '<svg class="v" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.800L6 6.200l4.500-4.400"/></svg>';
+    var move = function (el, to, first) { if (!el) return; var m = document.createComment("place"); el.parentNode.insertBefore(m, el); to.insertBefore(el, first || null); held.push([el, m, to]); };
+    var part = function (id, title, note) { var d = document.createElement("div"); d.className = "psh-p"; d.setAttribute("data-s", id); d._t = title; store.appendChild(d); return d; };
+    var S = { key: part("key", "Key"), rhythm: part("rhythm", "Rhythm"), page: part("page", "Page"), edit: part("edit", "Edit this scan") }, after = document.createElement("p"); after.textContent = "After each time through";
+    function close(quiet) { if (sh.hidden) return; sh.hidden = true; now = ""; [].slice.call(body.children).forEach(function (c) { if (c.classList.contains("psh-p")) store.appendChild(c); else c.remove(); }); if (back && back.isConnected && !quiet) back.focus({ preventScroll: true }); back = null; }
+    function show(title, node, id) { close(true); back = document.activeElement; now = id || "x"; $("psh-t").textContent = title; $("psh-x").textContent = id ? "Done" : "Close"; body.appendChild(node); body.scrollTop = 0; sh.hidden = false; sh.focus({ preventScroll: true }); AAM_TRACK.event("aam_phone_sheet", { sheet: id || "homework" }); }
+    var shown = function (el) { return !!el && !el.hidden; }, txt = function (el) { return (el ? el.textContent : "").trim(); };
+    function paint() {
+      if (!on) return; var l = [], v = $("views").querySelector('[aria-pressed="true"]'), r = $("rhy").querySelector('[aria-pressed="true"]'), f = shown($("fix-btn")), c = shown($("ch-btn"));
+      if (!$("kstrip").hidden && $("ks-keys").children.length) l.push(["key", "<span>" + $("ks-now").innerHTML + "</span>", "Key: " + txt($("ks-now"))]);
+      if (!$("views").hidden && $("views").children.length > 1) l.push(["page", "<span>" + esc(txt(v && v.querySelector(".lg")) || "Page") + "</span>", "Page: " + txt(v && v.querySelector(".lg"))]);
+      if (!$("rhy").hidden && r) l.push(["rhythm", r.querySelector("svg").outerHTML, "Rhythm: " + r.getAttribute("aria-label")]);
+      if (f || c) l.push(["edit", "<span>Edit</span>", "Fix notes, chords and repeats"]);
+      var h = l.map(function (x) { return '<button type="button" data-p="' + x[0] + '" aria-haspopup="dialog" aria-label="' + esc(x[2]) + '">' + x[1] + CH + "</button>"; }).join(""); if (pills._h !== h) { var foc = document.activeElement && pills.contains(document.activeElement) ? document.activeElement.getAttribute("data-p") : ""; pills._h = h; pills.innerHTML = h; if (foc && pills.querySelector('[data-p="' + foc + '"]')) pills.querySelector('[data-p="' + foc + '"]').focus({ preventScroll: true }); }
+      pills.hidden = !l.length; head();
+    }
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+    function head() {                                        // the title on one line when it fits at 15 pixels or more, else on two small ones (then the line under it gives way)
+      var t = $("title"), b = t.parentNode; if (!on) { root.classList.remove("long-t"); t.style.removeProperty("--t"); return; }
+      var k = t.textContent + "|" + b.clientWidth; if (head.k === k || !b.clientWidth) return; head.k = k; root.classList.remove("long-t"); var z = 19; for (; z >= 15; z--) { t.style.setProperty("--t", z + "px"); if (t.scrollWidth <= t.clientWidth + 1) return; } root.classList.add("long-t"); t.style.setProperty("--t", "15.5px");
+    }
+    pills.onclick = function (e) { var b = e.target.closest("[data-p]"), k = b && b.getAttribute("data-p"); if (!k) return; if (k === "edit" && shown($("fix-btn")) !== shown($("ch-btn"))) { (shown($("fix-btn")) ? $("fix-btn") : $("ch-btn")).click(); return; } show(S[k]._t, S[k], k); };
+    $("psh-x").onclick = function () { close(); }; sh.onclick = function (e) { if (e.target === sh) return close(); var b = e.target.closest("button"); if (b && now !== "x" && body.contains(b) && !b.closest(".ks-mode")) setTimeout(close, now === "edit" ? 0 : 140); };      // one choice, and back to the music
+    sh.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); return close(); } if (e.key !== "Tab") return; var f = [].filter.call(sh.querySelectorAll("button"), function (b) { return b.offsetParent; }), a = document.activeElement; if (!f.length) return; if (e.shiftKey && (a === f[0] || a === sh)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } });
+    var later = 0, soon = function () { if (!later) later = requestAnimationFrame(function () { later = 0; paint(); }); };
+    [$("ks-now"), $("views"), $("rhy"), $("fix-btn"), $("ch-btn"), $("kstrip"), $("title")].forEach(function (el) { new MutationObserver(soon).observe(el, { attributes: true, attributeFilter: ["hidden", "aria-pressed"], childList: true, characterData: true, subtree: true }); });
+    var lay = function () { var lie = on && window.innerHeight < 431; root.classList.toggle("lie", lie); if (!on) return; var m = $("mode"), to = lie ? pr : kr; if (m.parentNode !== to) to.insertBefore(m, to.firstChild); };      // on its side: Play, Learn and Check me stand in the play bar, every line of height is music
+    window.addEventListener("resize", function () { head.k = ""; lay(); soon(); });
+    function turn() {
+      var want = fits.matches; if (want === on) return; on = want; close(true); root.classList.toggle("pocket", on);
+      if (on) { move($("ks-keys"), S.key); S.key.appendChild(after); move($("ks-mode"), S.key); move($("rhy"), S.rhythm); move($("views"), S.page); move($("fix-btn"), S.edit); move($("ch-btn"), S.edit); move($("mode"), kr, kr.firstChild); nx = nx || root.querySelector(".next-line"); if (nx) move(nx, kr); lay(); paint(); }
+      else { held.reverse().forEach(function (x) { if (x[0].parentNode === x[2] || x[0] === $("mode")) x[1].parentNode.insertBefore(x[0], x[1]); x[1].remove(); }); held = []; pills.hidden = true; lay(); head(); rhyPlace(); if (window.AAM_ROOMY) window.AAM_ROOMY(); }
+      if (up) { window.dispatchEvent(new CustomEvent("aam-pocket")); perShown = 0; drawScore(); }      // the first time the page draws itself a moment later
+    }
+    window.AAM_POCKET = { on: function () { return on; }, show: show, close: close, next: function (b) { nx = b; if (on && b.parentNode !== kr) move(b, kr); }, printed: function () { return !rhy.can || rhy.n === rhy.base; } };
+    (fits.addEventListener ? fits.addEventListener.bind(fits, "change") : fits.addListener.bind(fits))(turn); turn(); up = true;
   })();
   function label() {
     var s = TUNE.sections.filter(function (x) { return x.id === state.demo; })[0];
@@ -7235,8 +7322,8 @@ function aamLibrary() {
     if (kind === "scan") steps = [[['[data-r="p-play"]', '[data-r="play"]'], "This is your piece. Tap <b>Play</b> to hear how it goes."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Too fast? Bring the <b>speed</b> down, then raise it a little each day."],
                  [[ONE_START ? '[data-r="m-learn"]' : '[data-r="learn-btn"]'], "<b>" + (ONE_START ? "Learn" : "Learn the notes") + "</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
-                 [[ONE_START ? '[data-r="m-check"]' : '[data-r="pt-btn"]'], ONE_START ? "<b>Check me</b> records you and shows how much of the piece you got right." : "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
-                 [['[data-r="fix-btn"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
+                 [[ONE_START ? '[data-r="m-check"]' : '[data-r="pt-btn"]'], ONE_START ? "<b>Test</b> records you and shows how much of the piece you got right." : "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
+                 [['[data-r="fix-btn"]', '[data-p="edit"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
     if (force) steps.splice(3, 0, [['[data-r="score"]', '[data-r="form"]'], "Tap a <b>bar</b> to start there. To loop a part, press and hold its first bar, then slide to its last."]);      // asked for in the settings: where the looping help used to be
     steps = steps.map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });
     if (!steps.length) return;
@@ -7277,7 +7364,7 @@ function aamLibrary() {
     html += '<p class="toc-none" hidden>Nothing matches. Try a number, or part of a name.</p>';
     var i = order.indexOf(slug), foot = "";
     foot += '<div class="toc-nav"><button data-go="' + esc(order[i - 1] || "") + '"' + (i > 0 ? "" : " disabled") + '>‹ Previous</button><button data-go="' + esc(order[i + 1] || "") + '"' + (i < order.length - 1 ? "" : " disabled") + ">Next ›</button></div>";
-    if (!nb) { var mrow = root.querySelector(".music-row"); if (mrow) { nb = document.createElement("button"); nb.className = "chip next-line"; nb.setAttribute("data-r", "next-line"); nb.textContent = "Next ›"; nb.hidden = true; mrow.appendChild(nb); if (window.AAM_ROOMY) window.AAM_ROOMY(); } }
+    if (!nb) { var mrow = root.querySelector(".music-row"); if (mrow) { nb = document.createElement("button"); nb.className = "chip next-line"; nb.setAttribute("data-r", "next-line"); nb.textContent = "Next ›"; nb.hidden = true; mrow.appendChild(nb); if (window.AAM_ROOMY) window.AAM_ROOMY(); if (window.AAM_POCKET) window.AAM_POCKET.next(nb); } }
     if (nb && order[i + 1]) { nb.hidden = false; nb.setAttribute("aria-label", "Next line in the booklet"); nb.onclick = function () { AAM_TRACK.event("aam_next_line", { pdf: p.id }); go(order[i + 1]); }; }
     var top = "";                                        // the booklet's PDF comes first: nobody should have to look for it
     if (p.file && !DEMO) top += '<div class="toc-dl"><button data-dl="1">Download the booklet (PDF)<small>' + esc(p.file.edition + " · " + (p.file.size / 1048576).toFixed(1) + " MB") + '</small></button><small class="toc-dl-msg" aria-live="polite"></small><button class="toc-next" data-next="1">Now play along ›</button><button class="toc-all" data-all="1">See every line in the booklet</button></div>';
@@ -7349,6 +7436,12 @@ function aamLibrary() {
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
         var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
+        var P = window.AAM_POCKET && window.AAM_POCKET.on() ? window.AAM_POCKET : null;
+        if (r.ask && P) {                                    // a phone: one quiet line; the lines to choose from are in the sheet
+          bar.className = "aam-hwb slim q"; A.hw.css(); var qb = document.createElement("button"), pickLine = function (i) { P.close(); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; qb.type = "button"; qb.className = "t"; qb.setAttribute("aria-haspopup", "dialog"); qb.innerHTML = '<span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="r0" cx="18" cy="18" r="15.500"/></svg><b>?</b></span><span class="w"><span class="p">Is this your homework?</span><span class="s"><span>Choose the line and your minutes count</span></span></span><span class="ch" aria-hidden="true"></span>';
+          qb.onclick = function () { var l = document.createElement("div"); l.className = "psh-list"; l.innerHTML = "<p>Your minutes on it count for that line, also the ones from before.</p>" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '<button type="button" class="no" data-i="-1">Not homework</button>'; [].forEach.call(l.querySelectorAll("button"), function (b) { b.onclick = function () { pickLine(+b.getAttribute("data-i")); }; }); P.show("Which homework is this?", l); };
+          bar.appendChild(qb); return;
+        }
         if (r.ask) {
           bar.classList.add("ask"); bar.innerHTML = "<p>" + (slug.charAt(0) === "~" ? "Which homework is this piece? Your minutes on it count for that line, also the ones from before." : "Is this homework? Pick the line and your minutes count for it.") + "</p><div class=\"l\">" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '</div><button type="button" data-i="-1">Not homework</button>';
           [].forEach.call(bar.querySelectorAll("button"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-i"); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; });
@@ -7356,12 +7449,13 @@ function aamLibrary() {
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
         if (C && C.can()) window.AAM_ASK = function () { ask(r.i); };
-        A.hw.bar(bar, r.i, { extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
+        A.hw.bar(bar, r.i, { slim: !!P, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
         if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
         if (C && C.auto && C.can()) { C.auto.here(true); if (!asked && C.auto.can() && A.hw.listen) { asked = true; A.hw.listen({ pref: C.auto.pref, set: C.auto.set }); } }
       }, opened = -1, asked = false;
       var ask = function (i) { A.hw.pick(i, { rec: function () { window.AAM_CHECK.rec(); }, band: function () { window.AAM_CHECK.band(); }, practice: window.AAM_CHECK.practice }); };      // Check me: the pop-up is in account/header.js
+      window.addEventListener("aam-pocket", draw);         // the phone was turned
       var line = function (name) { var r = A.hw.open(name, ""); return r && r.i >= 0 ? r.i : -1; };
       window.addEventListener("aam-heard", function (e) { var i = line(e.detail.name); if (i >= 0) A.hw.hear(i, e.detail.secs); else if (A.hw.loose) A.hw.loose(e.detail.name, e.detail.secs, true); });
       window.addEventListener("aam-take", function (e) {

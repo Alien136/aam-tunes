@@ -7,13 +7,14 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-## 28 Dec 2026 · test copy: the phone's song page, redesigned
+## 28 Dec 2026 · v1.23, live: the phone's song page, redesigned, and Test
 - Alex: "Audit all the homework's and how many buttons we could ever possibly have we need to find a solution that looks clean, expensive, elegant and premium like an Apple product and app." The audit (tools/audit_phone.js, 18 pages: every kind of homework on every kind of page): a scale with a goal speed showed 31 buttons at once, 23 of them above the music, which began at 299 of 780 pixels.
 - Now the page is the title, the homework in one line with a ring that fills with today's minutes, at most three small buttons (key, rhythm, page, or Edit on a scan), and the music from edge to edge. What they change opens in a sheet from below. Play, Learn and Check me stand above the big button, as on the computer; the second Check me is gone. 15 buttons at the most, 6 above the music, which begins at 166.
 - Tapping the homework opens the list with this line on top: its speeds, Check me (or Practice without a microphone), and "This is not that homework" on a scan.
-- A phone on its side (live copy too, until this ships): Play, Learn and Check me were missing and Check me hung out of its card. They stand in the play bar now, and a line of music that was hidden there while the band played is visible.
+- A phone on its side (live until v1.22): Play, Learn and Check me were missing and Check me hung out of its card. They stand in the play bar now, and a line of music that was hidden there while the band played is visible.
 - A tune that fits the page was drawn smaller for nothing on phones. Full size now.
 - "Check me" is called "Test" everywhere students read it (Alex, 28 Dec: "instead of \"check me\" can we call it \"test\""). In the code it is still `check`. At the ship, the words on /practice-apps/ change too (site/drafts/make_apps_page.py).
+- "Apply changes" no longer sits on the bigger Play button (live since v1.20).
 - New check: tools/check_pocket.js (56). The older checks that press the wide rows run at tablet width.
 
 ## 28 Dec 2026 · v1.22, live: homework without a microphone, rhythms, Fix notes, a bigger page

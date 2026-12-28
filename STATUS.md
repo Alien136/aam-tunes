@@ -4,7 +4,7 @@
 - **LIVE, v1.21**: sounds on a slow line (`sndFetch`, `sndEarly`, `standIn`; the browser store "aam-sounds"), practice without a microphone (`hwBand`, how "band"), no scanned note is dropped (`TUNE.longs`, `barLen`), a block of rests at the start shows.
 - **LIVE, v1.22** (28 Dec, Alex: "Let's ship the others with one addition"): practice without a microphone as a choice (`hwNoMic`, `aam-nomic`, `AAM_CHECK.practice`, `hwFree` for sight-reading), the rhythm picker (`rhy`, `rhythmSet`; speeds count in printed eighths), Fix notes as a slim strip with the time signature by hand (`b.mx`), the computer page (`.roomy`), the white strip on phones (`coverRO`).
 - **TEST COPY**: listening while they practice (`au*`, `aam-auto`, tools/check_auto.js). release/player.html has `AU_LIVE = false`; take that line out when he says ship. Not tried with a real saxophone, AirPods or an iPhone.
-- **TEST COPY, waits for Alex's "ship"**: the phone's song page (`.pocket`, `.lie` on its side, `AAM_POCKET`, `.psh` sheet, `hwSlim` and `hwCur` in account/header.js). 700 px and narrower, or on its side up to 960 px; the real buttons are moved, never copied. tools/audit_phone.js, tools/check_pocket.js.
+- **LIVE, v1.23** (28 Dec, Alex: "ship it"): Test instead of Check me, and the phone's song page (`.pocket`, `.lie` on its side, `AAM_POCKET`, `.psh` sheet, `hwSlim` and `hwCur` in account/header.js). 700 px and narrower, or on its side up to 960 px; the real buttons are moved, never copied. tools/audit_phone.js, tools/check_pocket.js.
 - Next: faster page opening on slow laptops; the scanner read this Chaconne in 4/4 on the first try (no photo to look at yet).
 
 ## My students, Keep / New goal / Drop: LIVE (27 Dec 2026)
