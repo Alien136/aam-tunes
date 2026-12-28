@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.25.1, 28 Dec 2026, live: nothing above the music in a test, and My account fits a phone
+- Changed: the line above the music in Test ("Two bars of count-in, then play to the end ...") is gone, before and during a test. The space belongs to the music. The bar comes back for the result, and only when there is a problem to tell (no microphone sound). "Test with: The band / Metronome" and "Microphone not working?" are in the settings, under Listening.
+- Changed: My account fits one phone screen, down to the bottom lines of Sight-reading and My music (measured on an iPhone in Chrome: 393 x 536 px between the bars). With homework the row Theory / Ear / Reading goes, because the cards under it say the same.
+- Changed: the Sight-reading card says "Read a line" until a line is read today, then "Done today".
+
 ## v1.25, 28 Dec 2026, live: tips while a page is read, shorter rests, homework as a letter, reading basics
 - Added: while a scanned page is read, a picture and one thing to know about music (12 of them: theory, rhythm, jazz, history). They change every 15 seconds, a tap shows the next. "Keep this page open" stays on the screen.
 - Added: Shorten rests on a scan (Edit on a phone). Each long rest is played whole, cut to its last two bars, or left out, and can be brought back. A page added later keeps the choice.

@@ -332,9 +332,9 @@
 #aam-play .chp .fx-row.ch-road { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #aam-play .chp .ch-road button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 #aam-play .chp .ch-signs { margin-top: 6px; }
-#aam-play .pt-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; margin: 0 0 8px; border-radius: 14px; background: var(--tint, #e8f4fe); } #aam-play .pt-idle[hidden], #aam-play .pt-idle [hidden] { display: none; } #aam-play .pt-idle p { margin: 0; flex: 1 1 260px; font: 600 14px/1.4 var(--body); color: var(--ink); }
-#aam-play .pti-ways { display: inline-flex; border-radius: 999px; background: #fff; padding: 3px; } #aam-play .pti-ways button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 600 14px/1 var(--body); white-space: nowrap; } #aam-play .pti-ways button[aria-pressed="true"] { background: #0b74ba; color: #fff; }
-#aam-play .pti-mic { border: 0; background: none; color: var(--accent-text); font: 600 14px/1 var(--body); min-height: 40px; padding: 0; } @media (max-width: 700px) { #aam-play .pt-idle { margin: 0 14px 6px; } #aam-play .pt-idle p { flex-basis: 100%; } }
+#aam-play .set-row.set-test[hidden] { display: none; } #aam-play .test-w { display: flex; align-items: center; justify-content: space-between; gap: 12px; } #aam-play .test-w b { font: inherit; }
+#aam-play .pti-ways { display: inline-flex; border-radius: 999px; background: #e9eef3; padding: 3px; flex: none; } #aam-play .pti-ways button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 600 14px/1 var(--body); white-space: nowrap; } #aam-play .pti-ways button[aria-pressed="true"] { background: #0b74ba; color: #fff; }
+#aam-play .pti-mic { color: var(--accent-text); }
 #aam-play .rs-list { display: grid; gap: 14px; max-height: 46vh; overflow-y: auto; margin: 4px 0 16px; } #aam-play .rs-row b { display: block; font-size: 16px; } #aam-play .rs-row small { color: var(--muted); font-size: 14px; }
 #aam-play .rs-row div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; } #aam-play .rs-row button { min-height: 46px; border-radius: 12px; border: 1.5px solid var(--line, #d5e0ea); background: #fff; color: #15181d; font: 600 15px/1.2 var(--body); text-align: center; justify-content: center; padding: 4px 6px; }
 #aam-play .rs-row button[aria-pressed="true"] { border-color: #0b74ba; background: #e8f4fe; color: #0b5c94; } #aam-play .rs-go { width: 100%; min-height: 50px; border: 0; border-radius: 25px; background: #0b74ba; color: #fff; font: 700 17px/1 var(--body); text-align: center; justify-content: center; } #aam-play .rs-card .btn-done { background: none; min-height: 44px; color: var(--accent-text); box-shadow: none; }
@@ -1063,6 +1063,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <button class="chip" data-r="learn-lvl" hidden>Level: Forgiving</button>
           <label class="chip tune-w" data-r="tune-w"><span><b>Tuning</b><output data-r="tune-w-o"></output></span><input type="range" min="1" max="5" step="1" data-r="tune-w-i" aria-label="How close to in tune a note must be"><small data-r="tune-w-t"></small></label>
           <label class="chip tune-w" data-r="mark-w"><span><b>Test marking</b><output data-r="mark-w-o"></output></span><input type="range" min="0" max="3" step="1" data-r="mark-w-i" aria-label="How strict a test is"><small data-r="mark-w-t"></small></label>
+          <div class="chip test-w" data-r="test-w"><b>Test with</b><span class="pti-ways" data-r="pti-ways" role="group" aria-label="What plays with you in a test"><button type="button" data-way="band">The band</button><button type="button" data-way="click">Metronome</button></span></div>
+          <button type="button" class="chip pti-mic" data-r="pti-mic" hidden>Microphone not working?</button>
           <button class="chip" data-r="auto-btn" aria-pressed="false" hidden>Listen while I practice: off</button>
           <button class="chip" data-r="letters" hidden>Note letters: off</button>
           <button class="chip" data-r="tuner-btn" aria-haspopup="dialog">Tuner</button>
@@ -1085,7 +1087,6 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <span class="fx-hint" data-r="fx-hint" hidden>Fixing notes: tap any bar to open it below</span>
       </div>
       <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
-      <div class="pt-idle" data-r="pt-idle" hidden><p data-r="pti-t"></p><div class="pti-ways" data-r="pti-ways" role="group" aria-label="What plays with you"><button type="button" data-way="band">With the band</button><button type="button" data-way="click">Just the metronome</button></div><button type="button" class="pti-mic" data-r="pti-mic" hidden>Microphone not working?</button></div>
       <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-stop" class="go" hidden>Stop</button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i><span data-r="pt-kg">In time</span></span><span><i class="a"></i><span data-r="pt-ka">Early or late</span></span><span><i class="r"></i>Wrong or not heard</span><span>Tap a colored note to see what happened. <span data-r="pt-kl"></span></span></div></div>
       <div class="learn-bar asg-bar" data-r="asg-bar" hidden><b data-r="asg-msg"></b><span><button data-r="asg-go">Start</button><button data-r="asg-close">Close</button></span></div>
 
@@ -1349,7 +1350,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.25 · 2026-12-28 20:35 UTC (after 93c83e7)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.25.1 · 2026-12-28 23:04 UTC (after c4f4c39)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -2969,23 +2970,23 @@ function aamBoot(TUNE) {
   // A finished test left its colors and its score on the page when the student went on to Play or Learn (28 Dec 2026, Alex, in a lesson): choosing anything else puts the page back to normal.
   function ptLeave() { if (pt.tail) pt.tail(); if (pt.on) { pt.cut = true; stop(); } if (rc.on) rcStop(true); if (!$("pt-bar").hidden || pt.res) ptClear(); }
   function ptWay(v) { if (v) { try { localStorage.setItem("aam-test-way", v); } catch (e) {} } var w = "band"; try { w = localStorage.getItem("aam-test-way") || "band"; } catch (e) {} return STYLE !== "swing" || w === "click" ? "click" : "band"; }
+  function ptTell(m) { $("pt-msg").textContent = m; if ($("pt-bar").hidden) { $("pt-bar").hidden = false; perShown = 0; drawScore(); } }
   function ptStart(way) {                                  // way: "band" or "click" (only the metronome). The page moves by itself in both (28 Dec 2026)
     if (!ptCan() || !window.Tone) return; pt.way = STYLE !== "swing" ? "click" : way === "band" || way === "click" ? way : ptWay();
     if (pt.tail) pt.tail(); learnStop(); if (state.playing) stop();
     if (pt.res) ptClear();
     pt.keep = { hear: state.hear, countin: state.countin, reps: state.reps, met: [met.on, met.only] };
     try { Tone.start(); } catch (e) {}
-    $("pt-bar").hidden = false; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");
-    $("pt-msg").textContent = "Starting the microphone…"; perShown = 0; drawScore();
-    micOpen("band", function (m) { $("pt-msg").textContent = m; }).then(function () {
+    $("pt-msg").textContent = ""; ptButtons(false); $("pt-btn").setAttribute("aria-pressed", "true");      // no line above the music while it runs: the big button says Stop and the count-in counts. It comes when there is something to say
+    micOpen("band", ptTell).then(function () {
       roomTake(true); pt.on = true; $("pt-stop").hidden = false; $("pt-close").hidden = true; pt.frames = []; pt.key = keyState.key; pt.view = state.view; pt.lastTick = 0; pt.blob = null;
       recMedia(); pt.t0 = Date.now(); pt.mode = "band"; pt.live = [];
       state.hear = false; syncDemo(); state.countin = true; state.reps = 1; if (pt.way === "click") { met.on = true; met.only = STYLE === "swing"; metApply(); }          // just the student, once through, after two bars of count-in
       ear.off(ptHear); ear.on(ptHear);
-      $("pt-msg").textContent = (keyWord() ? keyWord() + ": count-in" : "Two bars of count-in") + ", then play.";
+      if (keyWord()) ptTell(keyWord() + ": count-in, then play."); else if (!$("pt-bar").hidden) { $("pt-bar").hidden = true; perShown = 0; drawScore(); }
       $("play").onclick();
       AAM_TRACK.event("aam_playthrough_start", { tune: TUNE.slug, instrument: TUNE.instrument || "" });
-    }).catch(function (e) { if (e === MIC_OFF) return; roomTake(false); $("pt-msg").textContent = micWhy(e); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); pt.mode = "band"; $("pt-again").hidden = false; micHelp(e, "band"); });
+    }).catch(function (e) { if (e === MIC_OFF) return; roomTake(false); ptTell(micWhy(e)); $("pt-btn").setAttribute("aria-pressed", "false"); ptButtons(false); pt.mode = "band"; $("pt-again").hidden = false; micHelp(e, "band"); });
   }
   function ptFinish() {                                   // the band has stopped. A student who is behind it and still playing is heard to the end of the line
     if (pt.tail) return;
@@ -2993,14 +2994,14 @@ function aamBoot(TUNE) {
     if (pt.cut || lately < 3 || !ear.stream()) { pt.cut = false; return ptDone(); }
     var quiet = 0, t0 = Date.now(), over = false, done = function () { if (over) return; over = true; clearInterval(w); ear.off(tail); $("pt-stop").hidden = true; pt.tail = null; ptDone(); };
     var tail = function (r) { pt.live.push({ t: (Date.now() - pt.t0) / 1000, m: r.ok ? r.midi : null, r: r.rms }); if (r.ok) quiet = 0; else quiet = quiet || Date.now(); };
-    ear.on(tail); ear.off(ptHear); pt.tail = done; $("pt-stop").hidden = false; $("pt-msg").textContent = "The band is done. Keep going to the end.";
+    ear.on(tail); ear.off(ptHear); pt.tail = done; $("pt-stop").hidden = false; ptTell("Keep going to the end.");
     var w = setInterval(function () { if ((quiet && Date.now() - quiet > 1300) || Date.now() - t0 > 30000 || state.playing || !ear.stream()) done(); }, 200);
   }
   function ptDone() {
     pt.on = false; ear.off(ptHear); $("pt-stop").hidden = true; $("pt-close").hidden = false; roomTake(false);
     var ready = recStop(), secs = (Date.now() - pt.t0) / 1000 - 8 * 60 / Tone.Transport.bpm.value;
     if (pt.keep) { state.hear = pt.keep.hear; state.countin = pt.keep.countin; state.reps = pt.keep.reps; met.on = pt.keep.met[0]; met.only = pt.keep.met[1]; metApply(); pt.keep = null; syncDemo(); }
-    pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
+    $("pt-bar").hidden = false; perShown = 0; drawScore(); pt.res = ptGrade(); $("pt-btn").setAttribute("aria-pressed", "false");
     var gen = pt.gen, live = pt.res, right = live ? live.score : 0;      // the score with its rhythm. Until 28 Dec 2026 homework got the notes alone, so late notes counted in full
     ready.then(function () { return takeRead(pt.blob, pt.live); }).then(function (res) {      // then the recording is read too: a student who kept a steady speed of their own, not the one set, is marked at that speed
       var gone = pt.gen !== gen; if (!res || pt.on || rc.on || !gone && pt.res !== live) return;
@@ -4514,13 +4515,11 @@ function aamBoot(TUNE) {
     $("mode").hidden = !modeCan("learn") && !modeCan("check"); [].forEach.call($("mode").querySelectorAll("button"), function (x) { var k = x.getAttribute("data-mode"); x.hidden = !modeCan(k); x.setAttribute("aria-pressed", String(k === m)); });
     $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Start" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start the test" }[m]); idleShow();
   }
-  // Test chosen and not started: what will happen, and the one choice there is
+  // Test: nothing is said above the music (Alex, 28 Dec 2026: "it should be obvious ... we can't have this real estate on the screen wasted"). What plays along is in the settings, on tunes that have a band
   function idleShow() {
-    var e = $("pt-idle"); if (!e) return; var on = modeNow() === "check" && !(room && room.take) && !state.playing && !pt.on && !pt.res && $("pt-bar").hidden && ptCan(); if (on) {
-      var A = window.AAM_ACCT, H = A && A.hw, r = H && H.get && H.get() && H.open(TUNE.slug, TUNE.title), it = r && r.i >= 0 && H.get().items[r.i];
-      $("pti-t").textContent = "Two bars of count-in, then play to the end. The music moves by itself." + (it ? " " + H.pass(it) + "% passes." : ""); $("pti-ways").hidden = STYLE !== "swing"; [].forEach.call($("pti-ways").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-way") === ptWay())); });
-      $("pti-mic").hidden = !(it && H.pick); $("pti-mic").onclick = function () { H.pick(r.i, { mic: true, practice: practiceNow }); }; }
-    if (e.hidden === on) { e.hidden = !on; perShown = 0; if (!score.hidden) drawScore(); }
+    var A = window.AAM_ACCT, H = A && A.hw, r = H && H.get && H.get() && H.open(TUNE.slug, TUNE.title), it = r && r.i >= 0 && H.get().items[r.i];
+    $("test-w").hidden = STYLE !== "swing" || !ptCan(); [].forEach.call($("pti-ways").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-way") === ptWay())); });
+    $("pti-mic").hidden = !(it && H.pick && ptCan()); $("pti-mic").onclick = function () { H.pick(r.i, { mic: true, practice: practiceNow }); };
   }
   [].forEach.call($("pti-ways").children, function (b) { b.onclick = function () { ptWay(b.getAttribute("data-way")); idleShow(); AAM_TRACK.event("aam_test_way", { way: ptWay() }); }; });
   function setIcon(p) {
@@ -4611,7 +4610,7 @@ function aamBoot(TUNE) {
     var put = function (g, names, cls) { names.forEach(function (n) { var b = $(n); b.classList.remove("chip"); b.classList.add("set-row", cls); g.appendChild(b); }); };
     put(sound, ["hand-rh", "hand-lh"], "set-on"); sound.appendChild($("mix-reset"));
     var prac = group("Practice"); put(prac, ["countin", "ramp"], "set-on"); put(prac, ["eighths", "cycle"], "set-pick");
-    var lg = group("Listening"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
+    var lg = group("Listening"); put(lg, ["test-w", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
     if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else put(prac, ["feel"], "set-pick");      // the style is chosen beside the instrument's name
     var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); box.appendChild(foot);
     ["tour-btn", "tuner-btn", "key-btn"].forEach(function (n) { $(n).classList.remove("chip"); }); $("install-btn").classList.remove("install-btn");
@@ -4626,7 +4625,7 @@ function aamBoot(TUNE) {
     new MutationObserver(sync).observe($("hear"), { attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
     return sync;
   })();
-  function openSheet(on) { if (on) setSync(); $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
+  function openSheet(on) { if (on) { setSync(); idleShow(); } $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
   $("tour-btn").onclick = function () { openSheet(false); document.dispatchEvent(new CustomEvent("aam-tour")); };      // replaces the list of tips: the tour shows the same things on the page itself
   function fitChords() {                                   // a bar whose chords don't fit gets the smaller size
     if ($("form").hidden) return;
@@ -4664,7 +4663,7 @@ function aamBoot(TUNE) {
     if (room.take || rc.on || pt.on || pt.tail) return $("pt-stop").onclick();
     if (state.playing) return $("play").onclick();
     var m = modeNow(); if (m === "learn") return learnStart(); if (m !== "check") return $("play").onclick();
-    window.AAM_CHECK.start();                              // one tap and it starts (28 Dec 2026, Alex: "two choices ... it's just a bit confusing"). The choice is in the line above the music (pt-idle)
+    window.AAM_CHECK.start();                              // one tap and it starts (28 Dec 2026, Alex: "two choices ... it's just a bit confusing"). The choice is in the settings (test-w)
   };
   [].forEach.call($("mode").querySelectorAll("button"), function (b) { b.onclick = function () {
     if (learn && learn.on) learnStop(); ptLeave(); if (state.playing) stop(); modeSet(b.getAttribute("data-mode")); var p = $("p-play"); p.classList.remove("tell"); void p.offsetWidth; p.classList.add("tell"); }; });
