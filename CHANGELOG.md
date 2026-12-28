@@ -217,6 +217,7 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased
 
 ### Added
+- Blues Études Vol. 1 (alto, tenor, flute; locked by their codes): 19 of the 24 tunes match the improved books of 28 December: clearer accents in Études 1, 2 and 8, a few new bars in Études 4, 5 and 6, easier low-note fingerings on tenor in Études 3 and 8, and Étude 4 at 128.
 
 ### Fixed
 
