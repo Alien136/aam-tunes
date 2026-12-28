@@ -21,6 +21,10 @@
 #aam-start .doors button::after { content: ""; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border: solid #8aa3b8; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 #aam-start .doors b { font: 600 17px/1.3 Poppins, Inter, sans-serif; } #aam-start .doors span { color: var(--muted); font-size: 14.5px; line-height: 1.35; }
 #aam-start .doors button:active, #aam-start .ans button:active { background: #f1f8fd; }
+#aam-start .lab { font-weight: 600; color: var(--ink); margin: 0 0 7px; } #aam-start .doors.slim button { min-height: 54px; }
+#aam-start .in { width: 100%; min-height: 56px; border: 1.5px solid #9fb9cc; border-radius: 14px; padding: 0 16px; font: 500 17px/1.3 Inter, sans-serif; color: var(--ink); background: #fff; } #aam-start .in:focus { outline: 3px solid var(--blue); outline-offset: 1px; }
+#aam-start .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #aam-start .two div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; } #aam-start .two div + div { background: #15181d; border-color: #15181d; color: #fff; }
+#aam-start .two span { font-weight: 600; margin-bottom: 6px; } #aam-start .two b { font: 700 30px/1.15 Poppins, Inter, sans-serif; } #aam-start .two i { font-style: normal; font-size: 14px; color: var(--muted); } #aam-start .two div + div i { color: #c3c9d2; } #aam-start .two i + b { margin-top: 6px; } #aam-start .next .fine { font-size: 14.5px; }
 #aam-start .go { min-height: 54px; padding: 0 24px; border-radius: 999px; background: var(--gold); color: #15181d; font: 700 17px/1.2 Inter, sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 #aam-start .go:active { transform: scale(.985); }
 #aam-start .alt { min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #9fb9cc; color: var(--ink); font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; background: #fff; }
@@ -112,26 +116,42 @@
       if (run === 3 && m !== last) { if (last !== null && (m - last) % 12 === 0) { last = m; return; } last = m; out.push({ m: m, at: at }); f(m); } } };
   }
 
-  // ---- 1. which sounds like you
+  // ---- 1. three questions: who and what instrument, how far along, what for
+  var kid = function () { return S.who === "child"; }, V = new URLSearchParams(location.search);
   function gate() {
-    var was = jget("aam-first"); if (was && was.plan && !gate.again) return plan(was); S = { inst: (was || {}).inst || (jget("aam-cards") || { set: {} }).set.inst === "tenor" ? "tenor" : (was || {}).inst || "alto", takes: 0, miss: 0, top: -1 };
-    show('<div class="top"><h1>Find your level. Get your first practice plan.</h1><p>One question and a short test, then a week of practice made for you. Free.</p></div><div class="seg" role="group" aria-label="Your saxophone">' + ["alto", "tenor"].map(function (k) { return '<button data-go="inst" data-k="' + k + '" aria-pressed="' + (S.inst === k) + '">' + NAMES[k] + " sax</button>"; }).join("") + '</div><div class="doors">' +
-      R.doors.map(function (d) { return '<button data-go="door" data-k="' + d.id + '"><b>' + esc(d.name) + "</b><span>" + esc(d.sub) + "</span></button>"; }).join("") + "</div>", {
-      inst: function (b) { S.inst = b.getAttribute("data-k"); [].forEach.call(root.querySelectorAll(".seg button"), function (x) { x.setAttribute("aria-pressed", x === b); }); },
-      door: function (b) { S.door = R.doors.filter(function (d) { return d.id === b.getAttribute("data-k"); })[0]; ga("aam_start_door", { door: S.door.id, instrument: S.inst }); if (S.door.start === undefined) return finish(); S.lv = S.door.start; playScale(); }
-    });
+    var was = jget("aam-first"); if (was && was.plan && !gate.again) return plan(was); S = { who: (S || was || {}).who || (V.get("who") === "child" ? "child" : "me"), takes: 0, miss: 0, top: -1 };
+    show('<div class="top"><h1>Find your level. Get your first practice plan.</h1><p>Three quick questions and a short test, then a week of practice made for you. Free, no card.</p></div><div><p class="lab" id="aam-st-w">Who is it for?</p><div class="seg" role="group" aria-labelledby="aam-st-w">' + R.who.map(function (w) { return '<button data-go="who" data-k="' + w.id + '" aria-pressed="' + (S.who === w.id) + '">' + w.name + "</button>"; }).join("") + '</div></div><div><p class="lab">What instrument?</p><div class="doors slim">' +
+      R.instruments.map(function (d) { return '<button data-go="inst" data-k="' + d.id + '"><b>' + esc(d.name) + "</b></button>"; }).join("") + "</div></div>", {
+      who: function (b) { S.who = b.getAttribute("data-k"); [].forEach.call(root.querySelectorAll(".seg button"), function (x) { x.setAttribute("aria-pressed", x === b); }); },
+      inst: function (b) { S.inst = b.getAttribute("data-k"); ga("aam_start_inst", { instrument: S.inst, who: S.who }); if (R.instruments.filter(function (x) { return x.id === S.inst; })[0].soon) return soon(); level(); } });
+  }
+  function soon() { var n = R.instruments.filter(function (x) { return x.id === S.inst; })[0].name.toLowerCase(); show('<div class="top"><h1>The ' + n + ' test isn\'t ready yet</h1><p>Alex teaches ' + n + ", so start with him: a free first lesson, 30 minutes, online. He finds " + (kid() ? "your child's" : "your") + ' level and writes the first plan himself.</p></div><a class="go" href="' + A + '/contact/">Book a free lesson</a><button class="txt" data-go="back">Choose another instrument</button>', { back: gate }); }
+  function level() {
+    show('<div class="top"><h1>' + (kid() ? "Which sounds like your child?" : "Which sounds like you?") + '</h1></div><div class="doors">' + R.doors.map(function (d) { return '<button data-go="door" data-k="' + d.id + '"><b>' + esc(kid() ? d.child : d.name) + "</b><span>" + esc(kid() ? d.childsub : d.sub) + "</span></button>"; }).join("") + '</div><button class="txt" data-go="back">Back</button>', { back: gate,
+      door: function (b) { S.door = R.doors.filter(function (d) { return d.id === b.getAttribute("data-k"); })[0]; ga("aam_start_door", { door: S.door.id, instrument: S.inst }); goal(); } });
+  }
+  function goal() {
+    show('<div class="top"><h1>' + (kid() ? "What matters most to you both?" : "What do you want most?") + '</h1></div><div class="doors">' + R.goals.map(function (d) { return '<button data-go="g" data-k="' + d.id + '"><b>' + esc(kid() ? d.child : d.name) + "</b><span>" + esc(d.sub) + "</span></button>"; }).join("") + '</div><button class="txt" data-go="back">Back</button>', { back: level,
+      g: function (b) { S.goal = b.getAttribute("data-k"); ga("aam_start_goal", { goal: S.goal }); if (S.door.start === undefined) return song(); S.lv = S.door.start; playScale(); } });
+  }
+  // The song they want: only its name here. The photo or PDF comes from its Practice button, once the plan is saved, so nobody waits a minute for a scan in the middle of a test.
+  function song() {
+    var band = S.goal === "band";
+    show('<div class="top"><h1>' + (band ? (kid() ? "What are they working on?" : "What are you working on?") : kid() ? "What song would they love to play?" : "What song would you love to play?") + "</h1><p>" + (S.door.start === undefined ? "It's your goal from day one. First come three notes and a first tune." : "It goes in the plan. You'll add a photo or PDF of the page, and the app plays it with you, as slowly as you need.") + '</p></div><input class="in" type="text" maxlength="60" autocomplete="off" aria-label="Name of the song" placeholder="' + (band ? "Band part, exam piece, solo\u2026" : "Name of the song") + '"><button class="go" data-go="add">Add it to my plan</button><button class="txt" data-go="no">Not sure yet</button>', {
+      add: function () { var i = root.querySelector(".in"), v = i.value.replace(/\s+/g, " ").trim(); if (!v) return i.focus(); S.song = v; finish(); }, no: function () { S.song = ""; finish(); } });
+    root.querySelector(".in").addEventListener("keydown", function (e) { if (e.key === "Enter") root.querySelector('[data-go="add"]').click(); });
   }
 
   // ---- 2. a scale, at their own speed
   var at = function (l) { return R.scales.filter(function (x) { return x.level === l; })[0]; }, MAX = 8;
   function playScale(note) {
-    var x = at(S.lv); S.on = true;
+    var x = S.week2 ? S.week2 : at(S.lv); S.on = true; if (!note && kid() && !S.takes && !S.week2) note = "Hand over the phone. Play it up and down, as fast as you can keep it clean. Your own speed, no click.";
     show('<div class="top"><h1>' + esc(x.name) + "</h1><p>" + (note || "Play it up and down, as fast as you can keep it clean. Your own speed, no click.") + '</p></div><div class="sheet" data-r="s"></div><div class="say" data-r="say" role="status"></div><button class="go" data-go="go">I\'m ready, listen</button><div><button class="txt" style="width:100%" data-go="skip">I don\'t know this one</button><button class="txt" style="width:100%" data-go="nomic">I can\'t play right now</button></div>', {
       go: listen, skip: function () { judge({ clean: 0, nps: 0, skip: true }); }, nomic: said });
     draw(root.querySelector('[data-r="s"]'), abcOf(x));
   }
   function listen(b) {
-    var say = root.querySelector('[data-r="say"]'), x = at(S.lv), want = scaleOf(x).map(function (m) { return m - DOWN[S.inst]; }), els, k = 0, t0 = 0, silent = 0, over = false; b.textContent = "Starting the microphone\u2026";
+    var say = root.querySelector('[data-r="say"]'), x = S.week2 || at(S.lv), want = scaleOf(x).map(function (m) { return m - DOWN[S.inst]; }), els, k = 0, t0 = 0, silent = 0, over = false; b.textContent = "Starting the microphone\u2026";
     ear.start().then(function () {
       if (!root.contains(b)) return ear.stop(); var box = document.createElement("div"); box.className = "ears"; box.innerHTML = "<i></i><span>Listening. Play when you're ready</span>"; b.replaceWith(box); var dot = box.firstChild, tx = box.lastChild; els = [].slice.call(root.querySelectorAll(".sheet .abcjs-note")); if (els[0]) els[0].classList.add("at");
       var alt = root.querySelector('[data-go="skip"]'), done = alt.cloneNode(false); done.textContent = "I've finished"; done.hidden = true; alt.replaceWith(done); done.addEventListener("click", end);
@@ -144,7 +164,7 @@
   }
   // One take: clean and quick enough goes up (two steps when it was easy), wrong notes go down, clean but slower than the level finds the level by the speed.
   function judge(r) {
-    var x = at(S.lv), clean = r.clean >= R.clean, quick = r.nps >= x.nps * .95; S.takes++; S.last = r; S.log = (S.log || []).concat({ lv: S.lv, clean: r.clean, nps: Math.round(r.nps * 100) / 100 });
+    if (S.week2) { ear.stop(); S.on = false; return S.after(r); } var x = at(S.lv), clean = r.clean >= R.clean, quick = r.nps >= x.nps * .95; S.takes++; S.last = r; S.log = (S.log || []).concat({ lv: S.lv, clean: r.clean, nps: Math.round(r.nps * 100) / 100 });
     if (clean && quick) { S.top = Math.max(S.top, S.lv); S.nps = r.nps; if (S.lv === MAX) return read(); var up = at(Math.min(MAX, S.lv + 1)); S.lv = Math.min(MAX, S.lv + (r.nps >= up.nps * 1.15 && S.lv + 2 <= MAX && !S.miss ? 2 : 1)); if (S.takes >= 4 || S.low !== undefined && S.lv >= S.low) return read(); return playScale("That was clean. Now this one."); }
     if (clean) { S.nps = r.nps; S.weak = "speed"; var by = R.scales.filter(function (y) { return y.level <= S.lv && r.nps >= y.nps * .95; }).pop(); S.top = Math.max(S.top, by.level); return read(); }
     S.weak = "notes"; S.low = Math.min(S.low === undefined ? 99 : S.low, S.lv); S.miss++; if (S.miss > 1 || S.lv === 0 || S.takes >= 4 || S.top === S.lv - 1) return read(); S.lv = Math.max(0, S.top >= 0 ? S.top + 1 : S.lv - (r.skip ? 2 : 1) - (S.lv > 5 ? 1 : 0)); playScale("Good to know. Try this one.");
@@ -176,7 +196,7 @@
       a: function (b) {
         if (r.busy) return; r.busy = true; var ok = b.getAttribute("data-k") === q.right; b.classList.add(ok ? "ok" : "no"); [].forEach.call(root.querySelectorAll(".ans button"), function (x) { if (x.getAttribute("data-k") === q.right) x.classList.add("ok"); });
         if (ok) { r.top = Math.max(r.top, r.lv); r.lv = Math.min(8, r.lv + (r.miss ? 1 : 2)); } else { r.miss++; r.low = Math.min(r.low, r.lv); r.lv = Math.max(1, r.lv - 1); }
-        if (r.lv >= r.low) r.lv = Math.max(1, r.low - (ok ? 0 : 1)); setTimeout(function () { r.busy = false; if (r.n >= 5 || r.miss >= 2 || ok && r.top >= 8 || ok && r.top >= r.low) return finish(); ask1(); }, ok ? 550 : 1300);
+        if (r.lv >= r.low) r.lv = Math.max(1, r.low - (ok ? 0 : 1)); setTimeout(function () { r.busy = false; if (r.n >= 5 || r.miss >= 2 || ok && r.top >= 8 || ok && r.top >= r.low) return song(); ask1(); }, ok ? 550 : 1300);
       } });
     if (q.abc) draw(root.querySelector('[data-r="s"]'), q.abc, { staffwidth: 150, scale: 1.5 });
   }
@@ -185,35 +205,54 @@
   function finish() {
     var never = S.door.start === undefined, L = never ? 0 : Math.max(0, S.top);
     if (!never && L >= 6 && !S.style) return show('<div class="top"><h1>One last thing. What do you want to play more of?</h1></div><div class="ans"><button data-go="s" data-k="classical">Classical</button><button data-go="s" data-k="jazz">Jazz</button></div>', { s: function (b) { S.style = b.getAttribute("data-k"); finish(); } });
-    var res = { door: S.door.id, inst: S.inst, level: L, read: never ? 0 : S.rd.top, weak: S.weak || "", said: !!S.said, style: S.style || "", nps: Math.round((S.nps || 0) * 100) / 100 }; ga("aam_start_result", { door: res.door, level: res.level, reading: res.read, weak: res.weak });
-    var o = Object.assign(res, { at: Date.now(), plan: make(res) }); jput("aam-first", o); keep(o); gate.again = false; plan(o, true);
+    var res = { door: S.door.id, who: S.who, goal: S.goal, song: S.song || "", first: (S.log || [])[0] || null, inst: S.inst, level: L, read: never ? 0 : S.rd.top, weak: S.weak || "", said: !!S.said, style: S.style || "", nps: Math.round((S.nps || 0) * 100) / 100 }; ga("aam_start_result", { door: res.door, level: res.level, reading: res.read, weak: res.weak });
+    var o = Object.assign(res, { at: Date.now(), plan: make(res) }); jput("aam-first", o); keep(o); try { localStorage.setItem("aam-first-inst", o.inst); } catch (e) {}      // the scanner knows the instrument too
+    gate.again = false; plan(o, true);
   }
   function make(x) {
     var b = x.door === "never" ? R.bands[0] : R.bands.filter(function (b) { return b.levels && x.level >= b.levels[0] && x.level <= b.levels[1] && (!b.style || b.style === x.style); })[0], G = R.goal, weakRead = x.door !== "never" && x.read < x.level;
     var items = b.lines.map(function (l) {
       if (l.weak) { l = weakRead ? R.weak.reading : R.weak["else"]; } if (l.app) return { t: l.t, go: { to: "app", app: l.app } };
-      var go = { to: "tune", slug: l.slug.replace("{e}", x.inst), min: l.min }, t = l.t; if (l.pass) go.pass = x.door === "back" ? Math.min(l.pass, 70) : l.pass;
-      if (l.per && x.nps) { var v = x.nps * 60 / l.per * (x.weak === "notes" ? G.notes : x.weak === "speed" ? G.speed : G.fine) * (x.door === "back" ? G.back : 1); go.bpm = Math.max(50, Math.min(160, Math.round(v / 2) * 2)); }
-      return { t: t, go: go }; });
-    return { id: "sample-first", date: day(), title: b.name, teacher: "Alex Attard Music", seen: true, sample: true, band: b.id, items: items };
+      var go = { to: "tune", slug: l.slug.replace("{e}", x.inst), min: l.min }, t = l.t, from = 0; if (l.pass) go.pass = x.door === "back" ? Math.min(l.pass, 70) : l.pass;
+      if (l.per && x.nps) { var v = x.nps * 60 / l.per * (x.weak === "notes" ? G.notes : x.weak === "speed" ? G.speed : G.fine) * (x.door === "back" ? G.back : 1); go.bpm = Math.max(50, Math.min(160, Math.round(v / 2) * 2)); from = Math.max(40, Math.round(go.bpm * .8 / 2) * 2); }      // they showed their speed in the test, so Practice doesn't ask where to start
+      return from ? { t: t, go: go, from: from } : { t: t, go: go }; });
+    if (x.song && x.door !== "never") { var k = b.lines.map(function (l) { return !!l.pass; }).lastIndexOf(true), o = { t: (x.goal === "band" ? R.song.band : R.song.t).replace("{s}", x.song), song: true, go: { to: "scan", min: R.song.min, pass: R.song.pass } }; if (k < 0) items.splice(-1, 0, o); else items[k] = o; }      // their song takes the place of our tune: the minutes stay the same
+    return { id: "sample-first", date: day(), title: b.name, teacher: "Alex Attard Music", seen: true, sample: true, auto: true, band: b.id, items: items };
   }
   function keep(o) { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.keep([o.plan], {}, null); }      // the apps see it as this week's homework (they count it for a signed-in student)
   var minutes = function (p) { return p.items.reduce(function (n, x) { return n + (x.go.min || 5); }, 0); };
-  function link(p, i) { var g = p.items[i].go; return g.to === "app" ? A + (g.app === "ear" ? "/theory/?beta&ear" : "/" + g.app + "/?beta") : A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + p.id + "_" + i + (g.bpm ? "&bpm=" + g.bpm : "") + "&player=test&beta"; }
+  function link(p, i) { var g = p.items[i].go; return g.to === "scan" ? A + "/play/?first=1&hw=" + p.id + "_" + i + "&player=test&beta" : g.to === "app" ? A + (g.app === "ear" ? "/theory/?beta&ear" : "/" + g.app + "/?beta") : A + "/play/?t=" + encodeURIComponent(g.slug) + "&hw=" + p.id + "_" + i + (g.bpm ? "&bpm=" + g.bpm : "") + "&player=test&beta"; }
   function words(o) {
-    if (o.door === "never") return "You're starting from the first note, and that's a good place to be. Three notes and one tune this week.";
-    var s = o.weak === "notes" ? "Slow and clean comes first this week. Speed follows." : o.weak === "speed" ? "Your notes are clean. This week builds speed, a little each day." : "Clean and quick. This week goes into harder keys."; if (o.said) s = "You told me your level, so check it against the first scale.";
-    return (o.door === "back" ? "The first week is easy on purpose, to get your sound back. " : "") + s + (o.read < o.level ? " Your reading is behind your fingers, so there's a sight-reading line." : "");
+    var c = o.who === "child", Y = c ? "Their" : "Your", y = c ? "their" : "your";
+    if (o.door === "never") return (c ? "They start from the first note" : "You start from the first note") + ", and that's a good place to be. Three notes and one tune this week." + (o.song ? " " + o.song + " is the goal." : "");
+    var s = o.weak === "notes" ? "Slow and clean comes first this week. Speed follows." : o.weak === "speed" ? Y + " notes are clean. This week builds speed, a little each day." : "Clean and quick. This week goes into harder keys."; if (o.said) s = "This level is what you told me, so check it against the first scale.";
+    return (o.door === "back" ? "The first week is easy on purpose, to get " + y + " sound back. " : "") + s + (o.read < o.level ? " " + Y + " reading is behind " + y + " fingers, so there's a sight-reading line." : "");
   }
   function plan(o, fresh) {
     var p = o.plan, kept = jget("aam-hw"), mine = kept && kept.id === p.id ? kept.items : null, HW = window.AAM_ACCT && window.AAM_ACCT.hw; if (!mine && HW && signed()) keep(o);
-    var over = Date.now() - o.at > 6.5 * 864e5, bar = function (n) { var h = ""; for (var i = 1; i <= 8; i++) h += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return '<div class="b" aria-hidden="true">' + h + "</div>"; }, lv = function (n) { return n ? "Level " + n + " of 8" : "Getting started"; };
+    if (Date.now() - o.at > 6.5 * 864e5 || V.get("day") === "7") return week(o); var over = false, bar = function (n) { var h = ""; for (var i = 1; i <= 8; i++) h += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return '<div class="b" aria-hidden="true">' + h + "</div>"; }, lv = function (n) { return n ? "Level " + n + " of 8" : "Getting started"; };
     var res = '<div class="res">' + (o.door === "never" ? "" : '<div class="r">Playing<span>' + lv(o.level) + "</span>" + bar(o.level) + '</div><div class="r">Reading<span>' + lv(o.read) + "</span>" + bar(o.read) + "</div>") + "<p>" + esc(words(o)) + "</p></div>";
-    var list = p.items.map(function (x, i) { var d = mine && signed() && (HW && HW.get() ? ((HW.get().items || [])[i] || {}).done : mine[i].done); return '<li class="' + (d ? "done" : "") + '"><div><b>' + esc(x.t) + "</b><span>" + (d ? "Done today" : (x.go.min || 5) + " minutes" + (x.go.bpm ? ", goal " + x.go.bpm : "")) + '</span></div><a href="' + esc(link(p, i)) + '" aria-label="Practice: ' + esc(x.t) + '">Practice</a></li>'; }).join("");
-    var book = '<div class="next"><div><b>' + (over ? "Your first week is done" : "Next week's plan comes from Alex") + "</b><p>" + (over ? "Your next plan comes from a lesson. Alex hears you play, sees what you practiced, and writes week two for you. The first lesson is free." : "Your first lesson with him is free. He'll already know your level and what you practiced.") + '</p></div><a class="' + (over ? "go" : "alt") + '" href="' + A + '/contact/" data-b>Book my free lesson</a></div>';
-    show('<div class="top"><h1>' + (over ? "Ready for week two?" : fresh ? "Here's your first week" : "Your first week") + "</h1></div>" + (over ? book : res) + '<div class="plan"><div class="h"><h2>' + esc(p.title) + "</h2><p>About " + minutes(p) + " minutes a day for a week. Tap Practice and it opens.</p></div><ul>" + list + "</ul></div>" +
-      (over ? "" : signed() ? '<a class="go" href="' + esc(link(p, 0)) + '">Start day one</a>' : '<div><a class="go" href="' + A + '/account/?beta" data-s>Save my plan</a><p style="text-align:center;margin-top:8px;font-size:14.5px">A free account keeps it, ticks off each day and counts your minutes.</p></div>') + (over ? "" : book) + (o.door === "never" ? '<p style="text-align:center">New saxophone? The <a href="' + A + '/starter-pack/" style="color:#0c77ba;font-weight:600">free Starter Pack</a> shows how to put it together.</p>' : "") + '<button class="txt" data-go="again">Take the test again</button>', { again: function () { gate.again = true; gate(); } });
+    var list = p.items.map(function (x, i) { var d = mine && signed() && (HW && HW.get() ? ((HW.get().items || [])[i] || {}).done : mine[i].done); return '<li class="' + (d ? "done" : "") + '"><div><b>' + esc(x.t) + "</b><span>" + (d ? "Done today" : (x.go.min || 5) + " minutes" + (x.go.bpm ? ", goal " + x.go.bpm : "") + (x.song ? ", add the page first" : "")) + '</span></div><a href="' + esc(link(p, i)) + '" aria-label="Practice: ' + esc(x.t) + '">Practice</a></li>'; }).join("");
+    var book = '<div class="next"><div><b>' + (over ? "Your first week is done" : "Next week's plan comes from Alex") + "</b><p>" + (over ? "" : "" + (o.who === "child" ? "The first lesson is free. He'll already know their level and what they practiced." : "Your first lesson with him is free. He'll already know your level and what you practiced.")) + '</p></div><a class="' + (over ? "go" : "alt") + '" href="' + A + '/contact/" data-b>Book my free lesson</a></div>';
+    show('<div class="top"><h1>' + (o.who === "child" ? "Their first week" : fresh ? "Here's your first week" : "Your first week") + "</h1></div>" + (over ? book : res) + '<div class="plan"><div class="h"><h2>' + esc(p.title) + "</h2><p>About " + minutes(p) + " minutes a day for a week. Tap Practice and it opens.</p></div><ul>" + list + "</ul></div>" +
+      (over ? "" : signed() ? '<a class="go" href="' + esc(link(p, 0)) + '">Start day one</a>' : '<div><a class="go" href="' + A + '/account/?beta&new=1" data-s>Save my plan</a><p style="text-align:center;margin-top:8px;font-size:14.5px">A free account keeps it, ticks off each day and counts your minutes.</p></div>') + (over ? "" : book) + (o.door === "never" ? '<p style="text-align:center">New saxophone? The <a href="' + A + '/starter-pack/" style="color:#0c77ba;font-weight:600">free Starter Pack</a> shows how to put it together.</p>' : "") + '<button class="txt" data-go="again">Take the test again</button>', { again: function () { gate.again = true; gate(); } });
     var b = root.querySelector("[data-b]"), s = root.querySelector("[data-s]"); if (b) b.addEventListener("click", function () { ga("aam_start_book", { door: o.door, week: over ? 2 : 1 }); }); if (s) s.addEventListener("click", function () { ga("aam_start_save", { door: o.door }); });
+  }
+  // ---- 5. day seven: the scale of day one again, the two side by side, and the lesson
+  var eighths = function (n) { return Math.round(n * 30 / 2) * 2; };
+  function week(o) {
+    var c = o.who === "child", HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && signed() && HW.get(), D = {}, m = 0; if (h && h.id === o.plan.id) { h.items.forEach(function (x, i) { (x.days || []).forEach(function (d) { D[d] = 1; }); m += +(h.secs || {})[i] || 0; }); }
+    var n = Object.keys(D).length, w = o.door === "never" ? R.week2 : o.first ? at(o.first.lv) : null; if (o.again || !w) return offer(o, n, m); ga("aam_start_week", { door: o.door, days: n });
+    show('<div class="top"><h1>' + (c ? "One week done. Let's hear the difference" : "One week done. Hear the difference") + "</h1><p>" + (n ? "You practiced on " + n + (n === 1 ? " day" : " days") + ", " + Math.round(m / 60) + " minutes in all. " : "") + (o.door === "never" ? "Seven days ago there were no notes. Now play these three." : "Play the scale from day one again, and see what a week did.") + '</p></div><div class="sheet" data-r="s"></div><button class="go" data-go="p">Play it again</button><button class="txt" data-go="no">Skip this</button>', {
+      p: function () { S = { inst: o.inst, who: o.who, takes: 1, week2: w, door: { id: o.door }, after: function (r) { o.again = { clean: r.skip ? 0 : r.clean, nps: Math.round(r.nps * 100) / 100, skip: !!r.skip }; jput("aam-first", o); offer(o, n, m); } }; playScale("Same as day one: your own speed, as clean as you can."); }, no: function () { o.again = { skip: true }; jput("aam-first", o); offer(o, n, m); } });
+    draw(root.querySelector('[data-r="s"]'), abcOf(w));
+  }
+  function offer(o) {
+    var c = o.who === "child", a = o.again || { skip: true }, f = o.first, up = !a.skip && f && a.clean >= R.clean && (a.clean > f.clean + 2 || eighths(a.nps) > eighths(f.nps)), never = o.door === "never", good = !a.skip && a.clean >= R.clean;
+    var row = function (t, r) { return "<div><span>" + t + "</span><b>" + r.clean + "%</b><i>notes right</i><b>" + eighths(r.nps) + "</b><i>speed</i></div>"; };
+    show('<div class="top"><h1>' + (never && good ? "Those are real notes" : up ? "That's a week of practice" : "That's the free week") + "</h1></div>" + (!a.skip && f && !never ? '<div class="two">' + row("Day one", f) + row("Today", a) + "</div>" : "") + '<div class="next"><div><b>To keep going, ' + (c ? "they need" : "you need") + " a teacher</b><p>An app can't hear " + (c ? "their" : "your") + " tone or see how " + (c ? "they" : "you") + " sit, breathe and hold the saxophone. Alex can. He fixes that first, then writes week two" + (o.song ? ", built around " + esc(o.song) : "") + '.</p></div><a class="go" href="' + A + '/contact/" data-b>Book ' + (c ? "a" : "my") + ' free lesson</a><p class="fine">The first lesson is free: 30 minutes, online, no card. After that, weekly lessons are paid, and Alex sends his rates with his reply.</p></div><button class="txt" data-go="later">Not now</button>', {
+      later: function () { ga("aam_start_later", { door: o.door }); show('<div class="top"><h1>No problem</h1><p>The practice apps stay free, and this week\'s plan is still here. The free lesson is too, whenever you want it.</p></div><a class="go" href="' + A + '/practice-apps/">Open the practice apps</a><button class="txt" data-go="again">Take the level test again</button>', { again: function () { gate.again = true; gate(); } }); } });
+    root.querySelector("[data-b]").addEventListener("click", function () { ga("aam_start_book", { door: o.door, week: 2 }); });
   }
   window.AAM_START = { mark: mark, scale: scaleOf, make: function (x) { return make(x); }, state: function () { return S; }, rules: function () { return R; } };      // for the checks
   root.innerHTML = '<p style="text-align:center;padding:60px 0">Loading\u2026</p>'; fetchRules(0).then(function (r) { R = r; gate(); }, function () { root.innerHTML = '<p style="text-align:center;padding:60px 0">This page could not load. Check your connection, then <a href="">try again</a>.</p>'; });

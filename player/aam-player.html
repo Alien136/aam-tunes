@@ -7525,6 +7525,7 @@ function aamLibrary() {
       var f = (inp.files || [])[0]; inp.value = ""; if (!f) return;
       if (!scanCode()) { fErr.textContent = "Free scanning is not on for this device yet. Sign in to your free account to turn it on."; return; }
       clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = "My piece";
+      try { var hwT = HWQ && window.AAM_ACCT && window.AAM_ACCT.hw.get(), hwL = hwT && HWQ.indexOf(hwT.id + "_") === 0 && hwT.items[+HWQ.slice(hwT.id.length + 1)], hwN = hwL && /^Your (?:song|piece): (.+?)\.?$/.exec(hwL.t || ""); if (hwN) sName.value = hwN[1].slice(0, 60); } catch (e) {}      // the first plan already knows what the song is called (28 Dec 2026)
       var read = function (pg) { pages = [pg]; kindLikely(); kindSet = false; fq("first-shot").src = pg.url; AAM_TRACK.event("aam_first_scan", { step: "photo" }); fStep(3); };      // asked once, then read
       if (!isPdf(f)) return read({ file: f, url: URL.createObjectURL(f) });
       pdfPages(f, 1, /^pass:/.test(scanCode())).then(function (got) { if (!got.length) return; if (got[0].title) sName.value = got[0].title.slice(0, 60); read(got[0]); }).catch(function (e) { fErr.textContent = e.message; });

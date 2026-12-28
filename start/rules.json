@@ -1,77 +1,468 @@
 {
-  "v": 1,
-  "about": "The rules behind the automatic first practice plan for saxophone. DRAFT: Alex approves every line before strangers see it. {e} is alto or tenor. Speeds are notes a second, from the grade table Alex uses for his students.",
-  "doors": [
-    { "id": "never", "name": "I've never played", "sub": "Start with your first three notes" },
-    { "id": "some", "name": "I've been playing a while", "sub": "Find out where you are now", "start": 3, "read": 3 },
-    { "id": "back", "name": "I'm coming back after a break", "sub": "Get your sound back first", "start": 2, "read": 3 },
-    { "id": "strong", "name": "I'm an experienced player", "sub": "Skip the easy questions", "start": 6, "read": 6 }
-  ],
-  "scales": [
-    { "level": 0, "name": "Five notes, G up to D and back", "key": "G", "from": 67, "notes": 5, "nps": 0 },
-    { "level": 1, "name": "G major, one octave", "key": "G", "from": 67, "oct": 1, "nps": 1.67 },
-    { "level": 2, "name": "F major, one octave", "key": "F", "from": 65, "oct": 1, "nps": 1.87 },
-    { "level": 3, "name": "D major, one octave", "key": "D", "from": 62, "oct": 1, "nps": 2.13 },
-    { "level": 4, "name": "C major, two octaves", "key": "C", "from": 60, "oct": 2, "nps": 2.4 },
-    { "level": 5, "name": "D major, two octaves", "key": "D", "from": 62, "oct": 2, "nps": 2.8 },
-    { "level": 6, "name": "E flat major, two octaves", "key": "Eb", "from": 63, "oct": 2, "nps": 3.2 },
-    { "level": 7, "name": "E major, two octaves", "key": "E", "from": 64, "oct": 2, "nps": 3.73 },
-    { "level": 8, "name": "B major, two octaves", "key": "B", "from": 59, "oct": 2, "nps": 4.4 }
-  ],
-  "clean": 88,
-  "said": [
-    { "name": "A few notes", "level": 0 },
-    { "name": "A scale, one octave", "level": 2 },
-    { "name": "Scales in two octaves", "level": 4 },
-    { "name": "Two octaves in hard keys, fast", "level": 7 }
-  ],
-  "bands": [
-    { "id": "first", "name": "Your first notes", "lines": [
-      { "t": "Long tones: B, A and G. Hold each one steady for four counts.", "slug": "sax-beginner-{e}-long-tones-b-a-and-g", "min": 3 },
-      { "t": "Stepping down, stepping up. The same three notes, one after the other.", "slug": "sax-beginner-{e}-stepping-down-stepping-up", "min": 3 },
-      { "t": "Hot Cross Buns. Your first tune.", "slug": "sax-beginner-{e}-hot-cross-buns", "min": 3, "pass": 70 },
-      { "t": "Theory: one round.", "app": "theory" } ] },
-    { "id": "notes", "name": "More notes, steady sound", "levels": [0, 0], "lines": [
-      { "t": "Long tones: F, E and low D.", "slug": "sax-beginner-{e}-long-tones-f-and-e", "min": 3 },
-      { "t": "Five notes from D.", "slug": "sax-beginner-{e}-five-notes-from-d", "min": 4, "per": 1 },
-      { "t": "Lightly Row.", "slug": "sax-beginner-{e}-lightly-row", "min": 5, "pass": 80 },
-      { "weak": true } ] },
-    { "id": "early", "name": "Your first full scale", "levels": [1, 1], "lines": [
-      { "t": "Long tones going up.", "slug": "sax-beginner-{e}-long-tones-going-up", "min": 3 },
-      { "t": "G major scale.", "slug": "sax-beginner-{e}-g-major-scale", "min": 4, "per": 1 },
-      { "t": "Eighths on the scale.", "slug": "sax-beginner-{e}-eighths-on-the-scale", "min": 3 },
-      { "t": "Frère Jacques.", "slug": "sax-beginner-{e}-frere-jacques", "min": 5, "pass": 80 },
-      { "weak": true } ] },
-    { "id": "middle", "name": "Two octaves", "levels": [2, 3], "lines": [
-      { "t": "Long tones: high A, B and C.", "slug": "sax-beginner-{e}-long-tones-a-b-and-c", "min": 3 },
-      { "t": "C major scale, two octaves.", "slug": "sax-beginner-{e}-c-major-scale-two-octaves", "min": 5, "per": 1 },
-      { "t": "Slur two, tongue two.", "slug": "sax-beginner-{e}-slur-two-tongue-two", "min": 4 },
-      { "t": "Amazing Grace.", "slug": "sax-beginner-{e}-amazing-grace", "min": 5, "pass": 80 },
-      { "weak": true } ] },
-    { "id": "good", "name": "Harder keys, real pieces", "levels": [4, 5], "lines": [
-      { "t": "Long tones: the swell, soft to loud and back.", "slug": "sax-book2-{e}-long-tones-the-swell", "min": 4 },
-      { "t": "A major scale.", "slug": "sax-book2-{e}-a-major", "min": 5, "per": 2 },
-      { "t": "Étude 3: Minor Chase.", "slug": "sax-book2-{e}-etude-3-minor-chase", "min": 6 },
-      { "t": "The Ash Grove.", "slug": "sax-book2-{e}-the-ash-grove", "min": 6, "pass": 80 },
-      { "weak": true } ] },
-    { "id": "classical", "name": "All twelve keys, showpieces", "levels": [6, 8], "style": "classical", "lines": [
-      { "t": "Long tones: the top of the horn.", "slug": "sax-book2-{e}-long-tones-the-top", "min": 4 },
-      { "t": "Major scales around the circle of fourths.", "slug": "sax-welcome-{e}-major-4ths", "min": 8, "per": 2 },
-      { "t": "Major scales in thirds.", "slug": "sax-welcome-{e}-thirds-major-4ths", "min": 6 },
-      { "t": "Étude 9: Hornet.", "slug": "sax-book2-{e}-etude-9-hornet", "min": 6 },
-      { "t": "Rondo alla Turca.", "slug": "sax-book2-{e}-rondo-alla-turca", "min": 8, "pass": 80 },
-      { "weak": true } ] },
-    { "id": "jazz", "name": "All twelve keys, ii-V-I and the blues", "levels": [6, 8], "style": "jazz", "lines": [
-      { "t": "Long tones: the top of the horn.", "slug": "sax-book2-{e}-long-tones-the-top", "min": 4 },
-      { "t": "Major scales around the circle of fourths.", "slug": "sax-welcome-{e}-major-4ths", "min": 7, "per": 2 },
-      { "t": "Four-note patterns around the circle.", "slug": "sax-welcome-{e}-fours-4ths", "min": 5 },
-      { "t": "A ii-V-I lick through the keys.", "slug": "sax-welcome-{e}-lick-1-keys", "min": 8 },
-      { "t": "The blues, with the band.", "slug": "sax-welcome-{e}-blues", "min": 8 },
-      { "weak": true } ] }
-  ],
-  "weak": {
-    "reading": { "t": "Sight-reading: one round.", "app": "sight" },
-    "else": { "t": "Ear training: one round.", "app": "ear" }
+ "v": 1,
+ "about": "The rules behind the automatic first practice plan for saxophone. DRAFT: Alex approves every line before strangers see it. {e} is alto or tenor. Speeds are notes a second, from the grade table Alex uses for his students.",
+ "doors": [
+  {
+   "id": "never",
+   "name": "I've never played",
+   "sub": "Start with your first three notes",
+   "child": "Never played",
+   "childsub": "Three notes and a first tune"
   },
-  "goal": { "fine": 1.1, "speed": 1.15, "notes": 0.8, "back": 0.85 }
+  {
+   "id": "some",
+   "name": "I've been playing a while",
+   "sub": "Find out where you are now",
+   "start": 3,
+   "read": 3,
+   "child": "Playing a while",
+   "childsub": "Find out where they are now"
+  },
+  {
+   "id": "back",
+   "name": "I'm coming back after a break",
+   "sub": "Get your sound back first",
+   "start": 2,
+   "read": 3,
+   "child": "Coming back after a break",
+   "childsub": "Get their sound back first"
+  },
+  {
+   "id": "strong",
+   "name": "I'm an experienced player",
+   "sub": "Skip the easy questions",
+   "start": 6,
+   "read": 6,
+   "child": "An experienced player",
+   "childsub": "Skip the easy questions"
+  }
+ ],
+ "scales": [
+  {
+   "level": 0,
+   "name": "Five notes, G up to D and back",
+   "key": "G",
+   "from": 67,
+   "notes": 5,
+   "nps": 0
+  },
+  {
+   "level": 1,
+   "name": "G major, one octave",
+   "key": "G",
+   "from": 67,
+   "oct": 1,
+   "nps": 1.67
+  },
+  {
+   "level": 2,
+   "name": "F major, one octave",
+   "key": "F",
+   "from": 65,
+   "oct": 1,
+   "nps": 1.87
+  },
+  {
+   "level": 3,
+   "name": "D major, one octave",
+   "key": "D",
+   "from": 62,
+   "oct": 1,
+   "nps": 2.13
+  },
+  {
+   "level": 4,
+   "name": "C major, two octaves",
+   "key": "C",
+   "from": 60,
+   "oct": 2,
+   "nps": 2.4
+  },
+  {
+   "level": 5,
+   "name": "D major, two octaves",
+   "key": "D",
+   "from": 62,
+   "oct": 2,
+   "nps": 2.8
+  },
+  {
+   "level": 6,
+   "name": "E flat major, two octaves",
+   "key": "Eb",
+   "from": 63,
+   "oct": 2,
+   "nps": 3.2
+  },
+  {
+   "level": 7,
+   "name": "E major, two octaves",
+   "key": "E",
+   "from": 64,
+   "oct": 2,
+   "nps": 3.73
+  },
+  {
+   "level": 8,
+   "name": "B major, two octaves",
+   "key": "B",
+   "from": 59,
+   "oct": 2,
+   "nps": 4.4
+  }
+ ],
+ "clean": 88,
+ "said": [
+  {
+   "name": "A few notes",
+   "level": 0
+  },
+  {
+   "name": "A scale, one octave",
+   "level": 2
+  },
+  {
+   "name": "Scales in two octaves",
+   "level": 4
+  },
+  {
+   "name": "Two octaves in hard keys, fast",
+   "level": 7
+  }
+ ],
+ "bands": [
+  {
+   "id": "first",
+   "name": "Your first notes",
+   "lines": [
+    {
+     "t": "Long tones: B, A and G. Hold each one steady for four counts.",
+     "slug": "sax-beginner-{e}-long-tones-b-a-and-g",
+     "min": 3
+    },
+    {
+     "t": "Stepping down, stepping up. The same three notes, one after the other.",
+     "slug": "sax-beginner-{e}-stepping-down-stepping-up",
+     "min": 3
+    },
+    {
+     "t": "Hot Cross Buns. Your first tune.",
+     "slug": "sax-beginner-{e}-hot-cross-buns",
+     "min": 3,
+     "pass": 70
+    },
+    {
+     "t": "Theory: one round.",
+     "app": "theory"
+    }
+   ]
+  },
+  {
+   "id": "notes",
+   "name": "More notes, steady sound",
+   "levels": [
+    0,
+    0
+   ],
+   "lines": [
+    {
+     "t": "Long tones: F, E and low D.",
+     "slug": "sax-beginner-{e}-long-tones-f-and-e",
+     "min": 3
+    },
+    {
+     "t": "Five notes from D.",
+     "slug": "sax-beginner-{e}-five-notes-from-d",
+     "min": 4,
+     "per": 1
+    },
+    {
+     "t": "Lightly Row.",
+     "slug": "sax-beginner-{e}-lightly-row",
+     "min": 5,
+     "pass": 80
+    },
+    {
+     "weak": true
+    }
+   ]
+  },
+  {
+   "id": "early",
+   "name": "Your first full scale",
+   "levels": [
+    1,
+    1
+   ],
+   "lines": [
+    {
+     "t": "Long tones going up.",
+     "slug": "sax-beginner-{e}-long-tones-going-up",
+     "min": 3
+    },
+    {
+     "t": "G major scale.",
+     "slug": "sax-beginner-{e}-g-major-scale",
+     "min": 4,
+     "per": 1
+    },
+    {
+     "t": "Eighths on the scale.",
+     "slug": "sax-beginner-{e}-eighths-on-the-scale",
+     "min": 3
+    },
+    {
+     "t": "Frère Jacques.",
+     "slug": "sax-beginner-{e}-frere-jacques",
+     "min": 5,
+     "pass": 80
+    },
+    {
+     "weak": true
+    }
+   ]
+  },
+  {
+   "id": "middle",
+   "name": "Two octaves",
+   "levels": [
+    2,
+    3
+   ],
+   "lines": [
+    {
+     "t": "Long tones: high A, B and C.",
+     "slug": "sax-beginner-{e}-long-tones-a-b-and-c",
+     "min": 3
+    },
+    {
+     "t": "C major scale, two octaves.",
+     "slug": "sax-beginner-{e}-c-major-scale-two-octaves",
+     "min": 5,
+     "per": 1
+    },
+    {
+     "t": "Slur two, tongue two.",
+     "slug": "sax-beginner-{e}-slur-two-tongue-two",
+     "min": 4
+    },
+    {
+     "t": "Amazing Grace.",
+     "slug": "sax-beginner-{e}-amazing-grace",
+     "min": 5,
+     "pass": 80
+    },
+    {
+     "weak": true
+    }
+   ]
+  },
+  {
+   "id": "good",
+   "name": "Harder keys, real pieces",
+   "levels": [
+    4,
+    5
+   ],
+   "lines": [
+    {
+     "t": "Long tones: the swell, soft to loud and back.",
+     "slug": "sax-book2-{e}-long-tones-the-swell",
+     "min": 4
+    },
+    {
+     "t": "A major scale.",
+     "slug": "sax-book2-{e}-a-major",
+     "min": 5,
+     "per": 2
+    },
+    {
+     "t": "Étude 3: Minor Chase.",
+     "slug": "sax-book2-{e}-etude-3-minor-chase",
+     "min": 6
+    },
+    {
+     "t": "The Ash Grove.",
+     "slug": "sax-book2-{e}-the-ash-grove",
+     "min": 6,
+     "pass": 80
+    },
+    {
+     "weak": true
+    }
+   ]
+  },
+  {
+   "id": "classical",
+   "name": "All twelve keys, showpieces",
+   "levels": [
+    6,
+    8
+   ],
+   "style": "classical",
+   "lines": [
+    {
+     "t": "Long tones: the top of the horn.",
+     "slug": "sax-book2-{e}-long-tones-the-top",
+     "min": 4
+    },
+    {
+     "t": "Major scales around the circle of fourths.",
+     "slug": "sax-welcome-{e}-major-4ths",
+     "min": 8,
+     "per": 2
+    },
+    {
+     "t": "Major scales in thirds.",
+     "slug": "sax-welcome-{e}-thirds-major-4ths",
+     "min": 6
+    },
+    {
+     "t": "Étude 9: Hornet.",
+     "slug": "sax-book2-{e}-etude-9-hornet",
+     "min": 6
+    },
+    {
+     "t": "Rondo alla Turca.",
+     "slug": "sax-book2-{e}-rondo-alla-turca",
+     "min": 8,
+     "pass": 80
+    },
+    {
+     "weak": true
+    }
+   ]
+  },
+  {
+   "id": "jazz",
+   "name": "All twelve keys, ii-V-I and the blues",
+   "levels": [
+    6,
+    8
+   ],
+   "style": "jazz",
+   "lines": [
+    {
+     "t": "Long tones: the top of the horn.",
+     "slug": "sax-book2-{e}-long-tones-the-top",
+     "min": 4
+    },
+    {
+     "t": "Major scales around the circle of fourths.",
+     "slug": "sax-welcome-{e}-major-4ths",
+     "min": 7,
+     "per": 2
+    },
+    {
+     "t": "Four-note patterns around the circle.",
+     "slug": "sax-welcome-{e}-fours-4ths",
+     "min": 5
+    },
+    {
+     "t": "A ii-V-I lick through the keys.",
+     "slug": "sax-welcome-{e}-lick-1-keys",
+     "min": 8
+    },
+    {
+     "t": "The blues, with the band.",
+     "slug": "sax-welcome-{e}-blues",
+     "min": 8
+    },
+    {
+     "weak": true
+    }
+   ]
+  }
+ ],
+ "weak": {
+  "reading": {
+   "t": "Sight-reading: one round.",
+   "app": "sight"
+  },
+  "else": {
+   "t": "Ear training: one round.",
+   "app": "ear"
+  }
+ },
+ "goal": {
+  "fine": 1.1,
+  "speed": 1.15,
+  "notes": 0.8,
+  "back": 0.85
+ },
+ "who": [
+  {
+   "id": "me",
+   "name": "Me"
+  },
+  {
+   "id": "child",
+   "name": "My child"
+  }
+ ],
+ "instruments": [
+  {
+   "id": "alto",
+   "name": "Alto sax"
+  },
+  {
+   "id": "tenor",
+   "name": "Tenor sax"
+  },
+  {
+   "id": "flute",
+   "name": "Flute",
+   "soon": true
+  },
+  {
+   "id": "clarinet",
+   "name": "Clarinet",
+   "soon": true
+  },
+  {
+   "id": "piano",
+   "name": "Piano",
+   "soon": true
+  }
+ ],
+ "goals": [
+  {
+   "id": "songs",
+   "name": "Play the songs I love",
+   "child": "Play the songs they love",
+   "sub": "Bring your own, we'll put it in the plan"
+  },
+  {
+   "id": "band",
+   "name": "Do well in band, an exam or an audition",
+   "child": "Do well in band, an exam or an audition",
+   "sub": "Work on the real page"
+  },
+  {
+   "id": "basics",
+   "name": "Learn it properly",
+   "child": "Learn it properly",
+   "sub": "Good habits from the start"
+  },
+  {
+   "id": "habit",
+   "name": "Something good to do every day",
+   "child": "A good daily habit",
+   "sub": "Short, steady practice"
+  }
+ ],
+ "song": {
+  "t": "Your song: {s}",
+  "band": "Your piece: {s}",
+  "min": 5,
+  "pass": 70
+ },
+ "week2": {
+  "name": "G, A and B, up and down",
+  "key": "G",
+  "from": 67,
+  "notes": 3,
+  "nps": 0,
+  "level": -1
+ }
 }
