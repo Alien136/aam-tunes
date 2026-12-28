@@ -1349,7 +1349,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <script>
 // >>> SETTINGS
-var PLAYER_VERSION = "v1.24 · 2026-12-28 20:10 UTC (after 61d6d27)";    // stamped by tools/release.py when a version is released
+var PLAYER_VERSION = "v1.25 · 2026-12-28 20:35 UTC (after 93c83e7)";    // stamped by tools/release.py when a version is released
 var ONE_START = true;                // one start button (Play, Learn, Check me choose; the big button starts). Alex said ship on 24 Dec 2026 (v1.17)
 var ASSIGN_LIVE = false;             // assignment links: the test copy only until Alex has tried them; true lets a released player read and make them
 var STUDENT_HOME = "https://alexattardmusic.com/student-login/";              // where the "back" link goes: put the address of your student login page here, e.g. "/student-login/"
@@ -4957,7 +4957,7 @@ function aamBoot(TUNE) {
   // ---------- Shorten rests: a scan's long rests, each played whole, cut to its last two bars, or left out (AAM_MINE.rests)
   (function () {
     var btn = $("rs-btn"), dlg = $("rsdlg"), list = $("rs-list"), M = null, R = [], keep = [];
-    if (!(TUNE.mine && TUNE.scanId && !window.AAM_DEMO) || PLAYER_VERSION !== "test copy") return;      // test copy only until Alex says ship
+    if (!(TUNE.mine && TUNE.scanId && !window.AAM_DEMO)) return;
     try { M = AAM_MINE.srcOf(TUNE.slug); btn.hidden = !(roadFits(M) && AAM_MINE.rests.runs(M).length); } catch (e) { return; }
     var span = function (r) { return r.a ? "Bars " + (r.a + 1) + " to " + (r.a + r.n) : "The first " + r.n + " bars"; };
     var draw = function () {

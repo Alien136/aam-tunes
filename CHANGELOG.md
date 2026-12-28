@@ -7,6 +7,13 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## v1.25, 28 Dec 2026, live: tips while a page is read, shorter rests, homework as a letter, reading basics
+- Added: while a scanned page is read, a picture and one thing to know about music (12 of them: theory, rhythm, jazz, history). They change every 15 seconds, a tap shows the next. "Keep this page open" stays on the screen.
+- Added: Shorten rests on a scan (Edit on a phone). Each long rest is played whole, cut to its last two bars, or left out, and can be brought back. A page added later keeps the choice.
+- Added: a new planner arrives as a letter on My account, once, on the first visit after it was sent. It opens to the homework.
+- Added: "Staff and clefs" in Notes and "Measures and time" in Rhythms, four levels each. The first time a level is opened a page shows it first, then come the questions. They are part of the theory levels and of today's mix. Nobody's level goes down.
+- Checks: letter 25, rests 19, tips 16, account 200 and daily question 16 on the released copies; today's mix 41, lessons 63, level path 36.
+
 ## v1.24, 28 Dec 2026, live: a test that keeps the beat, and "Find your level"
 - Changed: Test starts with one tap. There is no "How do you want to play it?" any more: two bars of count-in, then the beat runs and the music moves by itself. On a tune with a band the line above the music offers the one choice there is, "With the band" or "Just the metronome". Until now "Record myself" stood first; it kept no beat and didn't move the page, so a student stopped to scroll and still passed.
 - Added: rhythm is marked, and shown beside the notes ("Score 74%, notes 98%, rhythm 67%"). Early, late, let go early, and (with the metronome) held on into a rest. A note out of time counts half in the first units, a quarter after that, and nothing in strict marking. A tap on the note says what happened.
@@ -15,7 +22,6 @@ moves that block under the new version when Alex says "ship".
 - Added: "Find your level" at alexattardmusic.com/start/ (saxophone): three questions, a scale at your own speed, a few reading questions, then a first week of practice made for that level. The plan is free to see; Practice asks for an email, which makes a free account. After a week the first scale is played again beside day one, and the free lesson is offered. Other instruments go to the free lesson for now.
 - My account shows that first week as homework ("From your level test").
 - Checks, on the released copies: new `tools/check_testmode.js` (15), marking, first plan 44, email gate 32.
-- Test copies, not live: a picture and a music tip while a page is read (`player/tips.js`, `tools/check_tips.js`), "Shorten rests" for scans (`tools/check_rests.js`), a new planner arrives as a letter on My account (`tools/check_letter.js`), "Staff and clefs" and "Measures and time" in the theory cards.
 
 ## v1.23.3, 28 Dec 2026, live: a test that gets stricter as the music gets harder, and measures for every scan
 - Fixed: a test called a note right when the student played another note first and found it later (a whole note in a lesson). What was played first is now heard and marked, recorded or with the band, and a tap on the note says what it was ("G: you played B flat first, then found it").

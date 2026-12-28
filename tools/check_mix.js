@@ -19,7 +19,8 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
     }, [html, o, mem]); await page.waitForTimeout(600); return page;
   };
   const C = k => '#aam-cards [data-c="' + k + '"]', vis = (p, k) => p.evaluate(k => { const e = document.querySelector('#aam-cards [data-c="' + k + '"]'); return !!e && !!e.offsetParent; }, k), text = p => p.evaluate(() => document.getElementById("aam-cards").innerText.replace(/\s+/g, " "));
-  const st = p => p.evaluate(() => window.__aamMix && window.__aamMix()), store = p => p.evaluate(() => JSON.parse(localStorage.getItem("aam-cards")));
+  const look = p => p.evaluate(() => { const b = document.querySelector('#aam-cards [data-c="look-go"]'); if (b && b.offsetParent) { b.click(); window.__looks = (window.__looks || 0) + 1; } });      // a new deck's "Look first" page comes before its first card (28 Dec 2026)
+  const st = async p => { await look(p); return p.evaluate(() => window.__aamMix && window.__aamMix()); }, store = p => p.evaluate(() => JSON.parse(localStorage.getItem("aam-cards")));
   const said = p => p.evaluate(() => document.querySelector('#aam-cards [data-c="said"]').textContent);
   // answer the card on the table, right or wrong, and wait for the next one (a theory correction waits for a tap). Returns what the card was, and the tip the next one opened with
   const ans = async (p, right) => {
@@ -32,8 +33,8 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
 
   // ---- 1. where it shows
   let p = await run({ th: { alto: 6 }, now: { alto: 6 } });
-  let home = await p.evaluate(() => { const r = document.getElementById("aam-cards"), m = r.querySelector('[data-c="mix-card"]'), d = r.querySelector('[data-c="decks"]'); return { first: !!m && d.firstElementChild === m, go: !!m && m.querySelector('[data-c="mix"]').className, days: m ? m.querySelectorAll(".week i").length : 0, on: m ? m.querySelectorAll(".week i.on").length : -1, play: (r.querySelector('[data-c="play"]') || {}).className, primary: [...r.querySelectorAll("[data-c=decks] .go")].filter(e => !e.classList.contains("ghost")).length, sw: document.documentElement.scrollWidth <= innerWidth, t: m ? m.innerText : "" }; });
-  expect(home.first && home.go === "go" && /Start today's mix/.test(home.t) && home.days === 7 && home.on === 0, "a student with a level: Today's mix is the first card, with one button and the seven days of the week (" + JSON.stringify(home) + ")");
+  let home = await p.evaluate(() => { const r = document.getElementById("aam-cards"), m = r.querySelector('[data-c="mix-card"]'), d = r.querySelector('[data-c="decks"]'); return { first: !!m && (d.firstElementChild === m || d.children[1] === m && /question/i.test(d.firstElementChild.textContent)), go: !!m && m.querySelector('[data-c="mix"]').className, days: m ? m.querySelectorAll(".week i").length : 0, on: m ? m.querySelectorAll(".week i.on").length : -1, play: (r.querySelector('[data-c="play"]') || {}).className, primary: [...r.querySelectorAll("[data-c=decks] .go")].filter(e => !e.classList.contains("ghost")).length, sw: document.documentElement.scrollWidth <= innerWidth, t: m ? m.innerText : "" }; });
+  expect(home.first && /^go/.test(home.go) && /Start today's mix/.test(home.t) && home.days === 7 && home.on === 0, "a student with a level: Today's mix is the first card (after today's question), with one button and the seven days of the week (" + JSON.stringify(home) + ")");
   expect(home.primary === 1 && /ghost/.test(home.play) && home.sw, "one first tap: until the mix is done the level's Play button steps back"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home.png") });
   let q = await run({ th: {} }); expect(!(await q.$(C("mix-card"))) && /Find your theory level/.test(await text(q)), "no level yet: the level test comes first, no mix"); await q.context().close();
   q = await run({ th: { alto: 6 } }, { live: true }); expect(!!(await q.$(C("mix-card"))), "a released copy has the mix (Alex, 25 Dec 2026)"); await q.context().close();

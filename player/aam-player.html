@@ -5073,7 +5073,7 @@ function aamBoot(TUNE) {
   // ---------- Shorten rests: a scan's long rests, each played whole, cut to its last two bars, or left out (AAM_MINE.rests)
   (function () {
     var btn = $("rs-btn"), dlg = $("rsdlg"), list = $("rs-list"), M = null, R = [], keep = [];
-    if (!(TUNE.mine && TUNE.scanId && !window.AAM_DEMO) || PLAYER_VERSION !== "test copy") return;      // test copy only until Alex says ship
+    if (!(TUNE.mine && TUNE.scanId && !window.AAM_DEMO)) return;
     try { M = AAM_MINE.srcOf(TUNE.slug); btn.hidden = !(roadFits(M) && AAM_MINE.rests.runs(M).length); } catch (e) { return; }
     var span = function (r) { return r.a ? "Bars " + (r.a + 1) + " to " + (r.a + r.n) : "The first " + r.n + " bars"; };
     var draw = function () {

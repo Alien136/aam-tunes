@@ -3,8 +3,7 @@
 ## 28 December 2026, evening: v1.24 live
 - Live: Test in one tap with a rhythm mark (`ptStart(way)`, `takeTime`, `MARK`), and the level test at /start/ (`release/start.html`, `release/start-rules.json`, page loader `start/loader.html`). `start/start.html` + `start/rules.json` stay the test copy.
 - "Record myself" at the student's own speed is no longer offered; `AAM_CHECK.free()` keeps it for the checks and for the automatic listening (test copy).
-- Waiting for "ship": waiting-screen pictures and tips (copy `player/tips.js` to `release/tips.js`: that alone switches it on), Shorten rests (the `PLAYER_VERSION !== "test copy"` line in the "Shorten rests" block), the new-planner letter (`account/page.html` to `release/account.html`), the two theory decks.
-- `tools/check_mix.js` fails on the theory test copy: the "Look first" page of the new decks covers the first answer.
+- v1.25, the same day: waiting-screen tips (`release/tips.js`, a copy of `player/tips.js`), Shorten rests, the new-planner letter and the two theory decks are live.
 
 ## The website shows the apps as they look now: LIVE (28 Dec 2026, Alex: "ship it and update the homepage and other pages with all the new designs of all the apps")
 - Changed: Home (3739), /practice-apps/ (4089), Lessons (2012), /scan/ (3833). No other page has a picture of an app. Backups as WordPress drafts: 4126, 4128, 4125, 4127 ("Backup: ... before Dec 28, 2026"). To go back: copy the draft's `_elementor_data` onto the page, clear Elementor's cache, purge LiteSpeed.
