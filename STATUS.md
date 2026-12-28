@@ -1,5 +1,8 @@
 # Alex Attard Music play-along: where things stand (18 Nov 2026)
 
+## My students, Keep / New goal / Drop: LIVE (27 Dec 2026)
+- account/page.html and release/account.html, `send`, `tell`, `sum`; saves wait for each other in `studio.q` because /studio-choice reads and rewrites a planner's whole list. The server itself still has that gap (two devices at once); a Firestore transaction there needs a Cloud Build.
+
 ## Metronome, names around the dial and the gold saxophone: LIVE (27 Dec 2026, Alex: "ship this final design to the website")
 - metronome/metronome.html, now the only design shown (classes ld lw: `NAMED`, `names()`, `logo()`). The mark is drawn after the site icon (wp-content/uploads/2025/03/Alex_cropped-saxophone-logo...). Alex: the bezel "should never change". Next: film Home's metronome again. Straight, Curved, pendulum and rule only by ?beta&look=dial / arch / pendulum / rule. Check: tools/check_metronome.js.
 

@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## 27 December 2026 (live): Keep, New goal and Drop on My students answer, and every tap is stored
+- Alex: "i am pressing them but its not doing anything we need to make sure those buttons work". Keep was blue before a tap, so pressing it changed nothing, and nothing said it was saved. Quick taps on several lines were sent at the same time and the server kept only one of them.
+- Now nothing looks chosen before a tap; a tap says "Saving", then "Saved" with what it means and Undo; a dropped line is crossed out; the count for the next planner stands below; saves go one after another.
+- New check: tools/check_choices.js (39, on the test and the live copy).
+
 ## 28 December 2026 (test copy): the first scan asks what's on the page
 - **Added** (Alex's Upgrade room card "What's on your page?", part 2): someone's guided first scan has a third step. After the photo they see it on the screen with the same three picture buttons as the scan form: One line of music, Melody with chords, Piano. The likely one is already chosen, so most people just tap Read my page. "Use another photo" goes back a step. Nothing is sent before that tap.
 - **Fixed**: a tap on Piano by mistake, then back, left the part in concert pitch. The instrument they picked comes back now, in the form too.
