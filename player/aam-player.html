@@ -1060,7 +1060,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <span class="lbl">Music</span>
         <div class="seg" role="group" aria-label="Music on screen" data-r="views"></div>
         <div class="rhy" role="group" aria-label="Rhythm" data-r="rhy" hidden></div>
-        <div class="seg mode" role="group" aria-label="How to practice" data-r="mode" hidden><button data-r="m-play" data-mode="play" aria-pressed="true">Play</button><button data-r="m-learn" data-mode="learn" aria-pressed="false">Learn</button><button data-r="m-check" data-mode="check" aria-pressed="false">Check me</button></div>
+        <div class="seg mode" role="group" aria-label="How to practice" data-r="mode" hidden><button data-r="m-play" data-mode="play" aria-pressed="true">Play</button><button data-r="m-learn" data-mode="learn" aria-pressed="false">Learn</button><button data-r="m-check" data-mode="check" aria-pressed="false">Test</button></div>
         <button class="chip" data-r="learn-btn" aria-pressed="false" hidden><span class="lg">Learn the notes</span><span class="sm">Learn</span></button>
         <button class="chip" data-r="pt-btn" aria-pressed="false" hidden><span class="lg">Play it through</span><span class="sm">Play through</span></button>
         <button class="chip" data-r="fix-btn" hidden><span class="lg">Fix notes</span><span class="sm">Fix</span></button>
@@ -7578,7 +7578,7 @@ function aamLibrary() {
     if (kind === "scan") steps = [[['[data-r="p-play"]', '[data-r="play"]'], "This is your piece. Tap <b>Play</b> to hear how it goes."],
                  [['[data-r="p-bpm"]', '[data-r="tempo"]'], "Too fast? Bring the <b>speed</b> down, then raise it a little each day."],
                  [[ONE_START ? '[data-r="m-learn"]' : '[data-r="learn-btn"]'], "<b>" + (ONE_START ? "Learn" : "Learn the notes") + "</b> listens through your microphone and waits for you. Each note turns green when you play it right."],
-                 [[ONE_START ? '[data-r="m-check"]' : '[data-r="pt-btn"]'], ONE_START ? "<b>Check me</b> records you and shows how much of the piece you got right." : "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
+                 [[ONE_START ? '[data-r="m-check"]' : '[data-r="pt-btn"]'], ONE_START ? "<b>Test</b> records you and shows how much of the piece you got right." : "<b>Play it through</b> tests you in time and shows how much of the piece you got right."],
                  [['[data-r="fix-btn"]', '[data-p="edit"]'], "A scan can misread a note. <b>Fix notes</b> puts it right in two taps."]];
     if (force) steps.splice(3, 0, [['[data-r="score"]', '[data-r="form"]'], "Tap a <b>bar</b> to start there. To loop a part, press and hold its first bar, then slide to its last."]);      // asked for in the settings: where the looping help used to be
     steps = steps.map(function (st) { return [st[0].map(first).filter(Boolean)[0], st[1]]; }).filter(function (st) { return st[0]; });

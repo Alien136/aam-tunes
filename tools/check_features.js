@@ -75,7 +75,7 @@ const calibrated = page => page.addInitScript(() => { try { localStorage.setItem
 // the one start button (24 Dec 2026): choose above the music, start with the big button; tapping again while it runs is Stop
 const ONE = /data-r="m-learn"/.test(fs.readFileSync(FILE_OF, "utf8"));
 const learnTap = async page => { if (!ONE) return page.click('[data-r="learn-btn"]'); if ((await txt(page, "p-play-t")) === "Stop") return page.click('[data-r="p-play"]'); await page.click('[data-r="m-learn"]'); await page.click('[data-r="p-play"]'); };
-const bandTap = async page => { if (!ONE) return page.click('[data-r="pt-btn"]'); await page.click('[data-r="m-check"]'); await page.click('[data-r="p-play"]'); };      // no account code here, so Check me goes straight to the band
+const bandTap = async page => { if (!ONE) return page.click('[data-r="pt-btn"]'); await page.click('[data-r="m-check"]'); await page.click('[data-r="p-play"]'); };      // no account code here, so Test goes straight to the band
 const txt = (page, r) => page.evaluate(r => document.querySelector('[data-r="' + r + '"]').textContent, r);
 async function learnRun(page, slug, ms, fresh) {          // start Learn mode and collect what it says until it finishes. fresh: a device that has never done the microphone check
   if (!fresh) await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1600);
@@ -888,6 +888,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     const chip = (pg, k) => pg.evaluate(k => [...document.querySelectorAll('[data-r="ks-keys"] button')].find(b => b.textContent === k).click(), k);
     for (const [slug, w, h] of [["sax-welcome-alto-major-chr", 390, 664], ["sax-welcome-tenor-thirds-minor-4ths", 360, 640], ["flute-welcome-arpeggios-chr", 390, 745], ["sax-welcome-alto-fours-4ths", 320, 568], ["sax-welcome-alto-lick-1-keys", 390, 664], ["sax-welcome-alto-major-4ths", 1366, 800], ["flute-welcome-minor-chr", 820, 1180]]) {
       const s = await open(w < 700 ? { viewport: { width: w, height: h }, isMobile: true, hasTouch: true } : { viewport: { width: w, height: h } }, slug);
+      { const k = await s.$('#aam-play [data-p="key"]'); if (k && await k.isVisible()) { await k.click(); await s.waitForTimeout(350); } }      // a phone: the keys are in a sheet (28 Dec 2026)
       const v = await s.evaluate(() => { const r = x => document.querySelector('[data-r="' + x + '"]'), vis = e => e.getClientRects().length > 0, sc = r("score"), sv0 = sc.querySelector("svg"), sv = sv0 && !sc.hidden ? sv0.getBoundingClientRect() : { height: 0 }, row = r("row-music").getBoundingClientRect();
         return { n: r("ks-keys").children.length, name: r("ks-now").textContent, more: [...r("kmore").children].filter(vis).length, moreH: r("kmore").clientHeight, drawn: [...r("kmore").querySelectorAll("svg")].length, side: document.documentElement.scrollWidth <= innerWidth,
           row: [...r("row-music").children].filter(vis).every(e => e.getBoundingClientRect().right <= row.right + 1), whole: sc.hidden || sc.clientHeight >= Math.min(sv.height - 30, 60), mode: vis(r("ks-mode")), small: [...document.querySelectorAll(".ks-keys button, .ks-mode button")].filter(e => e.getBoundingClientRect().height < 40).length }; });
@@ -1257,7 +1258,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.addInitScript(() => { window.__snd = 0; [window.AudioBufferSourceNode, window.OscillatorNode].forEach(C => { if (!C) return; const o = C.prototype.start; C.prototype.start = function () { window.__snd++; return o.apply(this, arguments); }; }); });
     const base = page.url().split("?")[0];
     const seen = () => page.evaluate(() => { const q = r => document.querySelector('[data-r="' + r + '"]'), vis = e => !!e && !e.hidden && e.offsetParent !== null; return { title: q("title").textContent.trim(), inst: q("inst-name").textContent.trim(),
-      v0: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v0').length, v1: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v1').length, learn: vis(q("m-learn")), fix: vis(q("fix-btn")), rh: !q("hand-rh").hidden, lh: !q("hand-lh").hidden,
+      v0: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v0').length, v1: document.querySelectorAll('[data-r="score"] .abcjs-note.abcjs-v1').length, learn: vis(q("m-learn")), fix: !q("fix-btn").hidden, rh: !q("hand-rh").hidden, lh: !q("hand-lh").hidden,
       over: document.documentElement.scrollWidth > innerWidth + 1, err: q("err").textContent.trim(), desc: (document.querySelector('[data-r="desc"]') || { textContent: "" }).textContent }; });
     const mk = (x, name, o) => page.evaluate(a => { try { const r = AAM_MINE.addText(a.x, a.n, a.o); return { slug: r.slug, t: JSON.parse(localStorage.getItem("aam-mymusic")).tunes[r.slug] }; } catch (e) { return { err: e.message }; } }, { x, n: name, o });
     const keyed = (ev, n) => ev.map(e => e.slice(0, n).join("/")).sort();

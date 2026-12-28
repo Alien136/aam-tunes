@@ -640,7 +640,7 @@
     var n = m ? +m[1] : 0, open = function () {
       if (document.querySelector("dialog[open]") || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy()) || busyTool()) { setTimeout(open, 700); return; } if (o.pref() !== p) return; hwCss();
       var d = el("dialog", "aam-hwc pick listen"), h2 = el("h2", "", "Fill in my homework while I play?"), yes = el("button", "go", "Yes, listen while I practice"), no = el("button", "stay", "Not now"), end = function (on) { ga("aam_auto_ask", { yes: on ? 1 : 0 }); d.close(); if (on) o.set(true); else o.pref("later:" + (n + 1) + ":" + day()); };
-      h2.id = "aam-hwl-t"; d.setAttribute("aria-labelledby", "aam-hwl-t"); d.appendChild(h2); d.appendChild(el("p", "what", "The app listens while this page is open. Your minutes and your good takes count by themselves, without pressing Check me.")); d.appendChild(el("p", "res", "Nothing is recorded or sent. You can turn it off in the settings."));
+      h2.id = "aam-hwl-t"; d.setAttribute("aria-labelledby", "aam-hwl-t"); d.appendChild(h2); d.appendChild(el("p", "what", "The app listens while this page is open. Your minutes and your good takes count by themselves, without pressing Test.")); d.appendChild(el("p", "res", "Nothing is recorded or sent. You can turn it off in the settings."));
       yes.setAttribute("data-c", "listen"); no.setAttribute("data-c", "later"); yes.onclick = function () { end(true); }; no.onclick = function () { end(false); }; d.appendChild(yes); d.appendChild(no); d.addEventListener("cancel", function (e) { e.preventDefault(); end(false); }); d.addEventListener("close", function () { d.remove(); });
       document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true });
     }; setTimeout(open, 900);
@@ -650,7 +650,7 @@
   function hwCur(i, o, d) {
     var w = el("div", "do"), again = function () { var n = hwCur(i, o, d); w.replaceWith(n); }, h = hwGet(), it = h.items[i], nm = hwNoMic() && !!o.practice, go = function (label, cls, fn) { var b = el("button", "b" + (cls ? " " + cls : ""), label); b.onclick = function () { d.close(); fn(); }; w.appendChild(b); return b; };
     if (hwGoal(it) && o.tempo) { w.appendChild(el("p", "", "Speed")); w.appendChild(hwLadder(it, o.now(), function (v) { o.tempo(v); ga("aam_hw_step_tap", { bpm: v }); again(); fire("aam-hw-tick"); })); }
-    if (o.check) go(nm ? "Practice" : "Check me", "", nm ? o.practice : o.check);
+    if (o.check) go(nm ? "Practice" : "Test", "", nm ? o.practice : o.check);
     else if (!it.done && (it.go || {}).to !== "app") { var may = hwMay(it, hwDaily(it) ? hwDay(i) : hwTotal(i)); if (may) go("Mark it done", "", function () { hwTick(i, true).then(function () { ga("aam_hw_done", { how: "self", minutes: Math.round(hwTotal(i) / 60) }); }, function () {}); }); else w.appendChild(el("p", "", "Press Play and play along. After " + hwNeed(it) / 60 + " minutes it checks itself off.")); }
     if (o.extra) { var no = el("button", "l", "This is not that homework"); no.onclick = function () { d.close(); o.extra.click(); }; w.appendChild(no); }
     return w;
@@ -683,7 +683,7 @@
       if (!it.done && !o.check && !app) b.classList.toggle("off", !hwMay(it, dl ? hwDay(i) : hwTotal(i)));
     };
     t.appendChild(s); t.appendChild(el("span", "p", it.t)); t.setAttribute("aria-label", "Homework list. Now: " + it.t); t.setAttribute("aria-haspopup", "dialog"); t.onclick = function () { hwSheet(i); };
-    var nm = hwNoMic() && !!o.practice, CK = nm ? "Practice" : "Check me", ck0 = nm ? o.practice : o.check;
+    var nm = hwNoMic() && !!o.practice, CK = nm ? "Practice" : "Test", ck0 = nm ? o.practice : o.check;
     b.textContent = it.done ? (nx >= 0 ? "Next ›" : "See all") : o.check ? CK : "Done"; if (it.done && nx >= 0) b.setAttribute("aria-label", "Next homework: " + h.items[nx].t); show();
     b.onclick = function () {
       if (it.done) return hwGo(i); if (o.check) return ck0();
@@ -695,7 +695,7 @@
         var was = box.querySelector(".aam-hwl"), l = hwLadder(it, o.now(), function (v) { o.tempo(v); ga("aam_hw_step_tap", { bpm: v }); }); var foc = was ? [].indexOf.call(was.children, document.activeElement) : -1; if (was) was.replaceWith(l); else box.appendChild(l); if (foc >= 0) l.children[foc].focus({ preventScroll: true }); };
       var plain1 = b.onclick, show1 = show; b.onclick = function () { if (it.done && climbing()) return o.check(); plain1(); }; show = function () { show1(); put(); }; box.classList.add("steps");
     }
-    if (it.done && o.check && !nm && !hwGoal(it) && nx >= 0) { var ck2 = el("button", "d", "Check me"); ck2.setAttribute("data-a", "more"); ck2.onclick = function () { o.check(); }; }      // done is no reason to stop: play it again, faster
+    if (it.done && o.check && !nm && !hwGoal(it) && nx >= 0) { var ck2 = el("button", "d", "Test"); ck2.setAttribute("data-a", "more"); ck2.onclick = function () { o.check(); }; }      // done is no reason to stop: play it again, faster
     box.appendChild(t); if (o.extra) box.appendChild(o.extra); if (ck2) box.appendChild(ck2); if (!app || it.done) box.appendChild(b); if (box.classList.contains("steps")) show(); box.__show = show;      // an app marks its own line when a round is finished
   }
   window.addEventListener("aam-hw-tick", function () { [].forEach.call(document.querySelectorAll(".aam-hwb"), function (b) { if (b.__show) b.__show(); }); });

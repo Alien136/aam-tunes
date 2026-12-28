@@ -13,6 +13,7 @@ moves that block under the new version when Alex says "ship".
 - Tapping the homework opens the list with this line on top: its speeds, Check me (or Practice without a microphone), and "This is not that homework" on a scan.
 - A phone on its side (live copy too, until this ships): Play, Learn and Check me were missing and Check me hung out of its card. They stand in the play bar now, and a line of music that was hidden there while the band played is visible.
 - A tune that fits the page was drawn smaller for nothing on phones. Full size now.
+- "Check me" is called "Test" everywhere students read it (Alex, 28 Dec: "instead of \"check me\" can we call it \"test\""). In the code it is still `check`. At the ship, the words on /practice-apps/ change too (site/drafts/make_apps_page.py).
 - New check: tools/check_pocket.js (56). The older checks that press the wide rows run at tablet width.
 
 ## 28 Dec 2026 · v1.22, live: homework without a microphone, rhythms, Fix notes, a bigger page

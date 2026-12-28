@@ -1,4 +1,4 @@
-/* One start button (24 Dec 2026): Play, Learn and Check me only choose; the big button below starts the chosen one, says which, and is Stop while anything runs.
+/* One start button (24 Dec 2026): Play, Learn and Test only choose; the big button below starts the chosen one, says which, and is Stop while anything runs.
    Usage: AAM_CODE=<master code> NODE_PATH=<playwright> AAM_NODE_MODULES=<tone, abcjs> node tools/check_start.js [--shots dir] */
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
 const { ROOT, NM } = require("./wire.js"), SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null, CODE = process.env.AAM_CODE || "";
@@ -31,8 +31,8 @@ const HCB = "sax-beginner-alto-hot-cross-buns", H = { "access-control-allow-orig
       if (await page.evaluate(() => { const d = document.querySelector('#aam-play [data-r="hdlg"]'); return d && !d.hidden; })) { expect(true, at + "piano asks which hand"); await ctx.close(); continue; }
       s = await see(); if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, "learn-" + (hw ? "hw" : "") + slug.slice(0, 5) + ".png") }); expect(s.word === "Stop" && s.learn && !s.hit, at + "the button starts it and is Stop now"); expect(/^Your turn\. /.test(await page.evaluate(() => document.querySelector('#aam-play [data-r="learn-msg"]').textContent)), at + "it says whose turn it is");
       await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500); s = await see(); expect(s.word === "Learn" && !s.learn, at + "Stop stops it, Learn stays chosen");
-      if (!/Check me/.test(s.modes)) { await ctx.close(); continue; }
-      await tap('#aam-play [data-r="m-check"]'); await page.waitForTimeout(200); s = await see(); expect(s.word === "Record" && !s.take, at + "choosing Check me records nothing yet"); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500);
+      if (!/Test/.test(s.modes)) { await ctx.close(); continue; }
+      await tap('#aam-play [data-r="m-check"]'); await page.waitForTimeout(200); s = await see(); expect(s.word === "Record" && !s.take, at + "choosing Test records nothing yet"); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500);
       const ask = await page.evaluate(() => { const d = document.querySelector(".aam-hwc.pick"), r = d && d.getBoundingClientRect(); return d ? [d.innerText.replace(/\s+/g, " "), r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth] : null; }); if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, "ask-" + (hw ? "hw" : "") + slug.slice(0, 5) + ".png") });
       expect(ask && ask[1] && /Record myself/.test(ask[0]) && /With the band/.test(ask[0]) && /To pass/.test(ask[0]) === !!hw, at + "it asks how, with what passes only when it is homework (" + ask + ")");
       await tap('.aam-hwc [data-c="rec"]'); await page.waitForTimeout(1800); s = await see(); if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, "rec-" + (hw ? "hw" : "") + slug.slice(0, 5) + ".png") }); expect(s.word === "Stop" && s.take, at + "recording: the same button is Stop");
