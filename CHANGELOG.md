@@ -15,6 +15,7 @@ moves that block under the new version when Alex says "ship".
 - A tune that fits the page was drawn smaller for nothing on phones. Full size now.
 - "Check me" is called "Test" everywhere students read it (Alex, 28 Dec: "instead of \"check me\" can we call it \"test\""). In the code it is still `check`. At the ship, the words on /practice-apps/ change too (site/drafts/make_apps_page.py).
 - "Apply changes" no longer sits on the bigger Play button (live since v1.20).
+- After a test the small buttons step aside, so the marked notes have the room. The website's films and the scan page's pictures are of the apps as they look now (tools/lab/film_home.js, film_lessons.js, shoot_scan.js), and the scan film plays the music in its photo.
 - New check: tools/check_pocket.js (56). The older checks that press the wide rows run at tablet width.
 
 ## 28 Dec 2026 · v1.22, live: homework without a microphone, rhythms, Fix notes, a bigger page
