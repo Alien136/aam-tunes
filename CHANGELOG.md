@@ -7,6 +7,13 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## Test copy, 29 Dec 2026: the guide in Theory, and six audits
+- **What feels hard?** (test copy only, `GUIDE` in theory/cards.html): the student picks a road (notes, rhythm, fingerings, keys, intervals, chords, scales over chords) or types it; up to ten cards find the first step they don't know; then one small step at a time, with a worked example before each new step. Two misses: another example and easier cards. A step is passed only when its new cards were right. "Too hard" on every card.
+- 168 steps are in `STEPS` and `NOTEWAY`/`FINGWAY`; `node tools/check_guide.js` deals every step on every instrument and plays nine made-up students.
+- **Fingerings:** from Hard on, wind instruments have their whole range (palm keys, the flute's third octave, the clarinet's lowest notes). On Expert the saxophone's side B flat, side C and chromatic F sharp are asked too.
+- **New decks:** Say the count, Half and whole steps, Which note changes?, Notes of the scale (played over its chord).
+- **Lessons corrected:** B flat on sax and E flat on flute left out a key; the interval lesson named the wrong note; brackets in a count; 6/8 counted in eighths; blues, diminished and tritone wording; inversions in ear training; a bass line that jumped an octave.
+
 ## v1.26, 29 Dec 2026, live: one home screen for Theory, Ear training and Sight-reading, and one instrument
 - My account's cards carry the same gold-on-black drawings as the bottom bar. The new-student cards and clarinet in sight-reading stay test copies (`tools/release_pages.py`).
 - Changed: Theory, Ear training and Sight-reading open on one and the same home screen, all on one phone screen: the title with the instrument, today's card with the one gold button and the week, your level with Play and what is left, then the topics as tiles. When today is done, the gold button moves to Play.

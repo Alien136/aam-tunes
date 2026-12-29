@@ -601,8 +601,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(await lvName("fing") === "Hard" && /Best 21 in 60 seconds/.test(await page.textContent('#aam-cards [data-deck="fing"]')) && !(await page.isVisible(C("first"))), "note cards: a student who used the old screen keeps the instrument, level and best score");
     // the theory decks: each instrument gets its own list; every deck draws at every level and fits a phone; a wrong answer explains itself and waits
     const decks = () => page.$$eval("#aam-cards .deck", d => d.map(e => e.dataset.deck).join());
-    await topic("keys"); expect(await decks() === "ksig,kacc,ktrans,krel", "theory cards: a tenor gets What key do you play?"); await pick("inst", "flute"); expect(await decks() === "ksig,kacc,krel", "theory cards: a flute, which reads the band's own key, does not"); await pick("inst", "alto"); await pick("round", "calm");
-    for (const [t, list] of [["rhythms", "beats,bars,fill,hear"], ["keys", "ksig,kacc,ktrans,krel"], ["classical", "ivl,triad,roman,cad"], ["jazz", "sym,tones,two5,scale,blues"]]) {
+    await topic("keys"); expect(await decks() === "half,ksig,kacc,ktrans,krel", "theory cards: a tenor gets What key do you play?"); await pick("inst", "flute"); expect(await decks() === "half,ksig,kacc,krel", "theory cards: a flute, which reads the band's own key, does not"); await pick("inst", "alto"); await pick("round", "calm");
+    for (const [t, list] of [["rhythms", "beats,bars,fill,hear,say"], ["keys", "half,ksig,kacc,ktrans,krel"], ["classical", "ivl,triad,roman,cad"], ["jazz", "change,modes,sym,tones,two5,scale,blues"]]) {
       await topic(t); expect(await decks() === list, "theory cards: the decks in " + t);
       for (const d of list.split(",")) { let ok = true, why = "", waited = false;
         for (const lv of [1, 2, 3, 4]) { await level(d, lv); await go(d); await page.waitForTimeout(80); await page.evaluate(() => { const b = document.querySelector('#aam-cards [data-c="look-go"]'); if (b && b.offsetParent) b.click(); }); await page.waitForTimeout(60); if (lv < 2) { const h = await hearBtn(page, d); if (h) { ok = false; why = h; } }

@@ -12,6 +12,9 @@ keys = [[k, shape, x, y, a, b, 1 if main else 0] for k, shape, x, y, a, b, main 
 notes = {}
 for i, (ly, name, pressed, line) in enumerate(B.FINGERINGS): notes[58 + i] = [sorted(pressed), line]        # written pitch: low B flat = 58 ... high F = 89
 assert len(notes) == 32 and B.FINGERINGS[0][0] == "bes" and B.FINGERINGS[-1][0] == "f'''"
+names = [f[1] for f in B.FINGERINGS]                                # the second fingerings of the printed chart (chromatic F sharp, side B flat, side C), for the theory cards: { written pitch: [keys, its name, the usual one's name] }
+alts = {58 + names.index(n): [sorted(two[1]), two[0], "bis B♭" if one[0] == "Bis key" else "the usual " + n.replace("Upper ", "").split(" ")[0]] for n, (one, two) in B.ALTERNATES.items()}
+assert len(alts) == 6 and alts[70][0] == ["L1", "L2", "sBb"]
 import beginner_flute as FL                                        # the flute's chart: the same diagram as the Flute Beginner Booklet
 fkeys = [[k, shape, x, y, a, b, 1 if main else 0] for k, shape, x, y, a, b, main in FL.KEYS]
 fnotes = {}
@@ -23,7 +26,8 @@ block = ("/* FINGERINGS:BEGIN (written by tools/export_fingerings.py from tools/
     json.dumps(fkeys, separators=(",", ":")), json.dumps([FL.KX_MIN, FL.KX_MAX, FL.KY_MIN, FL.KY_MAX]), json.dumps(fnotes, ensure_ascii=False, separators=(",", ":")))
 for rel in (("player", "aam-player.html"), ("theory", "cards.html")):          # the player, and the theory flash cards (the same diagrams)
     p = os.path.join(os.path.dirname(HERE), *rel); s = open(p, encoding="utf-8").read()
-    new, n = re.subn(r"/\* FINGERINGS:BEGIN.*?FINGERINGS:END \*/", lambda m: block, s, flags=re.S)
+    out = block if rel[0] == "player" else block.replace("\nvar FLUTE_KEYS", "\nvar SAX_ALT = %s;\nvar FLUTE_KEYS" % json.dumps(alts, ensure_ascii=False, separators=(",", ":")))
+    new, n = re.subn(r"/\* FINGERINGS:BEGIN.*?FINGERINGS:END \*/", lambda m: out, s, flags=re.S)
     assert n == 1, "markers not found in " + "/".join(rel)
     open(p, "w", encoding="utf-8").write(new)
 print("fingerings written: saxophone", len(notes), "notes,", len(keys), "keys; flute", len(fnotes), "notes,", len(fkeys), "keys")
