@@ -33,6 +33,7 @@ The checks open the real apps in a browser at phone size and use them the way a 
 node tools/check_levels.js --live                # one small check, on the live copies
 node tools/check_features.js --only cards        # one group of the player's checks
 python3 tools/scan_gate.py                       # the scanner, against a set of test pages
+python3 tools/count_marks.py                     # what a scan keeps of every marking on five printed pages
 python3 tools/guard.py                           # before every push
 ```
 
