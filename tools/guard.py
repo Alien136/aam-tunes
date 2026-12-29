@@ -6,7 +6,7 @@ would hurt something a student already has, or would leak a code.
   python3 tools/guard.py --release    a release run with Alex (release/ may change)
   python3 tools/guard.py --tools      a session with Alex that changes guard.py or release.py on purpose
 
-Exit code 0 = safe to push. Anything else: do not push; fix or undo, and log it under "Prevented" in CHANGELOG.md.
+Exit code 0 = safe to push. Anything else: do not push; fix or undo, and write down what it stopped.
 
 What it refuses
   1. release/ changed (only tools/release.py writes it, and only in a release run).

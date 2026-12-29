@@ -126,7 +126,9 @@ flowchart LR
 | `tunes/`, `index.json` | Every tune and the list of books |
 | `repertoire/`, `scores/` | Checked sources for the classical pieces |
 | `sounds/` | Piano, bass, drums and percussion, with their credits |
-| `site/` | Website pages, pictures and films |
+| `site/` | Shared styles, pictures and short films |
+| `blog/` | Pictures and styles for the articles |
+| `docs/` | How the apps are developed, and how tunes and books are published |
 | `tools/` | Generators, release tools and checks |
 
 </details>
@@ -178,7 +180,7 @@ To work on the books or run the checks, prepare the machine first. You need Node
 bash tools/setup.sh
 
 # one of the checks: does a new student get the right next step?
-node tools/check_levels.js
+node tools/check_levels.js --live
 
 # must pass before any push
 python3 tools/guard.py
@@ -196,7 +198,7 @@ Every app exists twice: a **test copy** that Alex tries, and the **live copy** i
 4. When he says "ship", the release tools write the live copy.
 5. `tools/guard.py` looks at the result before the push. It stops anything that would lose a student's tune, lock a book or publish a code.
 
-Every change students have seen is listed in [`CHANGELOG.md`](CHANGELOG.md).
+More about this is in [`docs/development.md`](docs/development.md) and [`docs/publishing.md`](docs/publishing.md). Every version is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Where things stand
 

@@ -5,10 +5,10 @@ stamp a version and copy it to release/player.html, which is what the website lo
   AAM_CODE=<master code> python3 tools/release.py [--version 1.1]     then: python3 tools/guard.py --release && git add -A && git commit && git push
 
 A "ship now" fix while the test copy holds unreviewed work:  --from <copy of the last release plus the fix> --version X.Y.Z --notes <file>
-checks and releases that file instead of the test copy and gives the version its own change-log lines (see BUILDER.md).
+checks and releases that file instead of the test copy and gives the version its own change-log lines (see docs/development.md).
 
 Without --version it re-releases the current version number (VERSION). With it, VERSION is updated and the "Unreleased" block of CHANGELOG.md
-moves under the new version. Only a session with Alex runs this, after he says "ship": the nightly builder never does (see BUILDER.md).
+moves under the new version. Only a session with Alex runs this, after he says "ship": the nightly builder never does.
 
 The website's loader shows the release within about five minutes of the push. ?player=test on the page loads the test copy."""
 import os, subprocess, sys, datetime, re
@@ -49,7 +49,7 @@ if "--version" in sys.argv:                                                     
     log = open(clog, encoding="utf-8").read()
     head = "## Unreleased\n"
     assert log.count(head) == 1, "CHANGELOG.md needs exactly one '## Unreleased' heading"
-    fresh = head + "\n### Added\n\n### Fixed\n\n### Prevented\n\n"
+    fresh = head + "\n### Added\n\n### Changed\n\n### Fixed\n\n"
     body = log.split(head, 1)[1].split("\n## ", 1)[0]
     if FROM:                                                                                  # the test copy's unreleased work stays unreleased; this version gets its own lines
         notes = open(sys.argv[sys.argv.index("--notes") + 1], encoding="utf-8").read().strip()

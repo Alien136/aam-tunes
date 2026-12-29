@@ -1,5 +1,5 @@
 /* Alex Attard Music play-along: offline file. NOT active until it is uploaded to the website as  https://alexattardmusic.com/aam-sw.js
-   (one upload; see BUILDER.md / STATUS.md). The player registers it for the /play/ page only.
+   (one upload). The player registers it for the /play/ page only.
 
    What it does: keeps a copy of the play page, the player, the tunes a student has opened and the band's sounds, so the player
    opens and plays with no signal. It answers ONLY the requests listed below; everything else on the website passes through untouched.
