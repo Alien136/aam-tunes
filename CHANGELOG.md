@@ -7,7 +7,8 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
-## Unreleased (test copies: /theory/?beta, /theory/?beta&ear, /sight/?beta)
+## v1.26, 29 Dec 2026, live: one home screen for Theory, Ear training and Sight-reading, and one instrument
+- My account's cards carry the same gold-on-black drawings as the bottom bar. The new-student cards and clarinet in sight-reading stay test copies (`tools/release_pages.py`).
 - Changed: Theory, Ear training and Sight-reading open on one and the same home screen, all on one phone screen: the title with the instrument, today's card with the one gold button and the week, your level with Play and what is left, then the topics as tiles. When today is done, the gold button moves to Play.
 - Changed: Sight-reading's section and level arrows are eight section tiles; a section lists its ten levels with their stars, and a tap starts reading there. Theory shows today's mix, which begins with today's question.
 - Changed: one instrument for every app. It is picked under the name in My account (or asked once by the first app a visitor opens), stands under the title as a drawing and a name, like in the player, and the settings button is gone. A tap on the line changes it everywhere, and the choice follows the account; the latest one wins (`site/home-kit.js`, `tools/check_inst.js`).

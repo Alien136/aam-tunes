@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.24 · 2026-12-28 20:10 UTC (after 61d6d27)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.26 · 2026-12-29 18:01 UTC (after 0383e59)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -778,7 +778,7 @@
     if (o && o !== uid) {
       window.__aamSwap = true;
       try {
-        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending", "aam-q", "aam-today-cheer", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
+        ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-met-songs", "aam-met-log", "aam-met-pending", "aam-q", "aam-today-cheer", "aam-lv-later", "aam-inst"].forEach(function (k) { localStorage.removeItem(k); });
         var l = JSON.parse(localStorage.getItem("aam-library") || "null");
         if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
         localStorage.setItem("aam-owner", uid);
