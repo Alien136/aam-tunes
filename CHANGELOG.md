@@ -10,6 +10,7 @@ moves that block under the new version when Alex says "ship".
 ## Unreleased (test copies: /theory/?beta, /theory/?beta&ear, /sight/?beta)
 - Changed: Theory, Ear training and Sight-reading open on one and the same home screen, all on one phone screen: the title with the instrument, today's card with the one gold button and the week, your level with Play and what is left, then the topics as tiles. When today is done, the gold button moves to Play.
 - Changed: Sight-reading's section and level arrows are eight section tiles; a section lists its ten levels with their stars, and a tap starts reading there. Theory shows today's mix, which begins with today's question.
+- Changed: one instrument for every app. It is picked under the name in My account (or asked once by the first app a visitor opens), stands under the title as a drawing and a name, like in the player, and the settings button is gone. A tap on the line changes it everywhere, and the choice follows the account; the latest one wins (`site/home-kit.js`, `tools/check_inst.js`).
 - The look of all three comes from one file, `site/home-kit.css` (`python3 tools/home_kit.py` writes it into both pages, `--check` compares).
 - Checks: sight-reading 138, cards 79, today's mix 41, level path 36, today's question 31, daily homework 16, lessons 63.
 

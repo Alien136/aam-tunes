@@ -52,7 +52,7 @@ const S = (page, f, a) => page.evaluate(([f, a]) => new Function("S", "a", "retu
 async function open(b, opts, url, init, arg) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ...opts }); await wire(ctx);
   const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message)); await page.addInitScript(FAKE); if (init) await page.addInitScript(init, arg);
-  await page.goto(url || PAGE + "?beta"); if (url !== PAGE) await page.waitForSelector("#aam-sight", { timeout: 8000 }); await page.waitForTimeout(400); return page;
+  await page.goto(url || PAGE + "?beta"); if (url !== PAGE) await page.waitForSelector("#aam-sight", { timeout: 8000 }); await page.waitForTimeout(400); if (await page.isVisible(R("ask")).catch(() => false)) await page.click(R("ask-inst") + ' [data-id="alto"]'); return page;      // a first visit is asked its instrument, once for every app (30 Dec 2026)
 }
 async function takeOnce(page, plan, btn) {                    // play one take with a plan; returns the result
   await page.evaluate(p => { window.__plan = new Function("notes", "spq", p); }, plan);
@@ -309,10 +309,10 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     // 30. clarinet (25 Dec 2026, test copy only until Alex has checked the note order)
     page = await open(b, { viewport: { width: 320, height: 640 } });
     await page.click(R("know"));
-    if (!(await page.isVisible(R("inst")))) await page.click(R("chip"));      // the instruments are behind the settings button since 29 Dec 2026
-    const cb = await page.evaluate(() => { const bs = [...document.querySelectorAll('#aam-sight [data-r="inst"] button')]; return { names: bs.map(x => x.textContent), fit: bs.every(x => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().height <= 50), wide: document.documentElement.scrollWidth <= window.innerWidth + 1 }; });
-    expect(cb.names.join() === "Alto sax,Tenor sax,Flute,Clarinet" && cb.fit && cb.wide, "clarinet: the test copy offers Clarinet, and four instruments fit a small phone (" + JSON.stringify(cb) + ")");
-    await page.click(R("inst") + " button:nth-child(4)");
+    await page.click(R("chip"));      // the instrument line under the title opens the list
+    const cb = await page.evaluate(() => { const bs = [...document.querySelectorAll('#aam-sight [data-r="inst"] button')]; return { names: bs.map(x => x.textContent), fit: bs.every(x => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().height <= 60), wide: document.documentElement.scrollWidth <= window.innerWidth + 1 }; });
+    expect(cb.names.join() === "Alto saxophone,Tenor saxophone,Clarinet,Flute" && cb.fit && cb.wide, "clarinet: the test copy offers Clarinet, and four instruments fit a small phone (" + JSON.stringify(cb) + ")");
+    await page.click(R("inst") + ' [data-id="clarinet"]');
     expect(/Level 1$/.test(await txt(page, "lv-name")) && /^G, F and E$/.test(await txt(page, "lv-book")), "clarinet: level 1 is G, F and E (" + await txt(page, "lv-book") + ")");
     const cl = await page.evaluate(() => {
       const S = document.getElementById("aam-sight").__sight, L = S.levels.clarinet, bad = [], firstAt = {}; let lines = 0;
@@ -337,7 +337,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     STAMP.on = true;                                       // a released copy: no Clarinet, and a device that chose it in the test copy opens as before
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "clarinet", level: { clarinet: 5, sax: 2 }, placed: true, cv: 2, total: 3, days: {}, hist: {}, best: {}, stars: {} })); });
     const rel = await page.evaluate(() => ({ names: [...document.querySelectorAll('#aam-sight [data-r="inst"] button')].map(x => x.textContent).join(), v: document.getElementById("aam-sight").__sight.version, lv: document.querySelector('#aam-sight [data-r="lv-name"]').textContent }));
-    expect(rel.v === "v9.9 check" && rel.names === "Alto sax,Tenor sax,Flute" && /Level 3$/.test(rel.lv), "clarinet: a released copy does not offer it, and a save that chose it opens on alto sax (" + JSON.stringify(rel) + ")");
+    expect(rel.v === "v9.9 check" && rel.names === "Alto saxophone,Tenor saxophone,Flute" && /Level 3$/.test(rel.lv), "clarinet: a released copy does not offer it, and a save that chose it opens on alto sax (" + JSON.stringify(rel) + ")");
     STAMP.on = false; await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");

@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Write the shared home-screen styles (site/home-kit.css) into the Theory / Ear page and the Sight-reading page, between
-their HOME KIT markers, with "&" replaced by the page's own box. One source, so the pages keep looking like one family.
+"""Write the shared home-screen styles (site/home-kit.css) and the one instrument for every app (site/home-kit.js) into the
+Theory / Ear page, the Sight-reading page and My account, between their HOME KIT markers, with "&" replaced by the page's own box. One source, so the pages keep looking like one family.
 
   python3 tools/home_kit.py            write both test copies
   python3 tools/home_kit.py --check    exit 1 if a page differs from the source
 """
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = {"theory/cards.html": "#aam-cards", "sight/sight.html": "#aam-sight"}
+PAGES = {"theory/cards.html": "#aam-cards", "sight/sight.html": "#aam-sight", "account/page.html": "#aam-sight"}
 A, B = "/* HOME KIT */\n", "/* END HOME KIT */"
-src = open(os.path.join(ROOT, "site", "home-kit.css"), encoding="utf-8").read()
+JA, JB = "/* HOME KIT JS */\n", "  /* END HOME KIT JS */"
+read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
+src, js = read("site", "home-kit.css"), read("site", "home-kit.js")
 bad = 0
 for rel, box in PAGES.items():
-    f = os.path.join(ROOT, rel); t = open(f, encoding="utf-8").read(); i = t.index(A) + len(A); j = t.index(B, i)
-    head, css = src.split("*/", 1); new = head + "*/" + css.replace("&", box)
-    if t[i:j] != new:
+    f = os.path.join(ROOT, rel); t = was = read(rel)
+    head, css = src.split("*/", 1); i = t.index(A) + len(A); t = t[:i] + head + "*/" + css.replace("&", box) + t[t.index(B, i):]
+    i = t.index(JA) + len(JA); t = t[:i] + js + t[t.index(JB, i):]
+    if t != was:
         bad += 1
-        if "--check" not in sys.argv: open(f, "w", encoding="utf-8").write(t[:i] + new + t[j:])
+        if "--check" not in sys.argv: open(f, "w", encoding="utf-8").write(t)
         print(rel, "differs" if "--check" in sys.argv else "written")
-print("home kit:", "the same in both pages" if not bad else "%d page(s)" % bad); sys.exit(1 if bad and "--check" in sys.argv else 0)
+print("home kit:", "the same in every page" if not bad else "%d page(s)" % bad); sys.exit(1 if bad and "--check" in sys.argv else 0)

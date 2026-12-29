@@ -125,6 +125,13 @@
 #aam-sight .h-go:focus-visible, #aam-sight .h-t:focus-visible, #aam-sight .h-more:focus-visible, #aam-sight .h-chip:focus-visible, #aam-sight .h-item:focus-visible, #aam-sight .h-back:focus-visible, #aam-sight .h-alt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { #aam-sight .h-t:hover, #aam-sight .h-item:hover, #aam-sight .h-chip:hover { border-color: var(--now); } #aam-sight .h-go:not(.q):hover { background: #ecc871; } }
 @media (prefers-reduced-motion: no-preference) { #aam-sight .h-go, #aam-sight .h-t, #aam-sight .h-item { transition: transform .25s cubic-bezier(.32, .72, 0, 1), border-color .2s, background-color .2s; } #aam-sight .h-go:active, #aam-sight .h-t:active, #aam-sight .h-item:active { transform: scale(.97); transition-duration: .08s; } }
+#aam-sight .h-inst { position: relative; display: flex; width: max-content; max-width: 100%; align-items: center; gap: 6px; margin-top: 1px; color: var(--muted); font: 500 14px/1.3 var(--body); white-space: nowrap; } #aam-sight .h-inst:after { content: ""; position: absolute; inset: -14px -12px -12px -4px; } #aam-sight .h-inst .pic { font-size: 21px; line-height: 0; margin: -2px 0; } #aam-sight .h-inst.none { color: #8a5a00; font-weight: 600; }
+#aam-sight .h-g.big svg { width: 27px; height: 27px; stroke: currentColor; } #aam-sight .h-inst:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; } @media (hover: hover) { #aam-sight .h-inst:hover { color: var(--ink); } }
+#aam-sight dialog.h-sheet { box-sizing: border-box; width: min(480px, calc(100vw - 20px)); max-width: none; max-height: min(86vh, 86dvh); overflow: auto; margin: auto auto calc(10px + env(safe-area-inset-bottom, 0px)); padding: 18px 16px 16px; border: 0; border-radius: 20px; background: #eef6fc; color: var(--ink); box-shadow: 0 18px 50px rgba(10, 20, 30, .3); } #aam-sight dialog.h-sheet[open] { display: grid; gap: 12px; align-content: start; } #aam-sight dialog.h-sheet::backdrop { background: rgba(10, 20, 30, .45); } @media (min-width: 760px) { #aam-sight dialog.h-sheet { margin: auto; } }
+#aam-sight .h-sheet h2, #aam-sight .h-ask h2 { font: 600 20px/1.2 var(--display); margin: 0; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; } #aam-sight .h-sheet > p, #aam-sight .h-ask p { margin: -6px 0 0; color: var(--muted); font: 400 14px/1.4 var(--body); } #aam-sight .h-ask { display: grid; gap: 12px; background: none; border: 0; padding: 4px 0 0; } #aam-sight .h-ask[hidden] { display: none; } #aam-sight .h-sheet .h-done { min-height: 48px; border-radius: 999px; background: #15181d; color: #fff; font: 600 16px/1 var(--body); text-align: center; display: grid; place-items: center; position: sticky; bottom: 0; }
+@media (prefers-reduced-motion: no-preference) { #aam-sight dialog.h-sheet[open] { animation: hkup .28s cubic-bezier(.32, .72, 0, 1); } @keyframes hkup { from { transform: translateY(32px); opacity: 0; } } }
+#aam-sight .h-inst[hidden] { display: none; } @media (max-width: 759px) { #aam-sight .hi.top { align-items: center; } #aam-sight .hi.top h1 { line-height: 1.15 !important; } }
+@media (max-width: 350px) { #aam-sight .h-t { padding-inline: 7px 5px; gap: 7px; font-size: 13px; } #aam-sight .h-g { width: 30px; height: 30px; } }
 /* END HOME KIT */
 #aam-sight .hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #aam-sight .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #fdeee3; color: #8a3a06; border-radius: 999px; padding: 6px 11px; font: 700 14px/1 var(--body); white-space: nowrap; }
@@ -152,7 +159,7 @@
 #aam-sight .note .btns .go { background: var(--now); color: #fff; border: 0; min-height: 48px; padding: 0 18px; font: 600 15px/1 var(--display); }
 #aam-sight .note .btns .alt { min-height: 48px; }
 #aam-sight .mini { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); flex: none; }
-@media (max-width: 759px) { #aam-sight { padding: 8px 14px 28px; } #aam-sight [data-r="setup"] { gap: 8px !important; } }
+@media (max-width: 759px) { #aam-sight { padding: 7px 14px 28px; } #aam-sight [data-r="setup"] { gap: 8px !important; } }
 @media (min-width: 760px) { #aam-sight:has(> [data-r="setup"]:not([hidden])) { max-width: 560px; border-radius: 20px; padding: 20px 20px 24px; } #aam-sight [data-r="setup"] { gap: 10px !important; } }
 @media (max-width: 480px) { #aam-sight h1 { font-size: 23px; } #aam-sight .panel { padding: 12px; } #aam-sight .count { font-size: 68px; } }
 @media (prefers-reduced-motion: no-preference) { #aam-sight .mic i { animation: aam-sr-pulse 1.6s ease-in-out infinite; } }
@@ -161,8 +168,9 @@
 <div id="aam-sight">
   <!-- ---- setup -->
   <div data-r="setup" class="narrow" style="display:grid;gap:12px">
-    <div class="h-top"><div><button class="h-back" type="button" data-r="all" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections</button><h1 data-r="h1">Sight-reading</h1></div><button class="h-chip" type="button" data-r="chip" aria-expanded="false" aria-controls="aam-sight-set"></button></div>
-    <div class="panel" data-r="set" id="aam-sight-set" hidden><div class="grp"><span class="lbl">Instrument</span><div class="seg" data-r="inst"></div></div><button class="link" type="button" data-r="rewarm" style="justify-self:start;min-height:44px">Find my level again</button></div>
+    <div class="h-top"><div><button class="h-back" type="button" data-r="all" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections</button><h1 data-r="h1">Sight-reading</h1><button class="h-inst" type="button" data-r="chip" aria-haspopup="dialog" hidden></button></div></div>
+    <dialog class="h-sheet" data-r="set" aria-label="Your instrument"><h2>Your instrument</h2><p>It changes in every app.</p><div data-r="inst"></div><button class="link" type="button" data-r="rewarm" style="justify-self:start;min-height:44px">Find my level again</button><button class="h-done" type="button" data-r="set-x">Done</button></dialog>
+    <div class="h-ask" data-r="ask" hidden><h2>Which instrument do you play?</h2><p data-r="ask-p"></p><div data-r="ask-inst"></div></div>
     <div class="h-day" data-r="first" hidden><div><h2>Find your reading level</h2><p>Three short lines, about a minute. Your browser will ask for the microphone. Nothing is recorded.</p></div><button class="h-go" type="button" data-r="warm" aria-label="Find my level">Start</button><button class="h-alt" type="button" data-r="know">I know my level</button></div>
     <div data-r="pick" style="display:grid;gap:8px">
       <div class="h-day" data-r="todaybox"><div><h2>Today's line</h2><p data-r="today-s"></p></div><button class="h-go" type="button" data-r="lotd" aria-label="Start today's line">Start</button><div class="h-wk" data-r="week" role="img"></div></div>
@@ -244,10 +252,34 @@
   var track = function (name, p) { try { if (window.gtag) window.gtag("event", name, p || {}); else if (window.dataLayer) window.dataLayer.push(Object.assign({ event: name }, p || {})); } catch (e) {} };
 
   // ---------------------------------------------------------------- what is remembered on this device
+  /* HOME KIT JS */
+  // One instrument for every app (30 Dec 2026, Alex: "before they even get to theory or hearing the instrument can be picked so we don't need to ask again in here. I like how the player shows the instrument, as an image near the title").
+  // "aam-inst" on this device is { i: "alto", at: when it was chosen }. Each app's own save carries inst and instAt to the account, and the latest choice wins. Source: site/home-kit.js, written into the pages by tools/home_kit.py.
+  var MYINST = (function () {
+    var S = '<svg viewBox="0 0 32 32" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', D = '<g fill="currentColor" stroke="none">', K = "aam-inst";
+    var PIC = {                                             // the player's own drawings
+      sax: S + '<path d="M4.5 7.5 9 5.5"/><path d="M9 5.5c4-1.6 6.5.3 6.5 4V20a5 5 0 0 0 10 0v-5" stroke-width="2.6"/><path d="M23.7 15 21.3 9.6h8.4L27.3 15z" fill="currentColor" stroke-width="1.4"/>' + D + '<circle cx="11.6" cy="12" r="1.5"/><circle cx="11.6" cy="16" r="1.5"/><circle cx="11.6" cy="20" r="1.5"/></g></svg>',
+      clarinet: S + '<g transform="rotate(32 16 16)"><path d="M16 1.5v3.5" stroke-width="2.4"/><rect x="13.6" y="5" width="4.8" height="18" rx="1.2"/><path d="M13.6 23 11 29.5h10L18.4 23" fill="currentColor" stroke-width="1.4"/>' + D + '<circle cx="16" cy="9" r="1.15"/><circle cx="16" cy="12.6" r="1.15"/><circle cx="16" cy="16.2" r="1.15"/><circle cx="16" cy="19.8" r="1.15"/></g></g></svg>',
+      flute: S + '<g transform="rotate(-24 16 16)"><rect x="1" y="14" width="30" height="4.4" rx="2.2"/><path d="M5 14v4.4" stroke-width="1.4"/>' + D + '<ellipse cx="9" cy="13.2" rx="2" ry="1.1"/><circle cx="15" cy="16.2" r="1.15"/><circle cx="18.6" cy="16.2" r="1.15"/><circle cx="22.2" cy="16.2" r="1.15"/><circle cx="25.8" cy="16.2" r="1.15"/></g></g></svg>',
+      piano: S + '<rect x="3" y="7" width="26" height="18" rx="2.5"/><path d="M8.2 17v8M13.4 17v8M18.6 7v18M23.8 17v8" stroke-width="1.4"/>' + D + '<rect x="6.7" y="7" width="3" height="10.5" rx=".6"/><rect x="11.9" y="7" width="3" height="10.5" rx=".6"/><rect x="22.3" y="7" width="3" height="10.5" rx=".6"/></g></svg>' };
+    var ALL = { alto: ["sax", "Alto saxophone"], tenor: ["sax", "Tenor saxophone"], clarinet: ["clarinet", "Clarinet"], flute: ["flute", "Flute"], piano: ["piano", "Piano"] };
+    function read() { try { var v = JSON.parse(localStorage.getItem(K) || "null"); return v && ALL[v.i] ? v : null; } catch (e) { return null; } }
+    function write(i, at) { try { localStorage.setItem(K, JSON.stringify({ i: i, at: at })); localStorage.setItem("aam-first-inst", i); } catch (e) {} }
+    return { get: function () { var v = read(); return v ? v.i : ""; }, name: function (i) { return ALL[i] ? ALL[i][1] : ""; },
+      put: function (i, o, fits) { var at = Date.now(); write(i, at); if (o) { o.mine = i; o.instAt = at; if (!fits || fits(i)) o.inst = i; } },
+      sync: function (o, known, fits) {                     // o: the app's own save. The later choice wins, here or there (mine: the choice; inst: what this app can use of it). -> true when this app has its instrument
+        var v = read(), at = +o.instAt || 1, m = o.instAt && o.mine || o.inst; if ((known || o.instAt) && ALL[m] && (!v || at > v.at)) { write(m, at); v = { i: m, at: at }; }
+        if (v) { o.mine = v.i; o.instAt = v.at; if (fits(v.i)) { o.inst = v.i; return true; } } return !!known; },
+      line: function (b, i) { b.innerHTML = i ? '<span class="pic">' + PIC[ALL[i][0]] + "</span><span>" + ALL[i][1] + "</span>" : "<span>Choose your instrument</span>"; b.setAttribute("aria-label", i ? "Your instrument: " + ALL[i][1] + ". Change it" : "Choose your instrument"); },
+      tiles: function (box, cur, fits, fn) { box.innerHTML = ""; box.className = "h-grid"; Object.keys(ALL).forEach(function (k) { if (!fits(k)) return; var b = document.createElement("button"); b.type = "button"; b.className = "h-t" + (k === cur ? " now" : ""); b.setAttribute("data-id", k); b.setAttribute("aria-pressed", String(k === cur)); b.innerHTML = '<span class="h-g big">' + PIC[ALL[k][0]] + "</span><span>" + ALL[k][1] + "</span>"; b.onclick = function () { fn(k); }; box.appendChild(b); }); },
+      sheet: function (d, on) { if (on && !d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.onclick = function (e) { if (e.target === d) d.close(); }; } else if (!on && d.open) { if (d.close) d.close(); else d.removeAttribute("open"); } } };
+  })();
+  /* END HOME KIT JS */
   var save = { inst: "alto", level: {}, mic: true, hist: {}, days: {}, total: 0, placed: false, best: {}, stars: {}, goal: 3, bestStreak: 0, names: {} };
   try { var sv = JSON.parse(localStorage.getItem("aam-sight") || "null"); if (sv && typeof sv === "object") Object.keys(sv).forEach(function (k) { save[k] = sv[k]; }); } catch (e) {}
   var hadSave = !!sv;
   if (!save.placed && !save.total) try { var c0 = JSON.parse(localStorage.getItem("aam-cards") || "null"), i0 = c0 && Object.keys(c0.th || {}).length && (c0.set || {}).inst; if (INST[i0]) save.inst = i0; } catch (e) {}      // the theory test already asked which instrument
+  var fitsHere = function (i) { return !!INST[i]; }, instKnown = MYINST.sync(save, !!(save.placed || save.total), fitsHere);      // one instrument for every app
   if (!INST[save.inst]) save.inst = "alto";              // an instrument this copy does not have (clarinet, saved in the test copy)
   if (!save.names) save.names = {};
   delete save.bars; delete save.speed;                    // length and speed are set by the level now (20 Dec 2026)
@@ -768,14 +800,15 @@
   // ---------------------------------------------------------------- the start page
   var showPick = false, sampleKey = "", linkBars = 0, warm = { on: false, k: 0, li: 1, scores: [] };
   var shortNew = function (lv) { return lv.name.replace(/^New notes: /, "New: ").replace(/ · /g, ", "); };
-  var SET = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g stroke="#0c77ba" stroke-width="1.8" stroke-linecap="round" fill="#fff"><path d="M2 5.5h14M2 12.5h14"/><circle cx="11.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="12.5" r="2.3"/></g></svg>', PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg>', openSec = 0, setOn = false, moreOn = false;
+  var PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg>', openSec = 0, moreOn = false;
   // the home screen (29 Dec 2026): the same four parts as Theory and Ear training (site/home-kit.css). A section opens its ten levels, like a topic opens its decks
   function drawSetup() {
-    var seg = $("inst"), ids = Object.keys(INST); seg.innerHTML = ""; seg.style.setProperty("--k", ids.length);
-    ids.forEach(function (id) { var b = document.createElement("button"); b.type = "button"; b.textContent = INST[id].name; b.setAttribute("aria-pressed", String(save.inst === id)); b.onclick = function () { save.inst = id; keep(); drawSetup(); }; seg.appendChild(b); });
+    instKnown = MYINST.sync(save, instKnown || !!(save.placed || save.total), fitsHere); if (!INST[save.inst]) save.inst = "alto";
+    MYINST.tiles($("inst"), save.inst, fitsHere, function (id) { MYINST.put(id, save); keep(); MYINST.sheet($("set"), false); drawSetup(); });
+    var ask = !instKnown, mine0 = MYINST.get(); $("ask").hidden = !ask; if (ask) { $("ask-p").textContent = mine0 ? "Sight-reading isn't ready for " + MYINST.name(mine0).toLowerCase() + " yet. Pick another to try it." : "Asked once. Every app here will know it."; MYINST.tiles($("ask-inst"), "", fitsHere, function (id) { instKnown = true; if (mine0) save.inst = id; else MYINST.put(id, save); keep(); drawSetup(); }); }
     var ls = levels(), i = lvIdx(), lv = ls[i], fresh = !save.placed && !save.total && !showPick, g = Math.min(3, goodRun()), last = i === ls.length - 1; if (fresh) openSec = 0;
-    $("chip").innerHTML = "<span>" + INST[save.inst].name + "</span>" + SET; $("chip").setAttribute("aria-label", "Settings: " + INST[save.inst].name); $("chip").setAttribute("aria-expanded", String(setOn || fresh)); $("set").hidden = !(setOn || fresh); $("rewarm").hidden = fresh; $("chip").hidden = fresh || !!openSec;      // new here: the instrument is asked first, in the open
-    $("first").hidden = !fresh; $("pick").hidden = fresh || !!openSec; $("sec").hidden = !openSec; $("all").hidden = !openSec; $("h1").textContent = openSec ? ls[secStart(openSec)].sectionName : "Sight-reading";
+    MYINST.line($("chip"), save.inst); $("rewarm").hidden = fresh; $("chip").hidden = ask;
+    $("first").hidden = !fresh || ask; $("pick").hidden = fresh || !!openSec; $("sec").hidden = !openSec; $("all").hidden = !openSec; $("h1").textContent = openSec ? ls[secStart(openSec)].sectionName : "Sight-reading";
     if (openSec) return drawSec(ls, i);
     $("lv-n").textContent = i + 1; $("lv-name").textContent = "Reading Level " + (i + 1); $("lv-book").textContent = shortNew(lv); $("start").setAttribute("aria-label", "Play: Level " + (i + 1));
     $("lv-bar").innerHTML = [0, 1, 2].map(function (k) { return '<i class="' + (k < g ? "on" : "") + '"></i>'; }).join(""); $("lv-bar").setAttribute("aria-label", g + " of 3 good lines"); $("more-t").textContent = last ? "The top level" : g + " of 3 good lines for Level " + (i + 2); $("more").setAttribute("aria-expanded", String(moreOn)); $("more-in").hidden = !moreOn;
@@ -791,7 +824,7 @@
       o.type = "button"; o.className = "h-item" + (i === at ? " now" : ""); o.setAttribute("data-lv", i + 1); o.innerHTML = '<span class="h-n" aria-hidden="true">' + (i + 1) + '</span><span><b></b><small></small></span><span class="pl" aria-hidden="true">' + PLAY + "</span>"; o.querySelector("b").textContent = shortNew(l); o.querySelector("small").textContent = (i === at ? "You are here. " : "") + (st ? st + " of 9 stars" + (b != null ? ", best " + b + "%" : "") : b != null ? "Best " + b + "%" : "New"); o.setAttribute("aria-label", "Level " + (i + 1) + ": " + shortNew(l) + ". Play");
       o.onclick = function () { setLevel(i); $("start").onclick(); }; box.appendChild(o); });
   }
-  $("chip").onclick = function () { setOn = !setOn; drawSetup(); }; $("more").onclick = function () { moreOn = !moreOn; drawSetup(); }; $("all").onclick = function () { openSec = 0; drawSetup(); };
+  $("chip").onclick = function () { MYINST.sheet($("set"), true); }; $("set-x").onclick = function () { MYINST.sheet($("set"), false); }; $("more").onclick = function () { moreOn = !moreOn; drawSetup(); }; $("all").onclick = function () { openSec = 0; drawSetup(); };
   function drawSample() {                                 // a 4-bar sample near the middle of the level's band
     var k = save.inst + "|" + lvIdx(); if (k === sampleKey) return;
     if (!window.ABCJS) { setTimeout(drawSample, 200); return; }
@@ -1160,8 +1193,9 @@
       Object.keys(q).forEach(function (n) { p[n] = mx(p[n], q[n]); });
     }); });
     m.hist = m.hist || {}; Object.keys(b.hist || {}).forEach(function (k) { var bh = b.hist[k] || [], mh = m.hist[k]; if (!mh || (newer ? bh.length >= mh.length : bh.length > mh.length)) m.hist[k] = bh.slice(); });
+    if (+b.instAt > (+m.instAt || 0) && b.inst) { m.inst = b.inst; m.mine = b.mine; m.instAt = b.instAt; }      // the instrument chosen last, on any device (30 Dec 2026)
     m.total = mx(m.total, b.total); m.bestStreak = mx(m.bestStreak, b.bestStreak); m.placed = !!(m.placed || b.placed);
-    if (newer) { ["inst", "mic", "goal"].forEach(function (f) { if (b[f] != null) m[f] = b[f]; }); m.level = Object.assign({}, m.level || {}, b.level || {}); m.names = Object.assign({}, m.names || {}, b.names || {}); m.t = b.t; }
+    if (newer) { ["inst", "mic", "goal"].forEach(function (f) { if (b[f] != null && !(f === "inst" && m.instAt)) m[f] = b[f]; }); m.level = Object.assign({}, m.level || {}, b.level || {}); m.names = Object.assign({}, m.names || {}, b.names || {}); m.t = b.t; }
     else { m.level = Object.assign({}, b.level || {}, m.level || {}); m.names = Object.assign({}, b.names || {}, m.names || {}); }
     if (typeof INST !== "undefined" && m.inst != null && !INST[m.inst]) m.inst = "alto";   // My account shares this code and has no INST
     m.cv = 2; return m;
@@ -1170,7 +1204,7 @@
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
   function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later"].forEach(function (k) { localStorage.removeItem(k); });
+      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later", "aam-inst"].forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}
