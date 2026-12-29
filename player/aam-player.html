@@ -167,7 +167,9 @@
 #aam-play .lib-add { padding: 0 6px 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 #aam-play .lib-tune[hidden], #aam-play .lib-pdf[hidden] { display: none; }
 /* My music: a small x on each of your own tunes marks it to remove; one or many, then "Remove" (Alex, 16 Dec 2026) */
-#aam-play .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 2px; } #aam-play .lib-row[hidden], #aam-play .lib-rmbar[hidden] { display: none; }
+#aam-play .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 34px; align-items: center; gap: 2px; } #aam-play .lib-row.ren { display: block; padding: 6px 10px; } #aam-play .lib-ren { width: 40px; height: 44px; display: grid; place-items: center; color: var(--muted); border-radius: 10px; } #aam-play .lib-ren:hover, #aam-play .lib-ren:focus-visible { background: var(--tint); color: var(--ink); }
+#aam-play .head-text:has(> .ren-b:not([hidden])) > h1 { display: inline-block; vertical-align: middle; max-width: calc(100% - 48px); } #aam-play .ren-b { display: inline-grid; place-items: center; vertical-align: middle; width: 40px; height: 40px; border-radius: 10px; color: var(--accent-text); } #aam-play .ren-b[hidden] { display: none; } #aam-play .ren-b:hover, #aam-play .ren-b:focus-visible { background: rgba(255,255,255,.7); } #aam-play .ren-d .lib-renf { margin-bottom: 8px; } #aam-play .ren-d .lib-renf button { display: inline-block; width: auto; border-radius: 10px; }
+#aam-play .lib-renf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #aam-play .lib-renf input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--accent-text); border-radius: 10px; background: #fff; color: var(--ink); font: 400 16px var(--body); } #aam-play .lib-renf button { min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: 700 15px var(--body); } #aam-play .lib-row[hidden], #aam-play .lib-rmbar[hidden] { display: none; }
 #aam-play .lib-rmx { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); font: 600 17px/1 var(--body); }
 #aam-play .lib-rmx:hover, #aam-play .lib-rmx:focus-visible { background: var(--tint); color: var(--ink); }
 #aam-play .lib-row.marked .lib-tune b, #aam-play .lib-row.marked .lib-tune small { text-decoration: line-through; opacity: .55; }
@@ -967,6 +969,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
     <div class="head-text">
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
       <h1 data-r="title">Play-Along</h1>
+      <button type="button" class="ren-b" data-r="ren-btn" aria-label="Rename this tune" title="Rename" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500z"/><path d="M14.500 6l3 3"/></svg></button>
       <p class="sub" data-r="subtitle"></p>
       <span class="mic-on" data-r="mic-on" hidden>Microphone on</span>
     </div>
@@ -6864,6 +6867,10 @@ var AAM_MINE = (function () {
       if (!sc) throw plain("This tune's pages are not kept on this device, so a page cannot be added to it. Scan the pages together as a new tune.");
       return this.addText(sc.pages.concat(more), sc.title, { scan: true, inst: sc.inst, chrom: sc.chrom, title: sc.title, scanId: t.scanId });
     },
+    rename: function (slug, name) {                          // the name everywhere it is kept: the tune, its reading (Fix notes builds the tune again from it) and its pages (a page added later)
+      var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId]; name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 60); if (!t || !name) return "";
+      t.title = name; if (v.src && v.src[slug]) v.src[slug].title = name; if (sc) sc.title = name; write(v); return name;
+    },
     remove: function (slug) {
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
       if (sc) { sc.slugs = sc.slugs.filter(function (x) { return x !== slug; }); if (!sc.slugs.length) { delete v.scans[t.scanId]; shots.drop(t.scanId); } }      // the kept pages go when the last tune made from them goes
@@ -7316,7 +7323,7 @@ function aamLibrary() {
         return;
       }
       if (p.id === AAM_MINE.PDF) {
-        p.tunes.forEach(function (s) { if (CAT.tunes[s]) own += '<div class="lib-row' + (rmMarked[s] ? " marked" : "") + '">' + line(s) + '<button type="button" class="lib-rmx" data-x="' + esc(s) + '" aria-pressed="' + (rmMarked[s] ? "true" : "false") + '" aria-label="Remove ' + esc(CAT.tunes[s].title) + '" title="Remove">\u00d7</button></div>'; });
+        p.tunes.forEach(function (s) { if (CAT.tunes[s]) own += '<div class="lib-row' + (rmMarked[s] ? " marked" : "") + '">' + line(s) + '<button type="button" class="lib-ren" data-n="' + esc(s) + '" aria-label="Rename ' + esc(CAT.tunes[s].title) + '" title="Rename"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500z"/><path d="M14.500 6l3 3"/></svg></button><button type="button" class="lib-rmx" data-x="' + esc(s) + '" aria-pressed="' + (rmMarked[s] ? "true" : "false") + '" aria-label="Remove ' + esc(CAT.tunes[s].title) + '" title="Remove">\u00d7</button></div>'; });
         own += '<div class="lib-rmbar" data-r="lib-rmbar" hidden><button type="button" data-r="lib-rm-go"></button><button type="button" data-r="lib-rm-all">Select all</button><button type="button" data-r="lib-rm-cancel">Cancel</button></div>';
         return;
       }
@@ -7331,7 +7338,27 @@ function aamLibrary() {
     var rm = $("mine-rm"); if (rm) { rm.hidden = !AAM_MINE.is(current); rm.dataset.slug = current || ""; }
     var sm = $("scan-more"); if (sm) { var sc = AAM_MINE.is(current) ? AAM_MINE.scanOf(current) : null; sm.hidden = !sc; sm.dataset.slug = sc ? current : ""; if (sc) sm.textContent = "Add the next page to this tune (it has " + sc.pages + ")"; }
     [].forEach.call($("lib-list").querySelectorAll(".lib-tune"), function (b) { b.onclick = function () { pickTune(b.dataset.slug); }; });
-    rmBar(current);
+    rmBar(current); renWire(current);
+  }
+  // Renaming your own tunes (29 Dec 2026, Alex: a student "wants to rename the scanned page so he doesnt need to scan it again"): the pencil turns the row into a box with the name in it
+  function renSave(s, name, current) {
+    var n = AAM_MINE.rename(s, name); if (!n) return false; AAM_TRACK.event("aam_my_music_rename", {}); if (s !== current) { addMine(); menu(current); }
+    AAM_MINE.kept().then(function () { if (s === current) location.reload(); }).catch(function (er) { $("mine-err").textContent = er && er.plain ? er.message : "The new name could not be saved."; }); return true;
+  }
+  function renForm(s, current, esc) {
+    var f = document.createElement("form"), i = document.createElement("input"), ok = document.createElement("button");
+    f.className = "lib-renf"; i.type = "text"; i.maxLength = 60; i.value = CAT.tunes[s].title; i.setAttribute("aria-label", "New name"); i.autocomplete = "off"; i.enterKeyHint = "done"; ok.type = "submit"; ok.textContent = "Save"; f.appendChild(i); f.appendChild(ok); f.onclick = function (x) { x.stopPropagation(); };
+    i.onkeydown = function (x) { x.stopPropagation(); if (x.key === "Escape") { x.preventDefault(); esc(); } }; f.onsubmit = function (x) { x.preventDefault(); if (!renSave(s, i.value, current)) i.focus(); }; f.go = function () { i.focus(); i.select(); }; return f;
+  }
+  function renWire(current) {
+    [].forEach.call(root.querySelectorAll(".lib-ren"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); var row = b.parentNode, f = renForm(b.dataset.n, current, function () { menu(current); }); row.textContent = ""; row.classList.add("ren"); row.appendChild(f); f.go(); };
+    });
+    var t = $("ren-btn"); if (!t) return; t.hidden = !(current && AAM_MINE.is(current) && CAT.tunes[current]) || !!window.AAM_DEMO;      // and beside the title of the page itself
+    t.onclick = function () {
+      var d = document.createElement("dialog"), shut = function () { d.remove(); }, f = renForm(current, current, shut), no = document.createElement("button"); d.className = "mic-help ren-d"; d.innerHTML = "<h2>Name this tune</h2>"; no.type = "button"; no.className = "no"; no.textContent = "Cancel"; no.onclick = shut;
+      d.appendChild(f); d.appendChild(no); d.addEventListener("close", shut); root.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); f.go();
+    };
   }
   // Removing your own tunes from the list (16 Dec 2026, Alex: "lets just add a little X button so we can delete one or do group deletes"):
   // the x marks a tune (crossed out, x turns red; tap again to keep it). "Remove N tunes" takes every marked one off this device, after one OK.

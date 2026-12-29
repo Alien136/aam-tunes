@@ -7,6 +7,11 @@ moves that block under the new version when Alex says "ship".
 - **Fixed**: something that was wrong and is now right.
 - **Prevented**: something a check or the guard stopped before it reached a student. Say which check, and what would have broken.
 
+## Test copy, 29 Dec 2026: rename a scan, choose the microphone
+- **My music:** a pencil beside your own tunes, in the list and beside the title, renames them. Fix notes and pages added later keep the name (`tools/check_rename.js`).
+- **Microphone:** "Choose microphone" shows every microphone with a moving bar; a silent one is replaced by itself (`tools/check_micpick.js`).
+- **Learn:** says when it hears sound but no clear note; one loud sound no longer shuts out the soft notes after it (`tools/check_learnhear.js`).
+
 ## Test copy, 29 Dec 2026: the guide in Theory, and six audits
 - **What feels hard?** (test copy only, `GUIDE` in theory/cards.html): the student picks a road (notes, rhythm, fingerings, keys, intervals, chords, scales over chords) or types it; up to ten cards find the first step they don't know; then one small step at a time, with a worked example before each new step. Two misses: another example and easier cards. A step is passed only when its new cards were right. "Too hard" on every card.
 - 168 steps are in `STEPS` and `NOTEWAY`/`FINGWAY`; `node tools/check_guide.js` deals every step on every instrument and plays nine made-up students.
