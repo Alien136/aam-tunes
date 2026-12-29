@@ -830,7 +830,7 @@
       b.onclick = function () { studioOne(x, true); }; return b;
     };
     now.forEach(function (x) { box.appendChild(row(x)); });
-    if (fresh.length) {                                    // an account and no planner yet (24 Dec 2026: Briana signed up and was nowhere on this page)
+    if (fresh.length) {                                    // an account and no planner yet (24 Dec 2026: a new student signed up and was nowhere on this page)
       var h = mk("div", "newh"); h.appendChild(mk("h2", "", "New: no planner yet (" + fresh.length + ")")); h.appendChild(mk("p", "muted", "Everyone who makes an account shows up here until their first planner.")); box.appendChild(h);
       fresh.slice(0, 8).forEach(function (x) { box.appendChild(row(x)); });
       if (fresh.length > 8) { var dm = mk("details", "older"); dm.appendChild(mk("summary", "", "Show " + (fresh.length - 8) + " more")); fresh.slice(8).forEach(function (x) { dm.appendChild(row(x)); }); box.appendChild(dm); }

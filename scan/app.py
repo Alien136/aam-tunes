@@ -1555,7 +1555,7 @@ def account_mail_route():
 
 
 def same_name(s):
-    """The first name: "Sasha" and "Sasha L." are one student."""
+    """The first name: "Maya" and "Maya L." are one student."""
     return (str(s or "").split() or [""])[0].lower()
 
 
