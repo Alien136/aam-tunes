@@ -1,5 +1,5 @@
 /* Opens any of the apps in a clean browser, from this folder, so a researcher can photograph or record it. Nothing is fetched from the internet.
-   Live = the released files (release/). Test = the test copies. Used by the tool researchers (labs/RUNBOOK.md).
+   Live = the released files (release/). Test = the test copies. Used by the checks and to photograph the apps.
      const { launch, open } = require("./open.js");
      const b = await launch();
      const p = await open(b, "theory", { live: true });            // "player" | "theory" | "ear" | "sight" | "account"

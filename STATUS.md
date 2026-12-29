@@ -58,7 +58,7 @@
 - In the Firebase console's rules editor, helper scripts must not declare global names (`var v`, `var c`): they break the page and Publish never appears.
 
 ## 26 Dec 2026: the growth lead (Alex: "build the growth lead and add it to the upgrade room")
-- `growth/RUNBOOK.md`: one agent owns the money that comes in. It took over the business auditor's scheduled task (Tuesday and Saturday, 2:19 pm Pacific), so the team is no bigger. First bet: would band students or their parents pay for the scanner.
+- the private doc "AAM agent instructions": one agent owns the money that comes in. It took over the business auditor's scheduled task (Tuesday and Saturday, 2:19 pm Pacific), so the team is no bigger. First bet: would band students or their parents pay for the scanner.
 - It may do anything private or undoable without asking, and may order one test-copy change at a time from the builder. Prices, money, messages and anything live need Alex's yes.
 - Upgrade room: tool `growth`, and its bet at the very top (`agents/growth-lead`, field `now`).
 
@@ -1612,9 +1612,9 @@ Everything needed to carry on from any conversation is in this repository and in
 ## The tool researchers and the Upgrade room (24 December 2026)
 
 Alex: one place for upgrades and thoughts for every tool, with a review screen like the ones used when the features were built. Five weekly researchers (scanner, player and
-sound, theory, sight-reading, ear training) work from `labs/RUNBOOK.md` and never change an app. `tools/lab/open.js` opens any app, live or test copy, in a clean browser and can
+sound, theory, sight-reading, ear training) work from the private doc "AAM agent instructions" and never change an app. `tools/lab/open.js` opens any app, live or test copy, in a clean browser and can
 try a change without touching a file; `tools/lab/record.js` records what the band really sounds like. The room is a private page of Alex's; its address is not written here.
-The weekly blog works from `blog/RUNBOOK.md`. Pictures for posts go in `blog/img/`.
+The weekly blog works from the private doc "AAM agent instructions". Pictures for posts go in `blog/img/`.
 Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melody tab is cut off, a little in the live player and to a sliver in the test copy. Not fixed yet.
 
 ## 24 December 2026: Alex's first answers in the Upgrade room
@@ -1647,16 +1647,16 @@ Seen while making the first pictures: on a phone (390 wide) the demo tunes' Melo
 - Open: My account's own page does not show the mix yet (it shows the two questions of the day); a student who keeps missing one note can meet it three times in a round.
 
 ## 25 December 2026: the weekly article starts from the lessons
-Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK.md` rewritten: written Monday, a card in the Upgrade room, live Tuesday 9:20 am Pacific unless he stops it. The new scheduled task has the WordPress connection; the old one never had it and is switched off.
+Alex: an article after each week of teaching, from what he taught. the private doc "AAM agent instructions" rewritten: written Monday, a card in the Upgrade room, live Tuesday 9:20 am Pacific unless he stops it. The new scheduled task has the WordPress connection; the old one never had it and is switched off.
 
 ## 25 December 2026: v1.18 and the Ready to ship cards
 - Today's mix is live in the theory cards (v1.18). Alex: "ship the other things in the ready to ship section".
 - Website, live: Events with packages (2677) and the gig form (3955, /book-a-gig/); prices follow the country of the connection, no buttons (`site/drafts/events-currency.html`). Shop by instrument (2697). On the gear pages Alex's own books, metronome, tuner and theory cards replace the Amazon ones (`site/drafts/make_shop.py`).
   Old Shop in draft 4000, old Events in draft 3954.
 - The rule for his own things: wherever he has a book or free tool, it replaces the Amazon one. Flute keeps Accent on Achievement until his book can be bought; clarinet and piano have no first book of his yet.
-- Researchers for the player and for sight-reading run weekly now. The business auditor (`labs/RUNBOOK.md`) and the scanner researcher are written but not scheduled yet.
+- Researchers for the player and for sight-reading run weekly now. The business auditor (the private doc "AAM agent instructions") and the scanner researcher are written but not scheduled yet.
 - **"Get this book" (LIVE 25 Dec 2026).** Shop (2697), flute gear (3064) and piano gear (3066) link to /get-a-book/?book=<name> (page 4046, source `site/drafts/get-a-book.json`), which holds Fluent form 8 "Book request" (copied from form 7; `book` is filled from the address; emails Alex, reply goes to the sender; same-page thank-you). Blues Études Vol. 1 says "Tell me when it's ready" (not play-tested). No prices shown. When Stripe is on: put each book's Payment Link in `PAY` in `make_shop.py`, run it, swap the pages again. No test email confirmed yet for form 7 or 8.
-- **The Upgrade room is the hub for all agents (25 Dec 2026).** See `labs/RUNBOOK.md`, "One hub for every agent". The CEO agent carries his answers to the Board and keeps the "Do first" list.
+- **The Upgrade room is the hub for all agents (25 Dec 2026).** See the private doc "AAM agent instructions", "One hub for every agent". The CEO agent carries his answers to the Board and keeps the "Do first" list.
 - **Events with no place names (LIVE 25 Dec 2026).** Alex: nothing location specific; people inquire and he talks about travel by email. Swaps made on Events (2677), the gig page (3955) and gig form 7: `site/drafts/events-anywhere.json`. Keep Malta, Gozo and Europe out of these pages.
 - Jetpack shows "WordPress.com requests to your site are being blocked" in wp-admin. That is our own block on xmlrpc.php (`site/aam-protect.php`, part 1). The blog connection was tested the same day and works. Leave both as they are.
 - **Shop, second layout (LIVE 25 Dec 2026).** `site/drafts/make_shop_v2.py` writes `shop-v2.html` (Shop, 2697) and `gear-home.html` (page 4053, /shop/gear/). His books only, covers 148 px wide (96 on a phone), instrument buttons; the four gear lists hang under the Gear page. The search box is built and shows by itself from 20 books (`?search=1` shows it now). To add a book: one line in `BOOKS`. To sell one with Stripe: its Payment Link in `PAY` in `make_shop.py`, then run both scripts and swap the pages. `make_shop.py` still makes the four gear pages; its `shop-books.html` is the old Shop, kept to go back to.
@@ -1685,8 +1685,8 @@ Alex: an article after each week of teaching, from what he taught. `blog/RUNBOOK
 - Yoast descriptions filled in for the four gear pages (3056, 3062, 3064, 3066).
 
 ## 2026-12-26 · The writer works from numbers, and a video agent
-- `blog/RUNBOOK.md`: topics are scored (lessons, what people type, weak answers now, beside our six found articles, a free tool that helps); titles and first 60 words have their own test; once a month one old article gets a mend card.
-- New `video/RUNBOOK.md` and the scheduled video agent (Wednesdays): one script a week with the Shorts marked in it. The playbook and the scripts are private docs; the room has a Video part (`tool: "video"`).
+- the private doc "AAM agent instructions": topics are scored (lessons, what people type, weak answers now, beside our six found articles, a free tool that helps); titles and first 60 words have their own test; once a month one old article gets a mend card.
+- New the private doc "AAM agent instructions" and the scheduled video agent (Wednesdays): one script a week with the Shorts marked in it. The playbook and the scripts are private docs; the room has a Video part (`tool: "video"`).
 
 ## Every agent knows why (26 Dec 2026)
 Alex: "every agent should understand what we are doing this for and why their job is important." The four runbooks (`labs`, `blog`, `video`, `BUILDER.md`) now open with why that job matters and point to the skill

@@ -45,7 +45,7 @@ code, and its code goes only into the Build Desk Library table until Alex releas
 ## The Upgrade room comes first (Alex, 24 Dec 2026)
 
 Alex decides what gets built in his Upgrade room, a private artifact with a small database (its link and id are in the scheduled task). Its collections are `ideas` (the cards) and
-`decisions` (his tap and note, same id). `labs/RUNBOOK.md` explains the card's fields and the assembly line. Every night, before the rules below:
+`decisions` (his tap and note, same id). The tab "App researchers" of the private Claude Doc "AAM agent instructions" (find it with the artifact list tool) explains the card's fields and the assembly line. Every night, before the rules below:
 
 1. Read both collections (ToolSearch: "artifact database"). If you have no such tool, or the read fails, say so in the log and use the rules below.
 2. Take the first of these that is an app card (`tool` is `scanner`, `player`, `theory`, `sight`, `ear` or `account`):
