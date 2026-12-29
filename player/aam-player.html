@@ -857,6 +857,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .k-grid button { height: 48px; border-radius: 12px; background: var(--tint); color: var(--ink); font: 600 18px "Fredoka", var(--display); display: grid; place-items: center; }
 #aam-play .k-grid button[aria-pressed="true"] { background: var(--now); color: var(--now-ink); }
 #aam-play .mic-help { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #15181d; box-shadow: 0 18px 60px rgba(20,24,29,.35); font: 400 16px/1.45 var(--body); } #aam-play .mic-help::backdrop { background: rgba(20,24,29,.5); }
+#aam-play .mp { display: grid; gap: 8px; margin: 0 0 16px; } #aam-play .mic-help .mp-b { display: grid; gap: 8px; text-align: left; border-radius: 14px; padding: 12px 14px; border: 2px solid #d5e2ec; background: #fff; font: 600 15px/1.3 var(--body); } #aam-play .mic-help .mp-b[aria-pressed="true"] { border-color: #0c77ba; background: #f0f8fe; } #aam-play .mp-b b { font: inherit; overflow-wrap: anywhere; } #aam-play .mp-b i { display: block; height: 8px; border-radius: 4px; background: #e3eaf0; overflow: hidden; } #aam-play .mp-b u { display: block; height: 100%; width: 0; background: #12805c; border-radius: 4px; } #aam-play .mic-help [hidden] { display: none; }
 #aam-play .mic-help h2 { font: 700 21px/1.25 var(--display); margin: 0 0 12px; } #aam-play .mic-help ol { margin: 0 0 18px; padding: 0 0 0 22px; display: grid; gap: 10px; list-style: decimal; } #aam-play .mic-help p { margin: 0 0 18px; max-width: none; }
 #aam-play .mic-help button { display: block; width: 100%; min-height: 48px; border-radius: 999px; text-align: center; font: 700 16px/1.2 var(--body); } #aam-play .mic-help .go { background: #0c77ba; color: #fff; } #aam-play .mic-help .go.alt, #aam-play .mic-help .alt { background: #e3eff8; color: #0c5a8c; margin-top: 10px; } #aam-play .mic-help .go2 { background: #0c77ba; color: #fff; } #aam-play .mic-help .why { display: block; margin: 7px 0 4px; text-align: center; font: 500 13.5px/1.35 var(--body); color: #565d65; } #aam-play .mic-help .no { color: #0c6aa3; font-weight: 600; margin-top: 4px; }
 #aam-play .k-grid button:disabled { opacity: .35; cursor: default; }
@@ -1089,6 +1090,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <label class="chip tune-w" data-r="tune-w"><span><b>Tuning</b><output data-r="tune-w-o"></output></span><input type="range" min="1" max="5" step="1" data-r="tune-w-i" aria-label="How close to in tune a note must be"><small data-r="tune-w-t"></small></label>
           <label class="chip tune-w" data-r="mark-w"><span><b>Test marking</b><output data-r="mark-w-o"></output></span><input type="range" min="0" max="3" step="1" data-r="mark-w-i" aria-label="How strict a test is"><small data-r="mark-w-t"></small></label>
           <div class="chip test-w" data-r="test-w"><b>Test with</b><span class="pti-ways" data-r="pti-ways" role="group" aria-label="What plays with you in a test"><button type="button" data-way="band">The band</button><button type="button" data-way="click">Metronome</button></span></div>
+          <button type="button" class="chip pti-mic" data-r="set-mic">Choose microphone</button>
           <button type="button" class="chip pti-mic" data-r="pti-mic" hidden>Microphone not working?</button>
           <button class="chip" data-r="auto-btn" aria-pressed="false" hidden>Listen while I practice: off</button>
           <button class="chip" data-r="letters" hidden>Note letters: off</button>
@@ -1111,7 +1113,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button class="chip" data-r="ch-btn" hidden><span class="lg">Chords &amp; repeats</span><span class="sm">+ Chords</span></button>
         <span class="fx-hint" data-r="fx-hint" hidden>Fixing notes: tap any bar to open it below</span>
       </div>
-      <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
+      <div class="learn-bar" data-r="learn-bar" hidden><div class="learn-fing" data-r="learn-fing" hidden></div><b data-r="learn-msg" aria-live="polite"></b><span><button data-r="learn-hear" hidden>Hear it</button><button data-r="learn-fbtn" aria-pressed="false" hidden>Fingering</button><button data-r="learn-check" hidden>Check microphone</button><button data-r="learn-mic" hidden>Choose microphone</button><button data-r="learn-skip" hidden>Skip note</button><button data-r="learn-again" hidden>Start again</button><button data-r="learn-next" hidden>Next line ›</button><button data-r="learn-stop" hidden>Stop</button></span></div>
       <div class="learn-bar pt-bar" data-r="pt-bar" hidden><b data-r="pt-msg" aria-live="polite"></b><span><button data-r="pt-hear" hidden><span class="lg">Hear your take</span><span class="sm">Listen</span></button><button data-r="pt-save" hidden><span class="lg">Save take</span><span class="sm">Save</span></button><button data-r="pt-stop" class="go" hidden>Stop</button><button data-r="pt-again" hidden><span class="lg">Try again</span><span class="sm">Again</span></button><button data-r="pt-close">Close</button></span><div class="pt-key" data-r="pt-key" hidden><span><i class="g"></i><span data-r="pt-kg">In time</span></span><span><i class="a"></i><span data-r="pt-ka">Early or late</span></span><span><i class="r"></i>Wrong or not heard</span><span>Tap a colored note to see what happened. <span data-r="pt-kl"></span></span></div></div>
       <div class="learn-bar asg-bar" data-r="asg-bar" hidden><b data-r="asg-msg"></b><span><button data-r="asg-go">Start</button><button data-r="asg-close">Close</button></span></div>
 
@@ -1275,6 +1277,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <button class="t-cal" data-r="t-clear" hidden>Clear the staff</button>
         <p class="k-note t-tip" data-r="t-tip"></p>
         <button class="t-go" data-r="t-start" hidden>Start the tuner</button>
+        <button class="t-cal" data-r="t-mic">Choose microphone</button>
         <button class="t-go" data-r="t-go" hidden>Start learning the notes</button>
         <button class="t-cal" data-r="t-cal">Check my microphone again</button>
         <p class="k-note">Nothing is recorded. The sound is measured on this device and thrown away.</p>
@@ -2134,8 +2137,14 @@ function aamBoot(TUNE) {
   var ANY_OCT = function () { return !TUNE.instrument && keyState.inst !== NATIVE; };   // ...and their instrument may sound it in another octave than the tune file
   var NOTE_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
   var noteName = function (m) { return NOTE_NAMES[((m % 12) + 12) % 12]; };
+  // Which microphone (29 Dec 2026, Alex, on a Teams call: Chrome said the microphone was allowed, and the app heard nothing). Chrome hands out its own default, which can be another one than the call uses.
+  // "aam-mic" on this device is the one the student chose, or the one that turned out to work.
+  var MIC = { id: function () { try { return localStorage.getItem("aam-mic") || ""; } catch (e) { return ""; } }, set: function (id) { try { if (id) localStorage.setItem("aam-mic", id); else localStorage.removeItem("aam-mic"); } catch (e) {} },
+    want: function (id, soft) { var c = soft ? {} : { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }; if (id === undefined) id = MIC.id(); if (id) c.deviceId = { ideal: id }; return { audio: soft && !id ? true : c }; },
+    list: function () { return navigator.mediaDevices && navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(function (a) { var seen = {}; return a.filter(function (d) { return d.kind === "audioinput" && d.deviceId && !/^(default|communications)$/.test(d.deviceId) && !seen[d.deviceId] && (seen[d.deviceId] = 1); }); }, function () { return []; }) : Promise.resolve([]); },
+    name: function (d) { return (d && d.label || "Microphone").replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i, "").replace(/^Default - /, ""); } };
   var ear = (function () {
-    var ctx = null, an = null, buf = null, bytes = null, stream = null, timer = null, subs = [], cal = null, quietUntil = 0, deadAt = 0, wakeArmed = false, told = false, self, autoN = [], autoFloor = 0;
+    var rescued = false, src = null, ctx = null, an = null, buf = null, bytes = null, stream = null, timer = null, subs = [], cal = null, quietUntil = 0, deadAt = 0, wakeArmed = false, told = false, self, autoN = [], autoFloor = 0;
     try { cal = JSON.parse(localStorage.getItem("aam-ear") || "null"); } catch (e) {}
     var lo = EAR_FIXED ? ({ clarinet: 52, trumpet: 54 }[TUNE.instrument] || 58) - EAR_FIXED - 2 : 34, hi = EAR_FIXED ? 89 - EAR_FIXED + 7 : 100;      // sounding range in MIDI numbers
     var hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
@@ -2173,6 +2182,7 @@ function aamBoot(TUNE) {
       // or the stream is pure digital silence. A real room is never exactly silent, so this is never a quiet student.
       if (ctx.state === "running" && r.rms > 0) deadAt = 0; else if (!deadAt) deadAt = r.t;
       r.dead = !!deadAt && r.t - deadAt > 1500;
+      if (r.dead && !rescued && ctx.state === "running") { rescued = true; rescue(); }
       if (r.dead && !wakeArmed) {                         // the next tap anywhere wakes it: a tap is the one thing Safari accepts
         wakeArmed = true;
         var wake = function () { document.removeEventListener("pointerdown", wake, true); wakeArmed = false; if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} } };
@@ -2182,7 +2192,33 @@ function aamBoot(TUNE) {
       if (r.ok) { r.midi = 69 + 12 * Math.log(r.hz / 440) / Math.LN2; r.note = Math.round(r.midi); r.cents = Math.round(100 * (r.midi - r.note)); }
       subs.slice().forEach(function (f) { f(r); });
     }
+    // The microphone is open and sends pure silence: first the same one the ordinary way (a call can hold it in a mode where the plain signal is empty), then every other one. The first with a sound takes over.
+    function rescue() {
+      var mine = ctx, had = stream, now = had && had.getAudioTracks()[0], cur = now && now.getSettings ? now.getSettings().deviceId : "";
+      MIC.list().then(function (L) {
+        var ways = [[MIC.id(), true, null]].concat(L.filter(function (d) { return d.deviceId !== cur; }).map(function (d) { return [d.deviceId, false, d]; })), i = 0, same = function () { return ctx === mine && stream === had; }, shut = function (s) { s.getTracks().forEach(function (t) { t.stop(); }); };
+        (function next() {
+          if (!same()) return; if (i >= ways.length) return AAM_TRACK.event("aam_mic_rescue", { how: "none", inputs: L.length }); var w = ways[i++];
+          navigator.mediaDevices.getUserMedia(MIC.want(w[0], w[1])).then(function (s) {
+            if (!same()) return shut(s);
+            var a = ctx.createAnalyser(), f = new Float32Array(2048), q = ctx.createMediaStreamSource(s), n = 0, z = ctx.createGain(); a.fftSize = 2048; z.gain.value = 0; q.connect(a); a.connect(z); z.connect(ctx.destination);
+            var iv = setInterval(function () {
+              if (!same()) { clearInterval(iv); return shut(s); }
+              a.getFloatTimeDomainData(f); var live = f.some(function (x) { return x !== 0; }); if (!live && ++n < 12) return; clearInterval(iv); try { q.disconnect(); a.disconnect(); } catch (e) {}
+              if (!live) { shut(s); return next(); }
+              if (w[2]) MIC.set(w[0]); use(s); AAM_TRACK.event("aam_mic_rescue", { how: w[2] ? "other" : "plain", inputs: L.length }); if (w[2]) flash("Now listening on: " + MIC.name(w[2]) + ".", 5000);
+            }, 80);
+          }, next);
+        })();
+      });
+    }
+    function use(s) {                                       // another stream under the same ears
+      var old = stream; stream = s; try { if (src) src.disconnect(); } catch (e) {} src = ctx.createMediaStreamSource(s); src.connect(an); deadAt = 0; autoN = []; autoFloor = 0; micSign();
+      if (pt.rec && pt.rec.state === "recording") try { pt.rec.onstop = null; pt.rec.stop(); recMedia(); } catch (e) {}      // the take goes on with the sound of the new one
+      if (old) old.getTracks().forEach(function (t) { t.stop(); });
+    }
     return self = {
+      pick: function (id) { MIC.set(id); rescued = true; if (!stream) return Promise.resolve(); var mine = ctx; return navigator.mediaDevices.getUserMedia(MIC.want()).then(function (s) { if (ctx === mine && stream) use(s); else s.getTracks().forEach(function (t) { t.stop(); }); }, function () {}); },
       on: function (f) { subs.push(f); },
       off: function (f) {                                 // the last listener has gone: close the microphone, unless another one takes over at once (the check handing over to Learn mode keeps the same live microphone)
         var n = subs.length; subs = subs.filter(function (g) { return g !== f; });
@@ -2199,10 +2235,10 @@ function aamBoot(TUNE) {
         var mine = ctx = new (window.AudioContext || window.webkitAudioContext)();
         try { var w = mine.resume(); if (w && w.catch) w.catch(function () {}); } catch (e) {}
         deadAt = 0; told = false;
-        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
+        return navigator.mediaDevices.getUserMedia(MIC.want()).then(function (s) {
           if (ctx !== mine) { s.getTracks().forEach(function (t) { t.stop(); }); return null; }      // closed again while the question was on screen
           stream = s;
-          an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; ctx.createMediaStreamSource(s).connect(an);
+          an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src = ctx.createMediaStreamSource(s); src.connect(an); rescued = false;
           var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);      // Safari only runs a chain that reaches the speakers; the volume of 0 keeps it silent
           buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micSign(); micWorks();
           return ctx.state !== "running" ? ctx.resume().catch(function () {}) : null;
@@ -2212,7 +2248,7 @@ function aamBoot(TUNE) {
         clearInterval(timer); timer = null;
         if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
         if (ctx) { try { ctx.close(); } catch (e) {} }
-        stream = ctx = an = null; deadAt = 0; micSign();
+        stream = ctx = an = src = null; deadAt = 0; micSign();
       },
       beep: function (m, secs) {                          // play one note so the student can hear what to aim for; the microphone ignores it
         if (!ctx) return;
@@ -2238,7 +2274,7 @@ function aamBoot(TUNE) {
     return '<svg class="fg" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="Fingering for ' + noteName(written) + '">' + out + "</svg>";
   }
   var fingerNote = function (written) { var f = FG && FG.fing[written]; return f && f[1] ? f[1] : ""; };
-  var MIC_SILENT = "The microphone is on, but no sound is reaching the player. Tap anywhere on the screen once. If nothing changes: disconnect Bluetooth headphones, close other apps that use the microphone, then reload this page.";
+  var MIC_SILENT = "The microphone is on, but no sound is reaching the player. Tap anywhere on the screen once. If nothing changes, press Choose microphone.";
   // The microphone, asked for once and answered for sure (24 Dec 2026: a student's Safari had said no, Try again asked nothing, and she could not tell what to do).
   //   - the browser's question is on screen: the page says so, and Close really closes (an answer that comes later starts nothing)
   //   - no: the steps for this browser. Safari asks again only after a reload, so the button reloads and the student goes on from the same place
@@ -2289,6 +2325,26 @@ function aamBoot(TUNE) {
     }
     try { navigator.permissions.query({ name: "microphone" }).then(function (p) { p.onchange = function () { if (p.state === "granted" && root.querySelector(".mic-help")) { micShut(); micRuns[what](); } }; }, function () {}); } catch (x) {}      // turned on in the browser while the card is up: it goes on by itself
   }
+  // "Play a note: the bar that moves is the right one." Every microphone of this computer, listening at once
+  function micPick() {
+    var runs = [], AC = null, shut = function (s) { s.getTracks().forEach(function (t) { t.stop(); }); }, stopAll = function () { runs.forEach(function (x) { clearInterval(x.iv); shut(x.s); }); runs = []; if (AC) try { AC.close(); } catch (e) {} AC = null; };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return; AC = new (window.AudioContext || window.webkitAudioContext)(); try { AC.resume(); } catch (e) {}
+    var d = micCard("Which microphone?", '<p class="mp-say">Looking for microphones…</p><div class="mp"></div>', stopAll, "Done"), box = d.querySelector(".mp"), say = d.querySelector(".mp-say"); d.querySelector(".no").hidden = true; d.addEventListener("close", function () { stopAll(); micShut(); });
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { return MIC.list().then(function (L) { shut(s); return L; }); }).then(function (L) {
+      if (!d.isConnected) return stopAll(); if (!L.length) { say.textContent = "No microphone was found."; return; }
+      var tr = ear.stream() && ear.stream().getAudioTracks()[0], cur = tr && tr.getSettings ? tr.getSettings().deviceId : ""; cur = L.some(function (x) { return x.deviceId === cur; }) ? cur : MIC.id();
+      say.textContent = L.length > 1 ? "Play a note. Tap the one whose bar moves." : "There is one microphone here. Play a note: its bar should move.";
+      L.forEach(function (x) {
+        var b = document.createElement("button"), m; b.type = "button"; b.className = "mp-b"; b.innerHTML = "<b></b><i><u></u></i>"; b.querySelector("b").textContent = MIC.name(x); b.setAttribute("aria-pressed", String(x.deviceId === cur)); m = b.querySelector("u"); box.appendChild(b);
+        b.onclick = function () { [].forEach.call(box.children, function (o) { o.setAttribute("aria-pressed", String(o === b)); }); ear.pick(x.deviceId); AAM_TRACK.event("aam_mic_picked", { inputs: L.length }); };
+        navigator.mediaDevices.getUserMedia(MIC.want(x.deviceId)).then(function (s) {
+          if (!d.isConnected || !AC) return shut(s); var a = AC.createAnalyser(), f = new Float32Array(1024), z = AC.createGain(), top = 0; a.fftSize = 1024; z.gain.value = 0; AC.createMediaStreamSource(s).connect(a); a.connect(z); z.connect(AC.destination);
+          runs.push({ s: s, iv: setInterval(function () { if (!d.isConnected) return stopAll(); a.getFloatTimeDomainData(f); var e = 0; for (var i = 0; i < f.length; i++) e += f[i] * f[i]; top = Math.max(Math.sqrt(e / f.length), top * 0.8); m.style.width = (top > 0 ? Math.max(0, Math.min(100, Math.round((20 * Math.log(top) / Math.LN10 + 60) * 2))) : 0) + "%"; }, 70) });
+        }, function () { b.querySelector("b").textContent = MIC.name(x) + " (in use elsewhere)"; });
+      });
+    }).catch(function (e) { stopAll(); micShut(); micHelp(e, "tuner"); });
+  }
+  ["t-mic", "learn-mic", "set-mic"].forEach(function (k) { $(k).onclick = micPick; });
   setTimeout(function () {                                 // back after that reload: one tap (the browser wants one), then its question
     var r = null; try { r = JSON.parse(sessionStorage.getItem("aam-mic-redo") || "null"); sessionStorage.removeItem("aam-mic-redo"); } catch (e) {}
     if (r && r.s === TUNE.slug && micRuns[r.w] && Date.now() - r.t < 180000) micCard("Ready to try again", "<p>When your browser asks to use the microphone, press <b>Allow</b>.</p>", micRuns[r.w], { rec: "Record myself", band: "Play with the band", learn: "Learn the notes", tuner: "Open the tuner", auto: "Listen while I practice" }[r.w]);
@@ -2707,13 +2763,13 @@ function aamBoot(TUNE) {
   function learnHear(r) {
     var t = learnTarget(); if (t == null) return;
     hearCount(r);
-    if (r.dead) { if (!learn.dead) { learn.dead = $("learn-msg").textContent; learnSay(MIC_SILENT, false); } return; }
-    if (learn.dead) { learnSay(learn.dead, false); learn.dead = null; }
+    if (r.dead) { if (!learn.dead) { learn.dead = $("learn-msg").textContent; learnSay(MIC_SILENT, false); $("learn-mic").hidden = false; } return; }
+    if (learn.dead) { learnSay(learn.dead, false); learn.dead = null; $("learn-mic").hidden = !learn.help; }
     var c = ear.cal() || { off: 0 };
     if (r.heard && learn.since && r.t - learn.since > 20000) $("learn-skip").hidden = false;
-    if (r.ok) { learn.heardAt = r.t; if (learn.help) { learn.help = false; $("learn-check").hidden = true; learnSay("That's it, I can hear you. Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); } }
+    if (r.ok) { learn.heardAt = r.t; if (learn.help) { learn.help = false; $("learn-check").hidden = $("learn-mic").hidden = true; learnSay("That's it, I can hear you. Play the note in the blue cloud: " + noteName(t + EAR_SHIFT) + ".", false); } }
     else if (!learn.help && r.t - learn.heardAt > 12000) {  // twelve seconds and not one clear note: now is the time to offer the microphone check
-      learn.help = true; $("learn-check").hidden = false; $("learn-skip").hidden = false; learnSay("I can't hear a note yet. Play a little louder, or move closer to your " + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? "phone" : "microphone") + ".", false); learnTrack("aam_learn_cant_hear");
+      learn.help = true; $("learn-check").hidden = $("learn-mic").hidden = false; $("learn-skip").hidden = false; learnSay("I can't hear a note yet. Play a little louder, or move closer to your " + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? "phone" : "microphone") + ".", false); learnTrack("aam_learn_cant_hear");
     }
     var alt = learn.alts && learn.alts[learn.i];          // a chord: whichever of its notes is nearest to what was heard
     if (alt && r.ok) alt.forEach(function (m) { if (Math.abs(m + learn.key - r.midi) < Math.abs(t - r.midi)) t = m + learn.key; });
@@ -2784,7 +2840,7 @@ function aamBoot(TUNE) {
     if (pt && pt.res) ptClear();
     var go = function () {
       micOpen("learn", function (m) { $("learn-bar").hidden = false; $("learn-skip").hidden = true; learnSay(m, false); perShown = 0; drawScore(); }).then(function () {
-        learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = true;
+        learn.devs = []; learn.heardAt = Date.now(); learn.help = false; $("learn-check").hidden = $("learn-mic").hidden = true;
         learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         learnPlayOff(true);
@@ -4737,7 +4793,7 @@ function aamBoot(TUNE) {
     var put = function (g, names, cls) { names.forEach(function (n) { var b = $(n); b.classList.remove("chip"); b.classList.add("set-row", cls); g.appendChild(b); }); };
     put(sound, ["hand-rh", "hand-lh"], "set-on"); sound.appendChild($("mix-reset"));
     var prac = group("Practice"); put(prac, ["countin", "ramp"], "set-on"); put(prac, ["eighths", "cycle"], "set-pick");
-    var lg = group("Listening"); put(lg, ["test-w", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
+    var lg = group("Listening"); put(lg, ["test-w", "set-mic", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
     if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else put(prac, ["feel"], "set-pick");      // the style is chosen beside the instrument's name
     var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); box.appendChild(foot);
     ["tour-btn", "tuner-btn", "key-btn"].forEach(function (n) { $(n).classList.remove("chip"); }); $("install-btn").classList.remove("install-btn");

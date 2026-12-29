@@ -734,7 +734,7 @@
         if (stream) return Promise.resolve();
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("nomic"));
         autoN = []; floor = 0.01;
-        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
+        return navigator.mediaDevices.getUserMedia((function () { var c = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, id = ""; try { id = localStorage.getItem("aam-mic") || ""; } catch (e) {} if (id) c.deviceId = { ideal: id }; return { audio: c }; })()).then(function (s) {
           stream = s; an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src = ctx.createMediaStreamSource(s); src.connect(an);
           var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);
           buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micShow();
