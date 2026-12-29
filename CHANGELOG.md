@@ -13,6 +13,18 @@ moves that block under the new version when Alex says "ship".
 - The look of all three comes from one file, `site/home-kit.css` (`python3 tools/home_kit.py` writes it into both pages, `--check` compares).
 - Checks: sight-reading 138, cards 79, today's mix 41, level path 36, today's question 31, daily homework 16, lessons 63.
 
+## 29 Dec 2026, test copy: your page beside the notes
+- Alex, on the Upgrade room card: "I like this idea. If we can make it look nice and neat I would be OK with this addition."
+- Added: Fix notes shows a strip of the student's own photo right above the bar, with that bar in a thin gold box. The photo is turned level and evened out to one light paper tone, so shadows and the table are gone. A piano page shows the hand being fixed. Swipe the strip for the rest of the line. A tap folds it away, the camera button brings it back, and the device remembers.
+- Added: a short phone screen (under 620 px) starts with it folded, so the sheet music keeps its room.
+- Added: a small gray copy of each scanned page stays on the student's device and goes when the tune goes. It is not sent anywhere. The scan form says so.
+- Scan service version 37 (not built): sends where each measure stands on the photo. Until the Cloud Build, a new scan in the test copy shows the right line without the gold box. Scans made before today have no photo: Fix notes looks as it did.
+- Try it without scanning: /play/?player=test&sample=fix (Holst's Chaconne, our own print, photographed by a script).
+- Prevented: the note places were lost on every page whose key had to be carried down (the photo's line would have had no box), found on our waltz page before the push; the hint about the camera did not show on short screens (`tools/check_beside.js`).
+- Fixed (test copy; live since v1.25.1): an empty "Listening" heading stood in Practice settings on tunes such as F Blues, and pushed the list past one phone screen.
+- Checks: new `tools/check_beside.js` (54) and `tools/check_places.py` (15).
+- Checks brought up to date with v1.24 and v1.25.1: seven spots in `tools/check_features.js` still looked for the line above the music in a test, for Stop inside it, and tapped notes without a position. They failed on main as found, and a crash there kept eight later groups from running. Settings on a booklet line are 133 px longer than one phone screen since the Test marking slider (v1.23.3): the check now allows a scroll of up to 140 px there.
+
 ## v1.25.1, 28 Dec 2026, live: nothing above the music in a test, and My account fits a phone
 - Changed: the line above the music in Test ("Two bars of count-in, then play to the end ...") is gone, before and during a test. The space belongs to the music. The bar comes back for the result, and only when there is a problem to tell (no microphone sound). "Test with: The band / Metronome" and "Microphone not working?" are in the settings, under Listening.
 - Changed: My account fits one phone screen, down to the bottom lines of Sight-reading and My music (measured on an iPhone in Chrome: 393 x 536 px between the bars). With homework the row Theory / Ear / Reading goes, because the cards under it say the same.

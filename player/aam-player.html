@@ -403,17 +403,24 @@
 #aam-play.fixing.is-open { padding-bottom: calc(var(--fxh, 200px) + 8px) !important; }
 #aam-play .fxp { gap: 6px; } #aam-play .fx-where b { line-height: 1.25; } #aam-play .fx-beats { font-size: 12px; line-height: 1.3; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #aam-play .fx-stage { min-height: 84px; overflow: hidden; } #aam-play .fx-stage svg { margin: 0 auto; }
+/* Your page beside the notes (29 Dec 2026): the student's own photo, the line this bar is on, right above the bar */
+#aam-play .fx-pair { display: grid; gap: 6px; min-width: 0; }
+#aam-play .fx-shot { position: relative; height: 84px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: #fcf9f1; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: pointer; } #aam-play .fx-shot::-webkit-scrollbar { display: none; } #aam-play .fx-shot[hidden] { display: none; }
+#aam-play .fx-shot-in { position: relative; height: 82px; margin: 0 auto; } #aam-play .fx-shot canvas { display: block; -webkit-mask-image: linear-gradient(transparent, #000 7px, #000 calc(100% - 7px), transparent); mask-image: linear-gradient(transparent, #000 7px, #000 calc(100% - 7px), transparent); } #aam-play .fx-shot i { position: absolute; top: 3px; bottom: 3px; box-sizing: border-box; border: 1.5px solid #e0a94a; border-radius: 7px; background: rgba(246, 196, 83, .1); pointer-events: none; } #aam-play .fx-shot i[hidden] { display: none; }
+#aam-play .fx-shot small { position: absolute; inset: 0; display: grid; place-items: center; font: 500 13px var(--body); color: #5d6874; } #aam-play .fx-shot small[hidden] { display: none; }
+#aam-play .fx-row2:has([data-r="fx-page"]:not([hidden])) { grid-template-columns: 40px 40px 44px repeat(3, minmax(0, 1fr)); } #aam-play .fx-row2 [data-r="fx-page"][hidden] { display: none; }
+@media (max-width: 700px) { #aam-play .fx-shot { height: 74px; } #aam-play .fx-shot-in { height: 72px; } } @media (max-width: 700px) and (max-height: 700px) { #aam-play .fx-shot { height: 66px; } #aam-play .fx-shot-in { height: 64px; } }      /* the sheet music stays bigger than the tools */
 #aam-play .fx-sel { min-height: 42px; } #aam-play .fxp .fx-val { min-height: 42px; width: 50px; } #aam-play .fx-val svg { height: 30px; width: 21px; } #aam-play .fxp .fx-ink { margin: -9px 0; min-height: 34px; }
 #aam-play .fx-row button { padding: 0 3px; white-space: nowrap; } #aam-play .fx-row2 { grid-template-columns: 40px 40px repeat(3, minmax(0, 1fr)); } #aam-play .fx-row2 [data-r="fx-meter"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; } #aam-play .score .fx-pick, #aam-play .score .fx-pick path { fill: var(--accent-text); color: var(--accent-text); } #aam-play.fixing .score svg { cursor: pointer; }
 @media (max-width: 380px) { #aam-play .fxp .fx-row button { font-size: 13px; } #aam-play .fxp .fx-top { grid-template-columns: 34px minmax(0, 1fr) 34px auto auto; gap: 4px; } #aam-play .fxp .fx-where b { font-size: 13.5px; } #aam-play .fxp .fx-top .fx-done { padding: 0 11px; } #aam-play .fxp .fx-top .fx-cancel { padding: 0 3px; } } #aam-play .fx-row2 [data-r="fx-meter"][aria-expanded="true"] { background: var(--range); color: var(--accent-text); border-color: var(--accent); }
 #aam-play .fx-mt { display: grid; gap: 6px; } #aam-play .fx-mt[hidden] { display: none; } #aam-play .fx-mt > b { font: 700 14px var(--body); }
 #aam-play .fx-mts { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; } #aam-play .fx-mts button[aria-pressed="true"], #aam-play .fx-for button[aria-pressed="true"] { background: var(--range); color: var(--accent-text); border-color: var(--accent); }
 #aam-play .fx-for { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } #aam-play .fxp .fx-lnk { border: 0; background: none; color: var(--accent-text); padding: 0; } #aam-play .fx-foot { display: flex; justify-content: space-between; gap: 10px; } #aam-play .fxp .fx-foot [data-r="fx-mback"] { padding: 0 18px; }
-#aam-play .fxp:has(.fx-mt:not([hidden])) :is(.fx-stage, .fx-sel, .fx-hands, .fx-row) { display: none; }
+#aam-play .fxp:has(.fx-mt:not([hidden])) :is(.fx-pair, .fx-sel, .fx-hands, .fx-row) { display: none; }
 @media (min-width: 1000px) {      /* one slim strip: the bar on the left, its buttons on the right */
   #aam-play .fxp:not(.chp) { padding: 8px max(16px, calc((100vw - 1180px) / 2)) 10px; grid-template-columns: 376px minmax(0, 1fr) 446px; grid-template-rows: auto auto auto; gap: 6px 12px; align-items: center; }
   #aam-play .fxp:not(.chp) .fx-top { grid-column: 1; grid-row: 1; } #aam-play .fxp:not(.chp) .fx-sel { grid-column: 1; grid-row: 2; } #aam-play .fxp:not(.chp) .fx-hands { grid-column: 1; grid-row: 3; margin: 0; }
-  #aam-play .fxp:not(.chp) .fx-stage { grid-column: 2; grid-row: 1 / 3; height: 96px; display: grid; align-items: center; } #aam-play .fxp:not(.chp) .fx-stage svg { max-height: 92px; }
+  #aam-play .fxp:not(.chp) .fx-pair { grid-column: 2; grid-row: 1 / 3; } #aam-play .fxp:not(.chp) .fx-stage { height: 96px; display: grid; align-items: center; } #aam-play .fxp:not(.chp) .fx-stage svg { max-height: 92px; }
   #aam-play .fxp:not(.chp) .fx-row { grid-column: 3; grid-row: 1; } #aam-play .fxp:not(.chp) .fx-row2 { grid-row: 2; }
   #aam-play .fxp:not(.chp) .fx-mt:not([hidden]) { grid-column: 2 / -1; grid-row: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; } #aam-play .fxp:not(.chp) .fx-mt > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #aam-play .fxp:not(.chp) .fx-mts { grid-column: 1 / -1; grid-template-columns: repeat(10, minmax(0, 1fr)); }
   #aam-play .fxp:not(.chp):has(.fx-mt:not([hidden])) .fx-top { grid-row: 1 / 3; }
@@ -1007,7 +1014,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <button type="button" class="lib-scan-go" data-r="scan-go">Add a photo or PDF</button>
               <button type="button" class="lib-scan-go" data-r="scan-read" hidden>Read this page</button>
               <input type="file" data-r="scan-file" accept="image/*,application/pdf,.pdf" multiple hidden>
-              <small>Music you own, one line of notes or a piano part: a PDF, or one photo for each page, flat and evenly lit, filling the photo. From a PDF you choose the pages. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The pages are read by the scanner and by an AI model (Anthropic's Claude) and then deleted; the tune stays on this device. A scan can misread a note: check it against your page.</small>
+              <small>Music you own, one line of notes or a piano part: a PDF, or one photo for each page, flat and evenly lit, filling the photo. From a PDF you choose the pages. The reader takes every staff in the photo and does not see titles: crop out any other music first. The pages are numbered as you add them: check the order before you tap Read. The pages are read by the scanner and by an AI model (Anthropic's Claude) and then deleted; the tune stays on this device, with a small copy of your photo to help you fix notes. A scan can misread a note: check it against your page.</small>
             </div>
             <button type="button" class="lib-mine-b" data-r="scan-more" hidden>Add the next page to this tune</button>
             <div class="err" data-r="mine-err" aria-live="polite"></div>
@@ -1153,7 +1160,10 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <button type="button" data-r="fx-cdel" aria-label="Take the picked note out of the chord">− Note</button>
         </span>
       </div>
-      <div class="fx-stage" data-r="fx-stage" aria-label="The bar being fixed: tap a note"></div>
+      <div class="fx-pair">
+        <div class="fx-shot" data-r="fx-shot" hidden><div class="fx-shot-in"><canvas data-r="fx-shot-c" role="img" aria-label="This bar on your page"></canvas><i data-r="fx-shot-box" hidden></i></div><small data-r="fx-shot-no" hidden>This bar was not found on your page</small></div>
+        <div class="fx-stage" data-r="fx-stage" aria-label="The bar being fixed: tap a note"></div>
+      </div>
       <div class="fx-sel">
         <div class="fx-name"><b data-r="fx-name" aria-live="polite"></b><button type="button" class="fx-ink" data-r="fx-ink" hidden></button></div>
         <small data-r="fx-to">Change to</small>
@@ -1173,6 +1183,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="fx-row fx-row2">
         <button type="button" data-r="fx-lineup" aria-label="Up a line or space">▲</button>
         <button type="button" data-r="fx-linedown" aria-label="Down a line or space">▼</button>
+        <button type="button" data-r="fx-page" aria-pressed="true" aria-label="Your page" title="Your page" hidden><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3L9.3 5h5.4l1.5 2h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.3"/></svg></button>
         <button type="button" data-r="fx-undo">Undo</button>
         <button type="button" data-r="fx-hear" aria-label="Hear this bar">Hear bar</button>
         <button type="button" data-r="fx-meter" aria-expanded="false" aria-label="Change the time signature"></button>
@@ -4741,7 +4752,7 @@ function aamBoot(TUNE) {
     new MutationObserver(sync).observe($("hear"), { attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
     return sync;
   })();
-  function openSheet(on) { if (on) { setSync(); idleShow(); } $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
+  function openSheet(on) { if (on) { idleShow(); setSync(); }      /* what the test offers first: an empty "Listening" heading stood on tunes with nothing under it (29 Dec 2026) */ $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
   $("tour-btn").onclick = function () { openSheet(false); document.dispatchEvent(new CustomEvent("aam-tour")); };      // replaces the list of tips: the tour shows the same things on the page itself
   function fitChords() {                                   // a bar whose chords don't fit gets the smaller size
     if ($("form").hidden) return;
@@ -4838,7 +4849,7 @@ function aamBoot(TUNE) {
       var on = toks.filter(function (t, i) { return sel && view.map[i] >= sel[0] && view.map[i] <= sel[1]; });
       if (on.length) { var r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "fx-band"); r.setAttribute("x", on[0].x0 + 1); r.setAttribute("width", Math.max(4, on[on.length - 1].x1 - on[0].x0 - 2)); r.setAttribute("y", 2); r.setAttribute("height", toks.h - 4); r.setAttribute("rx", 7); svg.insertBefore(r, svg.firstChild); }
       var nm = $("fx-name"), lo = $("fx-longer"), sh = $("fx-shorter"); nm.classList.remove("nudge"); var sg = sel && !M.piano ? F.signs(M, k, sel) : ""; $("fx-ink").hidden = !sg; $("fx-ink").textContent = "Remove " + sg;
-      if (!sel) { nm.textContent = view.map.length ? "Tap a note" : "This bar is empty: tap + to add a note"; lo.hidden = sh.hidden = $("fx-to").hidden = true; if (M.piano) { $("fx-cnext").disabled = $("fx-cdel").disabled = $("fx-cadd").disabled = true; } return; }
+      if (!sel) { nm.textContent = view.map.length ? (!shotBtn.hidden && !shotOn ? "Tap a note, or the camera to see your page" : "Tap a note") : "This bar is empty: tap + to add a note"; lo.hidden = sh.hidden = $("fx-to").hidden = true; if (M.piano) { $("fx-cnext").disabled = $("fx-cdel").disabled = $("fx-cadd").disabled = true; } return; }
       var n = F.name(M, k, sel); nm.textContent = n.text; $("fx-to").hidden = !(n.longer || n.shorter);
       if (M.piano) {                                         // a chord: which of its notes the pitch buttons move
         var cx = sel[0] === sel[1] ? M.bars[k].it[sel[0]] : null, many = !!(cx && !cx.rest && cx.notes && cx.notes.length > 1);
@@ -4870,7 +4881,7 @@ function aamBoot(TUNE) {
       if (M.piano) { $("fx-rh").setAttribute("aria-pressed", String(!hand)); $("fx-lh").setAttribute("aria-pressed", String(!!hand)); }
       var bt = $("fx-beats"); bt.textContent = num(tb) + " of " + num(nb) + " " + u[1] + (q.ok ? tb < nb - 0.01 && k === 0 && tb > 0 ? ": a pick-up" : "" : tb > nb ? ": too many" : ": too few"); bt.classList.toggle("bad", !q.ok); stage.classList.toggle("bad", !q.ok);
       $("fx-prev").disabled = k === 0; $("fx-next").disabled = k === M.bars.length - 1;
-      paintSel(); marks();
+      paintSel(); marks(); shotDraw();
     };
     var tapTok = function (ti) {
       var ii = view.map[ti]; if (ii < 0) { nudge("That rest only fills the bar out: fix the notes and it goes"); return; }
@@ -4899,6 +4910,54 @@ function aamBoot(TUNE) {
     };
     var page = function () { var y = score.scrollTop; unitCache = {}; staffWs = {}; bases = {}; perShown = 0; drawScore(); score.scrollTop = y; marks(); pagePick(); mask.hidden = true; };
     var room1 = function () { root.style.setProperty("--fxh", panel.offsetHeight + "px"); };
+    // Your page beside the notes (29 Dec 2026, Alex: "If we can make it look nice and neat I would be OK with this addition"): the line of the student's own photo this bar is on, turned level,
+    // its staff about as tall as the one under it, the bar in one thin gold box. A line longer than the screen is swiped. A tap folds it away; the camera button brings it back.
+    var shotEl = $("fx-shot"), shotC = $("fx-shot-c"), shotBox = $("fx-shot-box"), shotBtn = $("fx-page"), pics = null, shotOn = window.innerHeight >= 620; try { var sv = localStorage.getItem("aam-fix-page"); if (sv) shotOn = sv === "1"; } catch (e) {}      // a short screen starts with it folded, so the music keeps its room
+    var placeOf = function (b) {                            // { pic, L: [ox, oy, tilt, x0, y0, x1, y1, one staff's height], x0, x1 (the bar, when it is known) }
+      var at = b && b.at, pg = at && pics && pics[at[0]]; if (!pg || at.length < 2) return null;
+      var R = M.onPhoto && M.onPhoto[at[0]], L = R ? R[at[1]] : pg.lines && M.lineN && pg.lines.length === M.lineN[at[0]] ? pg.lines[at[1]] : null;      // an older scan service gives no places: the lines the line chooser found, when there are as many as were read
+      return L && L.length === 8 ? { pic: pg.pic, L: L, all: R || pg.lines, x0: R ? at[2] : undefined, x1: R ? at[3] : undefined } : null;
+    };
+    var shotDraw = function () {
+      var has = !!(M && pics && M.bars.some(function (b) { return !!placeOf(b); })); shotBtn.hidden = !has; shotBtn.setAttribute("aria-pressed", String(shotOn)); shotEl.hidden = !(has && shotOn); if (shotEl.hidden) return;
+      var o = placeOf(M.bars[k]); $("fx-shot-no").hidden = !!o; shotEl.firstChild.style.display = o ? "" : "none"; if (!o) return;
+      var iw = o.pic.naturalWidth, ih = o.pic.naturalHeight, L = o.L, H = shotEl.clientHeight, wide = shotEl.clientWidth, st = L[7] * ih, sp = st / 4, y0 = L[4] * ih, y1 = L[6] * ih, box = o.x1 > o.x0;
+      if (M.piano && y1 - y0 > 1.6 * st) { if (hand) y0 = y1 - st; else y1 = y0 + st; }
+      var X0 = Math.max(0, L[3] * iw - 1.2 * sp), X1 = L[5] * iw + 1.2 * sp, bx = box ? o.x0 * iw : X0, bz = box ? o.x1 * iw : X1;
+      var put = function (c, S, x, y) { var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.scale(S, S); g.translate(L[0] * iw - x, L[1] * ih - y); g.rotate(-L[2] * Math.PI / 180); g.translate(-L[0] * iw, -L[1] * ih); g.drawImage(o.pic, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); return g; };
+      // how far the bar's notes reach above and below the staff: outward from the staff until a clear gap, so no note is cut and the neighbor line stays out
+      var svg = stage.querySelector("svg"), under = 32, far = 7 * sp; try { var q = svg.querySelector(".abcjs-staff").getBoundingClientRect(); if (q.height > 12) under = q.height; } catch (e) {}
+      var reach = function (xa, xb, clear) {                 // [above, below]
+        var up = 1.5 * sp, dn = 1.5 * sp;
+        try {
+          var t = document.createElement("canvas"), f = Math.min(1, 6 / sp); t.width = Math.max(1, Math.round((xb - xa) * f)); t.height = Math.max(1, Math.round((y1 - y0 + 2 * far) * f));
+          var d = put(t, f, xa, y0 - far).getImageData(0, 0, t.width, t.height).data, gap = clear * sp * f, need = Math.max(2, 0.25 * sp * f), ink = function (y) { var n = 0; for (var x = 2; x < t.width - 2; x++) if (d[(y * t.width + x) * 4] < 130) n++; return n >= need; };
+          var walk = function (y, dir) { var last = y, e = y; while (e >= 0 && e < t.height && Math.abs(e - last) <= gap) { if (ink(e)) last = e; e += dir; } return Math.abs(last - y) / f; };
+          up = Math.max(up, Math.min(far, walk(Math.round(far * f), -1) + 0.6 * sp)); dn = Math.max(dn, Math.min(far, walk(Math.round((far + y1 - y0) * f), 1) + 0.6 * sp));
+        } catch (e) {}
+        return [up, dn];
+      };
+      var sizeOf = function (r) { var z = Math.min(under * 1.05 / st, (H - 8) / (r[0] + st + r[1])); return box ? Math.min(z, Math.max((wide - 14) / (bz - bx), z * 0.62)) : z; };
+      var r1 = reach(bx, bz, 1.3), S = sizeOf(r1);
+      var up = r1[0], dn = r1[1];
+      var tall = H / S, top = y0 - up - (tall - up - st - dn) / 2, cw = (X1 - X0) * S, dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1), 4000 / cw);
+      shotC.width = Math.round(cw * dpr); shotC.height = Math.round(H * dpr); shotC.style.width = shotEl.firstChild.style.width = cw + "px"; shotC.style.height = H + "px";
+      var g = put(shotC, S * dpr, X0, top); g.globalCompositeOperation = "multiply"; g.fillStyle = "#fcf9f1"; g.fillRect(0, 0, shotC.width, shotC.height);      // one paper tone
+      // what belongs to the staff above or below is left out: clear paper from two thirds of the way to it
+      var cy = (L[4] + L[6]) / 2, room = [-1, 2]; o.all.forEach(function (q) { var c = (q[4] + q[6]) / 2; if (c < cy - 0.004) room[0] = Math.max(room[0], q[6]); if (c > cy + 0.004) room[1] = Math.min(room[1], q[4]); });
+      var ya = (L[4] - (L[4] - room[0]) * 0.66) * ih, yb = (L[6] + (room[1] - L[6]) * 0.66) * ih; g.globalCompositeOperation = "source-over"; if (room[0] >= 0 && ya > top) g.fillRect(0, 0, shotC.width, (ya - top) * S * dpr); if (room[1] <= 1 && yb < top + tall) g.fillRect(0, (yb - top) * S * dpr, shotC.width, shotC.height);
+      shotBox.hidden = !box; var l = (bx - X0) * S, w = (bz - bx) * S;
+      if (box) { shotBox.style.left = l + "px"; shotBox.style.width = w + "px"; }
+      else { var same = M.bars.filter(function (b) { return b.at && b.at[0] === M.bars[k].at[0] && b.at[1] === M.bars[k].at[1]; }), i = same.indexOf(M.bars[k]); w = cw / Math.max(1, same.length); l = i * w; }      // only the line is known: about where the bar is
+      shotEl.scrollLeft = w > wide - 14 ? l - 7 : l - (wide - w) / 2;
+    };
+    var shotFold = function (on) { shotOn = on; try { localStorage.setItem("aam-fix-page", on ? "1" : "0"); } catch (e) {} shotDraw(); if (!sel) paintSel(); room1(); page(); AAM_TRACK.event("aam_fix_notes", { how: on ? "page-show" : "page-hide" }); };
+    shotEl.onclick = function () { shotFold(false); }; shotBtn.onclick = function () { shotFold(!shotOn); };
+    var shotLoad = function (src) {
+      pics = null; AAM_MINE.shots.get(TUNE.scanId).then(function (a) {
+        if (!a || M !== src) return; return Promise.all(a.map(function (s) { return new Promise(function (res) { if (!s || !s.img) return res(null); var im = new Image(); im.onload = function () { res({ pic: im, lines: s.lines }); }; im.onerror = function () { res(null); }; im.src = s.img; }); })).then(function (p) { if (M !== src) return; pics = p; shotDraw(); if (!sel) paintSel(); if (!shotEl.hidden) { room1(); page(); var pj = pageBar(k), lb = measures[pj] ? lineBox(measures[pj].line) : null; if (lb) score.scrollTop = measures[pj].line === 0 ? 0 : Math.max(0, lb.top - 6); } });
+      }).catch(function () {});
+    };
     // A note tapped on the page is the note picked in the strip
     var tapPage = function (e, j) {
       var i = modelBar(j); if (i !== k) open(i, true); var els = pageEls(), best = -1, bd = 26;
@@ -4925,7 +4984,7 @@ function aamBoot(TUNE) {
       var pj = pageBar(k), lb = measures[pj] ? lineBox(measures[pj].line) : null; if (lb && !stay) score.scrollTop = measures[pj].line === 0 ? 0 : Math.max(0, lb.top - 6);
     };
     var leave = function () {
-      M = null; undo = []; sel = null; hand = 0; F.range(55, 93, 71); fixer.on = false; panel.hidden = true; $("fx-hint").hidden = true; root.classList.remove("fixing"); spacer.style.height = "0"; clearTimeout(liveT);
+      M = null; undo = []; sel = null; hand = 0; pics = null; shotDraw(); F.range(55, 93, 71); fixer.on = false; panel.hidden = true; $("fx-hint").hidden = true; root.classList.remove("fixing"); spacer.style.height = "0"; clearTimeout(liveT);
       if (before0) { var S = TUNE.sections[0]; S.abc.rh = before0.rh; S.abc.lh = before0.lh; if (NOTA) NOTA.lh = before0.nlh; before0 = null; } page(); fitGlove();      // Cancel: the page as it was
     };
     fixer = { on: false, open: function (j) { open(modelBar(j)); }, tap: tapPage };
@@ -4938,9 +4997,10 @@ function aamBoot(TUNE) {
       $("fx-hands").hidden = !M.piano; if (M.piano) M.bars.forEach(function (b) { b.it = []; });
       $("fx-mt").hidden = true; scope = "all"; room1(); page();
       var first = -1; for (var i = 0; i < M.bars.length && first < 0; i++) if (!beatsAt(i).ok) first = i;      // start at the first bar that does not add up, or the bar that was tapped as the start
-      open(state.picked ? modelBar(state.from) : first >= 0 ? first : 0);
+      open(state.picked ? modelBar(state.from) : first >= 0 ? first : 0); shotLoad(src);
       AAM_TRACK.event("aam_fix_notes", { how: "open" });
     };
+    try { if (sessionStorage.getItem("aam-sample-fix") === TUNE.slug) { sessionStorage.removeItem("aam-sample-fix"); setTimeout(function () { if (!btn.hidden) btn.onclick(); }, 900); } } catch (e) {}
     $("fx-prev").onclick = function () { open(k - 1); }; $("fx-next").onclick = function () { open(k + 1); };
     // Sharp, flat and natural (15 Dec 2026, Alex: "instead of an up arrow and down arrow can we just have a sharp, flat, and natural sign"):
     // the selected notes keep their letter and take the sign. A note on the wrong line or space moves with the small arrows in the row below.
@@ -6096,7 +6156,9 @@ var AAM_MINE = (function () {
     var pgRest = [], restNow = 0;                            // pgRest: beside pgBars, the length of the long rest a measure opens (the scanner writes a 7-bar rest as 7 measures)
     var pagePick = docs.map(function (d) { var e = d.querySelector("aam-pick"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && Array.isArray(o.lines) ? o.lines : null; } catch (x) { return null; } });
     var pgBars = [], pgLine = [], curPage = 0, lineNow = 0;  // pgLine: the staff line of the page each of its bars was read on (the scanner says where a new line starts)
+    var placeNow = null, onPhoto = docs.map(function (d) { var e = d.querySelector("aam-page"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && Array.isArray(o.lines) ? o.lines : null; } catch (x) { return null; } });      // where the staves are on the photo (scan service v37), and in each measure's aam-at its line and its left and right edge
     var stamp = function (bar) {                             // the marks of the measure in hand go on the bar that was made from it
+      if (loose) bar.at = [curPage].concat(placeNow || (onPhoto[curPage] ? [] : [lineNow]));
       (pgBars[curPage] = pgBars[curPage] || []).push(bar); (pgLine[curPage] = pgLine[curPage] || []).push(lineNow); (pgRest[curPage] = pgRest[curPage] || []).push(restNow);
       var r = roadNow; roadNow = null; if (!r) return bar;
       if (r.ldbl && !piano) { var pbs0 = (pgBars[curPage] || []).filter(Boolean), pb0 = pbs0[pbs0.length - 2]; if (pb0 && !pb0.re) pb0.sdbl = 1; }      // the bar just pushed is this one: the one before it ends in the double bar
@@ -6149,6 +6211,7 @@ var AAM_MINE = (function () {
     measures.forEach(function (m, mi) {
       var barAcc = {};                                        // accidentals written in this bar, by staff place (for notes read again in treble)
       if (pageTop[mi] >= 0) lineNow = 0; else if (m.querySelector('print[new-system="yes"]')) lineNow++;
+      placeNow = (m.getAttribute("aam-at") || "").split(",").map(Number); if (!m.getAttribute("aam-at") || placeNow.some(isNaN)) placeNow = null;
       var mrE = m.querySelector("measure-style > multiple-rest"); restNow = mrE ? Math.max(0, parseInt(mrE.textContent, 10) || 0) : 0;
       if (roadNow) { pendRs = pendRs || !!roadNow.rs || !!roadNow.next; if (roadNow.ve) inEnd = 0; }      // a measure that made no bar: its marks go on
       roadNow = roadOf(m); if (roadNow.vs) inEnd = roadNow.vs;
@@ -6548,7 +6611,7 @@ var AAM_MINE = (function () {
     var tidy = loose && !piano ? tidyScan(bars, lineStarts) : null;
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, picked: picked || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, picked: picked || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, onPhoto: onPhoto.some(Boolean) ? onPhoto : undefined, lineN: loose ? pgLine.map(function (a) { return (a || []).length ? a[a.length - 1] + 1 : 0; }) : undefined, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
@@ -6657,8 +6720,39 @@ var AAM_MINE = (function () {
     if (time0) tune.time = time0;                            // the click falls on the dotted quarter in 6/8 and on the half note in cut time
     return { tune: tune, notes: notes, model: M };
   }
+  // A small gray copy of each scanned page (29 Dec 2026, Upgrade room card "Your page beside the notes"): Fix notes shows the line a bar is on. It stays in this browser's large store,
+  // apart from the tunes, under the scan's id; it is never sent anywhere and goes when the tune goes. One entry a page: { img (a JPEG as text), lines (where /lines saw the staves), } or null.
+  var shots = {
+    get: function (id) { return idb(function (st) { return st.get("shot:" + id); }).then(function (v) { return Array.isArray(v) ? v : null; }, function () { return null; }); },
+    put: function (id, base, list) { return this.get(id).then(function (old) { var a = (old || []).slice(0, base); while (a.length < base) a.push(null); return idb(function (st) { return st.put(a.concat(list), "shot:" + id); }); }).then(function () { return true; }, function () { return false; }); },
+    drop: function (id) { return idb(function (st) { return st.delete("shot:" + id); }).catch(function () {}); },
+    // The photo made even: gray, the paper one light tone wherever the light fell, no table round it. Never larger than 1700 pixels wide.
+    clean: function (blob) {
+      return new Promise(function (res) {
+        var url = URL.createObjectURL(blob), img = new Image(), end = function (v) { URL.revokeObjectURL(url); res(v); };
+        img.onerror = function () { end(null); };
+        img.onload = function () {
+          try {
+            var k = Math.min(1, 1700 / img.naturalWidth), c = document.createElement("canvas"), W = c.width = Math.round(img.naturalWidth * k), H = c.height = Math.round(img.naturalHeight * k), x = c.getContext("2d"); x.drawImage(img, 0, 0, W, H);
+            var d = x.getImageData(0, 0, W, H), a = d.data, n = W * H, L = new Uint8Array(n), B = 24, bw = Math.ceil(W / B), bh = Math.ceil(H / B), P = new Float32Array(bw * bh), i, j;
+            for (i = 0; i < n; i++) L[i] = (a[i * 4] * 77 + a[i * 4 + 1] * 151 + a[i * 4 + 2] * 28) >> 8;
+            for (j = 0; j < bh; j++) for (i = 0; i < bw; i++) { var v = []; for (var yy = j * B; yy < Math.min(H, j * B + B); yy += 3) for (var xx = i * B; xx < Math.min(W, i * B + B); xx += 3) v.push(L[yy * W + xx]); v.sort(function (p, q) { return p - q; }); P[j * bw + i] = v[Math.floor(v.length * 0.88)]; }      // each little square's paper
+            var all = Array.prototype.slice.call(P).sort(function (p, q) { return p - q; }), paper = all[Math.floor(all.length * 0.7)], low = paper * 0.42;
+            var S = new Float32Array(bw * bh); for (j = 0; j < bh; j++) for (i = 0; i < bw; i++) { var t = 0, m = 0; for (var dj = -1; dj < 2; dj++) for (var di = -1; di < 2; di++) { var jj = j + dj, ii = i + di; if (jj < 0 || ii < 0 || jj >= bh || ii >= bw || P[jj * bw + ii] < low) continue; t += P[jj * bw + ii]; m++; } S[j * bw + i] = P[j * bw + i] < low || !m ? 0 : t / m; }
+            for (j = 0; j < H; j++) { var fy = Math.max(0, Math.min(bh - 1, (j + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1); fy -= y0; for (i = 0; i < W; i++) {
+              var fx = Math.max(0, Math.min(bw - 1, (i + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1); fx -= x0;
+              var s00 = S[y0 * bw + x0], s01 = S[y0 * bw + x1], s10 = S[y1 * bw + x0], s11 = S[y1 * bw + x1], o = 255, q = (j * W + i) * 4;
+              if (s00 && s01 && s10 && s11) { var r = L[j * W + i] / ((s00 * (1 - fx) + s01 * fx) * (1 - fy) + (s10 * (1 - fx) + s11 * fx) * fy); o = Math.round(30 + 225 * Math.max(0, Math.min(1, (r - 0.34) / 0.52))); }
+              a[q] = a[q + 1] = a[q + 2] = o; } }
+            x.putImageData(d, 0, 0); end(c.toDataURL("image/jpeg", 0.72));
+          } catch (e) { end(null); }
+        };
+        img.src = url;
+      });
+    }
+  };
   return {
-    PDF: PDF, read: read, parse: parse, woke: woke, settle: settle, kept: kept,
+    PDF: PDF, read: read, parse: parse, woke: woke, settle: settle, kept: kept, shots: shots,
     is: function (slug) { return String(slug || "").charAt(0) === "~"; },
     add: function (file) {                                   // -> Promise of { slug, notes }
       if (file.size > 3 * 1048576) return Promise.reject(plain("That file is too large to be a single piece of music."));
@@ -6710,7 +6804,7 @@ var AAM_MINE = (function () {
     },
     remove: function (slug) {
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
-      if (sc) { sc.slugs = sc.slugs.filter(function (x) { return x !== slug; }); if (!sc.slugs.length) delete v.scans[t.scanId]; }      // the kept pages go when the last tune made from them goes
+      if (sc) { sc.slugs = sc.slugs.filter(function (x) { return x !== slug; }); if (!sc.slugs.length) { delete v.scans[t.scanId]; shots.drop(t.scanId); } }      // the kept pages go when the last tune made from them goes
       delete v.tunes[slug]; if (v.src) delete v.src[slug]; v.order = v.order.filter(function (x) { return x !== slug; }); write(v);
     },
     // ---- Fix notes (7 Dec 2026): a scan's reading, put right by hand. The page's fixer works on a copy of the reading (srcOf), shows one bar
@@ -7320,6 +7414,14 @@ function aamLibrary() {
       sBtn.setAttribute("aria-expanded", String(!sForm.hidden)); err.textContent = ""; codeShow(); if (!sForm.hidden) codeOpen(false);
     };
     if (passNew || /[?&]first=1(&|$)/.test(location.search)) setTimeout(function () { Promise.race([passReady, new Promise(function (go) { setTimeout(go, 6000); })]).then(function () { firstOpen(); }); }, 700);      // arrived by the mailed link (or &first=1, how Alex looks at it): the guided first scan
+    // Test copy: &sample=fix puts one of our own pages in My music with its photo, and opens Fix notes on it, so the strip can be looked at without scanning (29 Dec 2026)
+    if (PLAYER_VERSION === "test copy" && /[?&]sample=fix(&|$)/.test(location.search)) (function () {
+      var from = TUNE_SOURCES[0][0] + "player/samples/fix-notes", ask = function (x, how) { return fetch(from + x).then(function (r) { if (!r.ok) throw new Error(r.status); return r[how](); }); };
+      Promise.all([ask(".musicxml", "text"), ask(".jpg", "blob")]).then(function (a) {
+        var r = AAM_MINE.addText(a[0], "Sample: Chaconne", { scan: true, inst: "alto", chrom: CHROM.alto, title: "Sample: Chaconne", scanId: "sample" });
+        return AAM_MINE.shots.clean(a[1]).then(function (img) { return AAM_MINE.shots.put("sample", 0, [img ? { img: img, lines: null } : null]); }).then(function () { return AAM_MINE.kept(); }).then(function () { try { sessionStorage.setItem("aam-sample-fix", r.slug); } catch (e) {} go(r.slug); });
+      }).catch(function () {});
+    })();
     // The pages wait in a numbered list, so the order is seen and can be put right before anything is sent (Alex, 6 Dec 2026: the order photos come
     // out of a phone's picker is not something to trust). addTo: the scanned tune the pages are added to (null: a new tune); base: the pages it has.
     var addTo = null, base = 0, pages = [], sMore = $("scan-more"), sList = $("scan-pages"), sRead = $("scan-read");
@@ -7533,7 +7635,7 @@ function aamLibrary() {
         var t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
         return fetch(SCAN_URL.replace(/scan$/, "lines"), opt).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
           clearTimeout(t); pg.asked = true;
-          var L = j && j.ok && Array.isArray(j.lines) ? j.lines : [];
+          var L = j && j.ok && Array.isArray(j.lines) ? j.lines : []; pg.saw = L.length && j.w && j.h ? { L: L, t: Number(j.tilt) || 0, w: j.w, h: j.h } : null;
           if (L.length < 2) return;
           var B = j && Array.isArray(j.bars) && j.bars.length === L.length && j.bars.some(function (m) { return m && m.length >= 2; }) ? j.bars.map(function (m, i) { return m && m.length ? m : [[L[i][2], L[i][3]]]; }) : null;      // each line's measures, when the service found them (v23); a line where none were found is one button
           return new Promise(function (res, rej) {
@@ -7624,6 +7726,16 @@ function aamLibrary() {
       });
       chain.then(function () { err.textContent = over ? full : pages.length > 1 ? "Check the pages are in order, then tap Read." : ""; }, function (e) { err.textContent = e && e.plain ? e.message : full; }).then(drawPages);
     };
+    // A small gray copy of each page stays on this device, for Fix notes ("Your page beside the notes"). Kept only when something says where the lines are; a copy that cannot be made or kept never stops a scan.
+    var keepShots = function (slug, from, list) {
+      var id = (AAM_MINE.scanOf(slug) || {}).id, out = [], chain = Promise.resolve(); if (!id) return chain;
+      list.forEach(function (pg) {
+        var saw = pg.saw, lines = saw ? saw.L.filter(function (_, i) { return !pg.keep || pg.keep.indexOf(i) >= 0; }).map(function (b) {      // the levelled page is turned about its middle: the same form as the reader's own lines
+          return [0.5, 0.5, saw.t, b[2], b[0], b[3], b[1], b[1] - b[0]]; }) : null;
+        chain = chain.then(function () { if (!pg.blob || !(lines || /<aam-page>/.test(pg.xml || ""))) return null; return AAM_MINE.shots.clean(pg.blob); }).then(function (img) { out.push(img ? { img: img, lines: lines } : null); });
+      });
+      return Promise.race([chain.then(function () { return AAM_MINE.shots.put(id, from, out); }), new Promise(function (res) { setTimeout(res, 12000); })]).catch(function () {});
+    };
     sRead.onclick = function () {
       if (!pages.length) return;
       if (!scanCode()) { err.textContent = "Type your play-along code first: it is printed in your booklet. No code? Tap the free option under the code box."; sCode.focus(); return; }
@@ -7656,7 +7768,7 @@ function aamLibrary() {
         var mdl = r.model || (AAM_MINE.srcOf && AAM_MINE.srcOf(r.slug)) || {}, flN = (mdl.bars || []).filter(function (b) { return b.fl; }).length;
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
         if (!first.hidden) { try { localStorage.setItem("aam-scan-tour", "1"); } catch (e) {} AAM_TRACK.event("aam_first_scan", { step: "read" }); }      // the piece opens with its pointers
-        return AAM_MINE.kept().then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
+        return AAM_MINE.kept().then(function () { return keepShots(r.slug, target ? base : 0, todo); }).then(function () { done(); clearPages(); addTo = null; base = 0; sName.disabled = false; sName.value = ""; sForm.hidden = true; addMine(); go(r.slug); });
       }).catch(function (e) { done(); drawPages(); err.textContent = e && e.plain ? e.message : "That page could not be turned into a tune (" + ((e && e.message) || e) + ")."; if (!first.hidden) { var said = err.textContent; clearPages(); fStep(2); err.textContent = fErr.textContent = said; }
         giveBack();
         if (err.textContent) { fail.querySelector("span").textContent = err.textContent; fail.hidden = false; try { fail.querySelector("button").focus({ preventScroll: true }); } catch (e2) {} AAM_TRACK.event("aam_scan_failed", { why: err.textContent.slice(0, 60) }); } });
@@ -7672,7 +7784,7 @@ function aamLibrary() {
       '<button type="button" class="first-big" data-r="first-cam">Take a photo</button><button type="button" class="first-alt" data-r="first-pick">Choose a photo or PDF</button>' +
       '<input type="file" data-r="first-cam-file" accept="image/*" capture="environment" hidden><input type="file" data-r="first-pick-file" accept="image/*,application/pdf,.pdf" hidden>' +
       '<p class="first-err" data-r="first-err" role="alert"></p><button type="button" class="first-alt" data-r="first-back">Change instrument</button>' +
-      "<small>Use music you own. One page a day, free. The page is read by the scanner and an AI model, then deleted. Your piece stays on this device.</small></section>" +
+      "<small>Use music you own. One page a day, free. The page is read by the scanner and an AI model, then deleted. Your piece stays on this device, with a small copy of your photo to help you fix notes.</small></section>" +
       '<section data-r="first-3" hidden><h2>What\u2019s on your page?</h2><img class="first-shot" data-r="first-shot" alt="Your page"><p data-r="first-for3"></p><div class="scan-kind" data-r="first-kind" role="group" aria-label="What\u2019s on your page?">' + sKind.querySelector("div").outerHTML + "</div>" +
       '<button type="button" class="first-big" data-r="first-read">Read my page</button><button type="button" class="first-alt" data-r="first-again">Use another photo</button></section>' +
       '<section data-r="first-mail" hidden><h2>Make your free account</h2><p>It gives you one free page a day and saves your practice on every device. Under 13? Ask a parent to set it up.</p>' +

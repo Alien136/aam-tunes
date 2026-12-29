@@ -868,8 +868,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const st = await open({ ...devices["iPhone 13"], viewport: { width: 393, height: 660 } }, slug); await st.evaluate(() => [].forEach.call(document.querySelectorAll(".tour"), t => t.remove()));
       await st.click('[data-r="p-gear"]'); await st.waitForTimeout(400);
       const v = await st.evaluate(() => { const vis = e => e.getClientRects().length > 0, t = q => [...document.querySelectorAll(q)].filter(vis).map(e => e.textContent.trim()).join("|"), sh = document.querySelector('[data-r="sheet"]').getBoundingClientRect(), f = document.querySelector(".set-foot").getBoundingClientRect();
-        return { tools: t(".set-tools button"), groups: t(".set-h"), fits: f.bottom <= sh.bottom, small: [...document.querySelectorAll(".set button")].filter(vis).filter(b => b.getBoundingClientRect().height < 40).length, gone: t('[data-r="range-label"], [data-r="hint"], [data-r="feel"], [data-r="mix-reset"]'), noname: [...document.querySelectorAll(".set-sw")].filter(vis).filter(b => !(b.textContent.trim() || b.getAttribute("aria-label"))).length, side: document.querySelector('[data-r="sheet"]').scrollWidth <= document.querySelector('[data-r="sheet"]').clientWidth }; });
-      expect(v.tools === tools && v.groups === groups && v.fits && !v.small && !v.gone && !v.noname && v.side, "settings, " + slug + ": tools, then the groups, all in one screen, nothing under 40 px (" + JSON.stringify(v) + ")");
+        return { tools: t(".set-tools button"), groups: t(".set-h"), fits: f.bottom <= sh.bottom, reach: (e => { e.scrollTop = 1e5; const ok = document.querySelector('.set-foot').getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1; e.scrollTop = 0; return ok; })(document.querySelector('[data-r="sheet"]')), long: Math.round(f.bottom - sh.bottom), empty: [...document.querySelectorAll('.set-g')].filter(vis).filter(g => ![...g.children].some(c => c.tagName !== 'H3' && vis(c))).length, small: [...document.querySelectorAll(".set button")].filter(vis).filter(b => b.getBoundingClientRect().height < 40).length, gone: t('[data-r="range-label"], [data-r="hint"], [data-r="feel"], [data-r="mix-reset"]'), noname: [...document.querySelectorAll(".set-sw")].filter(vis).filter(b => !(b.textContent.trim() || b.getAttribute("aria-label"))).length, side: document.querySelector('[data-r="sheet"]').scrollWidth <= document.querySelector('[data-r="sheet"]').clientWidth }; });
+      expect(v.tools === tools && v.groups === groups && !v.empty && (v.fits || slug !== "f-blues-alto" && v.reach && v.long <= 140) && !v.small && !v.gone && !v.noname && v.side, "settings, " + slug + ": tools, then the groups, none of them empty, in one screen (a booklet line has had the Test marking slider since v1.23.3: it scrolls, no more than 140 px), nothing under 40 px (" + JSON.stringify(v) + ")");
       const pr = r => st.evaluate(x => document.querySelector('[data-r="' + x + '"]').getAttribute("aria-pressed"), r), c0 = await pr("countin"); await st.click('[data-r="countin"]'); expect(await pr("countin") !== c0, "settings: the Count-in switch works in its row");
       if (slug === "f-blues-alto") { await st.click('[data-r="bass"]'); expect(await pr("bass") === "false" && await st.evaluate(() => document.querySelector('[data-mix="bass"]').value === "0"), "settings: the Bass switch turns it off and leaves its volume alone");
         await st.evaluate(() => { const i = document.querySelector('[data-mix="drums"]'); i.value = -6; i.dispatchEvent(new Event("input", { bubbles: true })); }); expect(await st.isVisible('[data-r="mix-reset"]'), "settings: Reset volumes shows once a volume was moved"); await st.click('[data-r="mix-reset"]'); await st.waitForTimeout(100); expect(!(await st.isVisible('[data-r="mix-reset"]')), "settings: and goes again after it"); }
@@ -2007,12 +2007,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     });
     await run("pt-wrong", { 3: { midi: 65 }, 4: { midi: 67 } }, async (page, r) => {
       expect(r.r === 2, "Play it through: two wrong notes are marked red, and only those (" + r.r + " red)");
-      await page.evaluate(() => document.querySelector(".score .pt-bad").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+      await page.evaluate(() => (e => { const r = (e.querySelector(".abcjs-notehead") || e).getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); })(document.querySelector(".score .pt-bad"))); await page.waitForTimeout(200);
       expect(/you played/.test(await txt(page, "pt-msg")), "Play it through: tapping a red note says which note was played (" + (await txt(page, "pt-msg")) + ")");
     });
     await run("pt-late", { 7: { late: 0.38 } }, async (page, r) => {
       expect(r.a >= 1 && r.r === 0, "Play it through: a note played 0.38 s late is marked amber (" + r.a + " amber, " + r.r + " red)");
-      await page.evaluate(() => document.querySelector(".score .pt-time").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+      await page.evaluate(() => (e => { const r = (e.querySelector(".abcjs-notehead") || e).getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); })(document.querySelector(".score .pt-time"))); await page.waitForTimeout(200);
       expect(/late by/.test(await txt(page, "pt-msg")), "Play it through: tapping an amber note says early or late, and by how much (" + (await txt(page, "pt-msg")) + ")");
     });
     // No line of music cut in half (13 Dec 2026): the bar above the music grows when its message wraps, the box loses that height, and the
@@ -2029,8 +2029,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const c0 = await cutLines();
       await bandTap(page); await page.waitForTimeout(3500);
       const c1 = await cutLines();
-      expect(c0.n >= 5 && !c0.cut.length && c1.bar > 0 && c1.box > 0 && !c1.cut.length, "Play it through at " + vw + " x " + vh + ": with its bar above the music no line is cut in half (" + JSON.stringify(c0) + " then " + JSON.stringify(c1) + ")");
-      await page.click('[data-r="pt-stop"]'); await page.waitForTimeout(1500);      // Stop is in the bar itself during a take (23 Dec 2026)
+      expect(c0.n >= 5 && !c0.cut.length && c1.bar === 0 && c1.box > 0 && !c1.cut.length, "Play it through at " + vw + " x " + vh + ": during a test nothing stands above the music (v1.25.1) and no line is cut in half (" + JSON.stringify(c0) + " then " + JSON.stringify(c1) + ")");
+      await page.click('[data-r="' + (vw < 1000 ? "p-play" : "play") + '"]'); await page.waitForTimeout(1500);      // the big button says Stop (v1.25.1)
       const c2 = await cutLines();
       expect(!c2.cut.length, "Play it through at " + vw + " x " + vh + ": stopped, still no line cut in half (" + JSON.stringify(c2) + ")");
     });
@@ -2057,9 +2057,9 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
       await bandTap(page);
       let done = false, t0 = Date.now(); while (!done && Date.now() - t0 < 45000) { await page.waitForTimeout(400); done = /^Score \d+%/.test(await txt(page, "pt-msg")); }
-      const r = await page.evaluate(() => ({ msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length, r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, bpm: (document.querySelector('#aam-play [data-r="bpm"]') || {}).textContent }));
+      const r = await page.evaluate(() => ({ key: (e => e && e.getClientRects().length ? e.textContent.trim() : "")(document.querySelector('[data-r="pt-kl"]')), msg: document.querySelector('[data-r="pt-msg"]').textContent, g: document.querySelectorAll(".score .pt-good").length, a: document.querySelectorAll(".score .pt-time").length, r: document.querySelectorAll(".score .pt-bad, .score .pt-miss").length, bpm: (document.querySelector('#aam-play [data-r="bpm"]') || {}).textContent }));
       got[bpm + "/" + delay] = r;
-      if (delay >= 0.25) expect(/your microphone is about 0\.\d s behind/.test(r.msg), "Play it through: a take through a late microphone says so (" + r.msg.slice(-70) + ")");
+      if (delay >= 0.25) expect(/Your microphone is about 0\.\d s behind/.test(r.key), "Play it through: a take through a late microphone says so, in the line under the score (" + r.key.slice(0, 90) + ")");
       else if (!delay) expect(!/behind/.test(r.msg), "Play it through: a take through a microphone that is on time says nothing about a delay");
       const sc = +(/Score (\d+)%/.exec(r.msg) || [0, 0])[1], need = bpm <= 100 ? 90 : 80;
       if (process.env.PT_SHOW) console.log("  ptfast " + bpm + " bpm, delay " + delay + " " + (how || "tongued") + ": " + sc + "% g" + r.g + " a" + r.a + " r" + r.r + " of " + evF.length);
@@ -2129,7 +2129,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const T = await addOwn(page, [fs.readFileSync(path.join(FXD2, "scan-ties.musicxml"), "utf8")], "early");   // eight bars at 60; three notes tied over a bar line in bars 4 to 8
       await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(T.slug)); await page.waitForSelector('#aam-play [data-r="score"] svg', { timeout: 30000 }); await page.waitForTimeout(1500);
       await page.click('[data-r="p-play"]'); await page.waitForTimeout(2500); await page.click('[data-r="p-play"]'); await page.waitForTimeout(400);
-      await bandTap(page); await page.waitForTimeout(8 * 1000 + 6500); await page.click('[data-r="pt-stop"]');      // during a take only the music and Stop are on the screen (23 Dec 2026)
+      await bandTap(page); await page.waitForTimeout(8 * 1000 + 6500); await page.evaluate(() => { const v = r => { const e = document.querySelector('#aam-play [data-r="' + r + '"]'); return e && e.getClientRects().length ? e : null; }; (v("p-play") || v("play")).click(); });      // during a take only the music and Stop are on the screen (23 Dec 2026)
       await page.waitForTimeout(1200);   // the count-in and about a bar and a half
       const r = await page.evaluate(() => { const notes = [...document.querySelectorAll('#aam-play [data-r="score"] svg .abcjs-note.abcjs-v0')], col = notes.map(e => /pt-(good|time|bad|miss)/.test(e.getAttribute("class") || ""));
         const firstPlain = col.indexOf(false), strays = firstPlain < 0 ? 0 : col.slice(firstPlain).filter(Boolean).length; return { notes: notes.length, coloured: col.filter(Boolean).length, firstPlain, strays, msg: document.querySelector('[data-r="pt-msg"]').textContent.slice(0, 80) }; });

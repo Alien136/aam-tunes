@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=36, kinds=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=37, kinds=True, places=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2438,7 +2438,9 @@ def line_merge(xml, src, boxes, work, deadline):
             if k: pr = ET.Element("print"); pr.set("new-system", "yes"); first.insert(0, pr)
             new_ms += chosen
         for m in ms: part.remove(m)
-        for i, m in enumerate(new_ms, 1): m.set("number", str(i)); part.append(m)
+        for i, m in enumerate(new_ms, 1):
+            m.set("number", str(i)); part.append(m)
+            if ms[i - 1].get("aam-at"): m.set("aam-at", ms[i - 1].get("aam-at"))      # a line read again keeps its measures' places on the photo (bar_places)
         out = ET.tostring(root, encoding="unicode")
         tl = max((abs(t) for t in tilts), default=0)
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used) + (" tilt %.1f" % tl if tl >= .2 else "") + (" (out of time)" if late else "") + (
@@ -2635,6 +2637,116 @@ def keep_lines(im, keep):
         return im, ""
 
 
+# ---- Your page beside the notes (29 Dec 2026, Upgrade room card scanner-page-beside-notes) ----
+def _strip_rows(raw, x0, x1):
+    """The rows of a levelled strip that are staff lines, as staves: [[top, bottom], ...]."""
+    import numpy as np
+    on = np.nonzero((raw[:, x0:x1] > 0).mean(axis=1) >= 0.5)[0]; ln = []
+    for y in on:
+        if ln and y - ln[-1][1] <= 1: ln[-1][1] = int(y)
+        else: ln.append([int(y), int(y)])
+    mid = [(a + b) / 2.0 for a, b in ln]; best = []
+    i = 0
+    while i + 4 < len(mid):      # five evenly spaced lines make a staff
+        g = [mid[i + k + 1] - mid[i + k] for k in range(4)]
+        if min(g) > 2 and max(g) <= 1.35 * min(g): best.append([ln[i][0], ln[i + 4][1] + 1]); i += 5
+        else: i += 1
+    return best
+
+
+def bar_places(xml, page_path):
+    """(xml, how many measures have a box): where each measure stands on the photo, for the strip over Fix notes in the player. homr writes a
+    rough place beside every note (<!-- imgpos: x, y -->, pixels of page.png); a measure runs from the bar line before its first note to the one
+    after its last, or half way to the neighbours' notes where no bar line is seen between them. Written into the reading itself, so it
+    follows a measure through every later repair and cut: aam-at="line,x0,x1" on the measure (aam-at="line" when only its line is known), and
+    <aam-page>{"v":1,"lines":[[ox,oy,tilt,x0,y0,x1,y1,s],..]}</aam-page>: each staff as a box on the photo turned by `tilt` degrees about (ox, oy);
+    s is the height of one staff (a piano line has two in its box). All but tilt are fractions of the photo's width or height. Never raises."""
+    try:
+        import cv2, numpy as np
+        from homr.autocrop import autocrop_with_offset
+        pg = cv2.imread(page_path); g = cv2.cvtColor(pg, cv2.COLOR_BGR2GRAY); H, W = g.shape
+        cut, (ox, oy) = autocrop_with_offset(pg); ch, cw = cut.shape[:2]
+        boxes = [((ox + b[0] * cw), (oy + b[1] * ch), b[2] * cw, b[3] * ch) for b in read_boxes(os.path.splitext(page_path)[0] + ".txt")]
+        ms = list(re.finditer(r"<measure\b[^>]*>.*?</measure>", xml, re.S))
+        if not boxes or not ms: return xml, 0
+        two = bool(re.search(r"<staves>\s*[2-9]", xml))
+        pos = [[(float(a), float(b)) for a, b in re.findall(r"<!-- imgpos: (-?\d+), (-?\d+) -->", m.group(0))] for m in ms]
+        runs = {f - 1: n for f, n, _l, _d in rest_runs(xml)}
+        sysm = [[0]]
+        for i in range(1, len(ms)):
+            if re.search(r'<print[^>]*new-system="yes"', ms[i].group(0)): sysm.append([i])
+            else: sysm[-1].append(i)
+        lines, tag = [], {}
+        for si, idx in enumerate(sysm):
+            ys = sorted(p[1] for i in idx for p in pos[i])
+            if len(boxes) == len(sysm): bx = boxes[si]
+            elif ys: bx = min(boxes, key=lambda b: abs(b[1] - ys[len(ys) // 2]))
+            else: continue
+            cx, cy, bw, bh = bx
+            if ys and abs(ys[len(ys) // 2] - cy) > 1.5 * bh: continue      # the notes of this line are not on this staff: say nothing about it
+            pad = int(.4 * bh); t = staff_tilt(g[max(0, int(cy - bh / 2) - pad):int(cy + bh / 2) + pad, max(0, int(cx - bw / 2)):int(cx + bw / 2)])
+            f = 1400.0 / max(bw * 1.06, 1); left, half = cx - bw * .53, bh / 2 + .5 * bh
+            M = cv2.getRotationMatrix2D((cx, cy), t, 1); M = M * f; M[0, 2] -= left * f; M[1, 2] -= (cy - half) * f
+            sg = cv2.warpAffine(g, M, (1400, max(8, int(2 * half * f))), flags=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            raw = cv2.adaptiveThreshold(sg, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 14)
+            x0, x1 = int(.03 * 1400), int(.97 * 1400)
+            staves = _strip_rows(cv2.dilate(raw, np.ones((3, 9), np.uint8)), x0, x1) or _strip_rows(raw, x0, x1)
+            if staves: ya, yb = staves[0][0], staves[-1][1]; st = float(np.median([b - a for a, b in staves]))
+            else: st = max(bh - bw * abs(np.tan(np.radians(t))), bh * .3) * f; ya, yb = half * f - st / 2, half * f + st / 2; st = st / 3.2 if two else st
+            sp = st / 4.0
+            edges = []
+            if staves and len(staves) == 1:
+                for a, b in _staff_bars(raw, int(ya), int(yb), x0, x1): edges += [a, b]
+                edges = sorted(set(round(e, 1) for e in edges)); edges = [e for e in edges if x0 + sp < e < x1 - sp]
+            co, sn = np.cos(np.radians(t)), np.sin(np.radians(t))
+            units, k = [], 0      # one unit a printed measure: a long rest is one, however many measures it counts
+            while k < len(idx):
+                n = min(runs.get(idx[k], 1), len(idx) - k); u = idx[k:k + n]; k += n
+                if "<note" not in "".join(ms[i].group(0) for i in u): continue      # homr's empty measure for the start of a line
+                units.append((u, [((co * (px - cx) + sn * (py - cy) + cx) - left) * f for i in u for px, py in pos[i]]))
+            L = len(lines); lines.append([cx / W, cy / H, t, (left + x0 / f) / W, (cy - half + ya / f) / H, (left + x1 / f) / W, (cy - half + yb / f) / H, st / f / H])
+            for i in idx: tag[i] = "%d" % L
+            if not units: continue
+            cuts = [x0] + edges + [x1]; whole = len(cuts) - 1 == len(units)
+            if whole:      # as many bar lines as measures: they are the edges, when the notes agree
+                inn = [sum(cuts[j] - sp <= x <= cuts[j + 1] + sp for x in xs) for j, (_u, xs) in enumerate(units)]
+                whole = all(not xs or 2 * inn[j] > len(xs) for j, (_u, xs) in enumerate(units))
+            if whole: ends = [(cuts[j], cuts[j + 1]) for j in range(len(units))]
+            else:      # from one measure with notes to the next: the bar lines seen between their notes (a long rest between them has no place of its own)
+                ends = [[None, None] for _ in units]; known = [j for j, (_u, xs) in enumerate(units) if xs]
+                if not known: continue
+                for p, q in zip([-1] + known, known + [len(units)]):
+                    lo = max(units[p][1]) if p >= 0 else x0; hi = min(units[q][1]) if q < len(units) else x1; m = q - p - 1      # m: measures without a place between them
+                    if p < 0 and not m: ends[q][0] = x0; continue
+                    if q == len(units) and not m: ends[p][1] = x1; continue
+                    if lo >= hi and p >= 0 and q < len(units):      # one note's place is off: the notes on both sides of the bar line decide
+                        A_, B_ = units[p][1], units[q][1]; lo, hi = A_[-1], B_[0]
+                        if lo >= hi: lo, hi = sorted(A_)[len(A_) // 2], sorted(B_)[len(B_) // 2]
+                    see = [e for e in edges if lo - .5 * sp < e < hi + .5 * sp]
+                    if p < 0: see = [x0] + see
+                    if q == len(units): see = see + [x1]
+                    if not m: see = see[-1:] or [(lo + hi) / 2.0]
+                    if not see: continue
+                    if p >= 0: ends[p][1] = see[0]
+                    if q < len(units): ends[q][0] = see[-1]
+                    if len(see) == m + 1:
+                        for j in range(m): ends[p + 1 + j] = [see[j], see[j + 1]]
+            for j, (u, _xs) in enumerate(units):
+                e0, e1 = ends[j]
+                if e0 is None or e1 is None or e1 - e0 < 2 * sp: continue      # not known, or places that contradict each other: the line only
+                for i in u: tag[i] = "%d,%.4f,%.4f" % (L, (left + e0 / f) / W, (left + e1 / f) / W)
+        if not lines: return xml, 0
+        out, p = [], 0
+        for i, m in enumerate(ms):
+            out.append(xml[p:m.start()]); s = m.group(0); p = m.end()
+            out.append(s.replace("<measure", '<measure aam-at="%s"' % tag[i], 1) if i in tag else s)
+        xml = "".join(out) + xml[p:]
+        return xml.replace("</score-partwise>", "<aam-page>" + json.dumps({"v": 1, "lines": [[round(float(v), 4) for v in ln] for ln in lines]}, separators=(",", ":")) + "</aam-page></score-partwise>", 1), sum("," in v for v in tag.values())
+    except Exception as e:
+        print("bar places: %s" % str(e)[:120], flush=True)
+        return xml, 0
+
+
 @app.route("/lines", methods=["POST", "OPTIONS"])
 def lines_route():
     """Where the staves are on a photo, for the player's line chooser. Asked with the same code or pass as a scan; nothing is counted or kept."""
@@ -2826,7 +2938,8 @@ def scan():
                 tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
                 print("homr gave no reading (exit %s): %s" % (p.returncode, tail), flush=True)
                 yield json.dumps(dict(ok=False, error="The reader could not find music on that page. Lay the page flat, light it evenly, fill the photo with it, and try again.")); return
-            xml, key_note = carry_key(open(out, encoding="utf-8").read())      # a key or clef printed on the first line only (see carry_key)
+            xml, placed = bar_places(open(out, encoding="utf-8").read(), page)      # first of all: homr's places are comments, and any parsing drops them. Only this first reading's places are places on the photo
+            xml, key_note = carry_key(xml)      # a key or clef printed on the first line only (see carry_key)
             bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
             if LINES_ON and kind != "piano":      # every staff line read again on its own, enlarged (see line_merge); never on a page the person called piano (see lines_pass, 26 Dec)
@@ -2840,6 +2953,7 @@ def scan():
                 bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             else: line_note = "lines: off" if not LINES_ON else "lines: skipped (piano)"
             if key_note: line_note += "; " + key_note
+            line_note += "; places %d" % placed
             if picked: line_note += "; " + picked
             while side.is_alive() and time.time() - t0 < TIMEOUT + 30:      # the model is usually done long before homr
                 side.join(5)
