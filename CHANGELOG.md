@@ -9,8 +9,14 @@ What students and teachers can do that they couldn't before, newest first. Versi
 ### Changed
 
 - Player: opens much sooner on slow internet.
+- Player: every setting is a picture of what you get, with a tuning gauge and a marking example you can try.
+- Player: the speaker opens a volume slider, the count-in and speed-up are in the metronome, and you can type the tempo.
+- My account: one thing to do at a time, as slides, homework first.
+- Player: a page from a book you don't have shows the book and how to get it.
 
 ### Fixed
+
+- Player: homework with no page attached helps you find it, and never opens a demo song.
 
 ## v1.27 · 2026-12-30
 

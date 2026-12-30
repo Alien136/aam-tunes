@@ -122,6 +122,10 @@
 #aam-play .gate .lock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #aam-play .gate h2 { font-size: 22px; }
 #aam-play .gate p { color: var(--muted); max-width: 40ch; }
+#aam-play.has-book .gate .lock, #aam-play.has-book .gate .help { display: none; } #aam-play.has-book .gate { padding: 28px 20px; } #aam-play .g-more[hidden] { display: none; } #aam-play .g-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; width: 100%; padding-bottom: 20px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+#aam-play .g-cv { flex: none; box-sizing: border-box; width: 196px; height: 176px; object-fit: cover; object-position: top; border-radius: 14px; box-shadow: 0 12px 28px rgba(20,24,29,.2); } #aam-play .g-dr { display: flex; flex-direction: column; justify-content: space-between; padding: 16px; background: #15181d; color: #fff; text-align: left; } #aam-play .g-dr small { font: 500 12px var(--body); color: #c9d3de; } #aam-play .g-dr b { font: 700 18px/1.2 var(--display); } #aam-play .g-dr path { fill: none; }
+#aam-play .g-tx { flex: 0 1 330px; min-width: 0; display: grid; gap: 10px; text-align: left; } #aam-play .g-tx p { margin: 0 0 4px; font: 400 16px/1.45 var(--body); color: var(--ink); } #aam-play .g-tx .go, #aam-play .g-two .go { display: flex; justify-content: center; height: 52px; border-radius: 999px; font-size: 17px; text-decoration: none; } #aam-play .g-more .alt { box-sizing: border-box; min-height: 46px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--accent-text); font: 600 15px var(--body); display: flex; align-items: center; justify-content: center; text-decoration: none; }
+#aam-play .g-find { display: grid; gap: 8px; width: min(460px, 100%); text-align: left; } #aam-play .g-find p { margin: 0 0 2px; } #aam-play .g-row { display: grid; gap: 1px; padding: 11px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; text-align: left; } #aam-play .g-row:hover { border-color: var(--now); } #aam-play .g-row b { font: 600 16px/1.3 var(--body); color: var(--ink); } #aam-play .g-row small { font: 400 13.5px/1.3 var(--body); color: var(--muted); } #aam-play .g-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; } #aam-play .g-two .alt { height: 52px; }
 #aam-play .gate form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 420px; margin: 6px 0 0; }
 #aam-play .gate input[type=text], #aam-play .lib input[type=text] { flex: 1 1 200px; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: var(--ink); font: 500 16px var(--body); box-shadow: none; margin: 0; }
@@ -154,7 +158,7 @@
 #aam-play .lib-menu { color: var(--ink); } #aam-play .lib-add .err:empty { display: none; }
 #aam-play .lib-found { display: grid; } #aam-play .lib-more { padding: 6px 10px; color: var(--muted); font: 500 13px var(--body); }
 #aam-play .lib-scan-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 10px; border-top: 1px solid var(--line); margin-top: 4px; font: 500 15px var(--body); } #aam-play .lib-scan-row b { color: var(--accent-text); font-weight: 600; }
-#aam-play .lib-btn:focus-visible, #aam-play .acct-up:focus-visible, #aam-play .acct-in:focus-visible, #aam-play .tb-apps:focus-visible, #aam-play .add-tiles button:focus-visible, #aam-play .lib-tune:focus-visible, #aam-play .lib-scan-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#aam-play .lib-btn:focus-visible, #aam-play .acct-up:focus-visible, #aam-play .acct-in:focus-visible, #aam-play .add-tiles button:focus-visible, #aam-play .lib-tune:focus-visible, #aam-play .lib-scan-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #aam-play .lib-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(20,23,26,.16); padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 #aam-play .lib-pdf { font: 600 13px var(--body); color: var(--muted); padding: 12px 10px 3px; }
@@ -738,14 +742,11 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play [data-r="reps-wrap"] { display: none; }          /* how many times to play is on the play bar again, not in the settings (Alex, 21 Dec 2026) */
 #aam-play .p-right .p-reps { order: -1; margin-right: auto; }     /* right beside Play */
 #aam-play .tips-panel .tour-btn { justify-self: start; }
-#aam-play .tp-chips { display: flex; gap: 6px; flex-wrap: wrap; } #aam-play .tp-chips:empty { display: none; }
-#aam-play .tp-chips button { flex: 1 1 0; height: 38px; padding: 0 10px; border-radius: 999px; background: var(--tint); color: var(--ink); font: 600 13px var(--body); white-space: nowrap; text-align: center; }
-#aam-play .tp-wheel { position: relative; height: 220px; border-radius: 16px; background: var(--tint); overflow: hidden; }
-#aam-play .tp-band { position: absolute; left: 10px; right: 10px; top: 88px; height: 44px; border-radius: 12px; background: var(--surface); box-shadow: 0 1px 4px rgba(20,23,26,.12); }
-#aam-play .tp-list { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; scroll-snap-type: y mandatory; padding: 88px 0; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-#aam-play .tp-list::-webkit-scrollbar { display: none; }
-#aam-play .tp-list button { display: block; width: 100%; height: 44px; scroll-snap-align: center; background: none; text-align: center; font: 600 20px var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
-#aam-play .tp-list button.on { color: var(--ink); font-size: 26px; }
+#aam-play .tp-dlg { align-items: start; } #aam-play .tp-dlg .kcard { margin-top: min(14vh, 110px); gap: 18px; }      /* near the top: the number pad comes up from below */
+#aam-play .tp-row { display: flex; align-items: center; justify-content: center; gap: 18px; } #aam-play .tp-row .step { width: 52px; height: 52px; font-size: 26px; }
+#aam-play .tp-in { box-sizing: border-box; width: 136px; height: 76px; border: 2px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); text-align: center; font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .tp-in:focus { outline: none; border-color: var(--now); box-shadow: 0 0 0 4px var(--range); }
+#aam-play .p-bpm-in { box-sizing: border-box; order: 4; flex: none; width: 76px; height: 42px; border: 2px solid var(--now); border-radius: 12px; background: #fff; color: var(--ink); text-align: center; font: 700 20px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .p-bpm-in:focus { outline: none; box-shadow: 0 0 0 4px var(--range); }
+@media (min-width: 760px) and (hover: hover) { #aam-play .p-bpm { border-radius: 12px; } #aam-play .p-bpm:hover { background: var(--tint); cursor: text; } }
 @media (max-width: 430px) { #aam-play .p-key small { display: none; } #aam-play .p-key { min-width: 40px; justify-items: center; } }
 /* the tuner (a gauge with a needle) and "hear the notes" (a speaker, struck through when it is off) live on the play bar, shaped like the metronome button */
 #aam-play .p-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; border: 1px solid #d5dade; background: #eceff2; color: #5d6873; }
@@ -811,8 +812,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   #aam-play .tbar:not([hidden]) { flex: none; position: relative; z-index: 75; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(170px, 440px) minmax(max-content, 1fr); align-items: center; gap: 16px; min-height: 60px; padding: env(safe-area-inset-top) max(16px, calc((100vw - 1180px) / 2)) 0; margin: 0 calc(-1 * max(16px, (100vw - 1180px) / 2)); background: #15181d; color: #fff; }
   #aam-play .tb-l { display: flex; align-items: center; gap: 14px; min-width: 0; } #aam-play .tb-r { display: flex; justify-content: flex-end; }
   #aam-play .tb-brand { color: #fff; text-decoration: none; font: 600 18px/1.2 Fraunces, Georgia, serif; white-space: nowrap; }
-  #aam-play .tb-apps, #aam-play .tbar .lib-btn { display: inline-flex; align-items: center; width: auto; height: 40px; padding: 0 15px; border-radius: 999px; border: 1px solid #4a525c; background: none; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
-  #aam-play .tb-apps:hover, #aam-play .tbar .lib-btn:hover { border-color: #fff; } #aam-play .tbar .lib-btn[aria-expanded="true"] { background: #fff; color: #15181d; }
+  #aam-play .tbar .lib-btn { display: inline-flex; align-items: center; width: auto; height: 40px; padding: 0 15px; border-radius: 999px; border: 1px solid #4a525c; background: none; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
+  #aam-play .tbar .lib-btn:hover { border-color: #fff; } #aam-play .tbar .lib-btn[aria-expanded="true"] { background: #fff; color: #15181d; }
   #aam-play .tbar .lib-btn svg { display: none; } #aam-play .tbar .lib-btn span { display: inline; }
   #aam-play .tbar .lib { position: static; margin: 0; gap: 12px; } #aam-play .tbar .acct-in:not([hidden]) { display: inline-flex; align-items: center; height: 40px; padding: 0 4px; color: #fff; font: 600 14px var(--body); text-decoration: none; white-space: nowrap; }
   #aam-play .tbar .acct-btn { width: auto; display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; color: #fff; font: 600 14px var(--body); } #aam-play .tbar .acct-btn .hi { display: inline; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
@@ -844,6 +845,34 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .set-pick::after { content: "›"; margin-left: auto; padding: 0 4px; color: var(--accent-text); font: 600 20px/1 var(--body); }
 #aam-play .set .mix-reset { min-height: 40px; }
 @media (max-width: 380px) { #aam-play .set-vol label span { flex-basis: 104px; } #aam-play .set-row, #aam-play .set-vol label { font-size: 14px; } #aam-play .set-row small { font-size: 12px; white-space: nowrap; } }
+/* the shop window (30 Dec 2026): every choice is a picture of what you get */
+#aam-play .set-main, #aam-play .set-sub { display: grid; gap: 16px; } #aam-play .set-main .set-h { margin: 0 0 7px; font-size: 15px; color: var(--ink); }
+#aam-play .set .set-tools button { display: flex; align-items: center; gap: 8px; height: 54px; } #aam-play .set .set-tools .ti { flex: none; width: 40px; height: 30px; } #aam-play .set-tools .ti svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 480px) { #aam-play .set .set-tools:has(> :nth-child(3):not([hidden])) button { flex-direction: column; justify-content: center; gap: 0; height: 58px; font-size: 13.5px; }
+  #aam-play .set-main { gap: 12px; } #aam-play .sheet.open { gap: 12px; } #aam-play .set-main .tl-open > svg { max-height: 88px; } }
+#aam-play .tl-r { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+#aam-play .tl { position: relative; display: flex; flex-direction: column; padding: 0 0 9px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); overflow: hidden; text-align: center; transition: border-color .12s, transform .08s; } #aam-play .tl:active { transform: scale(.98); }
+#aam-play .tl > svg { display: block; width: 100%; height: auto; max-height: 104px; margin-bottom: 7px; padding: 4px 0; background: #f5fafd; } #aam-play .tl b { font: 600 14.5px/1.25 var(--body); padding: 0 6px; } #aam-play .tl small { font: 400 12.5px/1.3 var(--body); color: var(--muted); padding: 1px 6px 0; }
+#aam-play .tl[aria-pressed="true"] { border-color: var(--now); outline: 2.5px solid var(--now); outline-offset: -2.5px; } #aam-play .tl[aria-pressed="true"] b { color: var(--accent-text); } #aam-play .tl[aria-pressed="true"] > svg { background: #e8f5fe; }
+#aam-play .tl[aria-pressed="true"] b::before { content: ""; display: inline-block; width: 17px; height: 17px; margin: -2px 5px 0 0; vertical-align: middle; border-radius: 50%; background: var(--now) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.500 10.500l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 17px; }
+#aam-play .tl-on[aria-pressed="false"] > svg { opacity: .45; } #aam-play .tl-open small { color: var(--accent-text); font-weight: 600; }
+#aam-play .tl[aria-pressed="true"] .bt { animation: aam-bt 1.6s 1; } #aam-play .bt.b1 { animation-delay: .4s !important; } #aam-play .bt.b2 { animation-delay: .8s !important; } #aam-play .bt.b3 { animation-delay: 1.2s !important; } #aam-play .tl[data-v="swing"] .bt.b1 { animation-delay: .53s !important; } #aam-play .tl[data-v="swing"] .bt.b3 { animation-delay: 1.33s !important; }
+@keyframes aam-bt { 0%, 22% { fill: #f0b53a; } 26%, 100% { } }
+#aam-play .set-link { min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 14px var(--body); text-align: left; justify-self: start; }
+#aam-play .set-back { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 15px var(--body); }
+#aam-play .gg { position: relative; display: grid; justify-items: center; gap: 2px; } #aam-play .gg svg { width: min(340px, 100%); height: auto; overflow: visible; } #aam-play .gg text { font: 500 13px var(--body); fill: var(--muted); text-anchor: middle; }
+#aam-play .gg-n { transform-origin: 160px 158px; } #aam-play .gg-z { transition: d .25s; } #aam-play .gg-w { font: 700 19px/1.3 var(--display); color: #b3322a; min-height: 26px; } #aam-play .gg.in .gg-w { color: #12805c; } #aam-play .gg-t { position: absolute; top: 46%; font: 700 30px/1 var(--display); color: var(--ink); background: #fff; padding: 0 8px; border-radius: 8px; } #aam-play .gg-t:empty { display: none; }
+#aam-play .gg-l { display: grid; gap: 10px; text-align: center; } #aam-play .gg-l b { display: none; } #aam-play .gg-l output { font: 700 17px var(--display); color: var(--accent-text); } #aam-play .gg-l input[type=range] { width: 100%; height: 10px; border-radius: 5px; background: linear-gradient(to right, #1a9b5a, #cfe5d8); } #aam-play .gg-l input[type=range]::-webkit-slider-thumb { width: 30px; height: 30px; background: #fff; border: 7px solid var(--now); box-shadow: 0 1px 5px rgba(20,23,26,.3); } #aam-play .gg-l small { font: 400 14px/1.4 var(--body); color: var(--muted); }
+#aam-play .gg-try { min-height: 48px; border: 1.5px solid var(--now); border-radius: 14px; background: #fff; color: var(--accent-text); font: 600 15px var(--body); text-align: center; } #aam-play .gg-say { margin: -6px 0 0; font: 400 14px/1.4 var(--body); color: var(--muted); text-align: center; } #aam-play .gg-say:empty { display: none; }
+#aam-play .mk-h { margin: 0; font: 600 16px/1.35 var(--body); } #aam-play .mk { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: #f5fafd; } #aam-play .mk-m, #aam-play .mk-r { display: block; width: 100%; height: auto; } #aam-play .mk-n { font: 700 20px var(--display); fill: var(--ink); } #aam-play .mk-a { transition: stroke-dasharray .45s ease-out; }
+#aam-play .sn { cursor: pointer; } #aam-play .sn.on > rect { fill: #d9ecf9; rx: 8px; } #aam-play .mk-t { margin: 0; min-height: 21px; font: 500 15px/1.4 var(--body); } #aam-play .mk-w { margin: 0; min-height: 40px; font: 400 14px/1.4 var(--body); color: var(--muted); }
+#aam-play .mk-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #eef2f6; } #aam-play .mk-l button { min-height: 44px; padding: 0 2px; border: 0; border-radius: 11px; background: none; color: var(--ink); font: 600 14px var(--body); text-align: center; } #aam-play .mk-l button[aria-pressed="true"] { background: #fff; color: var(--accent-text); box-shadow: 0 1px 4px rgba(20,23,26,.16); }
+@media (max-width: 480px) { #aam-play .mk { grid-template-columns: 1fr; justify-items: center; } #aam-play .mk-r { width: 104px; } #aam-play .tl b { font-size: 13.5px; } #aam-play .tl small { font-size: 12px; } }
+#aam-play .vol { position: fixed; z-index: 99990; box-sizing: border-box; display: grid; justify-items: center; gap: 8px; width: 58px; padding: 14px 6px 6px; border-radius: 18px; background: #fff; box-shadow: 0 8px 28px rgba(20,23,26,.28); } #aam-play .vol[hidden] { display: none; }
+#aam-play .vol-t { position: relative; width: 44px; height: 148px; touch-action: none; cursor: pointer; } #aam-play .vol-t::before, #aam-play .vol-t i { content: ""; position: absolute; left: 18px; width: 8px; bottom: 0; border-radius: 4px; } #aam-play .vol-t::before { top: 0; background: #dbe5ed; } #aam-play .vol-t i { height: var(--v); background: var(--accent); } #aam-play .vol-t b { position: absolute; left: 9px; bottom: calc(var(--v) - 13px); width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 6px solid var(--now); box-sizing: border-box; box-shadow: 0 1px 5px rgba(20,23,26,.3); }
+#aam-play .vol-x { width: 46px; height: 36px; border: 0; border-radius: 12px; background: #eef2f6; color: var(--ink); font: 600 13px var(--body); text-align: center; }
+@media (max-width: 359px) { #aam-play .mk-l button { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { #aam-play .tl .bt { animation: none !important; } }
 #aam-play .set-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 6px; } #aam-play .set-foot button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 14px var(--body); }
 #aam-play .m-sw { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--tint); color: var(--ink); font: 600 15px var(--body); text-align: left; }
 #aam-play .m-sw i { position: relative; flex: none; width: 46px; height: 28px; border-radius: 999px; background: #c5ccd3; transition: background .15s; }
@@ -961,7 +990,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 
 <div id="aam-play">
   <div class="tbar" data-r="tbar" hidden>
-    <div class="tb-l"><a class="tb-brand" href="https://alexattardmusic.com/">Alex Attard Music</a><a class="tb-apps" data-r="home-a" href="/">All apps</a></div>
+    <div class="tb-l"><a class="tb-brand" href="https://alexattardmusic.com/">Alex Attard Music</a></div>
     <div class="tb-s" data-r="tb-s"></div>
     <div class="tb-r" data-r="tb-r"></div>
   </div>
@@ -1035,6 +1064,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   <section class="panel gate" data-r="gate">
     <div class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
     <h2 data-r="gate-h">Open your play-along</h2>
+    <div class="g-more" data-r="g-more" hidden></div>
     <p data-r="gate-p">Scan the QR code on page 1 of your PDF, or type the code printed under it.</p>
     <form data-r="gate-form" autocomplete="off">
       <input type="text" data-r="pw" aria-label="Code from your PDF" placeholder="Code, e.g. GI-1234" autocapitalize="characters" spellcheck="false">
@@ -1338,13 +1368,12 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <p class="k-note">The band changes on the next note. Your choice is remembered for this tune.</p>
       </div>
     </div>
-    <!-- tempo wheel (phones): scroll to a speed instead of tapping plus and minus -->
-    <div class="kdlg" data-r="tpdlg" hidden role="dialog" aria-label="Tempo">
+    <!-- tempo: type it. On a computer the number on the play bar is the box; a phone, whose bar has no slider, gets this card (30 Dec 2026) -->
+    <div class="kdlg tp-dlg" data-r="tpdlg" hidden role="dialog" aria-label="Tempo">
       <div class="kcard">
         <div class="khead"><h2>Tempo</h2><button class="btn-done" data-r="tp-close">Done</button></div>
-        <div class="tp-chips" data-r="tp-chips"></div>
-        <div class="tp-wheel"><div class="tp-band" aria-hidden="true"></div><div class="tp-list" data-r="tp-list" tabindex="0"></div></div>
-        <p class="k-note">Scroll to change the speed. The number is beats per minute.</p>
+        <div class="tp-row"><button type="button" class="step" data-r="tp-dn" aria-label="Slower by 5">−</button><input class="tp-in" data-r="tp-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" autocomplete="off" aria-label="Beats per minute"><button type="button" class="step" data-r="tp-up" aria-label="Faster by 5">+</button></div>
+        <input type="range" data-r="tp-sl" min="40" max="240" step="1" aria-label="Tempo">
       </div>
     </div>
     <!-- metronome: a click on every beat, with the music or on its own -->
@@ -2129,7 +2158,7 @@ function aamBoot(TUNE) {
     h.title = can ? "" : "Pick a section (Arpeggios, Patterns, Licks…) to hear the piano play it";
     label();
   }
-  $("hear").onclick = function () { if (!isSection(state.view)) return; state.hear = !state.hear; syncDemo(); };
+  function hearSet(on) { state.hear = on; syncDemo(); }      // the speaker beside the music opens its volume (further down)
   if (!TUNE.sections.length) $("hear").hidden = true;
   // ---------- listening: a tuner, and Learn mode (the marker moves when the student plays the right note)
   // The microphone is opened with the phone's speech processing off (it flattens held notes). Pitch comes from how often the wave
@@ -2876,12 +2905,12 @@ function aamBoot(TUNE) {
     $("hdlg").querySelector(".k-note").textContent = "Learn mode listens to one part at a time. Play each note in the blue cloud; it moves on when the note is right.";
   }
   $("learn-skip").onclick = function () { if (learn.on && learnTarget() != null) learnNext(true); };
-  $("letters").onclick = function () {
-    var ways = IS_DUET ? ["off", "above"] : ["off", "above", "below"];
-    lettersPick = ways[(ways.indexOf(lettersHow()) + 1) % ways.length]; try { localStorage.setItem("aam-letters", lettersPick); } catch (e) {}
+  function lettersSet(how) {
+    if (how === lettersHow()) return; lettersPick = how; try { localStorage.setItem("aam-letters", lettersPick); } catch (e) {}
     perShown = null; drawScore();      // drawn again: the row under the lines needs its own room
     AAM_TRACK.event("aam_note_letters", { tune: TUNE.slug, instrument: TUNE.instrument || "", how: lettersPick });
-  };
+  }
+  $("letters").onclick = function () { var ways = IS_DUET ? ["off", "above"] : ["off", "above", "below"]; lettersSet(ways[(ways.indexOf(lettersHow()) + 1) % ways.length]); };
   $("learn-lvl").onclick = function () {                   // the student's own choice of level, kept on this device
     lvlPick = learnLvl() === "strict" ? "easy" : "strict"; try { localStorage.setItem("aam-lvl", lvlPick); var tw = +localStorage.getItem("aam-tune-w") || 0; if (tw && (tw >= 3) !== (lvlPick === "strict")) localStorage.setItem("aam-tune-w", lvlPick === "strict" ? "3" : "1"); } catch (e) {}
     learnLvlShow(); if (!learn || !learn.on || learn.done) return;      // set from the settings before starting: nothing more to do
@@ -3851,27 +3880,23 @@ function aamBoot(TUNE) {
     try { window.dispatchEvent(new CustomEvent("aam-hw-tick")); } catch (e) {}      // the homework bar shows which speed step this is
   }
   tempo.oninput = function () { setTempo(+tempo.value); };
-  (function () {                                          // the tempo wheel: every speed from 40 to 240, the one in the middle is chosen
-    var dlg = $("tpdlg"), list = $("tp-list"), H = 44, html = "", busy = false, raf = 0;
-    var vals = [];                                         // every speed on the wheel, fastest first, as the clock counts it
-    if (TF === 1) for (var v = 240; v >= 40; v--) vals.push(v); else for (var pv = Math.floor(240 / TF); pv >= Math.ceil(40 / TF); pv--) vals.push(Math.round(pv * TF));
-    vals.forEach(function (v) { html += '<button data-v="' + v + '">' + shownTempo(v) + "</button>"; });      // faster is up, slower is down
-    list.innerHTML = html;
-    var near = function (v) { return vals.reduce(function (a, b) { return Math.abs(b - v) < Math.abs(a - v) ? b : a; }, vals[0]); };
-    var mark = function () { var n = near(state.tempo); [].forEach.call(list.children, function (b) { b.classList.toggle("on", +b.dataset.v === n); }); };
-    var term = function (v) { return v < 60 ? "Largo" : v < 72 ? "Adagio" : v < 92 ? "Andante" : v < 112 ? "Moderato" : v < 140 ? "Allegro" : v < 168 ? "Vivace" : "Presto"; };
-    var pres = (TUNE.tempo_presets || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    $("tp-chips").innerHTML = pres.map(function (x, i) { return '<button data-v="' + x + '">' + term(shownTempo(x)) + " · " + shownTempo(x) + "</button>"; }).join("");
-    var to = function (v, smooth) { busy = true; list.scrollTo({ top: vals.indexOf(near(v)) * H, behavior: smooth ? "smooth" : "auto" }); setTimeout(function () { busy = false; }, smooth ? 450 : 60); };
-    list.addEventListener("scroll", function () {
-      if (busy) return;
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { var v = vals[Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)))]; if (v !== near(state.tempo)) { setTempo(v); mark(); } });
-    });
-    list.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { setTempo(+b.dataset.v); mark(); to(state.tempo, true); } });
-    $("tp-chips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { setTempo(+b.dataset.v); mark(); to(state.tempo, true); } });
-    $("p-bpm").onclick = function () { dlg.hidden = false; mark(); to(state.tempo, false); };
-    $("tp-close").onclick = function () { dlg.hidden = true; };
-    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.hidden = true; });
+  (function () {                                          // type the tempo (30 Dec 2026, Alex: "somewhere users can just type the tempo they want instead of scrolling")
+    var dlg = $("tpdlg"), big = $("tp-in"), sl = $("tp-sl"), btn = $("p-bpm"), wide = window.matchMedia("(min-width: 760px) and (min-height: 480px)");
+    var read = function (i) { var v = parseInt(i.value.replace(/\D/g, ""), 10); if (v) setTempo(v * TF); return v; };      // out of reach: the nearest speed there is
+    var fill = function () { sl.value = state.tempo; sl.style.setProperty("--p", ((state.tempo - 40) / 2) + "%"); if (document.activeElement !== big) big.value = shownTempo(state.tempo); };
+    btn.onclick = function () {
+      if (wide.matches) return inline(); dlg.hidden = false; fill(); big.focus(); big.select(); };
+    function inline() {
+      if (btn.hidden) return; var i = document.createElement("input"), over = false; i.type = "text"; i.inputMode = "numeric"; i.maxLength = 3; i.className = "p-bpm-in"; i.setAttribute("aria-label", "Beats per minute"); i.value = shownTempo(state.tempo);
+      var end = function (keep) { if (over) return; over = true; if (keep) read(i); i.remove(); btn.hidden = false; };
+      btn.parentNode.insertBefore(i, btn); btn.hidden = true; i.focus(); i.select();
+      i.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); read(i); stepTempo(e.key === "ArrowUp" ? 1 : -1); i.value = shownTempo(state.tempo); } }; i.onblur = function () { end(true); };
+    }
+    big.oninput = function () { var v = parseInt(big.value, 10); if (v >= 40 / TF && v <= 240 / TF) { setTempo(v * TF); fill(); } };
+    big.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter") close(); }; big.onblur = function () { read(big); fill(); };
+    sl.oninput = function () { big.blur(); setTempo(+sl.value); fill(); }; holdRepeat($("tp-dn"), function () { stepTempo(-5); big.value = shownTempo(state.tempo); fill(); }); holdRepeat($("tp-up"), function () { stepTempo(5); big.value = shownTempo(state.tempo); fill(); });
+    function close() { if (dlg.hidden) return; read(big); dlg.hidden = true; big.blur(); }
+    $("tp-close").onclick = close; dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
   })();
   $("p-range").oninput = function () { setTempo(+this.value); };
   document.addEventListener("keydown", function (e) {      // computer keyboard: space plays and stops
@@ -3889,7 +3914,6 @@ function aamBoot(TUNE) {
   var stepTempo = function (d) { setTempo(TF === 1 ? state.tempo + d : Math.round((shownTempo(state.tempo) + d) * TF)); };   // five of the beats on the screen
   holdRepeat($("slower"), function () { stepTempo(-5); });
   holdRepeat($("faster"), function () { stepTempo(5); });
-  $("ramp-target").innerHTML = "to " + qt(GOAL);
 
   // ---------- toggles
   function toggle(r, key, onText, offText) {
@@ -4787,37 +4811,161 @@ function aamBoot(TUNE) {
   var movable = ["row-tempo", "row-band", "row-mix", "row-loop", "hint", "tips"].map(function (r) {
     var el = $(r), mark = document.createComment(r); el.parentNode.insertBefore(mark, el); return [el, mark];
   });
-  // ---------- Practice settings as one list (22 Dec 2026): tools on top, then Sound (one row per instrument: its volume and its switch), Practice, Learn.
-  // The controls are the same buttons as before, moved into rows; "Bars 1-12" and the looping help left the sheet (the help is in "Show me around").
+  // ---------- Practice settings as a shop window (30 Dec 2026, Alex: "buttons with an image of the outcome ... akin to Japan, where all the restaurants have images of the food outside"). Every choice is a picture of
+  // what you get. "Hear the notes" is on the speaker itself, the count-in and the speed-up are in the metronome's window; Tuning and Test marking open a picture you can play with.
+  // The old buttons stay in the page, out of sight, for the code that reads them.
+  var ART = (function () {
+    var CLEF = "M9.69-37.41c.09-.09 .24-.06 .36 0c.12 .09 .57 .6 .96 1.11c1.77 2.34 3.21 5.85 3.57 8.73c.21 1.56 .03 3.27-.45 4.86c-.69 2.31-1.92 4.47-4.23 7.44c-.3 .39-.57 .72-.6 .75c-.03 .06 0 .15 .18 .78c.54 1.68 1.38 4.44 1.68 5.49l.09 .42l.39 0c1.47 .09 2.76 .51 3.96 1.29c1.83 1.23 3.06 3.21 3.39 5.52c.09 .45 .12 1.29 .06 1.74c-.09 1.02-.33 1.83-.75 2.73c-.84 1.71-2.28 3.06-4.02 3.72l-.33 .12l.03 1.26c0 1.74-.06 3.63-.21 4.62c-.45 3.06-2.19 5.49-4.47 6.21c-.57 .18-.9 .21-1.59 .21c-.69 0-1.02-.03-1.65-.21c-1.14-.27-2.13-.84-2.94-1.65c-.99-.99-1.56-2.16-1.71-3.54c-.09-.81 .06-1.53 .45-2.13c.63-.99 1.83-1.56 3-1.53c1.5 .09 2.64 1.32 2.73 2.94c.06 1.47-.93 2.7-2.37 2.97c-.45 .06-.84 .03-1.29-.09l-.21-.09l.09 .12c.39 .54 .78 .93 1.32 1.26c1.35 .87 3.06 1.02 4.35 .36c1.44-.72 2.52-2.28 2.97-4.35c.15-.66 .24-1.5 .3-3.03c.03-.84 .03-2.94 0-3c-.03 0-.18 0-.36 .03c-.66 .12-.99 .12-1.83 .12c-1.05 0-1.71-.06-2.61-.3c-4.02-.99-7.11-4.35-7.8-8.46c-.12-.66-.12-.99-.12-1.83c0-.84 0-1.14 .15-1.92c.36-2.28 1.41-4.62 3.3-7.29l2.79-3.6c.54-.66 .96-1.2 .96-1.23c0-.03-.09-.33-.18-.69c-.96-3.21-1.41-5.28-1.59-7.68c-.12-1.38-.15-3.09-.06-3.96c.33-2.67 1.38-5.07 3.12-7.08c.36-.42 .99-1.05 1.17-1.14zm2.01 4.71c-.15-.3-.3-.54-.3-.54c-.03 0-.18 .09-.3 .21c-2.4 1.74-3.87 4.2-4.26 7.11c-.06 .54-.06 1.41-.03 1.89c.09 1.29 .48 3.12 1.08 5.22c.15 .42 .24 .78 .24 .81c0 .03 .84-1.11 1.23-1.68c1.89-2.73 2.88-5.07 3.15-7.53c.09-.57 .12-1.74 .06-2.37c-.09-1.23-.27-1.92-.87-3.12zm-2.94 20.7c-.21-.72-.39-1.32-.42-1.32c0 0-1.2 1.47-1.86 2.37c-2.79 3.63-4.02 6.3-4.35 9.3c-.03 .21-.03 .69-.03 1.08c0 .69 0 .75 .06 1.11c.12 .54 .27 .99 .51 1.47c.69 1.38 1.83 2.55 3.42 3.42c.96 .54 2.07 .9 3.21 1.08c.78 .12 2.04 .12 2.94-.03c.51-.06 .45-.03 .42-.3c-.24-3.33-.72-6.33-1.62-10.08c-.09-.39-.18-.75-.18-.78c-.03-.03-.42 0-.81 .09c-.9 .18-1.65 .57-2.22 1.14c-.72 .72-1.08 1.65-1.05 2.64c.06 .96 .48 1.83 1.23 2.58c.36 .36 .72 .63 1.17 .9c.33 .18 .36 .21 .42 .33c.18 .42-.18 .9-.6 .87c-.18-.03-.84-.36-1.26-.63c-.78-.51-1.38-1.11-1.86-1.83c-1.77-2.7-.99-6.42 1.71-8.19c.3-.21 .81-.48 1.17-.63c.3-.09 1.02-.3 1.14-.3c.06 0 .09 0 .09-.03c.03-.03-.51-1.92-1.23-4.26zm3.78 7.41c-.18-.03-.36-.06-.39-.06c-.03 0 0 .21 .18 1.02c.75 3.18 1.26 6.3 1.5 9.09c.06 .72 0 .69 .51 .42c.78-.36 1.44-.96 1.98-1.77c1.08-1.62 1.2-3.69 .3-5.55c-.81-1.62-2.31-2.79-4.08-3.15z", INK = "#14171a", BLUE = "#0c77ba", s = function (w, h, x) { return '<svg viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' + x + "</svg>"; }, A = {};
+    A.lines = function (x, w, y, g) { var o = ""; for (var i = 0; i < 5; i++) o += '<path d="M' + x + " " + (y + i * g) + "h" + w + '" stroke="#8a949e" stroke-width=".9"/>'; return o; };
+    A.clef = function (x, y, g) { var k = 4 * g / 31; return '<path transform="translate(' + x + " " + (y + 3 * g) + ") scale(" + k.toFixed(3) + ')" d="' + CLEF + '" fill="' + INK + '"/>'; };
+    A.head = function (x, y, c, open, r) { r = r || 4.6; return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + r * 0.74 + '" transform="rotate(-20 ' + x + " " + y + ')" ' + (open ? 'fill="#fff" stroke="' + c + '" stroke-width="1.7"' : 'fill="' + c + '"') + "/>"; };
+    A.note = function (x, y, c, up, len, open, r) { r = r || 4.6; c = c || INK; var sx = up ? x + r - 0.7 : x - r + 0.7; return '<path d="M' + sx + " " + y + "v" + (up ? -len : len) + '" stroke="' + c + '" stroke-width="1.4"/>' + A.head(x, y, c, open, r); };
+    A.txt = function (x, y, t, size, c, w) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="' + (w || 700) + '" font-size="' + size + '" fill="' + (c || BLUE) + '">' + t + "</text>"; };
+    A.letters = function (how) {
+      var y = how === "above" ? 30 : how === "below" ? 18 : 24, ny = [y + 14, y + 17.5, y + 21], x = [46, 71, 96], o = A.lines(6, 108, y, 7) + A.clef(8, y, 7);
+      ny.forEach(function (v, i) { o += A.note(x[i], v, INK, i > 0, 19); });
+      if (how !== "off") ["B", "A", "G"].forEach(function (n, i) { o += A.txt(x[i], how === "above" ? 17 : 70, n, 15); }); return s(120, 78, o);
+    };
+    A.eighths = function (swing) {                          // the notes, and under them how long each one lasts
+      var w = swing ? [46, 22] : [34, 34], x = 12, o = "", at = []; for (var i = 0; i < 4; i++) { at.push(x); o += '<rect class="bt b' + i + '" x="' + x + '" y="50" width="' + (w[i % 2] - 3) + '" height="15" rx="5" fill="' + (i % 2 ? "#8fc6ea" : BLUE) + '"/>'; x += w[i % 2]; }
+      [0, 2].forEach(function (k) { var a = at[k] + 7, b = at[k + 1] + 7; o += '<rect x="' + (a + 3.2) + '" y="10" width="' + (b - a + 1.4) + '" height="4.6" fill="' + INK + '"/>' + A.note(a, 36, INK, true, 25) + A.note(b, 36, INK, true, 25); });
+      return s(160, 76, o);
+    };
+    A.keys = function (names) { return s(120, 60, names.map(function (n, i) { return '<rect x="' + (6 + i * 38) + '" y="' + (names[1] === names[0] ? 16 : 26 - i * 10) + '" width="32" height="28" rx="8" fill="' + (i ? "#d9ecf9" : BLUE) + '"/>' + A.txt(22 + i * 38, (names[1] === names[0] ? 36 : 46 - i * 10), n, 15, i ? BLUE : "#fff"); }).join("")); };
+    A.arc = function (cx, cy, r, a, b) { var p = function (d) { var t = (d - 90) * Math.PI / 180; return (cx + r * Math.cos(t)).toFixed(1) + " " + (cy + r * Math.sin(t)).toFixed(1); }; return "M" + p(a) + "A" + r + " " + r + " 0 " + (b - a > 180 ? 1 : 0) + " 1 " + p(b); };
+    A.dial = function (c) {                                 // the tuning window, small: the green part counts
+      return s(120, 66, '<path d="' + A.arc(60, 62, 44, -62, 62) + '" fill="none" stroke="#dbe5ed" stroke-width="11" stroke-linecap="round"/><path d="' + A.arc(60, 62, 44, -c * 1.12, c * 1.12) + '" fill="none" stroke="#1a9b5a" stroke-width="11"/><path d="M60 60L66 24" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="' + INK + '"/>');
+    };
+    A.ring = function (p) { var C = 2 * Math.PI * 24; return s(120, 66, '<circle cx="60" cy="33" r="24" fill="none" stroke="#dbe5ed" stroke-width="7"/><circle cx="60" cy="33" r="24" fill="none" stroke="#1a9b5a" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * p / 100).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 60 33)"/>' + '<path d="M50 34l7 7 13-15" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'); };
+    A.band = s(160, 64, '<g fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"><circle cx="80" cy="42" r="15" fill="#d9ecf9"/><rect x="42" y="32" width="22" height="13" rx="3" fill="#fff"/><path d="M46 45l-4 13M60 45l4 13"/><rect x="96" y="32" width="22" height="13" rx="3" fill="#fff"/><path d="M100 45l-4 13M114 45l4 13"/><path d="M28 24l26-7M41 21v37M106 17l26 7M119 21v37" stroke="' + BLUE + '"/></g>');
+    A.met = s(160, 64, '<path d="M70 8h20l12 48H58z" fill="#d9ecf9" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/><path d="M61 44h38" stroke="' + INK + '" stroke-width="2.4"/><path d="M80 44L98 12" stroke="' + BLUE + '" stroke-width="3.4" stroke-linecap="round"/><circle cx="92.500" cy="21.500" r="4.600" fill="' + BLUE + '"/>');
+    A.count = s(160, 62, [1, 2, 3, 4].map(function (n, i) { return '<circle cx="' + (18 + i * 27) + '" cy="31" r="11.5" fill="' + (i ? "#d9ecf9" : BLUE) + '"/>' + A.txt(18 + i * 27, 36, n, 14, i ? BLUE : "#fff"); }).join("") + '<path d="M121 14v34" stroke="' + INK + '" stroke-width="2.4"/>' + A.note(138, 42, INK, true, 26, false, 6));
+    A.ramp = function (a) { return s(160, 62, [0, 1, 2].map(function (i) { return '<rect x="' + (12 + i * 47) + '" y="' + (44 - i * 11) + '" width="42" height="' + (18 + i * 11) + '" rx="5" fill="' + ["#c5e1f4", "#74b6e2", BLUE][i] + '"/>' + A.txt(33 + i * 47, 38 - i * 11, a[i], 14, INK); }).join("")); };
+    A.hand = function (h, on) { var y1 = 8, y2 = 44, B = BLUE, G = "#aab4bd", o = '<path d="M8 ' + y1 + "V" + (y2 + 20) + '" stroke="' + INK + '" stroke-width="1.6"/>' + A.lines(8, 144, y1, 5) + A.lines(8, 144, y2, 5); [[40, 18], [70, 15.5], [100, 13], [130, 10.5]].forEach(function (p) { o += A.head(p[0], p[1], h === "rh" ? B : G) + A.head(p[0], p[1] + 41, h === "lh" ? B : G); }); return s(160, 72, o); };
+    A.auto = s(160, 64, '<g fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"><rect x="26" y="8" width="16" height="28" rx="8" fill="#d9ecf9"/><path d="M19 27a15 15 0 0 0 30 0M34 42v10M26 53h16"/></g><rect x="66" y="26" width="78" height="12" rx="6" fill="#dbe5ed"/><rect class="fill" x="66" y="26" width="54" height="12" rx="6" fill="#1a9b5a"/>');
+    A.tuner = '<svg viewBox="0 0 44 32" aria-hidden="true"><path d="' + A.arc(22, 29, 20, -60, 60) + '" fill="none" stroke="#c5e1f4" stroke-width="5" stroke-linecap="round"/><path d="' + A.arc(22, 29, 20, -14, 14) + '" fill="none" stroke="#1a9b5a" stroke-width="5"/><path d="M22 28L25 12" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="28" r="3" fill="' + INK + '"/></svg>';
+    A.mic = '<svg viewBox="0 0 44 32" aria-hidden="true"><g fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"><rect x="17" y="2" width="10" height="17" rx="5" fill="#d9ecf9"/><path d="M12.500 14a9.500 9.500 0 0 0 19 0M22 23.500v5M16.500 29.500h11"/><path d="M5 12v7M39 12v7" stroke="' + BLUE + '"/></g></svg>';
+    A.key = '<svg viewBox="0 0 44 32" aria-hidden="true">' + A.lines(1, 42, 6, 5) + A.clef(3, 6, 5) + A.txt(26, 13, "♯", 16) + A.txt(35, 19, "♯", 16) + "</svg>";
+    return A;
+  })();
   var setSync = (function () {
-    var body = $("sheet-body"), box = document.createElement("div"), el = function (c, t) { var d = document.createElement(t || "div"); d.className = c; return d; }, groups = [], rows = [];
-    box.className = "set"; body.appendChild(box);
-    var tools = el("set-tools"); tools.appendChild($("tuner-btn")); tools.appendChild($("key-btn")); tools.appendChild($("set-mic")); box.appendChild(tools);      // the microphone is a tool beside the tuner: a row of its own made the phone's settings scroll
-    function group(name) { var g = el("set-g"), h = el("set-h", "h3"); h.textContent = name; g.appendChild(h); box.appendChild(g); groups.push(g); return g; }
-    var sound = group("Sound"), hearSw = el("set-sw", "button"); hearSw.setAttribute("data-r", "hear-sw"); hearSw.setAttribute("aria-label", "Hear the notes");
-    hearSw.onclick = function () { $("hear").click(); sync(); };                       // the same switch as the speaker button at the foot of the music
-    [["bass", $("bass")], ["drums", $("drums")], ["comp", $("comp")], ["lead", hearSw]].forEach(function (x) {
-      var row = el("set-row set-vol"), lab = root.querySelector('[data-mixrow="' + x[0] + '"]'); x[1].classList.remove("chip"); x[1].classList.add("set-sw"); row.appendChild(lab); row.appendChild(x[1]); sound.appendChild(row); rows.push([row, lab, x[1]]);
+    var body = $("sheet-body"), box = document.createElement("div"), el = function (c, t) { var d = document.createElement(t || "div"); d.className = c; return d; }, groups = [], rows = [], title = $("sheet").querySelector(".sheet-head h2"), sets = [];
+    box.className = "set"; body.appendChild(box); var main = el("set-main"), sub = el("set-sub"); sub.hidden = true; box.appendChild(main); box.appendChild(sub);
+    var tools = el("set-tools"); [["tuner-btn", "tuner"], ["set-mic", "mic"], ["key-btn", "key"]].forEach(function (x) { var b = $(x[0]), i = el("ti", "span"); i.innerHTML = ART[x[1]]; b.classList.remove("chip"); tools.appendChild(b); x.push(b, i); });
+    main.appendChild(tools); var toolArt = function () { [["tuner-btn", "tuner"], ["set-mic", "mic"], ["key-btn", "key"]].forEach(function (x) { var b = $(x[0]); if (!b.querySelector(".ti")) b.insertAdjacentHTML("afterbegin", '<span class="ti">' + ART[x[1]] + "</span>"); }); };
+    function group(name, cls) { var g = el("set-g" + (cls ? " " + cls : "")), h = el("set-h", "h3"); h.textContent = name; g.appendChild(h); main.appendChild(g); groups.push(g); return g; }
+    // one shelf of pictures: opts = [value, picture, name, small print]; shown(): is there anything to choose here; now(): the value; pick(v)
+    function shelf(name, r, opts, shown, now, pick) {
+      var g = group(name, "tl-g"), w = el("tl-r"), made = ""; w.setAttribute("role", "group"); w.setAttribute("aria-label", name); w.setAttribute("data-r", r); g.appendChild(w);
+      w.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { pick(b.getAttribute("data-v")); sync(); } });
+      sets.push(function () {
+        g.hidden = !shown(); if (g.hidden) return; var o = typeof opts === "function" ? opts() : opts, html = o.map(function (x) { return '<button type="button" class="tl" data-v="' + x[0] + '">' + x[1] + "<b>" + x[2] + "</b>" + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>"; }).join("");
+        if (html !== made) { made = html; w.innerHTML = html; } var v = String(now()); [].forEach.call(w.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === v)); });
+      });
+    }
+    shelf("Note letters", "sh-letters", function () { return (IS_DUET ? ["off", "above"] : ["off", "above", "below"]).map(function (h) { return [h, ART.letters(h), { off: "Off", above: "Above", below: "Below" }[h]]; }); }, function () { return !$("letters").hidden; }, lettersHow, lettersSet);
+    shelf("Eighth notes", "sh-eighths", [["even", ART.eighths(false), "Even", "All the same length"], ["swing", ART.eighths(true), "Swing", "Long, short, long, short"]], function () { return !$("eighths").hidden; }, function () { return EVEN ? "even" : "swing"; }, function (v) { if ((v === "even") !== EVEN) $("eighths").click(); });
+    shelf("Each time through", "sh-cycle", [[0, ART.keys(["C", "C", "C"]), "Same key"], [1, ART.keys(["C", "D♭", "D"]), "Up a half step"], [5, ART.keys(["C", "F", "B♭"]), "Circle of 4ths"]], function () { return !$("cycle").hidden && $("ks-mode").hidden; }, function () { return state.cycle; }, function (v) { for (var i = 0; i < 3 && state.cycle !== +v; i++) $("cycle").click(); });
+    // how you are marked: two pictures that open, what plays with a test, and the listening while they practice
+    var mg = group("How you're marked", "tl-g"), mr = el("tl-r"); mr.setAttribute("data-r", "sh-mark"); mg.appendChild(mr); mr.innerHTML = '<button type="button" class="tl tl-open" data-v="tune"></button><button type="button" class="tl tl-open" data-v="mark"></button>'; mr.onclick = function (e) { var b = e.target.closest("button"); if (b) open(b.getAttribute("data-v")); };
+    sets.push(function () {
+      var t = mr.children[0], m = mr.children[1], v = markSet(); t.hidden = $("tune-w").hidden; m.hidden = $("mark-w").hidden; mg.hidden = t.hidden && m.hidden;
+      t.innerHTML = ART.dial(TUNE_W[tuneW()].c) + "<b>Tuning</b><small>" + TUNE_W[tuneW()].n + "</small>"; m.innerHTML = ART.ring(sampleScore(markLv())) + "<b>Test marking</b><small>" + (v ? markLv().n : "Automatic: " + markLv().n) + "</small>";
     });
-    var put = function (g, names, cls) { names.forEach(function (n) { var b = $(n); b.classList.remove("chip"); b.classList.add("set-row", cls); g.appendChild(b); }); };
-    put(sound, ["hand-rh", "hand-lh"], "set-on"); sound.appendChild($("mix-reset"));
-    var prac = group("Practice"); put(prac, ["countin", "ramp"], "set-on"); put(prac, ["eighths", "cycle"], "set-pick");
-    var lg = group("Listening"); put(lg, ["test-w", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
-    if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else put(prac, ["feel"], "set-pick");      // the style is chosen beside the instrument's name
-    var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); box.appendChild(foot);
-    ["tour-btn", "tuner-btn", "key-btn"].forEach(function (n) { $(n).classList.remove("chip"); }); $("install-btn").classList.remove("install-btn");
+    shelf("Play your test with", "sh-way", [["band", ART.band, "The band"], ["click", ART.met, "The metronome"]], function () { return !$("test-w").hidden; }, function () { return ptWay(); }, function (v) { $("pti-ways").querySelector('[data-way="' + v + '"]').click(); });
+    shelf("Listen while I practice", "sh-auto", [["1", ART.auto, "On", "Your homework fills in as you play"], ["0", '<svg viewBox="0 0 160 64" aria-hidden="true">' + ART.auto.replace(/<\/?svg[^>]*>/g, "").replace(/<rect class="fill"[^>]*>/, "") + '<path d="M18 10l34 44" stroke="#d0382b" stroke-width="3.400" stroke-linecap="round"/></svg>', "Off", "Press Test to be marked"]], function () { return !$("auto-btn").hidden; }, function () { return auPref() === "1" ? "1" : "0"; }, function (v) { if ((auPref() === "1") !== (v === "1")) auSet(v === "1"); });
+    main.appendChild($("pti-mic")); $("pti-mic").classList.remove("chip"); $("pti-mic").classList.add("set-link");
+    var hg = group("What you hear", "tl-g"), hr = el("tl-r"); hg.appendChild(hr); ["rh", "lh"].forEach(function (h) { var b = $("hand-" + h), n = b.textContent; b.className = "tl tl-on"; b.innerHTML = ART.hand(h) + "<b>" + n + "</b>"; hr.appendChild(b); });
+    // the band's own mixer: one row per instrument, its volume and its switch. On a page with no band the speaker beside the music does it all
+    var sound = group("The band"), hearSw = el("set-sw", "button"); hearSw.setAttribute("data-r", "hear-sw"); hearSw.setAttribute("aria-label", "Hear the notes"); hearSw.onclick = function () { hearSet(!state.hear); sync(); };
+    if (STYLE !== "swing") sound.querySelector("h3").textContent = "Drone";
+    [["bass", $("bass")], ["drums", $("drums")], ["comp", $("comp")], ["lead", hearSw]].forEach(function (x) {
+      var row = el("set-row set-vol"), lab = root.querySelector('[data-mixrow="' + x[0] + '"]'); x[1].classList.remove("chip"); x[1].classList.add("set-sw"); row.appendChild(lab); row.appendChild(x[1]); sound.appendChild(row); rows.push([row, lab, x[1], x[0]]);
+    });
+    sound.appendChild($("mix-reset"));
+    if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else { var fb = $("feel"); fb.classList.remove("chip"); fb.classList.add("set-row", "set-pick"); sound.appendChild(fb); }      // the style is chosen beside the instrument's name
+    var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); main.appendChild(foot); $("tour-btn").classList.remove("chip"); $("install-btn").classList.remove("install-btn");
+    // the metronome's window: what happens before the first bar, and after each time through
+    var mt = el("tl-r"); $("m-note").parentNode.insertBefore(mt, $("m-note")); ["countin", "ramp"].forEach(function (n) { var b = $(n); b.className = "tl tl-on"; mt.appendChild(b); });
+    $("countin").innerHTML = ART.count + "<b>Count-in</b>"; var rampArt = function () { var a = shownTempo(state.tempo); $("ramp").innerHTML = ART.ramp([a, a + 5, a + 10]) + '<b>Speed up each time</b><small data-r="ramp-target">to ' + qt(GOAL) + "</small>"; }; rampArt(); $("p-met").addEventListener("click", rampArt);
     function sync() {
-      var h = $("hear"); hearSw.setAttribute("aria-pressed", h.getAttribute("aria-pressed")); hearSw.hidden = h.hidden; hearSw.disabled = h.disabled;
-      rows.forEach(function (x) { x[0].hidden = x[1].hidden; });
-      $("mix-reset").hidden = ![].some.call(root.querySelectorAll("[data-mix]"), function (i) { return +i.value !== 0; });
-      tuneShow();
-      groups.forEach(function (g) { g.hidden = ![].some.call(g.children, function (c) { return c.tagName !== "H3" && !c.hidden; }); });
+      toolArt(); hearSw.setAttribute("aria-pressed", $("hear").getAttribute("aria-pressed")); hearSw.hidden = $("hear").hidden || STYLE !== "swing"; hearSw.disabled = $("hear").getAttribute("aria-disabled") === "true";
+      rows.forEach(function (x) { x[0].hidden = x[1].hidden || x[2].hidden; });
+      $("mix-reset").hidden = STYLE !== "swing" && STYLE !== "drone" || ![].some.call(box.querySelectorAll("[data-mix]"), function (i) { return +i.value !== 0; });
+      tuneShow(); sets.forEach(function (f) { f(); });
+      groups.forEach(function (g) { if (!g.classList.contains("tl-g") || g === hg) g.hidden = ![].some.call(g === hg ? hr.children : g.children, function (c) { return c.tagName !== "H3" && !c.hidden; }); });
+      if (!sub.hidden && sub.draw) sub.draw();
     }
     box.addEventListener("click", function () { setTimeout(sync, 0); }); box.addEventListener("input", sync);
-    new MutationObserver(sync).observe($("hear"), { attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
-    return sync;
+    new MutationObserver(function () { if ($("sheet").classList.contains("open")) sync(); }).observe($("hear"), { attributes: true, attributeFilter: ["aria-pressed", "hidden", "aria-disabled"] });
+
+    // ----- Tuning: a gauge. The green part is what counts; the needle drifts by itself, or follows the student's own instrument
+    var live = false, raf = 0, last = 0, seen = null;
+    function needle(c, own) {
+      var n = sub.querySelector(".gg-n"), w = sub.querySelector(".gg-w"), m = TUNE_W[tuneW()].c; if (!n) return; var x = Math.max(-58, Math.min(58, c)), ok = Math.abs(c) <= m;
+      n.style.transform = "rotate(" + (x * 1.08).toFixed(1) + "deg)"; sub.querySelector(".gg").classList.toggle("in", ok); w.textContent = ok ? "This counts" : c > 0 ? "Too sharp to count" : "Too flat to count";
+      if (own) sub.querySelector(".gg-t").textContent = own;
+    }
+    function drift(t) { raf = 0; if (sub.hidden || live || sub.what !== "tune") return; needle(56 * Math.sin(t / 1200)); raf = requestAnimationFrame(drift); }
+    function heardOne(r) { if (!live || sub.hidden) return; if (r.ok) { seen = seen == null || Math.abs(seen - r.midi) > 0.7 ? r.midi : seen + 0.35 * (r.midi - seen); var n = Math.round(seen); last = r.t; needle(100 * (seen - n), noteName(n + EAR_SHIFT)); } else if (r.t - last > 700) { seen = null; sub.querySelector(".gg-w").textContent = "Play a long note"; } }
+    function liveOff() { if (live) { live = false; ear.off(heardOne); seen = null; } }
+    function drawTune() { var v = tuneW(), a = TUNE_W[v].c * 1.08; sub.querySelector(".gg-z").setAttribute("d", ART.arc(160, 158, 120, -a, a)); }
+    // ----- Test marking: the same seven notes, marked at each level. The points are the marking code's own (MARK), so the picture cannot promise something else
+    var SMP = [["good", 3], ["good", 2], ["slip", 1], ["good", 0], ["late", -1], ["good", 0], ["short", 1]];
+    function smpPt(k, L) { return k === "slip" ? L.first ? 0 : L.slip >= 0.5 ? 1 : 0.5 : k === "late" ? L.lt : k === "short" ? L.hold ? L.lt : 1 : 1; }
+    function sampleScore(L) { return Math.round(100 * SMP.reduce(function (a, x) { return a + smpPt(x[0], L); }, 0) / SMP.length); }
+    function drawMark() {
+      var L = markLv(), v = markSet(), y = 34, g = 9, o = ART.lines(6, 328, y, g) + ART.clef(8, y, g) + '<path d="M206 ' + y + "v" + 4 * g + "M334 " + y + "v" + 4 * g + '" stroke="#14171a" stroke-width="1.300"/>';
+      SMP.forEach(function (x, i) { var p = smpPt(x[0], L), c = p === 1 ? "#1a9b5a" : x[0] === "slip" && L.first ? "#d0382b" : "#c27f00", nx = [58, 98, 138, 178, 230, 266, 304][i], ny = y + 2 * g + x[1] * g / 2; if (x[0] === "late") nx += 6; o += '<g class="sn" data-i="' + i + '"><rect x="' + (nx - 18) + '" y="8" width="36" height="96" fill="transparent"/>' + ART.note(nx, ny, c, x[1] > 0, 30, i === 6, 6.2) + (p < 1 ? '<circle cx="' + nx + '" cy="98" r="3.400" fill="' + c + '"/>' : "") + "</g>"; });
+      sub.querySelector(".mk-m").innerHTML = o; var s = sampleScore(L), C = 2 * Math.PI * 34; sub.querySelector(".mk-a").style.strokeDasharray = (C * s / 100).toFixed(1) + " " + C.toFixed(1); sub.querySelector(".mk-n").textContent = s + "%";
+      [].forEach.call(sub.querySelectorAll(".mk-l button"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-v") === v)); }); sub.querySelector(".mk-w").textContent = v ? L.t : "Automatic gets stricter as the music gets harder. For this tune it is " + L.n + "."; if (sub.on >= 0) mkTell(sub.on);
+    }
+    function mkTell(i) {
+      var k = SMP[i][0], L = markLv(), p = smpPt(k, L), v = p === 1 ? "It counts in full." : p === 0.5 ? "It counts half." : p > 0 ? "It counts a quarter." : "It doesn't count.";
+      sub.querySelector(".mk-t").textContent = (k === "good" ? "Right note, right time. " : k === "slip" ? "A wrong note first, then the right one. " : k === "late" ? "The right note, but it came late. " : "A long note, let go too early. ") + v;
+      sub.on = i; [].forEach.call(sub.querySelectorAll(".sn"), function (n) { n.classList.toggle("on", +n.getAttribute("data-i") === i); });
+    }
+    function open(what) {
+      sub.what = what; sub.on = -1; main.hidden = true; sub.hidden = false; title.textContent = what === "tune" ? "Tuning" : "Test marking"; $("sheet").scrollTop = 0;
+      if (what === "tune") {
+        sub.innerHTML = '<button type="button" class="set-back">‹ All settings</button><div class="gg"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="' + ART.arc(160, 158, 120, -62, 62) + '" fill="none" stroke="#dbe5ed" stroke-width="26" stroke-linecap="round"/><path class="gg-z" fill="none" stroke="#1a9b5a" stroke-width="26"/><path d="M160 24v28" stroke="#fff" stroke-width="2.600"/><g class="gg-n"><path d="M160 158V62" stroke="#14171a" stroke-width="5" stroke-linecap="round"/><circle cx="160" cy="158" r="10" fill="#14171a"/></g><text x="34" y="150">flat</text><text x="286" y="150">sharp</text></svg><span class="gg-t"></span><b class="gg-w" aria-live="off"></b></div><div class="gg-s"></div><button type="button" class="gg-try">Try it on your instrument</button><p class="gg-say" role="status"></p>';
+        var lab = $("tune-w"); lab.className = "gg-l"; sub.querySelector(".gg-s").appendChild(lab); sub.draw = drawTune; drawTune(); needle(18); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) raf = requestAnimationFrame(drift);
+        var tb = sub.querySelector(".gg-try"), say = function (m) { sub.querySelector(".gg-say").textContent = m; };
+        tb.onclick = function () {
+          if (live) { liveOff(); micCancel(); tb.textContent = "Try it on your instrument"; sub.querySelector(".gg-t").textContent = ""; say(""); raf = requestAnimationFrame(drift); return; }
+          if (state.playing) stop(); say("Starting the microphone…"); micOpen("tunew", say).then(function () { if (sub.hidden) return micCancel(); live = true; ear.on(heardOne); last = 0; say(""); tb.textContent = "Stop listening"; sub.querySelector(".gg-w").textContent = "Play a long note"; AAM_TRACK.event("aam_tuning_try", {}); }, function (e) { if (e === MIC_OFF) return; say(micWhy(e)); });
+        };
+      } else {
+        sub.innerHTML = '<button type="button" class="set-back">‹ All settings</button><p class="mk-h">The same playing, marked your way</p><div class="mk"><svg class="mk-m" viewBox="0 0 340 108" role="img" aria-label="Seven notes: four right, one found after a wrong note, one late, one let go early"></svg><svg class="mk-r" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="#dbe5ed" stroke-width="9"/><circle class="mk-a" cx="42" cy="42" r="34" fill="none" stroke="#1a9b5a" stroke-width="9" stroke-linecap="round" transform="rotate(-90 42 42)"/><text class="mk-n" x="42" y="48.500" text-anchor="middle"></text></svg></div><p class="mk-t" role="status">Tap a colored note to see what happened.</p><div class="mk-l" role="group" aria-label="How strict a test is"><button type="button" data-v="0">Automatic</button><button type="button" data-v="1">Gentle</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strict</button></div><p class="mk-w"></p>';
+        sub.draw = drawMark; drawMark(); sub.querySelector(".mk-m").onclick = function (e) { var n = e.target.closest(".sn"); if (n) { mkTell(+n.getAttribute("data-i")); } };
+        sub.querySelector(".mk-l").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var i = $("mark-w-i"); i.value = b.getAttribute("data-v"); i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); drawMark(); };
+      }
+      sub.querySelector(".set-back").onclick = function () { back(); }; AAM_TRACK.event("aam_settings_open", { what: what }); setTimeout(function () { sub.querySelector(".set-back").focus({ preventScroll: true }); }, 0);
+    }
+    function back() { if (sub.hidden) return; var w = sub.what; if (live) { liveOff(); micCancel(); } cancelAnimationFrame(raf); raf = 0; if (w === "tune") root.querySelector('[data-r="row-band"] .chips').appendChild($("tune-w")); sub.hidden = true; main.hidden = false; sub.draw = null; title.textContent = "Practice settings"; sync(); }
+    sync.back = back; return sync;
   })();
-  function openSheet(on) { if (on) { idleShow(); setSync(); }      /* what the test offers first: an empty "Listening" heading stood on tunes with nothing under it (29 Dec 2026) */ $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
+  // ---------- the speaker beside the music: tap it and a volume slider stands up over it; all the way down is off (30 Dec 2026, Alex)
+  (function () {
+    var btn = $("hear"), pop = document.createElement("div"), tr, idle = 0, drag = false; pop.className = "vol"; pop.hidden = true; pop.setAttribute("data-r", "vol");
+    pop.innerHTML = '<div class="vol-t" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Volume of the notes" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button type="button" class="vol-x">Off</button>'; root.appendChild(pop); tr = pop.firstChild;
+    var lead = root.querySelector('[data-mix="lead"]'), val = function () { return state.hear ? Math.max(6, Math.round(100 * (+lead.value + 12) / 18)) : 0; };
+    function show() { var v = val(); pop.style.setProperty("--v", v + "%"); tr.setAttribute("aria-valuenow", v); tr.setAttribute("aria-valuetext", v ? v + "%" : "Off"); }
+    function set(v) { v = Math.max(0, Math.min(100, v)); if (v < 5) hearSet(false); else { hearSet(true); lead.value = Math.round(v * 18 / 100 - 12); lead.dispatchEvent(new Event("input", { bubbles: true })); } show(); wait(); }
+    function wait() { clearTimeout(idle); idle = setTimeout(function () { if (!drag) hide(); }, 4500); }
+    function hide() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); clearTimeout(idle); }
+    btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
+    btn.onclick = function (e) {
+      if (!isSection(state.view)) return; if (e && e.stopPropagation) e.stopPropagation(); if (!pop.hidden) return hide(); if (!state.hear) hearSet(true);
+      pop.hidden = false; btn.setAttribute("aria-expanded", "true"); var r = btn.getBoundingClientRect(); pop.style.left = Math.min(innerWidth - 66, r.left + r.width / 2 - 29) + "px"; pop.style.top = Math.max(8, r.top - pop.offsetHeight - 8) + "px"; show(); wait();
+    };
+    var at = function (e) { var r = tr.getBoundingClientRect(); set(100 * (r.bottom - e.clientY) / r.height); };
+    tr.addEventListener("pointerdown", function (e) { drag = true; try { tr.setPointerCapture(e.pointerId); } catch (x) {} at(e); e.preventDefault(); }); tr.addEventListener("pointermove", function (e) { if (drag) at(e); }); ["pointerup", "pointercancel"].forEach(function (n) { tr.addEventListener(n, function () { drag = false; wait(); }); });
+    tr.addEventListener("keydown", function (e) { var d = { ArrowUp: 6, ArrowRight: 6, ArrowDown: -6, ArrowLeft: -6 }[e.key]; if (d) { set(val() + d); e.preventDefault(); } });
+    pop.querySelector(".vol-x").onclick = function () { hearSet(false); hide(); };
+    document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) hide(); }); document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); }); window.addEventListener("resize", hide);
+  })();
+  function openSheet(on) { if (on) { idleShow(); setSync(); } else setSync.back();      /* what the test offers first: an empty "Listening" heading stood on tunes with nothing under it (29 Dec 2026) */ $("sheet").classList.toggle("open", on); $("backdrop").classList.toggle("open", on); }
   $("tour-btn").onclick = function () { openSheet(false); document.dispatchEvent(new CustomEvent("aam-tour")); };      // replaces the list of tips: the tour shows the same things on the page itself
   function fitChords() {                                   // a bar whose chords don't fit gets the smaller size
     if ($("form").hidden) return;
@@ -5271,7 +5419,7 @@ function aamBoot(TUNE) {
 (function () { var v = document.querySelector('#aam-play [data-r="ver"]'); if (v) v.textContent = "Player version: " + PLAYER_VERSION; })();
 (function () {   // the way back out of the player: to the student login page (see SETTINGS)
   var label = (STUDENT_HOME_LABEL || (STUDENT_HOME === "/" ? "Website" : "Student login"));
-  [].slice.call(document.querySelectorAll('#aam-play [data-r="home-a"], #aam-play [data-r="home-b"]')).forEach(function (a) { a.href = STUDENT_HOME; a.textContent = label; });
+  [].slice.call(document.querySelectorAll('#aam-play [data-r="home-b"]')).forEach(function (a) { a.href = STUDENT_HOME; a.textContent = label; });
 })();
 // ---------- My music (test copy only until Alex has tried it): a MusicXML file from the student's own device becomes a tune.
 // Nothing is uploaded. The file is read here, in the browser, and the tune is kept in this browser's own storage ("aam-mymusic").
@@ -8208,11 +8356,40 @@ function aamLibrary() {
     try { history.replaceState(null, "", urlFor(want)); } catch (e) {}
     start(want);
   });
-  function gate(slug) {
-    gateSlug = slug;
-    var p = slug && pdfOf(slug);
-    if (p) { $("gate-h").textContent = "Enter the code for " + p.title; $("gate-p").textContent = "It's printed under the QR code on page 1 of your PDF."; }
+  // A page this student can't open yet (30 Dec 2026, Alex: a new student pressed Practice on a scale, had no booklet, and was sent to a demo song; "use that opportunity to put a paywall of a book in front of them to buy or ask
+  // for a book"). The card names the book and offers what fits: buy it, get it free, or ask for it. Homework opened while signed out needs no book at all: Log in comes first. The prices are the Shop's.
+  var UP = "https://alexattardmusic.com/wp-content/uploads/2026/12/aam-book-", BOOKS = {
+    "sax-beginner-alto": { free: 1, img: "sax-beginner-alto" }, "sax-starter-alto": { free: 1, img: "sax-beginner-alto" }, "sax-beginner-tenor": { price: 10, buy: "7sY6oJd9Nf3I2aUbfW24005", img: "sax-beginner-alto" },
+    "sax-book2-alto": { price: 10, buy: "dRmdRb6LpdZE5n6gAg24003", img: "sax-book2-alto" }, "sax-book2-tenor": { price: 10, buy: "eVq8wRglZf3I5n63Nu24004", img: "sax-book2-alto" }, "flute-beginner": { price: 10, buy: "bJedRb2v9aNs5n6gAg24000", img: "flute-beginner" },
+    "flute-christmas": { price: 6, buy: "aFa00l1r58Fk6ra1Fm24001", img: "flute-christmas" }, "graded-repertoire-1-baroque-classical": { price: 8, buy: "eVq9AVglZ9JodTC4Ry24002", img: "graded-1" } };
+  function gate(slug, back) {
+    gateSlug = slug; var p = slug && pdfOf(slug), t = p && CAT.tunes[slug], m = $("g-more"), B = p && BOOKS[p.id] || {}, W = "https://alexattardmusic.com/", login = !!HWQ && !hwHere(), name = p ? p.title.replace(/ · /g, ", ") : ""; m.hidden = true; m.innerHTML = ""; root.classList.toggle("has-book", !!p); $("gate-p").textContent = p ? "Have the book already? Type the code from page 1." : "Scan the QR code on page 1 of your PDF, or type the code printed under it.";
+    $("gate-h").textContent = p ? t && p.tunes.length > 1 ? t.title : name : "Open your play-along";
+    if (p) {
+      var get = B.buy ? ["https://buy.stripe.com/" + B.buy, "Buy the book, $" + B.price, "buy"] : B.free ? [W + "starter-pack/", "Get the book free", "free"] : [W + "get-a-book/?book=" + encodeURIComponent(name), "Ask Alex for this book", "ask"];
+      m.hidden = false; m.innerHTML = (B.img ? '<img class="g-cv" src="' + UP + B.img + '.webp" alt="" loading="lazy">' : '<div class="g-cv g-dr" aria-hidden="true"><small>Alex Attard Music</small><b>' + esc(name) + "</b><svg viewBox='0 0 120 40'><path d='M4 8h112M4 14h112M4 20h112M4 26h112M4 32h112' stroke='#6b7683' stroke-width='1'/><g fill='#e2b552'><ellipse cx='30' cy='26' rx='5' ry='3.700' transform='rotate(-20 30 26)'/><ellipse cx='58' cy='20' rx='5' ry='3.700' transform='rotate(-20 58 20)'/><ellipse cx='86' cy='14' rx='5' ry='3.700' transform='rotate(-20 86 14)'/></g></svg></div>") +
+        '<div class="g-tx"><p>' + (login ? "Is this your homework? Log in and it opens, no book needed." : (p.tunes.length > 1 ? "This page comes from <b>" + esc(name) + "</b>: " + p.tunes.length + " exercises, and the app plays every one with you." : "This play-along comes with its own PDF.")) + "</p>" + (login ? '<a class="go" data-g="login" href="' + W + 'account/">Log in</a><a class="alt" data-g="' + get[2] + '" href="' + esc(get[0]) + '">' + get[1] + "</a>" : '<a class="go" data-g="' + get[2] + '" href="' + esc(get[0]) + '">' + get[1] + "</a>") + (back ? '<button type="button" class="alt" data-g="back">Back to my homework</button>' : "") + "</div>";
+      var im = m.querySelector("img"); if (im) im.onerror = function () { im.remove(); };
+      [].forEach.call(m.querySelectorAll("[data-g]"), function (a) { a.addEventListener("click", function () { AAM_TRACK.event("aam_book_card", { book: p.id, tap: a.getAttribute("data-g") }); if (a.getAttribute("data-g") === "back") back(); }); });
+      AAM_TRACK.event("aam_book_card", { book: p.id, tap: "seen" });
+    }
     if (myPdfs().length) menu(null);
+  }
+  // Practice on a homework line with no page on it: the line's words, looked up in the books for the student's instrument, and the scanner. It used to open the first free tune in the list.
+  function finder() {
+    var A = window.AAM_ACCT, h = A && A.hw && A.hw.get(), x = /_(\d+)$/.exec(HWQ), it = h && x && h.items[+x[1]], m = $("g-more"), text = it ? it.t : "", inst = ""; try { inst = localStorage.getItem("aam-first-inst") || localStorage.getItem("aam-play-as") || ((JSON.parse(localStorage.getItem("aam-cards") || "null") || {}).set || {}).inst || ""; } catch (e) {}
+    var stop = /^(the|and|for|from|with|your|you|page|line|first|each|time|times|minutes|min|day|days|week|slow|slowly|play|practice|work|bars|bar|keys|key|all|new|one|two|three|in|at|to|of|on|a)$/, stem = function (w) { return w.replace(/s$/, ""); }, words = flat(text).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && !/^\d+$/.test(w) && !stop.test(w); }).map(stem), seen = {}, hits = [];
+    if (words.length) CAT.pdfs.forEach(function (p) {
+      if (/sample|^demo$|^score-reader$/.test(p.id) || p.id === AAM_MINE.PDF || inst && /alto|tenor|flute|piano|clarinet/.test(p.id) && p.id.indexOf(inst) < 0) return;
+      p.tunes.forEach(function (s) { var t = CAT.tunes[s]; if (!t || seen[t.title]) return; var tw = flat(t.title).split(/[^a-z0-9]+/).map(stem), n = words.filter(function (w) { return tw.indexOf(w) >= 0; }).length; if (!n || n < Math.min(2, words.length)) return; seen[t.title] = 1; hits.push([n / words.length + (mine(s) ? 0.4 : 0) - tw.length / 100, s, t, p]); });
+    });
+    var per = {}; hits.sort(function (a, b) { return b[0] - a[0]; }); hits = hits.filter(function (x) { return (per[x[3].id] = (per[x[3].id] || 0) + 1) <= 2; }).slice(0, 4);      // no more than two from one book
+    gateSlug = null; root.classList.add("has-book"); $("gate-h").textContent = text || "Find your page"; m.hidden = false;
+    m.innerHTML = '<div class="g-find">' + (hits.length ? "<p>Is it one of these?</p>" + hits.map(function (x) { return '<button type="button" class="g-row" data-s="' + esc(x[1]) + '"><b>' + esc(x[2].title) + "</b><small>" + esc(x[3].title.replace(/ · /g, ", ")) + "</small></button>"; }).join("") : "<p>Open the page you want to practice.</p>") + '<div class="g-two"><a class="go" data-g="scan" href="' + esc(location.pathname + "?first=1&hw=" + encodeURIComponent(HWQ) + TESTQ) + '">Scan the page</a><button type="button" class="alt" data-g="look">Look in my music</button></div></div>';
+    $("gate-p").textContent = "Have a book with a code? Type it here.";
+    [].forEach.call(m.querySelectorAll("[data-s]"), function (b) { b.onclick = function () { var s = b.getAttribute("data-s"); AAM_TRACK.event("aam_find_page", { tap: mine(s) ? "open" : "locked" }); if (mine(s)) go(s); else gate(s, finder); }; });
+    m.querySelector('[data-g="look"]').onclick = function (e) { e.stopPropagation(); open(true); var q = $("lib-q"); if (q) q.focus(); };
+    AAM_TRACK.event("aam_find_page", { tap: "seen", hits: hits.length }); if (myPdfs().length) menu(null);
   }
 
   if (location.protocol === "http:" && !/^(localhost$|127\.|\[::1\]$)|\.(localhost|test)$/.test(location.hostname)) {   // always the secure address: one saved library per student
@@ -8238,6 +8415,8 @@ function aamLibrary() {
     if (r) { grant(r); keep(code, r); } else acctLibPut();
     if (!want && r && r !== "all") want = r.tunes[0];
     if (!want && window.AAM_TUNER) want = "demo-when-the-saints";      // the tuner needs no booklet and no code: it opens over a free tune
+    if (!want && hwPicking && !(/[?&]own=1(&|$)/.test(location.search) && AAM_MINE.read().order.length)) { hwPicking = true; return acctCore().then(function (A) { return A && A.hw && !A.hw.get() ? A.hw.list() : null; }).catch(function () {}).then(function () { finder(); }); }
+    if (!want && !(lib.last && mine(lib.last))) { var hc = hwCache(); want = ((hc && hc.slugs) || []).filter(function (s) { return CAT.tunes[s]; })[0] || null; }      // Play, for a new student with homework and no books: the homework, not the first free tune (30 Dec 2026)
     if (!want) want = lib.last && mine(lib.last) ? lib.last : (myPdfs()[0] || {}).tunes ? myPdfs()[0].tunes[0] : null;
     if (code && r) { sessionCode = norm(code); scanKeep(code); }
     if (code && canStore) { try { history.replaceState(null, "", location.pathname + (want ? "?tune=" + encodeURIComponent(want) + TESTQ : TESTQ ? "?" + TESTQ.slice(1) : "")); } catch (e) {} }   // the code doesn't stay in the address bar

@@ -74,7 +74,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
     const { ctx, page } = await open(P + "?hw=plan1_2&player=test&beta"); let v = await look(page);
     const lib = await page.evaluate(() => { const l = [...document.querySelectorAll("#aam-play [data-r]")].filter(e => /^lib/.test(e.getAttribute("data-r")) && e.offsetParent !== null).map(e => e.getAttribute("data-r")); return l; });
     expect(!v.bar && lib.length > 1, "the list of play-alongs opens (" + lib.slice(0, 6) + ")"); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "hw-player-find.png") });
-    const slug = await page.evaluate(() => { const i = JSON.parse(localStorage.getItem("aam-library")); return i.last; });
+    const slug = "demo-when-the-saints";      // any tune they pick
     await page.goto(P + "?tune=" + slug + "&player=test&beta"); await page.waitForTimeout(4000); v = await look(page);
     expect(/^Homework 3 of 6Long tones/.test(v.bar), "the tune she opens next is that line (" + v.bar + ")"); await ctx.close();
   }
