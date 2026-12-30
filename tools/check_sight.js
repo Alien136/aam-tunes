@@ -334,10 +334,10 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "clarinet-" + lvl + ".png") });
       await page.context().close();
     }
-    STAMP.on = true;                                       // a released copy: no Clarinet, and a device that chose it in the test copy opens as before
+    STAMP.on = true;                                       // a released copy: clarinet is there since 30 Dec 2026, and a device that chose it keeps it
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "clarinet", level: { clarinet: 5, sax: 2 }, placed: true, cv: 2, total: 3, days: {}, hist: {}, best: {}, stars: {} })); });
     const rel = await page.evaluate(() => ({ names: [...document.querySelectorAll('#aam-sight [data-r="inst"] button')].map(x => x.textContent).join(), v: document.getElementById("aam-sight").__sight.version, lv: document.querySelector('#aam-sight [data-r="lv-name"]').textContent }));
-    expect(rel.v === "v9.9 check" && rel.names === "Alto saxophone,Tenor saxophone,Flute" && /Level 3$/.test(rel.lv), "clarinet: a released copy does not offer it, and a save that chose it opens on alto sax (" + JSON.stringify(rel) + ")");
+    expect(rel.v === "v9.9 check" && rel.names === "Alto saxophone,Tenor saxophone,Clarinet,Flute" && /Level 6$/.test(rel.lv), "clarinet: a released copy offers it, and a save that chose it opens on it (" + JSON.stringify(rel) + ")");
     STAMP.on = false; await page.context().close();
   } finally { await b.close(); }
   console.log(problems.length ? problems.length + " PROBLEM(S), " + ok.length + " passed" : ok.length + " sight-reading checks passed in " + Math.round((Date.now() - t0) / 1000) + "s");
