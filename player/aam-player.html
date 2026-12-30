@@ -4051,11 +4051,12 @@ function aamBoot(TUNE) {
     var show = function () { var chart = score.hidden; strip.hidden = $("ks-mode").hidden = false; $("ks-now").hidden = views > 1 && window.innerWidth < 700; more.hidden = chart || !root.classList.contains("has-keys"); };
     var tight = false, natural = 0, again = function (t) { tight = t; root.classList.toggle("has-keys", !t); show(); perShown = 0; drawScore(); };
     keysFit = function (need) {                            // room for the other keys under the music, or the music alone
-      if (score.hidden) { show(); return; }
+      score.style.overflowY = ""; if (score.hidden) { show(); return; }
       if (room.lvl || room.take) { if (!tight) again(true); return; }      // the music needs the space: the other keys come back when it stops
       if (tight) { if (score.clientHeight - natural >= 90) again(false); return; }
       natural = need; root.style.setProperty("--kh", need + "px"); show();
       if (mq.matches && score.clientHeight && more.clientHeight + score.clientHeight - need < 60) { again(true); return; }
+      if (score.clientHeight >= need - 4) score.style.overflowY = "hidden";      // all the notes are in view: no scroll bar for the white paper under them (Windows shows one)
       draw();
     };
     root.classList.add("has-keys"); keysAgain = function () { tight = false; natural = 0; drawn = ""; root.classList.add("has-keys"); show(); };      // another rhythm: measured afresh
@@ -4738,7 +4739,7 @@ function aamBoot(TUNE) {
     if (!ONE_START) return;
     var m = modeNow(), b = $("p-play"), take = !!(room && room.take), run = !!(learn && learn.on && !learn.done) || take || state.playing, IC = { play: '<path d="M7 4v16l13-8z"/>', learn: '<path d="M10 17.500V5.500L19 4v11.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="7.300" cy="17.800" rx="3" ry="2.400"/><ellipse cx="16.300" cy="15.800" rx="3" ry="2.400"/>', check: '<circle cx="12" cy="12" r="7"/>' };
     $("mode").hidden = !modeCan("learn") && !modeCan("check"); [].forEach.call($("mode").querySelectorAll("button"), function (x) { var k = x.getAttribute("data-mode"); x.hidden = !modeCan(k); x.setAttribute("aria-pressed", String(k === m)); });
-    $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Start" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start the test" }[m]); idleShow();
+    $("p-play-ic").innerHTML = run ? state.playing && !take ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M6 6h12v12H6z"/>' : IC[m]; $("p-play-t").textContent = run ? "Stop" : { play: "Play", learn: "Learn", check: "Test" }[m]; b.setAttribute("aria-label", run ? "Stop" : { play: "Play", learn: "Start learning", check: "Start the test" }[m]); idleShow();
   }
   // Test: nothing is said above the music (Alex, 28 Dec 2026: "it should be obvious ... we can't have this real estate on the screen wasted"). What plays along is in the settings, on tunes that have a band
   function idleShow() {

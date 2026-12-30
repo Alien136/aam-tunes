@@ -32,10 +32,10 @@ const HCB = "sax-beginner-alto-hot-cross-buns", H = { "access-control-allow-orig
       s = await see(); if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, "learn-" + (hw ? "hw" : "") + slug.slice(0, 5) + ".png") }); expect(s.word === "Stop" && s.learn && !s.hit, at + "the button starts it and is Stop now"); expect(/^Your turn\. /.test(await page.evaluate(() => document.querySelector('#aam-play [data-r="learn-msg"]').textContent)), at + "it says whose turn it is");
       await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500); s = await see(); expect(s.word === "Learn" && !s.learn, at + "Stop stops it, Learn stays chosen");
       if (!/Test/.test(s.modes)) { await ctx.close(); continue; }
-      await tap('#aam-play [data-r="m-check"]'); await page.waitForTimeout(200); s = await see(); expect(s.word === "Start" && !s.take, at + "choosing Test records nothing yet"); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500);
+      await tap('#aam-play [data-r="m-check"]'); await page.waitForTimeout(200); s = await see(); expect(s.word === "Test" && !s.take, at + "choosing Test records nothing yet"); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(500);
       expect(!(await page.$(".aam-hwc, dialog[open]")), at + "one tap starts the test, no pop-up"); void hw;
       await page.waitForTimeout(1800); s = await see(); if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, "rec-" + (hw ? "hw" : "") + slug.slice(0, 5) + ".png") }); expect(s.word === "Stop" && s.take, at + "recording: the same button is Stop");
-      await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(4000); s = await see(); expect(s.word === "Start" && !s.take, at + "Stop ends the take");
+      await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(4000); s = await see(); expect(s.word === "Test" && !s.take, at + "Stop ends the take");
       await tap('#aam-play [data-r="m-play"]'); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(2500); s = await see(); expect(s.word === "Stop", at + "Play starts the band"); await tap('#aam-play [data-r="p-play"]'); await page.waitForTimeout(400); s = await see(); expect(s.word === "Play", at + "and Stop stops it"); await ctx.close();
     }
   } finally { await b.close(); }

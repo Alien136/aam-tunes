@@ -48,7 +48,7 @@ const P = "https://alexattardmusic.com/play/", XML = fs.readFileSync(path.join(R
       let fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs), dk = Object.keys(fb).find(k => /days/.test(k));
       expect(fb[dk].hw.plan1_0 >= 310 && fb[dk].player >= 70 && fb[dk].tunes["sax-welcome-alto-major-chr--f"] >= 10, "practicing adds to the line and to the day (" + JSON.stringify(fb[dk]) + ")");
       await page.evaluate(() => { window.AAM_ACCT.hw.hear(0, 310); window.AAM_ACCT.hw.take(0, { score: 90, bpm: 80, pass: true, count: 3 }); document.querySelectorAll(".aam-hwc").forEach(x => x.close()); }); await page.waitForTimeout(400); fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")).docs);
-      expect(fb["planners/plan1"].items[0].done === true && !fb["planners/plan1"].items[1].done && /goal reached ★F major.*Next ›/.test((await look(page)).bar), "a passed take marks that line of the planner, and only that one; the button becomes Next (" + (await look(page)).bar + ")");
+      expect(fb["planners/plan1"].items[0].done === true && !fb["planners/plan1"].items[1].done && /[Gg]oal reached ★F major.*Next ›/.test((await look(page)).bar), "a passed take marks that line of the planner, and only that one; the button becomes Next (" + (await look(page)).bar + ")");
     }
     await ctx.close();
   }
