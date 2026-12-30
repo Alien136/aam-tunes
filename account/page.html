@@ -42,6 +42,10 @@
 @media (prefers-reduced-motion: no-preference) { #aam-sight dialog.h-sheet[open] { animation: hkup .28s cubic-bezier(.32, .72, 0, 1); } @keyframes hkup { from { transform: translateY(32px); opacity: 0; } } }
 #aam-sight .h-inst[hidden] { display: none; } @media (max-width: 759px) { #aam-sight .hi.top { align-items: center; } #aam-sight .hi.top h1 { line-height: 1.15 !important; } }
 @media (max-width: 350px) { #aam-sight .h-t { padding-inline: 7px 5px; gap: 7px; font-size: 13px; } #aam-sight .h-g { width: 30px; height: 30px; } }
+#aam-sight .gd-say { display: grid; gap: 6px; text-align: left; } #aam-sight .gd-say label { font: 600 14.5px/1.3 var(--body); } #aam-sight .gd-say div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #aam-sight .gd-say input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #b9cbd9; border-radius: 14px; background: #fff; color: var(--ink); font: 400 16px/1.3 var(--body); margin: 0; } #aam-sight .gd-say input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; } #aam-sight .gd-say .h-go { background: #fff; min-width: 72px; }
+/* the question fits one phone screen with the tabs and a homework line above it (30 Dec 2026, Alex: "Can we make this fit perfectly on the phone") */
+#aam-sight .gd.h-ask { gap: 10px; } #aam-sight .gd.h-ask > p { margin: -8px 0 0; } #aam-sight .h-grid.ask8 .h-t { min-height: 57px; padding-block: 5px; } @media (max-width: 759px) and (max-height: 640px) { #aam-sight .h-grid.ask8 { gap: 6px 8px; } #aam-sight .h-grid.ask8 .h-t { min-height: 44px; font-size: 13.5px; line-height: 1.18; } #aam-sight .h-grid.ask8 .h-g { width: 31px; height: 31px; border-radius: 10px; } #aam-sight .gd.h-ask { gap: 7px; } #aam-sight .gd-say { gap: 4px; } #aam-sight .gd-say input, #aam-sight .gd-say .h-go { min-height: 44px; } }
+@media (max-width: 759px) and (max-height: 560px) { #aam-sight .gd.h-ask > p { display: none; } }
 /* END HOME KIT */
 #aam-sight.aam-account { background: transparent; }
 #aam-sight .hi { display: grid; gap: 4px; }

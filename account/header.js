@@ -1262,3 +1262,16 @@
   var later = function () { if (!timer) timer = setTimeout(show, 120); };
   new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "open"], childList: false }); window.addEventListener("aam-acct-ready", later); window.addEventListener("aam-hw-kept", later); document.addEventListener("focusin", later); document.addEventListener("focusout", later); window.addEventListener("pageshow", later); fold(false); if (early) show(); else later(); setTimeout(later, 1500);
 })();
+
+// ---- inside an app, only the app (30 Dec 2026, Alex: "make sure that all the pages inside these features are on brand and in the theme"). The website's own sections above and below an app are for strangers who find the page:
+// a student who is signed in never sees them, and a visitor stops seeing them with the first thing they press in the app.
+(function () {
+  "use strict"; if (window.__aamOnlyApp || window.top !== window.self) return; window.__aamOnlyApp = true;
+  var M = /^\/(theory|ear-training|sight|play|metronome)\/?$/.exec(location.pathname), ROOT = { theory: "aam-cards", "ear-training": "aam-cards", sight: "aam-sight", play: "aam-play", metronome: "aam-met" }[M && M[1]]; if (!ROOT) return;
+  var css = document.createElement("style"); css.textContent = ".aam-offapp{display:none!important}@media(max-width:759px){html.aam-onlyapp footer{display:none!important}}html.aam-onlyapp .aam-appbox,html.aam-onlyapp .aam-appbox>*{background:#e8f5fe}html.aam-onlyapp .aam-appbox{min-height:calc(100vh - var(--aam-top,0px));min-height:calc(100dvh - var(--aam-top,0px))}html.aam-onlyapp body.aam-docked .aam-appbox{padding-bottom:84px;box-sizing:border-box}html.aam-onlyapp body.aam-docked #aam-dock-end{display:none!important}"; document.head.appendChild(css);
+  function box() { var r = document.getElementById(ROOT); if (!r) return null; while (r.parentElement && !/(^|\s)elementor(\s|$)/.test(r.parentElement.className) && r.parentElement !== document.body) r = r.parentElement; return r.parentElement && r.parentElement !== document.body ? r : null; }
+  function only() { var b = box(); if (!b) return false; [].forEach.call(b.parentElement.children, function (e) { if (e !== b && !/^(STYLE|SCRIPT|LINK)$/.test(e.tagName)) e.classList.add("aam-offapp"); }); if (M[1] !== "play" && M[1] !== "metronome") { b.classList.add("aam-appbox"); b.style.setProperty("--aam-top", Math.max(0, Math.round(b.getBoundingClientRect().top + window.scrollY)) + "px"); } document.documentElement.classList.add("aam-onlyapp"); return true; }
+  var me = false; try { me = localStorage.getItem("aam-acct") === "1"; } catch (e) {}
+  if (me) { var n = 0, t = function () { if (!only() && n++ < 40) setTimeout(t, 250); }; t(); window.addEventListener("load", function () { setTimeout(only, 300); }); }
+  else document.addEventListener("click", function on(e) { var r = document.getElementById(ROOT); if (r && r.contains(e.target)) { document.removeEventListener("click", on, true); setTimeout(only, 0); } }, true);
+})();
