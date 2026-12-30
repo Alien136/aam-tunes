@@ -27,6 +27,7 @@ async function wire(ctx) {
         try { return route.fulfill({ body: require("child_process").execFileSync("git", ["show", "origin/pdf:" + rel], { cwd: ROOT, maxBuffer: 1 << 28 }), contentType: "application/octet-stream", headers: { "access-control-allow-origin": "*" } }); }
         catch (e) { return route.abort(); }
       }
+      if (rel === "theory/cards.html") return route.fulfill({ body: fs.readFileSync(path.join(ROOT, rel), "utf8").replace("var GUIDE = TESTING && !EARS", "var GUIDE = false"), contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" } });      // as it goes out: the guide is a test-copy feature with its own check (check_guide.js)
       if (rel === "release/cards.html" && !fs.existsSync(path.join(ROOT, rel))) return route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
       if (rel === "release/demo.html") return file(path.join(ROOT, "player/demo.html"));
       return file(rel === "release/player.html" ? FILE : path.join(ROOT, rel));       // the candidates stand in for the released copies

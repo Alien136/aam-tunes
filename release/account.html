@@ -105,6 +105,7 @@
 #aam-sight .bar { height: 10px; border-radius: 999px; background: #dcebf6; overflow: hidden; margin: 8px 0 4px; }
 #aam-sight .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--now); }
 /* sign in and sign up (23 Dec 2026, Alex: "we shouldnt need to scroll down to click the create a free account button"): one card, both ways in on the first screen */
+#aam-sight .other .ob { display: grid; gap: 10px; margin-top: 14px; } #aam-sight .other .ob button { width: 100%; } #aam-sight .other .ob [hidden] { display: none; } #aam-sight .other .ob .link { min-height: 44px; } #aam-sight .other .muted:empty { display: none; }
 #aam-sight .newhere { display: grid; gap: 8px; } #aam-sight .newhere[hidden] { display: none; }
 #aam-sight .newhere span { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 600 14px/1 var(--body); } #aam-sight .newhere span::before, #aam-sight .newhere span::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 #aam-sight.pair .acct [data-r="acct-title"] { font: 700 22px/1.2 var(--display); }
@@ -341,8 +342,10 @@
         <p class="muted" data-r="mail"></p>
         <div class="row"><label style="display:grid;gap:4px;font:600 13.5px/1.3 var(--body)">First name<input type="text" data-r="name" autocomplete="given-name" maxlength="40" style="min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:400 16px/1 var(--body);width:100%;box-sizing:border-box"></label><button class="alt" data-r="name-save" type="button">Save</button></div>
         <button class="link" type="button" data-r="pw" style="justify-self:start">Change my password</button>
+        <button class="alt" type="button" data-r="other-go">Add or switch student</button>
       </div>
     </div>
+    <dialog class="h-sheet other" data-r="other" aria-labelledby="other-h"><h2 id="other-h" data-r="other-h"></h2><p data-r="other-p"></p><div class="ob"><button class="go" type="button" data-r="other-up">Create a new account</button><button class="alt" type="button" data-r="other-in"></button><button class="link" type="button" data-r="other-no"></button></div><p class="muted" role="status" data-r="other-e"></p></dialog>
         <div class="panel acct" data-r="acct">
       <div data-r="acct-out">
         <div class="who"><span><b>Keep your stars on every device.</b> <span class="muted">A free account saves your level, stars and streak.</span></span></div>
@@ -937,6 +940,17 @@
     if (window.__aamHeader) window.__aamHeader(); drawPlans(); drawProfile(); acctOpen("in"); acctMsg("", ok ? OUT_OK : OUT_KEPT);
   }
   $("newhere-go").onclick = function () { acctOpen("up"); };
+  // Two students, one device (30 Dec 2026): a sign-up link opened the account that was already here, and there was no way from it to another one. ready: an address that was just confirmed.
+  function acctOther(ready) {
+    var d = $("other"), n = acctName(acct.user).split(" ")[0] || (acct.user && acct.user.email) || "", poss = n ? n + "\u2019s account" : "this account";
+    $("other-h").textContent = ready ? "Email confirmed" : (n || "Someone") + " is signed in here"; $("other-p").textContent = ready ? ready + " is ready. This device is still in " + poss + "." : "Each student has their own account, with their own email.";
+    $("other-up").hidden = !!ready; $("other-in").textContent = ready ? "Switch to the new account" : "Sign in to another account"; $("other-in").className = ready ? "go" : "alt"; $("other-no").textContent = "Stay in " + poss; $("other-e").textContent = "";
+    var to = function (mode) { [].forEach.call(d.querySelectorAll("button"), function (b) { b.disabled = true; }); $("other-e").textContent = "Saving " + (n || "the") + (n ? "\u2019s" : "") + " progress first\u2026";
+      acctLeave().then(function (ok) { acctLeft(ok); acctOpen(mode); if (!ok) acctMsg("", OUT_KEPT); $("acct-email").value = /@/.test(ready || "") ? ready : ""; $("acct-pass").value = ""; d.close(); track("aam_acct_other", { to: mode }); }, function () { $("other-e").textContent = "That didn\u2019t work. Check your connection, then try again."; }).then(function () { [].forEach.call(d.querySelectorAll("button"), function (b) { b.disabled = false; }); }); };
+    $("other-up").onclick = function () { to("up"); }; $("other-in").onclick = function () { to("in"); }; $("other-no").onclick = function () { d.close(); };
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  }
+  $("other-go").onclick = function () { acctOther(); };
   $("name-save").onclick = function () {
     var v = ($("name").value || "").trim().replace(/\s+/g, " ").slice(0, 40); msg();
     fbLoad().then(function () { return acct.A.updateProfile(acct.user, { displayName: v || "there" }); })
@@ -1006,9 +1020,11 @@
   }
   // ---- one device, more than one student (22 Dec 2026). "aam-owner" names the account whose progress is on this device. Signing out saves
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
-  function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
+  function acctWipe(uid) {                                // the student's own progress; the teacher's unlock stays. The scans and what waits to be sent are put aside with their owner (mine() in account/header.js). uid: who is next, if someone is
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later", "aam-inst"].forEach(function (k) { localStorage.removeItem(k); });
+      var of0 = localStorage.getItem("aam-owner"), core = window.AAM_ACCT; if (of0 && !localStorage.getItem("aam-mine-of")) localStorage.setItem("aam-mine-of", of0);
+      if (uid) localStorage.setItem("aam-owner", uid); else localStorage.removeItem("aam-acct"); if (core && core.mine) acct.aside = core.mine();
+      ["aam-sight", "aam-cards", "aam-ear", "aam-scan-pass", "aam-hw", "aam-lv-later", "aam-inst"].concat(uid ? [] : ["aam-owner"]).concat(core && core.mine ? [] : ["aam-hw-q", "aam-hw-map"]).forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}
@@ -1016,7 +1032,7 @@
   function acctClaim(uid) {                               // false: the device held another student's progress; it is cleared and the page starts again
     if (window.__aamSwap) return false;
     var o = null; try { o = localStorage.getItem("aam-owner"); } catch (e) {}
-    if (o && o !== uid) { window.__aamSwap = true; acctWipe(); try { ["aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} try { localStorage.setItem("aam-owner", uid); } catch (e) {} location.reload(); return false; }
+    if (o && o !== uid) { window.__aamSwap = true; acctWipe(uid); try { ["aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} try { localStorage.setItem("aam-owner", uid); } catch (e) {} Promise.resolve(acct.aside).catch(function () {}).then(function () { location.reload(); }); return false; }
     if (!o) try { localStorage.setItem("aam-owner", uid); } catch (e) {}
     return true;
   }
@@ -1031,7 +1047,7 @@
       var late = new Promise(function (go) { setTimeout(function () { go(false); }, 9000); });
       var saved = Promise.resolve(acct.pulling || acctPull()).then(function (ok) { clearTimeout(acct.timer); return ok && acctPushNow(); })
         .then(function (ok) { return !ok ? false : acctCore().then(function (A) { return A && A.leave ? A.leave() : false; }); }).catch(function () { return false; });
-      return Promise.race([saved, late]).then(function (ok) { return stop().then(function () { if (ok) { window.__aamSwap = true; acctWipe(); } return !!ok; }); });
+      return Promise.race([saved, late]).then(function (ok) { return stop().then(function () { if (ok) { window.__aamSwap = true; acctWipe(); } return Promise.resolve(acct.aside).catch(function () {}).then(function () { return !!ok; }); }); });
     }).then(function (ok) { acct.leaving = null; return ok; }, function (e) { acct.leaving = null; throw e; });
   }
   function acctSync(txt) { var e = $("acct-sync"); if (e) e.textContent = txt || ""; }
@@ -1271,9 +1287,12 @@
     acct.mode = "action";
     fbLoad().then(function () {
       var A = acct.A;
-      if (mode === "verifyEmail") return A.applyActionCode(acct.auth, code).then(function () {
+      // The link can be someone else's: a brother or sister signed up, and this browser still has the first student in it (30 Dec 2026: it said "You're signed in" and showed the first student's account).
+      var was = acct.auth.currentUser, sure = !!(was && was.emailVerified), whose = "";
+      if (mode === "verifyEmail") return (A.checkActionCode ? A.checkActionCode(acct.auth, code).then(function (x) { whose = x && x.data && x.data.email || ""; }, function () {}) : Promise.resolve()).then(function () { return A.applyActionCode(acct.auth, code); }).then(function () {
         track("aam_acct_verified", {});
         var u = acct.auth.currentUser;
+        if (u && (whose ? whose.toLowerCase() !== String(u.email || "").toLowerCase() : sure)) { acct.mode = ""; acctUser(u); if (typeof acctOther === "function") acctOther(whose || "The new account"); return; }
         if (u) return u.reload().then(function () { return u.getIdToken(true); }).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); acctSync("Email confirmed. You're signed in."); });
         acctOpen("in"); acctMsg("", "Email confirmed. Sign in to save your progress.");
       }, bad);
@@ -1291,6 +1310,9 @@
     acctOpen("in", true); acctMsg("", "Saving your progress, then signing you out…"); $("acct-go").disabled = true;
     acctLeave().then(acctLeft, function () { acct.mode = ""; acctDraw(); drawProfile(); msg("Signing out didn't work. Check your connection, then try again."); }).then(function () { $("acct-go").disabled = false; });
   } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
+  else if (acctWas && sp.get && sp.get("new") === "1") {      // "Create a free account" pressed with a student signed in here: say who it is, and offer the way to another account
+    var saidNew = 0, askNew = setInterval(function () { if (acctSignedIn()) { clearInterval(askNew); if (!acct.mode) acctOther(); } else if (acct.mode || ++saidNew > 60) clearInterval(askNew); }, 200);
+  }
   drawProfile(); if (first) drawer(first);
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };
   track("aam_account_open", {});

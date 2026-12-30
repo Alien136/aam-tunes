@@ -56,6 +56,7 @@
 #aam-sight .bar { height: 10px; border-radius: 999px; background: #dcebf6; overflow: hidden; margin: 8px 0 4px; }
 #aam-sight .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--now); }
 /* sign in and sign up (23 Dec 2026, Alex: "we shouldnt need to scroll down to click the create a free account button"): one card, both ways in on the first screen */
+#aam-sight .other .ob { display: grid; gap: 10px; margin-top: 14px; } #aam-sight .other .ob button { width: 100%; } #aam-sight .other .ob [hidden] { display: none; } #aam-sight .other .ob .link { min-height: 44px; } #aam-sight .other .muted:empty { display: none; }
 #aam-sight .newhere { display: grid; gap: 8px; } #aam-sight .newhere[hidden] { display: none; }
 #aam-sight .newhere span { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 600 14px/1 var(--body); } #aam-sight .newhere span::before, #aam-sight .newhere span::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 #aam-sight.pair .acct [data-r="acct-title"] { font: 700 22px/1.2 var(--display); }
@@ -292,8 +293,10 @@
         <p class="muted" data-r="mail"></p>
         <div class="row"><label style="display:grid;gap:4px;font:600 13.5px/1.3 var(--body)">First name<input type="text" data-r="name" autocomplete="given-name" maxlength="40" style="min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:400 16px/1 var(--body);width:100%;box-sizing:border-box"></label><button class="alt" data-r="name-save" type="button">Save</button></div>
         <button class="link" type="button" data-r="pw" style="justify-self:start">Change my password</button>
+        <button class="alt" type="button" data-r="other-go">Add or switch student</button>
       </div>
     </div>
+    <dialog class="h-sheet other" data-r="other" aria-labelledby="other-h"><h2 id="other-h" data-r="other-h"></h2><p data-r="other-p"></p><div class="ob"><button class="go" type="button" data-r="other-up">Create a new account</button><button class="alt" type="button" data-r="other-in"></button><button class="link" type="button" data-r="other-no"></button></div><p class="muted" role="status" data-r="other-e"></p></dialog>
     <!--@ACCOUNT_PANEL@-->
     <div class="newhere" data-r="newhere" hidden><span>New here?</span><button class="go gold" type="button" data-r="newhere-go">Create a free account</button></div>
     <aside class="fam" data-r="fam">
@@ -860,6 +863,17 @@
     if (window.__aamHeader) window.__aamHeader(); drawPlans(); drawProfile(); acctOpen("in"); acctMsg("", ok ? OUT_OK : OUT_KEPT);
   }
   $("newhere-go").onclick = function () { acctOpen("up"); };
+  // Two students, one device (30 Dec 2026): a sign-up link opened the account that was already here, and there was no way from it to another one. ready: an address that was just confirmed.
+  function acctOther(ready) {
+    var d = $("other"), n = acctName(acct.user).split(" ")[0] || (acct.user && acct.user.email) || "", poss = n ? n + "\u2019s account" : "this account";
+    $("other-h").textContent = ready ? "Email confirmed" : (n || "Someone") + " is signed in here"; $("other-p").textContent = ready ? ready + " is ready. This device is still in " + poss + "." : "Each student has their own account, with their own email.";
+    $("other-up").hidden = !!ready; $("other-in").textContent = ready ? "Switch to the new account" : "Sign in to another account"; $("other-in").className = ready ? "go" : "alt"; $("other-no").textContent = "Stay in " + poss; $("other-e").textContent = "";
+    var to = function (mode) { [].forEach.call(d.querySelectorAll("button"), function (b) { b.disabled = true; }); $("other-e").textContent = "Saving " + (n || "the") + (n ? "\u2019s" : "") + " progress first\u2026";
+      acctLeave().then(function (ok) { acctLeft(ok); acctOpen(mode); if (!ok) acctMsg("", OUT_KEPT); $("acct-email").value = /@/.test(ready || "") ? ready : ""; $("acct-pass").value = ""; d.close(); track("aam_acct_other", { to: mode }); }, function () { $("other-e").textContent = "That didn\u2019t work. Check your connection, then try again."; }).then(function () { [].forEach.call(d.querySelectorAll("button"), function (b) { b.disabled = false; }); }); };
+    $("other-up").onclick = function () { to("up"); }; $("other-in").onclick = function () { to("in"); }; $("other-no").onclick = function () { d.close(); };
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  }
+  $("other-go").onclick = function () { acctOther(); };
   $("name-save").onclick = function () {
     var v = ($("name").value || "").trim().replace(/\s+/g, " ").slice(0, 40); msg();
     fbLoad().then(function () { return acct.A.updateProfile(acct.user, { displayName: v || "there" }); })
@@ -878,6 +892,9 @@
     acctOpen("in", true); acctMsg("", "Saving your progress, then signing you out…"); $("acct-go").disabled = true;
     acctLeave().then(acctLeft, function () { acct.mode = ""; acctDraw(); drawProfile(); msg("Signing out didn't work. Check your connection, then try again."); }).then(function () { $("acct-go").disabled = false; });
   } else if (!acctWas && !acct.mode) acctOpen(sp.get && sp.get("new") === "1" ? "up" : "in", true);   // the page opens with its heading in view
+  else if (acctWas && sp.get && sp.get("new") === "1") {      // "Create a free account" pressed with a student signed in here: say who it is, and offer the way to another account
+    var saidNew = 0, askNew = setInterval(function () { if (acctSignedIn()) { clearInterval(askNew); if (!acct.mode) acctOther(); } else if (acct.mode || ++saidNew > 60) clearInterval(askNew); }, 200);
+  }
   drawProfile(); if (first) drawer(first);
   root.__acct = { mergeSave: mergeSave, state: function () { return { signedIn: acctSignedIn(), mode: acct.mode }; } };
   track("aam_account_open", {});

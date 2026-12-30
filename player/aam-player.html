@@ -830,7 +830,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 /* Practice settings: one list of rows (22 Dec 2026) */
 #aam-play .sheet-body [data-r="row-band"], #aam-play .sheet-body [data-r="row-mix"], #aam-play .sheet-body [data-r="row-loop"], #aam-play .sheet-body .hint, #aam-play .sheet-body .tips-panel { display: none; }
 #aam-play .set [hidden] { display: none !important; }
-#aam-play .set-tools { display: flex; gap: 8px; } #aam-play .set-tools button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--accent-text); font: 600 15px var(--body); text-align: center; white-space: nowrap; }
+#aam-play .set-tools { display: flex; gap: 8px; } #aam-play .set-tools button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--accent-text); font: 600 15px var(--body); text-align: center; justify-content: center; white-space: nowrap; }
 #aam-play .set-h { margin: 14px 0 0; font: 600 13.5px/1.3 var(--body); color: var(--muted); letter-spacing: 0; text-transform: none; }
 #aam-play .set-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 500 15px var(--body); text-align: left; }
 #aam-play .set-row small { font: 400 13px var(--body); color: var(--muted); }
@@ -1093,7 +1093,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
           <label class="chip tune-w" data-r="tune-w"><span><b>Tuning</b><output data-r="tune-w-o"></output></span><input type="range" min="1" max="5" step="1" data-r="tune-w-i" aria-label="How close to in tune a note must be"><small data-r="tune-w-t"></small></label>
           <label class="chip tune-w" data-r="mark-w"><span><b>Test marking</b><output data-r="mark-w-o"></output></span><input type="range" min="0" max="3" step="1" data-r="mark-w-i" aria-label="How strict a test is"><small data-r="mark-w-t"></small></label>
           <div class="chip test-w" data-r="test-w"><b>Test with</b><span class="pti-ways" data-r="pti-ways" role="group" aria-label="What plays with you in a test"><button type="button" data-way="band">The band</button><button type="button" data-way="click">Metronome</button></span></div>
-          <button type="button" class="chip pti-mic" data-r="set-mic">Choose microphone</button>
+          <button type="button" class="chip pti-mic" data-r="set-mic" aria-label="Choose microphone">Microphone</button>
           <button type="button" class="chip pti-mic" data-r="pti-mic" hidden>Microphone not working?</button>
           <button class="chip" data-r="auto-btn" aria-pressed="false" hidden>Listen while I practice: off</button>
           <button class="chip" data-r="letters" hidden>Note letters: off</button>
@@ -1948,7 +1948,7 @@ function aamBoot(TUNE) {
     var dlg = $("kdlg"), grid = $("k-keys"), names = MINOR ? MIN : MAJ, tail = MINOR ? "m" : "";
     names.forEach(function (nm, pc) {
       var b = document.createElement("button"); b.dataset.pc = pc; b.textContent = nice(nm) + tail;
-      b.onclick = function () { stage("key", function () { var k = ((pc - pcOf(HOMEROOT) - keyState.inst) % 12 + 12) % 12; keyState.key = k > 6 ? k - 12 : k; apply(); }, b); };
+      b.onclick = function () { stage("key", function () { var k = ((pc - pcOf(HOMEROOT) - keyState.inst) % 12 + 12) % 12; keyState.key = k > 6 ? k - 12 : k; if (state.playing) keyAtStart = keyState.key; apply(); }, b); };      // chosen while the band plays: it stays, also after the band stops (it used to jump back to the key it started in)
       grid.appendChild(b);
     });
     [].forEach.call($("k-insts").children, function (b) { b.onclick = function () { stage("inst", function () { keyState.inst = +b.dataset.inst; apply(); }, b); }; });
@@ -4792,7 +4792,7 @@ function aamBoot(TUNE) {
   var setSync = (function () {
     var body = $("sheet-body"), box = document.createElement("div"), el = function (c, t) { var d = document.createElement(t || "div"); d.className = c; return d; }, groups = [], rows = [];
     box.className = "set"; body.appendChild(box);
-    var tools = el("set-tools"); tools.appendChild($("tuner-btn")); tools.appendChild($("key-btn")); box.appendChild(tools);
+    var tools = el("set-tools"); tools.appendChild($("tuner-btn")); tools.appendChild($("key-btn")); tools.appendChild($("set-mic")); box.appendChild(tools);      // the microphone is a tool beside the tuner: a row of its own made the phone's settings scroll
     function group(name) { var g = el("set-g"), h = el("set-h", "h3"); h.textContent = name; g.appendChild(h); box.appendChild(g); groups.push(g); return g; }
     var sound = group("Sound"), hearSw = el("set-sw", "button"); hearSw.setAttribute("data-r", "hear-sw"); hearSw.setAttribute("aria-label", "Hear the notes");
     hearSw.onclick = function () { $("hear").click(); sync(); };                       // the same switch as the speaker button at the foot of the music
@@ -4802,7 +4802,7 @@ function aamBoot(TUNE) {
     var put = function (g, names, cls) { names.forEach(function (n) { var b = $(n); b.classList.remove("chip"); b.classList.add("set-row", cls); g.appendChild(b); }); };
     put(sound, ["hand-rh", "hand-lh"], "set-on"); sound.appendChild($("mix-reset"));
     var prac = group("Practice"); put(prac, ["countin", "ramp"], "set-on"); put(prac, ["eighths", "cycle"], "set-pick");
-    var lg = group("Listening"); put(lg, ["test-w", "set-mic", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
+    var lg = group("Listening"); put(lg, ["test-w", "pti-mic"], "set-test"); put(lg, ["tune-w", "mark-w"], "set-tune"); put(lg, ["learn-lvl", "letters"], "set-pick"); tuneShow();
     if (root.querySelector('[data-r="style-btn"]')) $("feel").hidden = true; else put(prac, ["feel"], "set-pick");      // the style is chosen beside the instrument's name
     var foot = el("set-foot"); foot.appendChild($("tour-btn")); foot.appendChild($("install-btn")); box.appendChild(foot);
     ["tour-btn", "tuner-btn", "key-btn"].forEach(function (n) { $(n).classList.remove("chip"); }); $("install-btn").classList.remove("install-btn");
@@ -7663,11 +7663,16 @@ function aamLibrary() {
       tipAt = (tipAt + 1) % T.length; try { localStorage.setItem("aam-tip", String(tipAt)); } catch (e) {} clearTimeout(tipTimer); tipTimer = setTimeout(tipShow, 15000);
     };
     wait.querySelector(".sw-art").onclick = tipShow;
+    // The pictures are asked for when a photo is chosen, and again if the file does not come: one missed answer used to leave the whole wait plain (30 Dec 2026, Alex: a student scanned a piece and "the loading screen didnt work")
+    var tipsGet = function () {
+      if (window.AAM_TIPS) return Promise.resolve(); if (tipsAsked) return tipsAsked; var f = PLAYER_VERSION === "test copy" ? "player/tips.js" : "release/tips.js", from = [TUNE_SOURCES[0][0] + f, "https://cdn.jsdelivr.net/gh/Alien136/aam-tunes@main/" + f];
+      var ask = function (n) { return fetch(from[n % 2]).then(function (r) { if (!r.ok) throw new Error("tips"); return r.text(); }).then(function (s) { if (!window.AAM_TIPS) (new Function(s))(); if (!window.AAM_TIPS) throw new Error("tips"); }).catch(function () { return n >= 7 ? null : new Promise(function (go) { setTimeout(go, 1500 + n * 1500); }).then(function () { return ask(n + 1); }); }); };
+      return tipsAsked = ask(0).then(function () { if (!window.AAM_TIPS) { tipsAsked = null; AAM_TRACK.event("aam_tips_missing", {}); } });
+    };
     var tipsOn = function (secs) {                          // secs: about how long this reading takes. The bar slows down as it goes and never says finished before it is
       var u = wait.querySelector(".sw-bar u"), t0 = Date.now(); clearInterval(barTimer); u.style.width = "0"; barTimer = setInterval(function () { u.style.width = (96 * (1 - Math.exp(-1.6 * (Date.now() - t0) / 1000 / secs))).toFixed(1) + "%"; }, 400);
       if (wait.classList.contains("tips")) return;
-      tipsAsked = tipsAsked || fetch(TUNE_SOURCES[0][0] + (PLAYER_VERSION === "test copy" ? "player/tips.js" : "release/tips.js")).then(function (r) { return r.ok ? r.text() : ""; }).then(function (s) { if (s && !window.AAM_TIPS) (new Function(s))(); }).catch(function () { tipsAsked = null; });
-      tipsAsked.then(tipShow);
+      tipsGet().then(tipShow);
     };
     var tipsOff = function () { clearTimeout(tipTimer); clearInterval(barTimer); wait.classList.remove("tips"); wait.style.background = ""; wait.querySelector(".sw-art").innerHTML = ""; };
     $("lib").closest("#aam-play").appendChild(wait);
@@ -7687,7 +7692,7 @@ function aamLibrary() {
         if (on) { away = false; try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { if (wait.hidden) l.release(); else lock = l; }, function () {}); } catch (e) {} }
         else { tipsOff(); if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
       }
-      if (on && /^Reading/.test(text || "")) tipsOn(60);
+      if (on) tipsOn(/^Reading/.test(text || "") ? 60 : 12);      // from the first moment on: while the page is looked at too
     };
     var cut = function () { var e = new Error(away ? "The reading stopped because this page was left. Tap Read again and keep this page open: pages already read are kept." : "The reader's answer was cut off. Check your connection, then tap Read again: pages already read are kept."); e.plain = true; return e; };
     var send = function (blob, tries, keep) {              // the reader takes one page at a time: when it is busy, wait and ask again
@@ -7802,7 +7807,7 @@ function aamLibrary() {
       });
     };
     sFile.onchange = function () {                          // photos join the list; nothing is sent yet
-      var files = [].slice.call(sFile.files || []); sFile.value = ""; if (!files.length) return;
+      var files = [].slice.call(sFile.files || []); sFile.value = ""; if (!files.length) return; tipsGet();
       var over = false, chain = Promise.resolve(), full = "Only 8 pages at a time: read these first, then add the rest to the tune.";
       err.textContent = "";
       files.forEach(function (f) {                          // in the order chosen; a PDF asks for its pages first
@@ -8080,6 +8085,7 @@ function aamLibrary() {
       var draw = function () {
         var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
         var P = window.AAM_POCKET && window.AAM_POCKET.on() ? window.AAM_POCKET : null;
+        if (r.ask && A.hw.askBar) { A.hw.askBar(bar, r.ask, function (i) { A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }); return; }      // one row: the likeliest line and Yes
         if (r.ask && P) {                                    // a phone: one quiet line; the lines to choose from are in the sheet
           bar.className = "aam-hwb slim q"; A.hw.css(); var qb = document.createElement("button"), pickLine = function (i) { P.close(); A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }; qb.type = "button"; qb.className = "t"; qb.setAttribute("aria-haspopup", "dialog"); qb.innerHTML = '<span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="r0" cx="18" cy="18" r="15.500"/></svg><b>?</b></span><span class="w"><span class="p">Is this your homework?</span><span class="s"><span>Choose the line and your minutes count</span></span></span><span class="ch" aria-hidden="true"></span>';
           qb.onclick = function () { var l = document.createElement("div"); l.className = "psh-list"; l.innerHTML = "<p>Your minutes on it count for that line, also the ones from before.</p>" + r.ask.map(function (i) { return '<button type="button" data-i="' + i + '">' + esc1(h.items[i].t) + "</button>"; }).join("") + '<button type="button" class="no" data-i="-1">Not homework</button>'; [].forEach.call(l.querySelectorAll("button"), function (b) { b.onclick = function () { pickLine(+b.getAttribute("data-i")); }; }); P.show("Which homework is this?", l); };

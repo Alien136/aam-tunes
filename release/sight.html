@@ -240,7 +240,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.26 · 2026-12-29 18:01 UTC (after 0383e59)";
+  var SIGHT_VERSION = "v1.27 · 2026-12-30 07:07 UTC (after 05a94be)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -734,7 +734,7 @@
         if (stream) return Promise.resolve();
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("nomic"));
         autoN = []; floor = 0.01;
-        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
+        return navigator.mediaDevices.getUserMedia((function () { var c = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, id = ""; try { id = localStorage.getItem("aam-mic") || ""; } catch (e) {} if (id) c.deviceId = { ideal: id }; return { audio: c }; })()).then(function (s) {
           stream = s; an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src = ctx.createMediaStreamSource(s); src.connect(an);
           var mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);
           buf = new Float32Array(an.fftSize); bytes = new Uint8Array(an.fftSize); timer = setInterval(tick, 40); micShow();
@@ -1202,9 +1202,11 @@
   }
   // ---- one device, more than one student (22 Dec 2026). "aam-owner" names the account whose progress is on this device. Signing out saves
   // everything to the account and then clears it from the device; a different student signing in never gets the last one's progress.
-  function acctWipe() {                                   // the student's own progress; scanned pages (kept only on the device) and the teacher's unlock stay
+  function acctWipe(uid) {                                // the student's own progress; the teacher's unlock stays. The scans and what waits to be sent are put aside with their owner (mine() in account/header.js). uid: who is next, if someone is
     try {
-      ["aam-sight", "aam-cards", "aam-ear", "aam-usage-q", "aam-scan-pass", "aam-hw", "aam-hw-q", "aam-hw-map", "aam-owner", "aam-lv-later", "aam-inst"].forEach(function (k) { localStorage.removeItem(k); });
+      var of0 = localStorage.getItem("aam-owner"), core = window.AAM_ACCT; if (of0 && !localStorage.getItem("aam-mine-of")) localStorage.setItem("aam-mine-of", of0);
+      if (uid) localStorage.setItem("aam-owner", uid); else localStorage.removeItem("aam-acct"); if (core && core.mine) acct.aside = core.mine();
+      ["aam-sight", "aam-cards", "aam-ear", "aam-scan-pass", "aam-hw", "aam-lv-later", "aam-inst"].concat(uid ? [] : ["aam-owner"]).concat(core && core.mine ? [] : ["aam-hw-q", "aam-hw-map"]).forEach(function (k) { localStorage.removeItem(k); });
       var l = JSON.parse(localStorage.getItem("aam-library") || "null");
       if (l && l.all) localStorage.setItem("aam-library", JSON.stringify({ pdfs: [], all: true, last: null, keys: l.keys && l.keys.all ? { all: l.keys.all } : {} })); else localStorage.removeItem("aam-library");
     } catch (e) {}
@@ -1212,7 +1214,7 @@
   function acctClaim(uid) {                               // false: the device held another student's progress; it is cleared and the page starts again
     if (window.__aamSwap) return false;
     var o = null; try { o = localStorage.getItem("aam-owner"); } catch (e) {}
-    if (o && o !== uid) { window.__aamSwap = true; acctWipe(); try { ["aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} try { localStorage.setItem("aam-owner", uid); } catch (e) {} location.reload(); return false; }
+    if (o && o !== uid) { window.__aamSwap = true; acctWipe(uid); try { ["aam-met-songs", "aam-met-log", "aam-met-pending"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} try { localStorage.setItem("aam-owner", uid); } catch (e) {} Promise.resolve(acct.aside).catch(function () {}).then(function () { location.reload(); }); return false; }
     if (!o) try { localStorage.setItem("aam-owner", uid); } catch (e) {}
     return true;
   }
@@ -1227,7 +1229,7 @@
       var late = new Promise(function (go) { setTimeout(function () { go(false); }, 9000); });
       var saved = Promise.resolve(acct.pulling || acctPull()).then(function (ok) { clearTimeout(acct.timer); return ok && acctPushNow(); })
         .then(function (ok) { return !ok ? false : acctCore().then(function (A) { return A && A.leave ? A.leave() : false; }); }).catch(function () { return false; });
-      return Promise.race([saved, late]).then(function (ok) { return stop().then(function () { if (ok) { window.__aamSwap = true; acctWipe(); } return !!ok; }); });
+      return Promise.race([saved, late]).then(function (ok) { return stop().then(function () { if (ok) { window.__aamSwap = true; acctWipe(); } return Promise.resolve(acct.aside).catch(function () {}).then(function () { return !!ok; }); }); });
     }).then(function (ok) { acct.leaving = null; return ok; }, function (e) { acct.leaving = null; throw e; });
   }
   function acctSync(txt) { var e = $("acct-sync"); if (e) e.textContent = txt || ""; }
@@ -1467,9 +1469,12 @@
     acct.mode = "action";
     fbLoad().then(function () {
       var A = acct.A;
-      if (mode === "verifyEmail") return A.applyActionCode(acct.auth, code).then(function () {
+      // The link can be someone else's: a brother or sister signed up, and this browser still has the first student in it (30 Dec 2026: it said "You're signed in" and showed the first student's account).
+      var was = acct.auth.currentUser, sure = !!(was && was.emailVerified), whose = "";
+      if (mode === "verifyEmail") return (A.checkActionCode ? A.checkActionCode(acct.auth, code).then(function (x) { whose = x && x.data && x.data.email || ""; }, function () {}) : Promise.resolve()).then(function () { return A.applyActionCode(acct.auth, code); }).then(function () {
         track("aam_acct_verified", {});
         var u = acct.auth.currentUser;
+        if (u && (whose ? whose.toLowerCase() !== String(u.email || "").toLowerCase() : sure)) { acct.mode = ""; acctUser(u); if (typeof acctOther === "function") acctOther(whose || "The new account"); return; }
         if (u) return u.reload().then(function () { return u.getIdToken(true); }).then(function () { acct.mode = ""; acctUser(acct.auth.currentUser); acctSync("Email confirmed. You're signed in."); });
         acctOpen("in"); acctMsg("", "Email confirmed. Sign in to save your progress.");
       }, bad);

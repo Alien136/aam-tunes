@@ -10,6 +10,7 @@ The teacher code comes from the AAM_CODE environment variable and is never writt
   AAM_CODE=... python3 tools/send_planner.py --delete <id>                   take one back (a mistake)
   AAM_CODE=... python3 tools/send_planner.py --find "jolly old" [--book flute]   a tune's name in the player, for a Practice button
   AAM_CODE=... python3 tools/send_planner.py --link <id> --item "1 >> scan"        Practice buttons for a planner already sent
+One line, one thing. Several keys of one exercise can share a line if it names them ("Major scales: C, F and B♭ >> tune sax-welcome-alto-major-chr"): the app counts every key.
 Practice buttons: end a homework line with ">> tune <name> [key=F] [bpm=80] [bars=1-8] [min=5] [pass=80]", ">> scan", ">> theory", ">> ear", ">> sight" or ">> none"
 (nothing to open). Without ">>" the student chooses: scan the page, or find it in the play-alongs. --notify emails the student.
 Unfinished lines of the last planner: --carry 3 brings line 3 back with what was earned on it (repeat). '3 bpm=90' sets a new goal, '3 = new words' changes its words.
@@ -69,6 +70,39 @@ def find(words, book=""):
                 t = ix["tunes"].get(sl) or {}; hay = re.sub(r"[^a-z0-9 ]", " ", " ".join((sl, t.get("title", ""), t.get("subtitle", ""), g.get("title", ""), p["title"])).lower())
                 if all(w in hay for w in want): out.append((sl, t.get("title", ""), p["title"]))
     return out
+
+
+KEY = r"(?:(?<=^)|(?<=[\s,:(/&]))([A-G])(♭|♯|b|#|[ -]flat|[ -]sharp)?(?=\s*(?:,|and\b|&|/|major\b|minor\b|$|\.|;|:|\)))"
+ALL12 = r"\ball (?:the )?(?:12|twelve|keys|major|minor|scales)\b|\b(?:12|twelve) (?:keys|major|minor|scales)\b|\bevery key\b"
+
+
+def keys_named(t):
+    """The keys a homework line names, as the app reads them (hwKeys in account/header.js): the app counts each one."""
+    if re.search(ALL12, t, re.I): return ["all 12"]
+    out = []
+    for m in re.finditer(KEY, t):
+        k = m.group(1) + ("b" if re.search("flat|b|♭", m.group(2) or "") else "#" if m.group(2) else "")
+        if k not in out: out.append(k)
+    return out
+
+
+def lint(rows):
+    """What the app could not count: found before the planner goes out (30 Dec 2026: a line with three scales was crossed off after one)."""
+    bad, seen = [], {}
+    for n, r in enumerate(rows, 1):
+        t, g = (r, None) if isinstance(r, str) else (r.get("t") or "", r.get("go"))
+        if isinstance(r, dict) and "carry" in r and not g: continue
+        ks = keys_named(t); kinds = [w for w in ("long tone", "chromatic", "arpeggio", "third", "lick", "theory", "ear training", "sight") if w in t.lower()]
+        if not g: bad.append("%d. No Practice button, so the app can't count it: end it with >> tune, >> scan, >> theory, >> ear, >> sight, or >> none if there is nothing to open: %s" % (n, t)); continue
+        if g.get("to") != "tune": continue
+        moves = bool(re.search(r"-(chr|4ths|keys)$", g["slug"]))
+        if moves and g.get("key") and len(ks) > 1: bad.append("%d. It names %s but its button opens only %s. Leave key= out and the app counts each key: %s" % (n, ", ".join(ks), g["key"], t))
+        if moves and not g.get("key") and not ks: bad.append("%d. Which keys? Name them (\"C, F and B♭\") or write \"all 12 keys\", so that each one is counted: %s" % (n, t))
+        if ks and [w for w in kinds if w.split()[0] not in g["slug"]]: bad.append("%d. Two different things on one line (%s, and %s). Write a line for each: %s" % (n, ", ".join(ks), " and ".join(kinds), t))
+        k = (re.sub(r"-(chr|4ths)$", "", g["slug"]), g.get("key") or "", g.get("bars") or "")
+        if k in seen and not moves: print("Note: lines %d and %d open the same tune. The student presses Practice on the one they mean, and only that one is counted." % (seen[k], n))
+        seen.setdefault(k, n)
+    return bad
 
 
 def parse_item(line):
@@ -185,6 +219,7 @@ def main():
     ap.add_argument("--item", action="append", default=[], help="one homework line (repeat)"); ap.add_argument("--pdf")
     ap.add_argument("--list", metavar="EMAIL"); ap.add_argument("--delete", metavar="ID")
     ap.add_argument("--find", metavar="WORDS", help="look up a tune's name for >> tune"); ap.add_argument("--book", default="", help="with --find: only this booklet")
+    ap.add_argument("--anyway", action="store_true", help="send a planner although the app can't count a line of it")
     ap.add_argument("--link", metavar="ID", help="add Practice buttons to a planner already sent: --link ID --item '1 >> tune ...' (line numbers from 1)")
     ap.add_argument("--notify", action="store_true", help="email the student that the homework is ready")
     ap.add_argument("--carry", action="append", default=[], metavar="LINE", help="bring an unfinished line of the last planner into this one (repeat)"); ap.add_argument("--checkin", metavar="EMAIL", help="how the last planners went, before a lesson")
@@ -252,6 +287,8 @@ def main():
         r = post("/planner-delete", {"code": code, "id": a.delete}); print("Deleted." if r.get("ok") else "Not deleted: " + r.get("error", "?")); return
     if not (a.email and a.date and a.pdf): sys.exit("--email, --date and --pdf are needed (see --help).")
     data = open(a.pdf, "rb").read(); rows = [parse_item(x) for x in a.item]
+    bad = lint(rows)
+    if bad and not a.anyway: sys.exit("Not sent. The app could not keep track of this:\n  " + "\n  ".join(bad) + "\n(--anyway sends it as it is.)")
     if a.carry:
         w = post("/usage", {"code": code, "email": a.email, "days": "60"}).get("weeks") or sys.exit("No earlier planner to carry from.")
         specs = [y for x in a.carry for y in (chosen(w[0]) if x.strip() == "chosen" else [x])]

@@ -6,15 +6,31 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
-- Theory: a guide that asks what feels hard, finds the first step you're missing and builds up from there.
+### Changed
+
+### Fixed
+
+## v1.27 · 2026-12-30
+
+### Added
+
+- Homework: a line can name several scales, and each key is counted on its own.
+- Homework: the bar moves every few seconds, and says when nothing is being counted or when only a clean Test is left.
+- My account: add a brother or sister, or switch student, on the same computer. Each student sees only their own scanned pieces.
 - Theory: four new kinds of card, and fingerings for the whole range of each instrument from the Hard level up.
 - Scanner: rename a scanned piece. Your own photo beside the notes while you correct them. PDFs as well as photos.
 - Player: choose which microphone to use, and see each one move while you play.
 - Player: a tuner that writes each note on the staff as you play it.
-- Sight-reading for clarinet.
+
+### Changed
+
+- "Is this your homework?" is one question with the likeliest line, instead of a list.
 
 ### Fixed
 
+- Scanner: the picture and the tip are there from the first moment of the wait, and are asked for again when the connection drops.
+- Homework: the bar follows the key being played, and two lines on one tune are counted apart.
+- Player: a key chosen while the band plays stays chosen after it stops.
 - Theory: several lesson texts and two fingerings corrected.
 - Learn says when it hears sound but no clear note.
 

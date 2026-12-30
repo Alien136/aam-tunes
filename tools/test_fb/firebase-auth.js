@@ -25,3 +25,4 @@ export function verifyPasswordResetCode(a, code) { const e = (st().codes || {})[
 export function confirmPasswordReset(a, code, pass) { const s = st(), e = (s.codes || {})[code]; if (!e) return fail("auth/invalid-action-code"); s.users[e.email].pass = pass; delete s.codes[code]; put(s); return Promise.resolve(); }
 export function signOut() { setCurrent(null); return Promise.resolve(); }
 export function deleteUser(u) { const s = st(); delete s.users[u.email]; put(s); setCurrent(null); return Promise.resolve(); }
+export function checkActionCode(a, code) { const e = (st().codes || {})[code]; return e ? Promise.resolve({ operation: "VERIFY_EMAIL", data: { email: e.email } }) : fail("auth/invalid-action-code"); }

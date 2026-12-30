@@ -618,7 +618,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     }
     // the placement test: easy first, a step up for each right answer, three misses in a row end it; the level comes from all the answers.
     // The test reads the right answer from a hook the page does not have: the copy it loads gets one line added.
-    await ctx.route("**/theory/cards.html", r => { const t = fs.readFileSync(path.join(ROOT, "theory", "cards.html"), "utf8"), k = "  home();\n})();\n</script>"; r.fulfill({ body: t.replace(k, "  home(); window.__T = { g: function () { return G; }, skills: skills, S: S, mem: mem, theoryLevel: theoryLevel, need: need, doneIn: doneIn, placeFrom: placeFrom };\n})();\n</script>"), contentType: "text/plain", headers: { "access-control-allow-origin": "*" } }); });
+    await ctx.route("**/theory/cards.html", r => { const t = fs.readFileSync(path.join(ROOT, "theory", "cards.html"), "utf8").replace("var GUIDE = TESTING && !EARS", "var GUIDE = false"), k = "  home();\n})();\n</script>"; r.fulfill({ body: t.replace(k, "  home(); window.__T = { g: function () { return G; }, skills: skills, S: S, mem: mem, theoryLevel: theoryLevel, need: need, doneIn: doneIn, placeFrom: placeFrom };\n})();\n</script>"), contentType: "text/plain", headers: { "access-control-allow-origin": "*" } }); });
     const fresh = async inst => { await page.evaluate(() => ["aam-cards", "aam-inst"].forEach(k => localStorage.removeItem(k))); await openTheory(); await page.click(C("first-inst") + ' [data-id="' + inst + '"]'); };
     const sit = async know => { const seen = []; await page.click(C("test")); for (let k = 0; k < 50; k++) {        // a student who knows every step up to "know"
       const st = await page.waitForFunction(() => { const g = window.__T.g(); return !g ? "over" : g.lock ? null : { s: g.step, at: g.card.at, n: g.card.opts.length }; }).then(h => h.jsonValue()); if (st === "over") break; seen.push(st.s + "/" + st.n);
@@ -864,7 +864,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.click('[data-r="tour-btn"]'); await page.waitForTimeout(500);
     expect(await page.evaluate(() => !!document.querySelector(".tour") && /1 of 7/.test(document.querySelector(".tour").textContent) && !document.querySelector('[data-r="sheet"]').classList.contains("open")), "settings: \"Show me around\" closes the settings and starts the tour");
     await page.context().close();
-    for (const [slug, tools, groups] of [["f-blues-alto", "Tuner|Key: D", "Sound|Practice"], ["sax-beginner-alto-hot-cross-buns", "Tuner", "Sound|Practice|Listening"]]) {      // Practice settings as one list (22 Dec 2026)
+    for (const [slug, tools, groups] of [["f-blues-alto", "Tuner|Key: D|Microphone", "Sound|Practice"], ["sax-beginner-alto-hot-cross-buns", "Tuner|Microphone", "Sound|Practice|Listening"]]) {      // Practice settings as one list (22 Dec 2026)
       const st = await open({ ...devices["iPhone 13"], viewport: { width: 393, height: 660 } }, slug); await st.evaluate(() => [].forEach.call(document.querySelectorAll(".tour"), t => t.remove()));
       await st.click('[data-r="p-gear"]'); await st.waitForTimeout(400);
       const v = await st.evaluate(() => { const vis = e => e.getClientRects().length > 0, t = q => [...document.querySelectorAll(q)].filter(vis).map(e => e.textContent.trim()).join("|"), sh = document.querySelector('[data-r="sheet"]').getBoundingClientRect(), f = document.querySelector(".set-foot").getBoundingClientRect();
