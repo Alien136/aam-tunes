@@ -1190,7 +1190,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
   // 1. ask: which road. 2. check: up to eight cards find the first step the student doesn't know (guideAt). 3. every day: a lesson of ten cards round that step. Before a new step: one card done for them ("Watch one first"), then two
   // cards with help. Two misses in a row: watch another one, with help. Two more: a step back. Four right of the last five without help: the next step.
   // Kept: mem.gd[inst] = { id, at, t, seen: { step: 1 } }, mem.sk["inst|step"] = the last eight answers, "1" right, "0" missed (answers with help are not counted).
-  var GUIDE = TESTING, GN = 10;
+  var GUIDE = true, GN = 10;
   // ----- the steps. One new idea each, in the order it is taught (29 Dec 2026: rebuilt from six audits, one for each skill, after Alex: "i think we need agents on each skill").
   // S_(key, deck and level, title, what it is about, which cards (a pattern on their ids), which of those are new (default: all), the words for the worked example, more: { show: the card to show, op/iv/sc: what may be offered as a wrong answer, tip })
   var STEPS = {}, S_ = function (k, d, t, s, f, nu, w, x) { STEPS[k] = Object.assign({ k: k, m: d.slice(0, -1), l: +d.slice(-1), t: t, s: s, f: f, nu: nu, w: w }, x || {}); };

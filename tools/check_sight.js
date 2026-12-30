@@ -16,7 +16,7 @@ async function wire(ctx) {
     const u = new URL(route.request().url()), H = { "access-control-allow-origin": "*" };
     if (u.hostname === "alexattardmusic.com") return route.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0'>" + fs.readFileSync(path.join(ROOT, "sight/loader.html"), "utf8") });
     if (u.hostname === "raw.githubusercontent.com") {
-      if (u.pathname.endsWith("/sight/sight.html")) return route.fulfill({ body: STAMP.on ? fs.readFileSync(FILE, "utf8").replace('var SIGHT_VERSION = "test copy";', 'var SIGHT_VERSION = "v9.9 check";') : fs.readFileSync(FILE, "utf8").replace('var ROADON = SIGHT_VERSION === "test copy"', "var ROADON = false"),  contentType: "text/plain; charset=utf-8", headers: H });
+      if (u.pathname.endsWith("/sight/sight.html")) return route.fulfill({ body: STAMP.on ? fs.readFileSync(FILE, "utf8").replace('var SIGHT_VERSION = "test copy";', 'var SIGHT_VERSION = "v9.9 check";') : fs.readFileSync(FILE, "utf8").replace('var ROADON = true', "var ROADON = false"),  contentType: "text/plain; charset=utf-8", headers: H });
       if (u.pathname.endsWith("/release/sight.html")) return RELEASED.on ? route.fulfill({ body: fs.readFileSync(FILE), contentType: "text/plain; charset=utf-8", headers: H }) : route.fulfill({ status: 404, body: "", headers: H });
     }
     if (u.hostname === "www.gstatic.com" && /^\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore)\.js$/.test(u.pathname)) return route.fulfill({ body: fs.readFileSync(path.join(__dirname, "test_fb", path.basename(u.pathname))), contentType: "application/javascript", headers: H });   // Firebase stand-ins

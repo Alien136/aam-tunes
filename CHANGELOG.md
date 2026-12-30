@@ -13,7 +13,6 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Player: the speaker opens a volume slider, the count-in and speed-up are in the metronome, and you can type the tempo.
 - My account: one thing to do at a time, as slides, homework first.
 - My account: the first slide is an encouraging word from the last lesson, with one button to start.
-- My account: the next lesson is a button that opens your lessons (test copy, made-up lessons).
 - Player: homework is a quiet row of circles with gold ticks. Press the dark one for its speeds, the goal and the button.
 - Homework: the middle of a circle is today, the ring around it is the week. A new day clears the ticks and keeps the rings.
 - Homework in all twelve keys: four keys are a day's work, and the keys you have played stay gold all week.

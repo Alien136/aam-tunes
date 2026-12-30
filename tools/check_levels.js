@@ -2,7 +2,7 @@
 //   NODE_PATH=<playwright> node tools/check_levels.js [--live] [--shots dir]
 const path = require("path"), { launch, open } = require("./lab/open.js"), si = process.argv.indexOf("--shots"), SHOTS = si > 0 ? process.argv[si + 1] : "", LIVE = process.argv.includes("--live");
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? "ok   " : "FAIL ") + m); };
-const SF = LIVE ? "release/sight.html" : "sight/sight.html", patch = { ...(LIVE ? {} : { "theory/cards.html": t => t.replace("var GUIDE = TESTING, GN", "var GUIDE = false, GN") }), [SF]: t => t.replace('var ROADON = SIGHT_VERSION === "test copy"', "var ROADON = false").replace("  function warmDone(score) {", "  window.__wd = function (s) { warmDone(s); };\n  function warmDone(score) {") };
+const SF = LIVE ? "release/sight.html" : "sight/sight.html", patch = { ...(LIVE ? {} : { "theory/cards.html": t => t.replace("var GUIDE = true, GN", "var GUIDE = false, GN") }), [SF]: t => t.replace('var ROADON = true', "var ROADON = false").replace("  function warmDone(score) {", "  window.__wd = function (s) { warmDone(s); };\n  function warmDone(score) {") };
 // o: { sets: {theory, ear}, sight, plan, out, acctOnly }
 const seed = o => { if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); const docs = {}, put = (a, b) => localStorage.setItem(a, JSON.stringify(b)), iso = new Date().toLocaleDateString("en-CA");
   const mem = (inst, l, mode) => ({ set: { inst, mode, clef: "treble", level: 1, round: "sprint" }, best: {}, miss: {}, lv: {}, clr: {}, th: { [inst]: l }, now: { [inst]: l }, qd: {} });

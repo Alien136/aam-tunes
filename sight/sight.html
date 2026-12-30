@@ -809,7 +809,7 @@
   // ================================================================= THE QUESTION (30 Dec 2026, Alex: "The ear training and sight reading should ask the same question as the theory - what is hard right now"). TEST COPY until he says ship.
   // A road is the reading levels that train one thing, in order. Lines are read there without touching the student's own reading level. Two good first tries (85% or more): the next step. Two under 50%: a step back.
   // Kept: save.road[set] = { id, at, ok, bad }
-  var ROADON = SIGHT_VERSION === "test copy", onRoad = false, asking = false, roadWant = "", roadOpen = false;
+  var ROADON = true, onRoad = false, asking = false, roadWant = "", roadOpen = false;
   var SG = function (x) { return '<svg viewBox="0 0 24 24">' + x + "</svg>"; }, SD = function (x, y) { return '<ellipse class="f" cx="' + x + '" cy="' + y + '" rx="3.1" ry="2.35" transform="rotate(-18 ' + x + " " + y + ')"/>'; };
   var ROADS = [
     { id: "notes", b: "Reading the notes", g: SG('<path class="d" d="M2 6h20M2 12h20M2 18h20"/>' + SD(6.5, 18) + SD(12, 12) + SD(17.5, 6)), has: function (l) { return !!(l.new && l.new.length); }, re: /\bnotes?\b|ledger|\blines?\b|spaces?|letter|high|low/ },
