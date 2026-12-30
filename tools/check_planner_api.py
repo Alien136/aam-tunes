@@ -110,6 +110,8 @@ expect(d.get("email") == "has@example.com" and d.get("path") == "planners/has@ex
 expect(bucket.files.get(d.get("path"), (None,))[0] == PDF and bucket.files[d["path"]][1] == "application/pdf", "the PDF is in the bucket under planners/<email>/")
 r2 = c.post("/planner", data=form(email="new@example.com"), content_type="multipart/form-data").get_json()
 expect(r2.get("ok") and r2.get("account") is False, "a student with no account yet: stored and waiting (account false)")
+rn = c.post("/planner", data=form(note="  Great  work\nthis week <b>. " + "x" * 400), content_type="multipart/form-data").get_json(); dn = db.store["planners/" + rn["id"]]
+expect(dn["note"].startswith("Great work this week b") and len(dn["note"]) <= 260 and "note" not in db.store["planners/" + r["id"]], "what the teacher said comes with the planner, tidied and short; without it there is no note"); db.store.pop("planners/" + rn["id"])
 expect(c.post("/planner", data=form(code="WRONG-1234"), content_type="multipart/form-data").status_code == 403, "a wrong code is refused")
 expect(c.post("/planner", data=form(pdf=(io.BytesIO(b"not a pdf"), "x.pdf")), content_type="multipart/form-data").status_code == 400, "a file that is not a PDF is refused")
 expect(c.post("/planner", data=form(email="not-an-email"), content_type="multipart/form-data").status_code == 400, "a bad email is refused")

@@ -216,7 +216,7 @@ def carry_item(spec, week):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--email"); ap.add_argument("--student", default=""); ap.add_argument("--date"); ap.add_argument("--title", default="")
-    ap.add_argument("--item", action="append", default=[], help="one homework line (repeat)"); ap.add_argument("--pdf")
+    ap.add_argument("--note", default="", help="one or two sentences to the student, in the teacher's own words from the lesson (260 characters)"); ap.add_argument("--item", action="append", default=[], help="one homework line (repeat)"); ap.add_argument("--pdf")
     ap.add_argument("--list", metavar="EMAIL"); ap.add_argument("--delete", metavar="ID")
     ap.add_argument("--find", metavar="WORDS", help="look up a tune's name for >> tune"); ap.add_argument("--book", default="", help="with --find: only this booklet")
     ap.add_argument("--anyway", action="store_true", help="send a planner although the app can't count a line of it")
@@ -302,7 +302,7 @@ def main():
                     else: sys.exit("Not understood in --carry: %s=%s" % (k, v))
                 row["carry"]["go"] = go
             rows.append(row)
-    r = post("/planner", {"code": code, "email": a.email, "student": a.student, "date": a.date, "title": a.title, "items": json.dumps(rows), "notify": "1" if a.notify else ""}, {"pdf": (os.path.basename(a.pdf), data, "application/pdf")})
+    r = post("/planner", {"code": code, "email": a.email, "student": a.student, "date": a.date, "title": a.title, "note": a.note, "items": json.dumps(rows), "notify": "1" if a.notify else ""}, {"pdf": (os.path.basename(a.pdf), data, "application/pdf")})
     if not r.get("ok"): sys.exit("Not sent: " + r.get("error", "?"))
     print("Sent to %s (id %s). %s" % (a.email, r["id"], "It's in their account now." if r.get("account") else "They have no account with that email yet: it will be there when they sign up with it.") + (" They were told by email." if r.get("mailed") else ""))
 

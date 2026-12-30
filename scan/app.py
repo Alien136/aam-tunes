@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=37, kinds=True, places=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=38, kinds=True, places=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1258,6 +1258,7 @@ def planner_route():
     if not re.match(r"^20\d\d-[01]\d-[0-3]\d$", date): return jsonify(ok=False, error="date must be YYYY-MM-DD."), 400
     student = re.sub(r"\s+", " ", request.form.get("student") or "").strip()[:60]
     title = re.sub(r"\s+", " ", request.form.get("title") or "").strip()[:120] or "Practice planner"
+    note = tidy(request.form.get("note"), 260)                # what the teacher said to the student in the lesson, for the first slide on My account (v38)
     try: items = json.loads(request.form.get("items") or "[]")
     except Exception: return jsonify(ok=False, error="items must be a JSON list of homework lines."), 400
     if not isinstance(items, list) or len(items) > 40 or not all(isinstance(x, (str, dict)) for x in items): return jsonify(ok=False, error="items must be a list of up to 40 lines."), 400
@@ -1278,7 +1279,7 @@ def planner_route():
     path = "planners/%s/%s.pdf" % (email, pid)
     x["bucket"].blob(path).upload_from_string(data, content_type="application/pdf")
     x["db"].collection("planners").document(pid).set({"email": email, "student": student, "date": date, "title": title, "teacher": "Alex Attard",
-        "items": rows, "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP})
+        "items": rows, "path": path, "seen": False, "created": x["fs"].SERVER_TIMESTAMP, **({"note": note} if note else {})})
     for ref, ks in moved.values():                            # the old planner says where the line went
         old = [dict(i) for i in ref.get().get("items") or []]
         for k in ks: old[k]["moved"] = True

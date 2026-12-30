@@ -12,6 +12,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Player: every setting is a picture of what you get, with a tuning gauge and a marking example you can try.
 - Player: the speaker opens a volume slider, the count-in and speed-up are in the metronome, and you can type the tempo.
 - My account: one thing to do at a time, as slides, homework first.
+- My account: the first slide is an encouraging word from the last lesson, with one button to start.
+- My account: the next lesson is a button that opens your lessons (test copy, made-up lessons).
+- Player: on a wide screen, homework and the next lesson on the left, what you have earned and the other apps on the right.
 - Player: the settings fit one screen on every computer, tablet and phone. The menu under your name is three lines.
 - Ear training and Sight-reading: they ask what feels hard, then lead you in small steps, like Theory.
 - Apps: a signed-in student sees only the app, without the website's sections around it.
