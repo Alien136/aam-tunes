@@ -328,7 +328,7 @@
 #aam-play .ks-mode button[aria-pressed="true"] { background: var(--range); color: var(--accent-text); }
 #aam-play .ks-keys { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 0 2px; } #aam-play .ks-keys::-webkit-scrollbar { display: none; }
 #aam-play .ks-keys button { display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: 1 0 44px; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 16px var(--body); cursor: pointer; }
-#aam-play .ks-keys button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; } #aam-play .ks-keys button.pend { outline: 2px dashed var(--accent); outline-offset: 1px; }
+#aam-play .ks-keys button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; } #aam-play .ks-keys button.wk { box-shadow: inset 0 -5px 0 #dba63a; } #aam-play .ks-keys button.wk:not([aria-pressed="true"]) { background: linear-gradient(#fdf7e4, #f8ebc4); border-color: #e5c77c; } #aam-play .ks-keys button { position: relative; } #aam-play .ks-keys button.td::after { content: "\2713"; position: absolute; right: 5px; top: 3px; font: 700 11px/1 var(--body); color: #8a6414; } #aam-play .ks-keys button.td[aria-pressed="true"]::after { color: #fff; } #aam-play .ks-keys button.pend { outline: 2px dashed var(--accent); outline-offset: 1px; }
 #aam-play .kmore { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 #aam-play .kmore button { display: block; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 8px 10px 4px; cursor: pointer; min-width: 0; color: #15181d; }
 #aam-play .kmore button:hover { border-color: var(--accent); } #aam-play .kmore b { font: 600 14px var(--body); color: #0b5f97; } #aam-play .kmore svg { display: block; max-width: 100%; }
@@ -8251,7 +8251,7 @@ function aamLibrary() {
       var t = CAT.tunes[slug] || {};
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
-        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
+        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (A.hw.markKeys && $("ks-keys")) A.hw.markKeys($("ks-keys"), r && r.i >= 0 ? r.i : -1); if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
         var P = window.AAM_POCKET && window.AAM_POCKET.on() ? window.AAM_POCKET : null;
         if (r.ask && A.hw.askBar) { A.hw.askBar(bar, r.ask, function (i) { A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }); return; }      // one row: the likeliest line and Yes
         if (r.ask && P) {                                    // a phone: one quiet line; the lines to choose from are in the sheet
