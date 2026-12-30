@@ -1133,7 +1133,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=38, kinds=True, places=True, enroll=bool(POLICIES), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=39, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1732,6 +1732,91 @@ def studio_choice_route():
     if do: got[str(k)] = {"do": "goal", "bpm": bpm} if do == "goal" else {"do": do}
     x["db"].collection("choices").document(pid).set({"lines": got})
     return cors(jsonify(ok=True, lines=got))
+
+
+# ---- Lessons (30 Dec 2026, Alex: "get that calendar released and load it up with the time we have so far ... they cant make changes or do make-ups but we can atleast get
+# that up and go ready"). View only. The times come from the studio calendar's own private feed (an .ics address), so a change made there shows here by itself. The
+# address is like a key: it is set in Cloud Run as AAM_LESSON_FEED, never in the repository, and never sent to a browser. A student gets only the lessons with their own
+# name, and the name comes from the planners the teacher sent to their confirmed address, never from what somebody typed when signing up.
+LES_FEED = re.sub(r"^webcal://", "https://", os.environ.get("AAM_LESSON_FEED", "").strip())
+LES_KEEP, LES_BACK, LES_AHEAD = 600, 60, 120                  # seconds one reading of the feed is used; days back and ahead
+_les = {"at": 0.0, "rows": None}
+
+
+def les_parse(raw, today=None):
+    """The feed -> [{"id", "date", "t", "len", "text"}] in Pacific time, repeats written out, cancelled and all-day entries left out."""
+    import icalendar, recurring_ical_events, zoneinfo
+    pt = zoneinfo.ZoneInfo("America/Los_Angeles"); today = today or datetime.datetime.now(pt).date(); out = []
+    cal = icalendar.Calendar.from_ical(raw)
+    for e in recurring_ical_events.of(cal, skip_bad_series=True).between(today - datetime.timedelta(days=LES_BACK), today + datetime.timedelta(days=LES_AHEAD)):
+        a = e.get("DTSTART"); a = a.dt if a else None
+        if not isinstance(a, datetime.datetime) or str(e.get("STATUS") or "").upper() == "CANCELLED": continue
+        b = e.get("DTEND"); d = e.get("DURATION"); b = b.dt if b else a + d.dt if d else a + datetime.timedelta(minutes=30)
+        if a.tzinfo is None: a, b = a.replace(tzinfo=pt), b.replace(tzinfo=pt) if b.tzinfo is None else b
+        mins = round((b - a).total_seconds() / 60); a = a.astimezone(pt)
+        if not 5 <= mins <= 300: continue
+        who = e.get("ATTENDEE") or []; who = who if isinstance(who, list) else [who]
+        text = " \n ".join([str(e.get("SUMMARY") or ""), str(e.get("DESCRIPTION") or "")] + [str(getattr(w, "params", {}).get("CN", "")) for w in who])[:2000]
+        out.append({"id": hashlib.sha256(("%s|%s|%s" % (e.get("UID"), a.isoformat(), mins)).encode()).hexdigest()[:12], "date": a.date().isoformat(), "t": a.strftime("%H:%M"), "len": mins, "text": text})
+    out.sort(key=lambda r: (r["date"], r["t"], r["id"])); return out
+
+
+def les_rows():
+    """The studio's lessons, read again after ten minutes. When the feed can't be reached, the last reading is good for a day."""
+    if _les["rows"] is not None and time.time() - _les["at"] < LES_KEEP: return _les["rows"], _les["at"]
+    try:
+        if not LES_FEED.startswith("https://"): raise ValueError("not an https address")
+        with urllib.request.urlopen(urllib.request.Request(LES_FEED, headers={"User-Agent": "aam-lessons"}), timeout=25) as r: raw = r.read(8_000_001)
+        if len(raw) > 8_000_000: raise ValueError("too large")
+        _les.update(rows=les_parse(raw), at=time.time())
+    except Exception as e:
+        print("lesson feed failed (%s)" % type(e).__name__, flush=True)      # never the address
+        if _les["rows"] is None or time.time() - _les["at"] > 86400: raise
+    return _les["rows"], _les["at"]
+
+
+def les_names(x):
+    """Every student the teacher has sent a planner to -> {(address, "maya", "l"): "Maya"}; the initial is "" when the planner had none."""
+    out = {}
+    for d in x["db"].collection("planners").stream():
+        w = str(d.get("student") or "").split(); e = str(d.get("email") or "").strip().lower()
+        if w and e: out[(e, w[0].lower(), w[1][0].lower() if len(w) > 1 else "")] = w[0]
+    return {k: v for k, v in out.items() if k[2] or not any(o[:2] == k[:2] and o[2] for o in out)}
+
+
+def les_whose(text, first, ini, others):
+    """Is this lesson this student's? "Maya Lopez" or "Lopez, Maya" for Maya L.; without an initial, only when no other student has the first name."""
+    f = re.escape(first)
+    if ini:                                                   # two students with the same first name and initial can't be told apart: neither is shown the other's times
+        full = lambda t: {m.lower() for m in re.findall(r"\b%s\s+(%s\w*)" % (f, re.escape(ini)), t, re.I) + re.findall(r"\b(%s\w*)\s*,\s*%s\b" % (re.escape(ini), f), t, re.I)}
+        return bool(full(text)) and len({n for t in others for n in full(t) if len(n) > 1}) <= 1
+    after = {m.lower() for t in others for m in re.findall(r"\b%s\s+([^\W\d_]+)" % f, t, re.I)}
+    return len(after) <= 1 and bool(re.search(r"\b%s\b" % f, text, re.I))
+
+
+@app.route("/lessons", methods=["POST", "OPTIONS"])
+def lessons_route():
+    """The signed-in student's own lessons; the teacher gets everybody's, with first names. on=False: no calendar is connected."""
+    if request.method == "OPTIONS": return cors(app.response_class(status=204))
+    tok = str(request.form.get("token") or "").strip()
+    if not tok or len(tok) > 4000: return no("Sign in first.", 401)
+    x = fbx()
+    try: info = x["auth"].verify_id_token(tok)
+    except Exception: return no("Sign in again, then try once more.", 401)
+    email = str(info.get("email") or "").strip().lower()
+    if not email or not info.get("email_verified"): return no("Confirm your email address first.", 403)
+    if not LES_FEED: return cors(jsonify(ok=True, on=False, lessons=[]))
+    try: rows, at = les_rows()
+    except Exception: return no("The lesson calendar couldn't be read. Try again later.", 503)
+    names, texts = les_names(x), [r["text"] for r in rows]; teacher = hashlib.sha256(email.encode()).hexdigest() in TEACHERS; out, lost = [], 0
+    for r in rows:
+        mine = sorted({v for (e, f, i), v in names.items() if (teacher or e == email) and les_whose(r["text"], f, i, texts)}); o = {k: r[k] for k in ("id", "date", "t", "len")}
+        if mine: out.append(dict(o, who=" and ".join(mine)) if teacher else o)
+        elif teacher:                                         # a student with no planner yet: the first words of the entry's title; an open slot has nobody's name
+            m = re.search(r"\b([A-Z][^\W\d_]+)\s+[A-Z][^\W\d_]+\b", re.sub(r"(?i)\b(online|private|group|make-?up|trial|free|music|in-person|lessons?|with|alex(ander)?\s+attard|saxophone|piano|flute|clarinet|class|event|open|slot|available|cancell?ed)\b", " ", r["text"].split("\n")[0]))
+            if m: out.append(dict(o, who=m.group(1)))
+            else: lost += 1
+    return cors(jsonify(ok=True, on=True, lessons=out, read=int(at), **({"unnamed": lost} if teacher else {})))
 
 
 # ---- Enrollment (25 Dec 2026, Alex: "lets build the infrastructure to have students accept that policy before they start class"). The teacher makes an

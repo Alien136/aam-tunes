@@ -1102,7 +1102,7 @@
   // ---- The level path (27 Dec 2026, Alex, after a new student finished one level test and was left on that page: "we need to have new students be prompted to keep testing on every skill"). Three tests: theory (it asks the
   // instrument and needs no microphone, so it is first), ear training, sight-reading. levels(): what is found so far, from this device and the account. path(here, first): the card a test ends with, one button to the
   // next one; after the last, the three levels and the way to today's practice. Sight-reading is left out for an instrument it does not have.
-  var LVT = /[?&]beta(=|&|$)/.test(location.search), LVW = "https://alexattardmusic.com", LVS = { alto: "sax", tenor: "sax", flute: "flute", clarinet: LVT ? "clarinet" : "" }, lvAcct = {}, lvAsked = null;
+  var LVT = /[?&]beta(=|&|$)/.test(location.search), LVW = "https://alexattardmusic.com", LVS = { alto: "sax", tenor: "sax", flute: "flute", clarinet: "clarinet" }, lvAcct = {}, lvAsked = null;
   var LV = [{ k: "theory", key: "aam-cards", name: "Theory", say: "theory", how: "About 3 minutes.", href: LVW + "/theory/" + (LVT ? "?beta" : "") }, { k: "ear", key: "aam-ear", name: "Ear training", say: "ear training", how: "Turn your sound on. About 3 minutes.", href: LVW + (LVT ? "/theory/?beta&ear" : "/ear-training/") },
     { k: "sight", key: "aam-sight", name: "Sight-reading", say: "sight-reading", how: "Get your instrument ready. About 1 minute.", href: LVW + "/sight/" + (LVT ? "?beta" : "") }];
   function lvOf(k, v) {

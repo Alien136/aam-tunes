@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release Theory / Ear training, Sight-reading, My account and the menu script: stamp the test copies and write them to release/.
-What stays in the test copy is taken out here, by name, so nothing unreleased slips along: the new-student cards on My account (NEW STUDENTS),
-clarinet in sight-reading (CLARINET_LIVE in sight/sight.html), and /theory/?start opening the test copy of the level test.
+What stays in the test copy is taken out here, by name, so nothing unreleased slips along: /theory/?start opening the test copy of the level test,
+and clarinet in sight-reading if CLARINET_LIVE in sight/sight.html is ever turned off again.
 
   python3 tools/release_pages.py 1.26      then run the checks with --live, guard.py --release, commit, push. Only after Alex says "ship".
 """
@@ -23,7 +23,6 @@ wr("release/cards.html", t[:i] + '  if (/[?&]start(=|&|$)/.test(location.search)
 wr("release/sight.html", one(rd("sight/sight.html"), 'var SIGHT_VERSION = "test copy";', 'var SIGHT_VERSION = "%s";' % ver))
 
 t = rd("account/account.html")
-t = one(t, "  function nwAsk() {", "  function nwAsk() { return Promise.resolve();      // NEW STUDENTS: test copy only until Alex says ship\n ")
 t = one(t, "if (!plans.length && /[?&]beta(=|&|$)/.test(location.search)) try {", "if (!plans.length) try {")      # the level test's plan has been live since v1.24
 if "var CLARINET_LIVE = false;" in rd("sight/sight.html"):
     t = one(t, "/^(alto|tenor|flute|clarinet)$/.test(i); };\n  function drawInst", "/^(alto|tenor|flute)$/.test(i); };      // clarinet: not in the released sight-reading yet\n  function drawInst")
@@ -31,3 +30,4 @@ if "var CLARINET_LIVE = false;" in rd("sight/sight.html"):
 v = re.search(r'released copy, v[^\n]*? \(after \w+\)', rd("release/account.html")); print("account stamp:", v and v.group(0))
 wr("release/account.html", t)
 h = one(rd("account/header.js"), "(TEST COPY; released copy: release/account-header.js)", "(released copy, %s)" % ver); wr("release/account-header.js", h)
+wr("release/welcome.html", rd("enroll/welcome.html"))      # the page a new family opens from the teacher's link (30 Dec 2026)

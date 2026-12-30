@@ -10,7 +10,7 @@ const at = p => p.evaluate(() => { const v = e => !!e && !e.hidden && e.getClien
 (async () => {
   const b = await launch();
   for (const [w, h] of [[1280, 860], [393, 660]]) {
-    const N = w + ": "; let p = await open(b, "account", { header: true, w, h, seed: S({ note: NOTE }), wait: 4000 }), s = await at(p);
+    const N = w + ": "; let p = await open(b, "account", { header: true, w, h, query: "try=1", seed: S({ note: NOTE }), wait: 4000 }), s = await at(p);
     T(N + "the first slide is what Alex said", s.w && s.on && s.t.includes(NOTE.slice(0, 40)) && /Alex, after your .* lesson/.test(s.t), s); T(N + "words only, nothing cut off", !s.pics && !s.cut && s.wide, s); T(N + "its button opens the first line not done", /london-bridge/.test(s.href || "") && /hw=p1_1/.test(s.href), s.href); T(N + "one lesson button in view", s.chips === 1, s.chips);
     await p.reload(); await p.waitForTimeout(4000); s = await at(p); T(N + "the second visit of the day goes straight to the homework", s.w && !s.on, s);
     // my lessons

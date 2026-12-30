@@ -6,6 +6,12 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- My account: your next lesson and a calendar of your lessons, to look at.
+- Player: three new bands, Funk, Jazz Ballad and Gospel Shuffle.
+- Sight-reading: clarinet.
+- Player: a teacher can make a link that opens a tune at a set speed and measures.
+- New families read and accept the studio policies on their own private page.
+
 ### Changed
 
 ### Fixed
