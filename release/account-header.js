@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.27 · 2026-12-30 07:07 UTC (after 05a94be)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.27.1 · 2026-12-30 12:05 UTC).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -141,7 +141,19 @@
    libPut(lib, titles), dataGet(name), dataPut(name, obj), scanPass(), usage(days). */
 (function () {
   "use strict";
-  if (window.AAM_ACCT && window.AAM_ACCT.v >= 1) return;
+  // An older copy of this script, kept on the device, is already running: this one is for the next page. The site's loader has just saved it, unless the browser's storage was full. Then the device would run the old copy
+  // for good (30 Dec 2026: a computer with full storage had no Practice buttons for a week). Room is made (our saved copies of the apps, which are only for a day without internet), or the old copy goes; then one reload.
+  if (window.AAM_ACCT && window.AAM_ACCT.v >= 1) {
+    try {
+      var OWN = "aam-acct-header", me = document.currentScript && document.currentScript.textContent || "", kept = localStorage.getItem(OWN);
+      if (me.length > 50000 && kept && kept !== me && !/[?&]beta(=|&|$)/.test(location.search)) {
+        ["player", "theory", "sight", "ear", "account", "met", "start", "demo"].forEach(function (k) { localStorage.removeItem("aam-" + k + "-copy"); });
+        try { localStorage.setItem(OWN, me); } catch (e) { localStorage.removeItem(OWN); }
+        if (!sessionStorage.getItem("aam-healed") && performance.now() < 20000 && !document.querySelector("dialog[open]") && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) { sessionStorage.setItem("aam-healed", "1"); location.reload(); }
+      }
+    } catch (e) {}
+    return;
+  }
   var CFG = { apiKey: "AIzaSyCSu4Prn24Rv85s7Sx0RNoC_7m1AwUNyEc", authDomain: "alex-attard-music.firebaseapp.com", projectId: "alex-attard-music",
     storageBucket: "alex-attard-music.firebasestorage.app", messagingSenderId: "793937527349", appId: "1:793937527349:web:1cf31f2e80497144b5e77c" };
   var SERVICE = "https://aam-tunes-793937527349.us-west1.run.app";

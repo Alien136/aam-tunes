@@ -16,6 +16,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Fixed
 
+- Accounts: a computer with a full browser storage gets the newest version again, with its Practice buttons.
 - Player: homework with no page attached helps you find it, and never opens a demo song.
 
 ## v1.27 · 2026-12-30
