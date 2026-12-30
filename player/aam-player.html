@@ -399,6 +399,7 @@
   #aam-play.roomy .content > .panel:first-child { padding: 10px 14px; gap: 8px; }
   #aam-play.roomy .music-row.none { display: none; }
   #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden]) .aam-hwl) { grid-template-columns: minmax(0, 1fr) 660px; } #aam-play.roomy .head .aam-hwl { width: auto; flex: none; } #aam-play.roomy .head .aam-hwl .st { flex: none; width: 52px; } #aam-play.roomy .head .aam-hwb .d { padding: 0 14px; }
+  #aam-play.roomy .head.head:has(.aam-hwb.dots:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; min-height: 54px; } #aam-play.roomy .head .aam-hwb.dots { padding: 0; max-width: none; }
   #aam-play.roomy .p-right > .seg.mode { flex: none; margin: 0 auto 0 0; order: -1; } #aam-play.roomy .p-right > .seg.mode button { padding: 0 14px; min-height: 42px; font: 600 14px var(--body); }
   #aam-play.roomy .key-row > .chip { flex: none; order: 2; } #aam-play.roomy .key-row > .next-line { order: 3; } #aam-play.roomy .key-row > .p-hear { order: 4; } #aam-play.roomy .key-row { min-height: 44px; }
   #aam-play.roomy .key-row > .key:not([hidden]) { display: block; flex: 1 1 0; min-width: 0; height: auto; max-height: 2.8em; font-size: 12px; line-height: 1.4; overflow: hidden; } #aam-play.roomy .key-row > .key[hidden] ~ .ks-mode { margin-right: auto; }
@@ -8264,7 +8265,7 @@ function aamLibrary() {
           return;
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
-        A.hw.bar(bar, r.i, { slim: !!P, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
+        A.hw.bar(bar, r.i, { dots: true, slim: !!P, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
         if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
         if (C && C.auto && C.can()) { C.auto.here(true); if (!asked && C.auto.can() && A.hw.listen) { asked = true; A.hw.listen({ pref: C.auto.pref, set: C.auto.set }); } }
