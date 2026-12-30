@@ -8,6 +8,8 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Changed
 
+- Player: opens much sooner on slow internet.
+
 ### Fixed
 
 ## v1.27 · 2026-12-30
