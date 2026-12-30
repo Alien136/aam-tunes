@@ -79,6 +79,22 @@
 #aam-sight .hw .how a { min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #f7fbfe; color: var(--ink); font: 600 14px/1.25 var(--body); text-decoration: none; }
 #aam-sight .hw .aam-days { grid-column: 1 / -1; justify-content: flex-start; padding: 0 0 12px 34px; } #aam-sight .sl .aam-days { justify-content: flex-start; margin-top: 6px; }
 #aam-sight .plan .done { font-size: 13.5px; color: var(--good); font-weight: 600; }
+/* this week's homework as a list (30 Dec 2026, Alex: "i would like it to look nicer when they recieve the homework - it should be inviting"): numbered like the bubbles on the slides, gold when done, one solid button */
+#aam-sight .plan:not(.old) { border: 0; padding: 0; background: none; gap: 14px; }
+#aam-sight .plan:not(.old) .ph { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; } #aam-sight .plan:not(.old) .ph b { font: 700 21px/1.25 var(--display); grid-column: 1; } #aam-sight .plan:not(.old) .ph span { font-size: 14.5px; } #aam-sight .plan:not(.old) .ph .fr { grid-column: 1; } #aam-sight .plan:not(.old) .ph .new { font-size: 13px; color: #15181d; padding: 5px 11px; grid-column: 2; grid-row: 1 / 3; }
+#aam-sight .plan .segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; } #aam-sight .plan .segs i { height: 8px; border-radius: 9px; background: #dfe7ee; } #aam-sight .plan .segs i.ok { background: linear-gradient(90deg, #ecc468, #d3a040); }
+#aam-sight .plan:not(.old) .prog { display: grid; gap: 7px; } #aam-sight .plan:not(.old) .done { color: var(--ink); font-size: 14.5px; }
+#aam-sight .plan:not(.old) .hw { gap: 10px; }
+#aam-sight .plan:not(.old) .hw li, #aam-sight .plan:not(.old) .hw li:last-child { border: 1px solid #dbe3ea; border-radius: 18px; background: #fff; padding: 6px 14px 6px 10px; gap: 0 12px; } #aam-sight .plan:not(.old) .hw li.nxt { border-color: #dba93f; box-shadow: 0 0 0 1px #dba93f, 0 10px 26px -12px rgba(190, 140, 30, .5); } #aam-sight .plan:not(.old) .hw li.ok { background: #fdf9ee; border-color: #f0e2bd; }
+#aam-sight .plan:not(.old) .hw label { align-items: center; gap: 13px; padding: 8px 2px; font: 600 16.5px/1.3 var(--body); }
+#aam-sight .plan:not(.old) .hw input { -webkit-appearance: none; appearance: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #c3ced8; background: #fff center/22px no-repeat; display: grid; place-items: center; cursor: pointer; }
+#aam-sight .plan:not(.old) .hw input::before { content: attr(data-n); font: 700 17px/1 var(--display); color: var(--ink); } #aam-sight .plan:not(.old) .hw .nxt input { border-color: #15181d; background-color: #15181d; } #aam-sight .plan:not(.old) .hw .nxt input::before { color: #fff; }
+#aam-sight .plan:not(.old) .hw input:checked { border-color: transparent; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.200 8.600l3.200 3.200 6.400-7.200' fill='none' stroke='%232b1f06' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(150deg, #f6e0a4, #d9ab49); background-size: 22px, cover; background-position: center; background-repeat: no-repeat; border: 0; } #aam-sight .plan:not(.old) .hw input:checked::before { content: ""; }
+#aam-sight .plan:not(.old) .hw input:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+#aam-sight .plan:not(.old) .hw input:checked + span > span:first-child { text-decoration: none; color: var(--ink); } #aam-sight .plan:not(.old) .hw .hm { font: 500 14px/1.4 var(--body); color: var(--muted); } #aam-sight .plan:not(.old) .hw .ok .hm { color: #7a5a12; } #aam-sight .plan:not(.old) .hw .hm.no { color: #8a3a06; font-weight: 600; }
+#aam-sight .plan:not(.old) .hw .pr { padding: 0 20px; font-size: 15px; border: 1.5px solid #15181d; background: #fff; color: #15181d; } #aam-sight .plan:not(.old) .hw .nxt .pr { border: 0; background: linear-gradient(#ecc468, #dca945); box-shadow: 0 6px 16px rgba(226, 181, 82, .3), inset 0 1px 0 rgba(255, 255, 255, .5); } #aam-sight .plan:not(.old) .hw .ok .pr { border-color: #dccb9d; background: none; }
+#aam-sight .plan:not(.old) .hw .aam-days { padding: 0 0 10px 55px; } #aam-sight .plan .pdf { justify-self: start; min-height: 44px; border: 0; background: none; padding: 0; color: var(--accent-text); font: 600 15px/1.2 var(--body); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; } #aam-sight .plan .pdf[hidden] { display: none; } #aam-sight .plan .pdf svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 480px) { #aam-sight .plan:not(.old) .hw li:not(.x) { gap: 0 8px; padding: 4px 10px 4px 9px; } #aam-sight .plan:not(.old) .hw label { gap: 11px; font-size: 16px; } #aam-sight .plan:not(.old) .hw .pr { padding: 0 15px; font-size: 14.5px; } #aam-sight .plan:not(.old) .hw .aam-days { padding: 0 0 8px 53px; } #aam-sight .plan:not(.old) .hw .nxt .pr { grid-column: 1 / -1; order: 3; justify-content: center; min-height: 50px; font-size: 17px; margin: 2px 0 8px; } #aam-sight .plan:not(.old) .hw .nxt label { grid-column: 1 / -1; } #aam-sight .plan:not(.old) .hw .nxt .how { order: 4; } }
 #aam-sight details.older > summary { cursor: pointer; color: var(--accent-text); font: 600 14px/1.4 var(--body); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 #aam-sight .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 #aam-sight .row .alt { min-height: 46px; }
@@ -567,7 +583,7 @@
     var ul = d.querySelector("ul"); p.items.slice(0, 3).forEach(function (it) { var li = document.createElement("li"), s = document.createElement("span"); s.textContent = it.t; li.appendChild(s); ul.appendChild(li); }); if (n > 3) { var m = document.createElement("li"); m.className = "m"; m.textContent = "and " + (n - 3) + " more"; ul.appendChild(m); }
     var env = d.querySelector(".env"), still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     env.onclick = function () { if (env.classList.contains("o")) return; env.classList.add("o"); d.querySelector(".tap").style.visibility = "hidden"; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} done(); track("aam_letter", { how: "open" }); setTimeout(function () { env.hidden = true; d.querySelector(".tap").hidden = true; var c = d.querySelector(".crd"); c.hidden = false; d.focus({ preventScroll: true }); }, still ? 0 : 1120); };
-    d.querySelector(".go").onclick = function () { track("aam_letter", { how: "homework" }); d.close(); if ($("dr-hw").hidden) drawer("hw"); var h = $("dr-hw"); if (h) h.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); };
+    d.querySelector(".go").onclick = function () { track("aam_letter", { how: "homework" }); d.close(); deck.moved = false; drawNext(); var h = $("next"); if (h) { h.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); var b1 = h.querySelector(".cur .dsb"); if (b1) b1.focus({ preventScroll: true }); } };      // 30 Dec 2026: straight to the first one to do, not to a list
     d.querySelector(".no").onclick = function () { track("aam_letter", { how: "later" }); d.close(); };
     d.addEventListener("close", function () { done(); letter.on = false; d.remove(); }); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); d.tabIndex = -1; d.focus({ preventScroll: true });
   }
@@ -583,16 +599,17 @@
     var box = document.createElement("div"); box.className = "plan" + (old ? " old" : "");
     var head = document.createElement("div"); head.className = "ph";
     var t = document.createElement("b"); t.textContent = p.title || "Practice planner"; head.appendChild(t);
-    var meta = document.createElement("span"); meta.textContent = fmtDate(p.date) + (p.teacher ? " · from " + p.teacher : ""); head.appendChild(meta);
+    var meta = document.createElement("span"); meta.className = "fr"; meta.textContent = old ? fmtDate(p.date) + (p.teacher ? " · from " + p.teacher : "") : p.auto || p.sample ? fmtDate(p.date) : "From " + (p.teacher || "Alex") + ", after your " + shortDate(p.date) + " lesson"; head.appendChild(meta);
     if (!p.seen) { var nw = document.createElement("span"); nw.className = "new"; nw.textContent = "New"; head.appendChild(nw); }
     box.appendChild(head);
     var items = p.items || [], done = document.createElement("span"); done.className = "done";
-    var count = function () { var n = items.filter(function (x) { return hwNow(x).done; }).length; done.textContent = items.length ? (n === items.length ? "All done today" : n + " of " + items.length + " done today") : ""; };
+    var count = function () { var n = items.filter(function (x) { return hwNow(x).done; }).length; done.textContent = items.length ? (n === items.length ? "All done today" : n + " of " + items.length + " done today") : ""; [].forEach.call(segs.children, function (s, k) { s.className = k < n ? "ok" : ""; }); }, segs = document.createElement("div"), nxt = false;
+    if (items.length && !old) { var prog = document.createElement("div"); prog.className = "prog"; segs.className = "segs"; segs.setAttribute("aria-hidden", "true"); items.forEach(function () { segs.appendChild(document.createElement("i")); }); prog.appendChild(done); prog.appendChild(segs); box.appendChild(prog); }
     if (items.length) {
       var ul = document.createElement("ul"); ul.className = "hw";
       items.forEach(function (raw, i) {
         var it = hwNow(raw), H0 = window.AAM_ACCT && window.AAM_ACCT.hw, dl = !!(H0 && H0.daily && H0.daily(raw)), li = document.createElement("li"), lab = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
-        cb.type = "checkbox"; cb.checked = !!it.done; sp.textContent = it.t;
+        cb.type = "checkbox"; cb.checked = !!it.done; cb.setAttribute("data-n", i + 1); sp.textContent = it.t; if (it.done) li.className = "ok";
         var HW = window.AAM_ACCT && window.AAM_ACCT.hw;
         cb.onchange = function () {
           if (cb.checked && HW && !HW.may(it, dl ? hwDay(p, i) : hwSecs(p, i)) && !(HW.passed ? HW.passed(raw) : (it.best || 0) >= HW.pass(it))) {      // 23 Dec 2026: a line is done by playing it, not by ticking it (the rules are in account/header.js)
@@ -606,6 +623,7 @@
         li.appendChild(lab);
         var ls = old && it.moved ? [] : hwLinks(p, i, it);      // a line that moved is practiced from the new planner, where it counts
         if (ls.length) {
+          if (!old && !nxt && !it.done) { nxt = true; li.className = "nxt"; }      // the first one still to do has the solid button
           var b = document.createElement(ls.length > 1 ? "button" : "a"), go = function (n) { track("aam_hw_practice", { how: (it.go || {}).to || "choose", pick: n }); };
           b.className = "pr" + (s >= 60 ? " again" : ""); b.textContent = "Practice"; b.setAttribute("aria-label", "Practice: " + it.t);
           if (ls.length === 1) { b.href = ls[0][1]; b.onclick = function () { go(0); }; }
@@ -622,12 +640,12 @@
       box.appendChild(ul);
     }
     var row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px";
-    var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "go"; open.textContent = "Open planner (PDF)"; open.style.flex = "1 1 200px";
+    var open = document.createElement("button"); open.type = "button"; open.className = old ? "alt" : "pdf"; open.innerHTML = old ? "" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>'; open.appendChild(document.createTextNode("Open planner (PDF)")); if (old) open.style.flex = "1 1 200px";
     if (p.sample || !p.path) open.hidden = true;      // the plan of the level test has no PDF
     open.onclick = function () {
       openPdf(p);
     };
-    row.appendChild(open); count(); row.appendChild(done); box.appendChild(row);
+    row.appendChild(open); count(); if (old) row.appendChild(done); if (!open.hidden || old) box.appendChild(row);
     return box;
   }
   function drawPlans() {
