@@ -2,7 +2,7 @@
 // three cards later in another form, three right in a row a step up, two misses in a row a step down, one sentence at the end, kept by day, and nothing of it
 // in a released copy or in ear training.   NODE_PATH=<playwright> node tools/check_mix.js [--shots dir] [--file <copy of cards.html>]
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
-const fi = process.argv.indexOf("--file"), html = fs.readFileSync(fi > 0 ? process.argv[fi + 1] : path.join(__dirname, "..", "theory", "cards.html"), "utf8"), si = process.argv.indexOf("--shots"), SHOTS = si > 0 ? process.argv[si + 1] : "";
+const fi = process.argv.indexOf("--file"), html = fs.readFileSync(fi > 0 ? process.argv[fi + 1] : path.join(__dirname, "..", "theory", "cards.html"), "utf8").replace("var GUIDE = true, GN", "var GUIDE = false, GN"), si = process.argv.indexOf("--shots"), SHOTS = si > 0 ? process.argv[si + 1] : "";
 let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((c ? "ok   " : "FAIL ") + m); };
 (async () => {
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });

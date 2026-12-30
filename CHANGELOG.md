@@ -8,6 +8,12 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Changed
 
+### Fixed
+
+## v1.28 · 2026-12-30
+
+### Changed
+
 - Player: opens much sooner on slow internet.
 - Player: every setting is a picture of what you get, with a tuning gauge and a marking example you can try.
 - Player: the speaker opens a volume slider, the count-in and speed-up are in the metronome, and you can type the tempo.

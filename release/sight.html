@@ -132,6 +132,10 @@
 @media (prefers-reduced-motion: no-preference) { #aam-sight dialog.h-sheet[open] { animation: hkup .28s cubic-bezier(.32, .72, 0, 1); } @keyframes hkup { from { transform: translateY(32px); opacity: 0; } } }
 #aam-sight .h-inst[hidden] { display: none; } @media (max-width: 759px) { #aam-sight .hi.top { align-items: center; } #aam-sight .hi.top h1 { line-height: 1.15 !important; } }
 @media (max-width: 350px) { #aam-sight .h-t { padding-inline: 7px 5px; gap: 7px; font-size: 13px; } #aam-sight .h-g { width: 30px; height: 30px; } }
+#aam-sight .gd-say { display: grid; gap: 6px; text-align: left; } #aam-sight .gd-say label { font: 600 14.5px/1.3 var(--body); } #aam-sight .gd-say div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #aam-sight .gd-say input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #b9cbd9; border-radius: 14px; background: #fff; color: var(--ink); font: 400 16px/1.3 var(--body); margin: 0; } #aam-sight .gd-say input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; } #aam-sight .gd-say .h-go { background: #fff; min-width: 72px; }
+/* the question fits one phone screen with the tabs and a homework line above it (30 Dec 2026, Alex: "Can we make this fit perfectly on the phone") */
+#aam-sight .gd.h-ask { gap: 10px; } #aam-sight .gd.h-ask > p { margin: -8px 0 0; } #aam-sight .h-grid.ask8 .h-t { min-height: 57px; padding-block: 5px; } @media (max-width: 759px) and (max-height: 640px) { #aam-sight .h-grid.ask8 { gap: 6px 8px; } #aam-sight .h-grid.ask8 .h-t { min-height: 44px; font-size: 13.5px; line-height: 1.18; } #aam-sight .h-grid.ask8 .h-g { width: 31px; height: 31px; border-radius: 10px; } #aam-sight .gd.h-ask { gap: 7px; } #aam-sight .gd-say { gap: 4px; } #aam-sight .gd-say input, #aam-sight .gd-say .h-go { min-height: 44px; } }
+@media (max-width: 759px) and (max-height: 560px) { #aam-sight .gd.h-ask > p { display: none; } }
 /* END HOME KIT */
 #aam-sight .hello { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #aam-sight .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #fdeee3; color: #8a3a06; border-radius: 999px; padding: 6px 11px; font: 700 14px/1 var(--body); white-space: nowrap; }
@@ -172,11 +176,12 @@
     <dialog class="h-sheet" data-r="set" aria-label="Your instrument"><h2>Your instrument</h2><p>It changes in every app.</p><div data-r="inst"></div><button class="link" type="button" data-r="rewarm" style="justify-self:start;min-height:44px">Find my level again</button><button class="h-done" type="button" data-r="set-x">Done</button></dialog>
     <div class="h-ask" data-r="ask" hidden><h2>Which instrument do you play?</h2><p data-r="ask-p"></p><div data-r="ask-inst"></div></div>
     <div class="h-day" data-r="first" hidden><div><h2>Find your reading level</h2><p>Three short lines, about a minute. Your browser will ask for the microphone. Nothing is recorded.</p></div><button class="h-go" type="button" data-r="warm" aria-label="Find my level">Start</button><button class="h-alt" type="button" data-r="know">I know my level</button></div>
+    <div class="h-ask gd" data-r="gd" hidden></div>
     <div data-r="pick" style="display:grid;gap:8px">
-      <div class="h-day" data-r="todaybox"><div><h2>Today's line</h2><p data-r="today-s"></p></div><button class="h-go" type="button" data-r="lotd" aria-label="Start today's line">Start</button><div class="h-wk" data-r="week" role="img"></div></div>
+      <div class="h-day" data-r="todaybox"><div><h2 data-r="today-h">Today's line</h2><p data-r="today-s"></p></div><button class="h-go" type="button" data-r="lotd" aria-label="Start today's line">Start</button><button class="h-alt" type="button" data-r="gd-today" hidden>Just give me today's line</button><div class="h-wk" data-r="week" role="img"></div></div>
       <div class="h-lvl"><div class="h-row"><span class="h-n" data-r="lv-n" aria-hidden="true"></span><div><h2 data-r="lv-name"></h2><p data-r="lv-book"></p></div><button class="h-go q" type="button" data-r="start">Play</button></div>
         <div class="h-bar" data-r="lv-bar" role="img"></div><button class="h-more" type="button" data-r="more" aria-expanded="false"><span data-r="more-t"></span><i class="cv" aria-hidden="true"></i></button>
-        <div class="h-in" data-r="more-in" hidden><div class="step"><button type="button" data-r="lv-down" aria-label="Level down">−</button><div class="mid"><b data-r="step-n"></b><span data-r="lv-mine"></span></div><button type="button" data-r="lv-up" aria-label="Level up">+</button></div><div class="sample"><div data-r="sample"></div><span data-r="sample-cap"></span></div></div></div>
+        <div class="h-in" data-r="gd-in" hidden></div><div class="h-in" data-r="more-in" hidden><div class="step"><button type="button" data-r="lv-down" aria-label="Level down">−</button><div class="mid"><b data-r="step-n"></b><span data-r="lv-mine"></span></div><button type="button" data-r="lv-up" aria-label="Level up">+</button></div><div class="sample"><div data-r="sample"></div><span data-r="sample-cap"></span></div></div></div>
       <div class="h-grid eight" data-r="secs"></div>
     </div>
     <div data-r="sec" hidden style="display:grid;gap:8px"></div>
@@ -240,7 +245,7 @@
 </div>
 <script>
 (function () {
-  var SIGHT_VERSION = "v1.27 · 2026-12-30 07:07 UTC (after 05a94be)";
+  var SIGHT_VERSION = "v1.28 · 2026-12-30 19:43 UTC (after 839e829)";
   var root = document.getElementById("aam-sight"); if (!root || root.__on) return; root.__on = true;
   var $ = function (r) { return root.querySelector('[data-r="' + r + '"]'); };
   /* LEVELS: written by tools/build_sight.py */
@@ -295,7 +300,7 @@
   function keep() { save.t = Date.now(); try { localStorage.setItem("aam-sight", JSON.stringify(save)); } catch (e) {} if (window.__aamAcctPush) window.__aamAcctPush(); }
   var today = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   var levels = function () { return LEVELS[INST[save.inst].set]; };
-  var lvIdx = function () { var n = levels().length, i = save.level[INST[save.inst].set] || 0; return Math.max(0, Math.min(n - 1, i)); };
+  var lvIdx = function () { var n = levels().length, r = onRoad && road(), i = r ? r.R[r.at] : save.level[INST[save.inst].set] || 0; return Math.max(0, Math.min(n - 1, i)); };
   var histKey = function () { return INST[save.inst].set + "|" + lvIdx(); };
 
   // ---------------------------------------------------------------- a line of music from a level
@@ -801,14 +806,58 @@
   var showPick = false, sampleKey = "", linkBars = 0, warm = { on: false, k: 0, li: 1, scores: [] };
   var shortNew = function (lv) { return lv.name.replace(/^New notes: /, "New: ").replace(/ · /g, ", "); };
   var PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l13 7-13 7z" fill="#fff"/></svg>', openSec = 0, moreOn = false;
+  // ================================================================= THE QUESTION (30 Dec 2026, Alex: "The ear training and sight reading should ask the same question as the theory - what is hard right now"). TEST COPY until he says ship.
+  // A road is the reading levels that train one thing, in order. Lines are read there without touching the student's own reading level. Two good first tries (85% or more): the next step. Two under 50%: a step back.
+  // Kept: save.road[set] = { id, at, ok, bad }
+  var ROADON = true, onRoad = false, asking = false, roadWant = "", roadOpen = false;
+  var SG = function (x) { return '<svg viewBox="0 0 24 24">' + x + "</svg>"; }, SD = function (x, y) { return '<ellipse class="f" cx="' + x + '" cy="' + y + '" rx="3.1" ry="2.35" transform="rotate(-18 ' + x + " " + y + ')"/>'; };
+  var ROADS = [
+    { id: "notes", b: "Reading the notes", g: SG('<path class="d" d="M2 6h20M2 12h20M2 18h20"/>' + SD(6.5, 18) + SD(12, 12) + SD(17.5, 6)), has: function (l) { return !!(l.new && l.new.length); }, re: /\bnotes?\b|ledger|\blines?\b|spaces?|letter|high|low/ },
+    { id: "rhythm", b: "Rhythms", g: SG('<path d="M8.300 17.500V6l11-2v11.500"/><path class="f" d="M7.400 5.200l12.800-2.300v3.500L7.400 8.700z"/>' + SD(5.6, 18) + SD(16.6, 16)), has: /rests?$|dotted|eighth|triplet|sixteenth|every rhythm/i, re: /rh?yth|rythm|count|beat|eighth|quarter|sixteenth|triplet|dotted|rest|syncop/ },
+    { id: "meter", b: "6/8, 3/4 and cut time", g: "6/8", has: /\d\/\d|cut time|time signature/i, re: /6.?8|3.?4|2.?4|cut time|meter|time sig/ },
+    { id: "keys", b: "Sharps, flats and keys", g: SG('<path d="M9 3.500v17M15 2.500v17M5 9.500l14-2.600M5 16.500l14-2.600"/>'), has: /the key of|(sharp|flat) keys|every major key/i, re: /sharp|flat|natural|accidental|\bkeys?\b|signature|major/ },
+    { id: "minor", b: "Minor keys", g: "m", has: /minor/i, re: /minor/ },
+    { id: "jumps", b: "Big jumps", g: SG('<path d="M5.500 14C7 5 15 3 18 7"/>' + SD(5.5, 18) + SD(18.5, 10)), has: /skips|leaps|high/i, re: /jump|leap|skip|interval|octave/ },
+    { id: "pace", b: "Keeping up", g: SG('<path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 13l3.500-3.500M9.500 2.500h5"/>'), has: /speed round|faster|beat yourself/i, re: /speed|fast|slow|keep up|keeping|behind|stop|lost|tempo/ }];
+  var roadSteps = function (id) { var r = ROADS.filter(function (x) { return x.id === id; })[0]; return !r ? [] : levels().map(function (l, i) { return i; }).filter(function (i) { var l = levels()[i]; return typeof r.has === "function" ? r.has(l) : r.has.test(l.name); }); };
+  function road() { var s = ROADON && save.road && save.road[INST[save.inst].set], R = s && roadSteps(s.id); return R && R.length ? { s: s, id: s.id, b: ROADS.filter(function (x) { return x.id === s.id; })[0].b, R: R, at: Math.min(s.at, R.length - 1) } : null; }
+  function roadSet(id, at) { save.road = save.road || {}; save.road[INST[save.inst].set] = { id: id, at: at, ok: 0, bad: 0 }; keep(); }
+  function roadPick(id) {                                 // where to start: the last step at or below their reading level, less one: the first line should be a win. No level yet: three short lines find it
+    asking = false; track("aam_guide_start", { app: "sight", inst: save.inst, road: id }); if (!save.placed && !save.total) { roadWant = id; return startWarm(); }
+    roadSet(id, roadStart(id)); roadOpen = false; drawSetup(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
+  }
+  function roadOk(id) { var R = roadSteps(id), was = onRoad, l; onRoad = false; l = lvIdx(); onRoad = was; return R.length > 1 && R[0] <= l + 10; }      // a topic that only starts far above their reading waits: minor keys come at Level 28
+  function roadStart(id) { onRoad = false; var R = roadSteps(id), l = lvIdx(), at = 0; R.forEach(function (x, i) { if (x <= l) at = i; }); return Math.max(0, at - 1); }
+  function roadPlay() { onRoad = true; audio(); linkBars = 0; show("read"); newLine(); }
+  function roadAsk(line) {
+    var b = $("gd"), g = document.createElement("div"), cur = road(); b.innerHTML = '<p data-c="gd-line"></p>'; b.firstChild.textContent = line || (save.placed || save.total ? "Pick one. You start with a line you can read." : "Pick one. Three short lines find your starting spot."); g.className = "h-grid ask8"; b.appendChild(g);
+    var tile = function (id, pic, t, on) { var o = document.createElement("button"); o.type = "button"; o.className = "h-t" + (cur && cur.id === id ? " now" : ""); o.setAttribute("data-road", id); o.innerHTML = '<span class="h-g" aria-hidden="true">' + (pic.charAt(0) === "<" ? pic : '<b style="font:700 ' + (pic.length > 1 ? 13 : 20) + 'px/1 var(--display)">' + pic + "</b>") + "</span><span></span>"; o.lastChild.textContent = t; o.onclick = on; g.appendChild(o); };
+    ROADS.forEach(function (r) { if (roadOk(r.id)) tile(r.id, r.g, r.b, function () { roadPick(r.id); }); }); tile("test", "?", "I'm not sure, test me", function () { asking = false; roadWant = ""; startWarm(); });
+    var f = document.createElement("form"); f.className = "gd-say"; f.innerHTML = '<label for="gd-in-s">Or say it in your own words</label><div><input id="gd-in-s" type="text" maxlength="90" autocomplete="off" placeholder="I lose my place when it jumps"><button class="h-go q" type="submit">Go</button></div>'; b.appendChild(f);
+    f.onsubmit = function (e) { e.preventDefault(); var t = " " + $("gd").querySelector("input").value.toLowerCase().trim() + " ", hit = ["meter", "minor", "jumps", "rhythm", "keys", "pace", "notes"].filter(function (id) { return roadOk(id) && ROADS.filter(function (r) { return r.id === id; })[0].re.test(t); }); track("aam_guide_words", { app: "sight", hit: hit[0] || "none" }); if (t.trim()) { if (hit.length) roadPick(hit[0]); else b.querySelector("p").textContent = "I didn't catch that one. Which of these is closest?"; } };
+  }
+  function roadAdvise(score) {                            // after a first try at the level tempo
+    var r = road(), s = r && r.s, n = r && r.R.length; if (!s) return; if (score >= 85) { s.ok = (s.ok || 0) + 1; s.bad = 0; } else if (score < 50) { s.bad = (s.bad || 0) + 1; s.ok = 0; } else { s.bad = 0; }
+    var step = function (i) { return shortNew(levels()[r.R[i]]); }, home = function () { $("back").onclick(); };
+    keep(); if (s.ok >= 2 && r.at < n - 1) { s.at = r.at + 1; setTimeout(keep, 0); s.ok = 0; track("aam_guide_step", { app: "sight", road: r.id, step: s.at + 1 }); cele("You've got it. Next: " + step(s.at), "Step " + (s.at + 1) + " of " + n + " in " + r.b.charAt(0).toLowerCase() + r.b.slice(1) + ".", [["Done for today", home], ["Next line", function () { newLine(); }]], starsHtml(3, 30)); }
+    else if (s.ok >= 2) { s.done = 1; cele("You finished this road", "Every step of " + r.b.charAt(0).toLowerCase() + r.b.slice(1) + ".", [["Done for today", home], ["Pick the next one", function () { home(); asking = true; drawSetup(); }]], starsHtml(3, 30)); }
+    else if (s.bad >= 2 && r.at > 0) { s.at = r.at - 1; s.bad = 0; setTimeout(keep, 0); cele("One step back first", "It makes this one easier: " + step(s.at) + ".", [["Done for today", home], ["Next line", function () { newLine(); }]]); }
+  }
+  function drawRoad() {                                   // the home screen with a road, or with the question
+    var r = road(), t = save.days[today()] || 0; $("gd-today").hidden = !!r; $("gd-in").hidden = !r || !roadOpen; if (!r) { $("today-h").textContent = "What feels hard?"; $("today-s").textContent = "Tell me, and I'll lead you step by step."; $("lotd").textContent = "Start"; $("lotd").setAttribute("aria-label", "Say what feels hard"); $("lotd").classList.remove("q"); $("start").classList.add("q"); return; }
+    var l = levels()[r.R[r.at]], n = r.R.length; $("today-h").textContent = "Today's lesson"; $("today-s").textContent = r.b + (t ? ". " + t + (t === 1 ? " line" : " lines") + " read today." : ", a few short lines."); $("lotd").setAttribute("aria-label", "Start today's lesson");
+    $("lv-n").textContent = r.at + 1; $("lv-name").textContent = shortNew(l); $("lv-book").textContent = r.b; $("start").textContent = "Change"; $("start").setAttribute("aria-label", "Work on something else"); $("start").classList.add("q");
+    $("lv-bar").innerHTML = r.R.map(function (x, i) { return '<i class="' + (i < r.at || r.s.done ? "on" : "") + '"></i>'; }).join(""); $("lv-bar").setAttribute("aria-label", r.at + " of " + n + " steps done"); $("more-t").textContent = "Step " + (r.at + 1) + " of " + n; $("more").setAttribute("aria-expanded", String(roadOpen)); $("more-in").hidden = true;
+    var box = $("gd-in"); box.innerHTML = ""; if (roadOpen) r.R.forEach(function (x, i) { var o = document.createElement("button"); o.type = "button"; o.className = "h-item" + (i === r.at ? " now" : ""); o.setAttribute("data-step", i + 1); o.innerHTML = '<span class="h-n" aria-hidden="true">' + (i + 1) + '</span><span><b></b><small></small></span><span class="pl" aria-hidden="true">' + PLAY + "</span>"; o.querySelector("b").textContent = shortNew(levels()[x]); o.querySelector("small").textContent = i === r.at ? "You are here" : i < r.at ? "Done" : "Level " + (x + 1); o.onclick = function () { roadSet(r.id, i); roadPlay(); }; box.appendChild(o); });
+  }
   // the home screen (29 Dec 2026): the same four parts as Theory and Ear training (site/home-kit.css). A section opens its ten levels, like a topic opens its decks
   function drawSetup() {
     instKnown = MYINST.sync(save, instKnown || !!(save.placed || save.total), fitsHere); if (!INST[save.inst]) save.inst = "alto";
     MYINST.tiles($("inst"), save.inst, fitsHere, function (id) { MYINST.put(id, save); keep(); MYINST.sheet($("set"), false); drawSetup(); });
     var ask = !instKnown, mine0 = MYINST.get(); $("ask").hidden = !ask; if (ask) { $("ask-p").textContent = mine0 ? "Sight-reading isn't ready for " + MYINST.name(mine0).toLowerCase() + " yet. Pick another to try it." : "Asked once. Every app here will know it."; MYINST.tiles($("ask-inst"), "", fitsHere, function (id) { instKnown = true; if (mine0) save.inst = id; else MYINST.put(id, save); keep(); drawSetup(); }); }
-    var ls = levels(), i = lvIdx(), lv = ls[i], fresh = !save.placed && !save.total && !showPick, g = Math.min(3, goodRun()), last = i === ls.length - 1; if (fresh) openSec = 0;
+    onRoad = false; var ls = levels(), i = lvIdx(), lv = ls[i], fresh = !ROADON && !save.placed && !save.total && !showPick, g = Math.min(3, goodRun()), last = i === ls.length - 1; if (fresh) openSec = 0;
     MYINST.line($("chip"), save.inst); $("rewarm").hidden = fresh; $("chip").hidden = ask;
-    $("first").hidden = !fresh || ask; $("pick").hidden = fresh || !!openSec; $("sec").hidden = !openSec; $("all").hidden = !openSec; $("h1").textContent = openSec ? ls[secStart(openSec)].sectionName : "Sight-reading";
+    $("first").hidden = !fresh || ask; $("pick").hidden = fresh || !!openSec; $("sec").hidden = !openSec; $("all").hidden = !openSec; $("h1").textContent = openSec ? ls[secStart(openSec)].sectionName : asking && !ask ? "What feels hard right now?" : "Sight-reading"; if (ROADON && ask) $("pick").hidden = true; $("gd").hidden = !asking || ask; if (asking) $("chip").hidden = true; $("acct").style.display = asking && !ask ? "none" : ""; if (asking && !ask) { $("pick").hidden = true; $("all").hidden = false; $("all").lastChild.nodeValue = "Back"; return roadAsk(); } $("all").lastChild.nodeValue = "All sections"; $("start").textContent = "Play";
     if (openSec) return drawSec(ls, i);
     $("lv-n").textContent = i + 1; $("lv-name").textContent = "Reading Level " + (i + 1); $("lv-book").textContent = shortNew(lv); $("start").setAttribute("aria-label", "Play: Level " + (i + 1));
     $("lv-bar").innerHTML = [0, 1, 2].map(function (k) { return '<i class="' + (k < g ? "on" : "") + '"></i>'; }).join(""); $("lv-bar").setAttribute("aria-label", g + " of 3 good lines"); $("more-t").textContent = last ? "The top level" : g + " of 3 good lines for Level " + (i + 2); $("more").setAttribute("aria-expanded", String(moreOn)); $("more-in").hidden = !moreOn;
@@ -816,15 +865,15 @@
     var mine = [], st = starsAt(histKey()), b = save.best[histKey()]; if (st) mine.push(st + " of 9 stars"); if (b != null) mine.push("best " + b + "%"); $("lv-mine").textContent = mine.join(", ") || "No stars here yet";
     var box = $("secs"), n = ls[ls.length - 1].section || 1; box.innerHTML = ""; box.className = "h-grid" + (n > 6 ? " eight" : "");
     for (var s = 1; s <= n; s++) (function (s) { var o = document.createElement("button"), at = lv.section === s; o.type = "button"; o.className = "h-t" + (at ? " now" : ""); o.innerHTML = '<span class="h-g" aria-hidden="true">' + s + "</span><span></span>"; o.lastChild.textContent = ls[secStart(s)].sectionName; o.setAttribute("aria-label", "Section " + s + ": " + ls[secStart(s)].sectionName + (at ? ", you are here" : "")); o.setAttribute("data-sec", s); o.onclick = function () { openSec = s; drawSetup(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); }; box.appendChild(o); })(s);
-    if (!fresh && moreOn) drawSample();
-    drawDay();
+    if (!fresh && moreOn && !road()) drawSample();
+    drawDay(); if (ROADON) drawRoad();
   }
   function drawSec(ls, at) {                              // one section: its levels, each with its stars. A tap starts reading there
     var box = $("sec"), set = INST[save.inst].set; box.innerHTML = ""; ls.forEach(function (l, i) { if (l.section !== openSec) return; var o = document.createElement("button"), st = starsAt(set + "|" + i), b = save.best[set + "|" + i];
       o.type = "button"; o.className = "h-item" + (i === at ? " now" : ""); o.setAttribute("data-lv", i + 1); o.innerHTML = '<span class="h-n" aria-hidden="true">' + (i + 1) + '</span><span><b></b><small></small></span><span class="pl" aria-hidden="true">' + PLAY + "</span>"; o.querySelector("b").textContent = shortNew(l); o.querySelector("small").textContent = (i === at ? "You are here. " : "") + (st ? st + " of 9 stars" + (b != null ? ", best " + b + "%" : "") : b != null ? "Best " + b + "%" : "New"); o.setAttribute("aria-label", "Level " + (i + 1) + ": " + shortNew(l) + ". Play");
-      o.onclick = function () { setLevel(i); $("start").onclick(); }; box.appendChild(o); });
+      o.onclick = function () { setLevel(i); play(); }; box.appendChild(o); });
   }
-  $("chip").onclick = function () { MYINST.sheet($("set"), true); }; $("set-x").onclick = function () { MYINST.sheet($("set"), false); }; $("more").onclick = function () { moreOn = !moreOn; drawSetup(); }; $("all").onclick = function () { openSec = 0; drawSetup(); };
+  $("chip").onclick = function () { MYINST.sheet($("set"), true); }; $("set-x").onclick = function () { MYINST.sheet($("set"), false); }; $("more").onclick = function () { if (road()) roadOpen = !roadOpen; else moreOn = !moreOn; drawSetup(); }; $("all").onclick = function () { openSec = 0; asking = false; drawSetup(); };
   function drawSample() {                                 // a 4-bar sample near the middle of the level's band
     var k = save.inst + "|" + lvIdx(); if (k === sampleKey) return;
     if (!window.ABCJS) { setTimeout(drawSample, 200); return; }
@@ -839,15 +888,17 @@
   function secStart(sec) { var ls = levels(); for (var j = 0; j < ls.length; j++) if (ls[j].section === sec) return j; return 0; }
   function setLevel(i) { save.level[INST[save.inst].set] = Math.max(0, Math.min(levels().length - 1, i)); keep(); }
   function lotdNo() { var d = today() + "|" + INST[save.inst].set + "|" + lvIdx(), h = 2166136261; for (var j = 0; j < d.length; j++) { h ^= d.charCodeAt(j); h = Math.imul(h, 16777619); } return 100000 + ((h >>> 0) % 900000); }
-  $("start").onclick = function () { audio(); linkBars = 0; show("read"); newLine(); };
-  $("lotd").onclick = function () { audio(); linkBars = 0; show("read"); newLine(lotdNo()); };
+  function play() { onRoad = false; audio(); linkBars = 0; show("read"); newLine(); }
+  $("start").onclick = function () { if (road()) { asking = true; return drawSetup(); } play(); };
+  $("gd-today").onclick = function () { onRoad = false; audio(); linkBars = 0; show("read"); newLine(lotdNo()); };
+  $("lotd").onclick = function () { if (!ROADON) return $("gd-today").onclick(); var r = road(); if (r && !r.s.done) return roadPlay(); asking = true; drawSetup(); if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); };
   $("warm").onclick = $("rewarm").onclick = function () { startWarm(); };
   $("know").onclick = function () { showPick = true; save.placed = true; keep(); drawSetup(); };
   $("back").onclick = function () { stopTake(true); stopHear(); ear.stop(); warm.on = false; show("setup"); drawSetup(); };
   function show(v) { $("setup").hidden = v !== "setup"; $("read").hidden = v !== "read"; $("setup").style.display = v === "setup" ? "grid" : "none"; $("read").style.display = v === "read" ? "grid" : "none"; if (v === "read") window.scrollTo && root.scrollIntoView && root.getBoundingClientRect().top < 0 && root.scrollIntoView(); }
 
   // ---------------------------------------------------------------- the warm-up: three short lines that climb until the score drops
-  function startWarm() { warm = { on: true, k: 0, li: Math.min(2, levels().length - 1), scores: [] }; save.mic = true; keep(); audio(); linkBars = 0; show("read"); newLine(); track("aam_sight_warmup", { instrument: save.inst }); }
+  function startWarm() { onRoad = false; warm = { on: true, k: 0, li: Math.min(2, levels().length - 1), scores: [] }; save.mic = true; keep(); audio(); linkBars = 0; show("read"); newLine(); track("aam_sight_warmup", { instrument: save.inst }); }
   function warmDone(score) {
     warm.scores.push([warm.li, score]);
     var n = levels().length, next = score >= 85 ? Math.min(n - 1, warm.li * 2 + 12) : score >= 70 ? Math.min(n - 1, warm.li + 3) : -1;   // Level 3, then 17, then 45: a strong reader climbs fast
@@ -858,6 +909,7 @@
     }
     var placed = 0; warm.scores.forEach(function (x) { if (x[1] >= 70) placed = Math.max(placed, x[0]); });
     var first = Math.max(0, placed - 1), was = !!save.placed || !!save.total; warm.on = false; save.placed = true; setLevel(first); keep();
+    if (roadWant) { var rw = roadWant; roadWant = ""; roadSet(rw, roadStart(rw)); var r0 = road(); if (r0) { cele("Start here: " + shortNew(levels()[r0.R[r0.at]]), "Step " + (r0.at + 1) + " of " + r0.R.length + " in " + r0.b.charAt(0).toLowerCase() + r0.b.slice(1) + ".", [["Start reading", function () { roadPlay(); }]]); $("rd-ring").hidden = true; track("aam_sight_placed", { instrument: save.inst, level: placed + 1 }); return; } }
     cele("You read at Level " + (placed + 1), first < placed ? "Your first line is Level " + (first + 1) + ", one step easier, so you start with a win. Three good lines in a row move you up." : "That's the place to start. Three good lines in a row move you up.",
       [["Start reading", function () { newLine(); }]]);
     var P = window.AAM_ACCT && window.AAM_ACCT.path && window.AAM_ACCT.path("sight", !was); if (P) { var row = $("cele").querySelector(".btns"); $("cele").insertBefore(P, row); row.querySelector("button").className = "alt"; }      // the other levels come next (27 Dec 2026)
@@ -920,7 +972,7 @@
     lineNo = n || 10000 + Math.floor(Math.random() * 90000); tries = 0; result = null;
     var li = warm.on ? warm.li : lvIdx();
     line = makeLine(save.inst, li, warm.on ? 4 : barsFor(li), lineNo);
-    $("rd-level").textContent = warm.on ? "Finding your level" : INST[save.inst].name + " · Level " + (li + 1); $("rd-sub").title = levels()[li].name;
+    $("rd-level").textContent = warm.on ? "Finding your level" : onRoad && road() ? road().b + " · Step " + (road().at + 1) : INST[save.inst].name + " · Level " + (li + 1); $("rd-sub").title = levels()[li].name;
     $("up").hidden = true; $("cele").hidden = true; $("copy").hidden = warm.on; $("tempo-box").hidden = warm.on; $("hear").hidden = warm.on; $("nomic-row").hidden = warm.on;
     drawNamesBtn(); drawLine(); drawTempo(); drawGoal(); drawDay(); idleUI();
     if (warm.on) $("rd-sub").textContent = "Warm-up line " + (warm.k + 1) + " of 3";
@@ -1053,7 +1105,7 @@
     var msg = $("msg"); msg.classList.add("big");
     msg.innerHTML = "<span>Score " + result.score + "%" + (cnt ? " " + starsHtml(stars, 20) : "") + " <span style=\"font:500 14px/1.45 var(--body);color:var(--muted)\">· " + right + " of " + result.n + " notes right · longest run " + run + (isBest ? " · <b style=\"color:#0b5c41\">new best</b>" : "") + (cnt ? "" : " · practice: no stars below the level tempo, but it counts for today") + "</span></span>";
     save.total++;
-    if (first) { dayAdd(); if (cnt) { var h = save.hist[k] = (save.hist[k] || []).concat([result.score]).slice(-12); advise(h); } }
+    if (first) { dayAdd(); if (cnt) { var h = save.hist[k] = (save.hist[k] || []).concat([result.score]).slice(-12); if (onRoad) roadAdvise(result.score); else advise(h); } }
     keep(); drawDay(); drawGoal();
     if (first) dayDone();
     try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round("sight", result.score); } catch (e) {}      // homework: a line read marks it
@@ -1489,7 +1541,7 @@
   // ---------------------------------------------------------------- start
   var q = {}; location.search.replace(/[?&]([a-z]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
   var cta = root.getAttribute("data-cta") || (window.AAM_SIGHT_CFG && window.AAM_SIGHT_CFG.cta); if (cta) $("cta").href = cta;
-  root.__sight = { mergeSave: mergeSave, acct: function () { return { signedIn: acctSignedIn(), mode: acct.mode, pulled: acct.pulled }; }, version: SIGHT_VERSION, helps: helps, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
+  root.__sight = { road: ROADON ? roadAdvise : null, mergeSave: mergeSave, acct: function () { return { signedIn: acctSignedIn(), mode: acct.mode, pulled: acct.pulled }; }, version: SIGHT_VERSION, helps: helps, make: makeLine, levels: LEVELS, difficulty: difficulty, bands: BANDS, tempoRange: tempoRange, line: function () { return line; }, result: function () { return result; }, ctx: function () { return ctx; }, micLive: function () { return ear.live(); } };
   if (q.i && INST[q.i] && q.n && /^\d{1,9}$/.test(q.n)) {                  // a link to one line (a teacher's assignment)
     save.inst = q.i; if (q.l) save.level[INST[q.i].set] = Math.max(0, Math.min(LEVELS[INST[q.i].set].length - 1, (+q.l || 1) - 1)); if (q.b === "4" || q.b === "8" || q.b === "16") linkBars = +q.b;   // a link keeps its length; an old 4-bar link still opens a 4-bar line
     save.placed = true;
