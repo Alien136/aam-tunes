@@ -11,6 +11,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 ### Changed
 
 - Scanner: chords, repeats and codas are read more reliably from a photographed page.
+- Scanner: a measure where several sharps, flats or naturals were missed is put right by itself.
 
 ### Fixed
 

@@ -5931,6 +5931,7 @@ var AAM_MINE = (function () {
   //  - a bar the scanner read as nothing but rests, where the AI reads notes that fill the bar: the AI's bar is used whole;
   //  - a bar where the AI is sure (3) of a wrong pitch, and its bar has the same notes and lengths as the scanner's except one or two notes a
   //    whole step or less away (a notehead put on the wrong line or space, often on ledger lines): those pitches are taken.
+  //    Three or more are taken only when no notehead moves and just the signs differ; a rest read as a note is made a rest again.
   // Anything bigger is left for the student, and the page names every bar the AI changed.
   // Which tuplets a scan missed (15 Dec 2026, Alex: "It's a triplet on beat 3 and 2 eighth notes on beat 4; the reader is seeing it as a 5-tuplet").
   // sols: the groupings that make a bar add up, each a list of [first item, 3 or 5, the notes' length]. The scanner gives no beams or note places,
@@ -5985,17 +5986,23 @@ var AAM_MINE = (function () {
       bar.it = made; return made.filter(function (o) { return !o.rest; }).length;
     }
     if (Math.abs(ptot - total) > 0.03 || sure < 3 || pr.length !== its.length) return 0;
-    var diff = [];
+    var diff = [], swap = null, onlySigns = true;
     for (var i = 0; i < its.length; i++) {
       var it = its[i], x = pr[i];
-      if (!!it.rest !== !!x.rest || Math.abs((it.d || 0) - x.d) > 0.02) return 0;
+      if (Math.abs((it.d || 0) - x.d) > 0.02) return 0;
+      // a printed rest the scanner read as a note, and nothing else in the bar but signs (Donna Lee bar 20, 31 Dec 2026: the first of two quarter rests came back as a D)
+      if (!it.rest && x.rest && kind === "rhythm" && !swap) { swap = it; continue; }
+      if (!!it.rest !== !!x.rest) return 0;
       if (it.rest || !(x.step in STEP)) continue;
       var m2 = 12 * (x.oct + 1) + STEP[x.step] + x.alt;
-      if (m2 !== it.midi) { if (Math.abs(m2 - it.midi) > 2) return 0; diff.push([it, x, m2]); }
+      if (m2 !== it.midi) { if (Math.abs(m2 - it.midi) > 2) return 0; diff.push([it, x, m2]); if (x.step !== it.step || x.oct !== it.oct) onlySigns = false; }
     }
-    if (!diff.length || diff.length > 2) return 0;
+    // More than two notes: only when every notehead stays where the scanner put it and just its sharp, flat or natural differs (31 Dec 2026: Donna Lee
+    // bar 13 and Fly Me bars 3 and 19 each missed three signs; the AI had them right and the student was left with the wrong notes).
+    if ((!diff.length && !swap) || (diff.length > 2 && !onlySigns) || (swap && !onlySigns)) return 0;
+    if (swap) { swap.rest = true; swap.ai = 1; ["midi", "step", "alt", "oct", "tie", "tied"].forEach(function (k) { delete swap[k]; }); }
     diff.forEach(function (d) { d[0].step = d[1].step; d[0].alt = d[1].alt; d[0].oct = d[1].oct; d[0].midi = d[2]; d[0].ai = 1; });
-    return diff.length;
+    return diff.length + (swap ? 1 : 0);
   };
   // ---- After a scan, without the AI (14 Dec 2026, Alex's Fly Me to the Moon: "we must have more options than this"):
   //  - a double bar the scanner saw stands, as well as the ones the AI read;
