@@ -818,7 +818,7 @@
       t.setAttribute("aria-label", "Homework: " + it.t + ". " + m.textContent); m.className = noted ? "nt" : ""; box.classList.toggle("lis", hwLis); box.classList.remove("two"); if (!noted && !g && !part && !it.done && p.scrollWidth > p.clientWidth + 1) box.classList.add("two");      // a long line takes both rows: the ring still tells the minutes
     }; show(); box.__show = show;
     if (o.dots) {                                          // a phone: the circles, and the list behind the dark one and the arrow at the end
-      var nb = it.done && nx >= 0, w0 = Math.min(innerWidth, 760) - (nb ? 96 : 0), room = Math.floor((w0 - 56) / 31), all = h.items.length <= room, c = hwCirc(h, i, o, all ? h.items.length : Math.max(3, room - 1)), nt = el("span", "nt2"); box.classList.add("dots", "full"); box.classList.toggle("few", h.items.length < 6); box.classList.toggle("nxt", nb); nt.setAttribute("role", "status"); c.all.forEach(function (x) { x.e.onclick = function () { hwPeek(i, x.k, o, box); }; x.e.setAttribute("data-k", x.k); x.e.setAttribute("aria-haspopup", "dialog"); x.e.setAttribute("aria-expanded", String(!!hwPk && hwPk.k === x.k)); box.insertBefore(x.e, t); }); if (c.more) box.insertBefore(c.more, t); box.insertBefore(nt, t);
+      var nb = it.done && nx >= 0, w0 = Math.min(innerWidth, 760) - (nb ? 96 : 0), room = o.tight ? Math.floor((w0 - o.tight - 16) / 27) : Math.floor((w0 - 56) / 31), all = h.items.length <= room, c = hwCirc(h, i, o, all ? h.items.length : Math.max(3, room - 1)), nt = el("span", "nt2"); box.classList.add("dots", "full"); box.classList.toggle("few", h.items.length < 6); box.classList.toggle("nxt", nb); nt.setAttribute("role", "status"); c.all.forEach(function (x) { x.e.onclick = function () { hwPeek(i, x.k, o, box); }; x.e.setAttribute("data-k", x.k); x.e.setAttribute("aria-haspopup", "dialog"); x.e.setAttribute("aria-expanded", String(!!hwPk && hwPk.k === x.k)); box.insertBefore(x.e, t); }); if (c.more) box.insertBefore(c.more, t); box.insertBefore(nt, t);
       box.__show = function () { show(); hwRing(c); hwUnder(o.under, i, o); var said = hwNoted.t > Date.now(); nt.textContent = said ? hwNoted.s : ""; nt.hidden = !said; }; box.__show();
     }
   }
@@ -943,8 +943,8 @@
     var tries = 0, wait = setInterval(function () {
       var root = document.getElementById(PAGE_TOOL === "sight" ? "aam-sight" : "aam-cards"); if (!root && ++tries < 60) return; clearInterval(wait); if (!root) return;
       var box = document.getElementById("aam-hw-app") || el("div"), at = -1; box.id = "aam-hw-app"; box.hidden = true; root.parentNode.insertBefore(box, root);
-      var put = function () { var h = hwGet(), k = at >= 0 && h && h.items[at] && (h.items[at].go || {}).app === PAGE_TOOL ? at : hwLine(PAGE_TOOL); at = k; hwBar(box, k); };
-      put(); window.addEventListener("aam-hw-change", put); hwList().then(put);
+      var put = function () { var h = hwGet(), k = at >= 0 && h && h.items[at] && (h.items[at].go || {}).app === PAGE_TOOL ? at : hwLine(PAGE_TOOL); at = k; var sl = root.__slot, fr = sl && root.classList.contains("fx"); if (fr) { box.hidden = true; hwBar(sl, k, { dots: true, slim: innerWidth < 760, tight: 98 }); } else { if (sl) { sl.hidden = true; sl.innerHTML = ""; } hwBar(box, k); } };
+      window.addEventListener("aam-hw-slot", put); window.addEventListener("resize", function () { var n = innerWidth < 760; if (n !== was) { was = n; put(); } }); var was = innerWidth < 760; put(); window.addEventListener("aam-hw-change", put); hwList().then(put);
     }, 250);
   }
 

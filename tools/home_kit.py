@@ -12,11 +12,16 @@ A, B = "/* HOME KIT */\n", "/* END HOME KIT */"
 JA, JB = "/* HOME KIT JS */\n", "  /* END HOME KIT JS */"
 read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
 src, js = read("site", "home-kit.css"), read("site", "home-kit.js")
+fcss, fjs = read("site", "frame-kit.css"), read("site", "frame-kit.js")
+FA, FB, FJA, FJB = "/* FRAME KIT */\n", "/* END FRAME KIT */", "/* FRAME KIT JS */\n", "  /* END FRAME KIT JS */"      # the frame of the apps: only in the pages that have its markers
 bad = 0
 for rel, box in PAGES.items():
     f = os.path.join(ROOT, rel); t = was = read(rel)
     head, css = src.split("*/", 1); i = t.index(A) + len(A); t = t[:i] + head + "*/" + css.replace("&", box) + t[t.index(B, i):]
     i = t.index(JA) + len(JA); t = t[:i] + js + t[t.index(JB, i):]
+    if FA in t:
+        head, css = fcss.split("*/", 1); i = t.index(FA) + len(FA); t = t[:i] + head + "*/" + css.replace("&", box) + t[t.index(FB, i):]
+        i = t.index(FJA) + len(FJA); t = t[:i] + fjs + t[t.index(FJB, i):]
     if t != was:
         bad += 1
         if "--check" not in sys.argv: open(f, "w", encoding="utf-8").write(t)

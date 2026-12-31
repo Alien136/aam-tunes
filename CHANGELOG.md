@@ -9,6 +9,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
 - Player: each homework line is a record with its own symbol, a gold ring for the week and a tick for today.
 - Player: on a phone, press a homework record to open its goal, its speeds and what is done today.
+- Theory and Ear training: the same frame as the player, with the question on top, the answers below and one big button.
+- Theory and Ear training: a home screen with one thing to start and a record for every skill.
+- Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
 
 ### Changed
