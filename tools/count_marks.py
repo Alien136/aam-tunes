@@ -154,8 +154,8 @@ class RightAnswers:
         if one.get("2nd ending"): W[one["2nd ending"]].append("e2"); W.get(one["2nd ending"] + 1, []).append("e2")
         return W
     def annotate(self, T, text, mode):
-        W = self.signs(text); num = next((v for k, s, i, v, *_ in self.marks if k == "metronome number"), "none"); title = next((w for k, w in HEAD[self.name] if k == "title"), "")
-        return "\n".join(["TITLE: " + title, "TEMPO: " + num] + ["%d | | %s | | " % (b, " ".join(W[b])) for b in sorted(W)])
+        W = self.signs(text); num = next((v for k, s, i, v, *_ in self.marks if k == "metronome number"), "none"); title, by = (next((w for k, w in HEAD[self.name] if k == x), "none") for x in ("title", "composer"))
+        return "\n".join(["TITLE: " + title, "COMPOSER: " + by, "TEMPO: " + num] + ["%d | | %s | | " % (b, " ".join(W[b])) for b in sorted(W)])
     def road_json(self, T, mode): return "no"
     def rests(self, ask):
         """The numbers over the long rests, line by line: as many on each line as the reader found there."""
@@ -179,7 +179,7 @@ PLAY = r"""
 const fs = require("fs"), { chromium } = require("playwright"), { wire, CODE } = require(process.argv[4] + "/tools/wire.js");
 (async () => { const jobs = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), out = [], b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1200, height: 1600 } }); await wire(ctx); const p = await ctx.newPage();
   for (const j of jobs) { await p.goto("https://alexattardmusic.com/play/?t=flute-beginner-ode-to-joy&c=" + encodeURIComponent(CODE) + "&player=test"); await p.waitForFunction(() => window.AAM_MINE && AAM_MINE.addText, null, { timeout: 30000 });
-    const r = await p.evaluate(async j => { try { const a = AAM_MINE.addText(j.xml, "count", { scan: true, inst: j.piano ? "piano" : "concert", chrom: 0 }), M = AAM_MINE.srcOf(a.slug); await AAM_MINE.kept(); const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug];
+    const r = await p.evaluate(async j => { try { const nm = (AAM_MINE.headOf ? AAM_MINE.headOf(j.xml).title : "") || "Scanned page", a = AAM_MINE.addText(j.xml, nm, { title: nm, scan: true, inst: j.piano ? "piano" : "concert", chrom: 0 }), M = AAM_MINE.srcOf(a.slug); await AAM_MINE.kept(); const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug];
       return { slug: a.slug, rh: t.sections[0].abc.rh, lh: t.sections[0].abc.lh || [], seq: t.seq || null, tempo: t.tempo || M.tempo || null, title: t.title, bars: M.bars.map(b => { const o = {}; ["ch", "rs", "re", "v", "sg", "cd", "end", "dbl", "sec"].forEach(k => { if (b[k]) o[k] = b[k]; }); return o; }) }; } catch (e) { return { err: String(e && e.message || e) }; } }, j);
     if (!r.err) { await p.goto("https://alexattardmusic.com/play/?t=" + r.slug + "&player=test"); await p.waitForSelector(".abcjs-note", { timeout: 20000 }); await p.waitForTimeout(1500); r.page = await p.evaluate(() => document.querySelector("#aam-play").innerText + " " + [...document.querySelectorAll('[data-r="score"] text')].map(e => e.textContent).join(" "));
       if (j.shot) { const s = await p.$('[data-r="score"]'); await s.screenshot({ path: j.shot }); } }

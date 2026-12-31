@@ -6,9 +6,13 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- Scanner: a page you don't name takes the title printed on it, with the composer beneath.
+
 ### Changed
 
 ### Fixed
+
+- Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
 
 ## v1.29 · 2026-12-30
 

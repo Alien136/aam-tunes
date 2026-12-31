@@ -346,7 +346,8 @@ bar number | chords | signs | flag | print
   Ignore grace notes, slurs, ties, dynamics, lyrics and pencil marks.
 - print: when flagged, the bar as printed, in the machine's notation, every note and rest so the lengths add up. Otherwise empty.
 
-First write three lines: TITLE: the piece's title   then   TEMPO: a metronome number, or none   then   TIME: the time signature printed at the start
+First write four lines: TITLE: the piece's title as printed, or none   then   COMPOSER: the composer's name as printed near the title, without dates
+and not the arranger, or none   then   TEMPO: a metronome number, or none   then   TIME: the time signature printed at the start
 (4/4, 3/4, 6/8, 2/2 ..., C for the common-time sign, cut for the cut-time sign). Then one line per bar, nothing else.
 Example lines:
 8 | Am7 A7 | | missing 3 | C4/h. C#4/q
@@ -378,6 +379,16 @@ def sign_words(t):
     return [w if w.startswith("section=") else w.lower() for w in (x.strip(".") for x in re.split(r"[\s,;]+", t)) if w]      # "re, dbl" too
 
 
+NO_HEAD = re.compile(r"(none|null|n/?a|nil|unknown|untitled|unnamed|unclear|illegible|not (?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)\b.*|no (?:title|composer|name)(?: (?:is |was )?(?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)\b.*| on .*)?|(the )?(title|composer|name)\b.*\b(?:not (?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)|cut off|missing|unclear|illegible)\b.*)[.!]*$", re.I)
+
+
+def head_words(s):
+    """A title or a composer's name as printed, or None: a model that sees none says so in its own words, and that is not a name (31 Dec 2026)."""
+    s = re.sub(r"\s+", " ", re.sub(r"[<>*`_|\x00-\x1f]+", " ", str(s or ""))).strip().lstrip("# ")
+    s = re.sub(r"^[(\[]([^()\[\]]*)[)\]]\.?$", r"\1", re.sub("^[\"\u201c](.*)[\"\u201d]$", r"\1", s)).strip()
+    return None if not re.search(r"\w", s) or NO_HEAD.match(s) else s[:80].strip()
+
+
 def parse_annotation(ans, text, bars):
     """The model's lines -> (marks, flags, error). One bad line loses only that bar (a JSON answer lost the whole page to one stray
     character: 'Expecting , delimiter', fly test5, 14 Dec 2026). Bars the model left out get nothing."""
@@ -385,11 +396,14 @@ def parse_annotation(ans, text, bars):
     for x in text.splitlines():
         if x.startswith("line "): ln = int(x.split()[1])
         elif re.match(r"^\d+:", x): line_at.append(ln)
-    title, tempo, got, time_sig = None, None, {}, None
+    title, by, tempo, got, time_sig = None, None, None, {}, None
     for raw in ans.splitlines():
         r = re.sub(r"^[-*•|\s]*(?:bar\s*)?(\d+)\s*[.:)]?\s*(?=\|)", r"\1 ", raw.strip().strip("`").strip(), flags=re.I)      # "- 8 | …", "Bar 8 | …", "| 8 | … |", "8. | …"
-        if r.upper().startswith("TITLE:"):      # the model sometimes writes its answer, then a corrected one (14 Dec 2026): its lines count, bar by bar.
-            title = r[6:].strip()[:80] or None; continue      # A rewrite of only some bars must not wipe the rest (it lost a whole page, adversarial a24)
+        mh = re.match(r"[*#\s]*(TITLE|COMPOSER)\s*[*]*\s*:(.*)$", r, re.I)
+        if mh:      # the model sometimes writes its answer, then a corrected one (14 Dec 2026): its lines count, bar by bar.
+            if mh.group(1).upper() == "TITLE": title = head_words(mh.group(2))
+            else: by = head_words(mh.group(2))
+            continue      # A rewrite of only some bars must not wipe the rest (it lost a whole page, adversarial a24)
         if r.upper().startswith("TIME:"):
             ts = r[5:].strip().lower().replace("\u00a2", "cut").replace("common", "c")
             m_ = re.search(r"(\d{1,2})\s*/\s*(\d{1,2})", ts)
@@ -422,7 +436,7 @@ def parse_annotation(ans, text, bars):
         lines[line_at[i - 1] - 1]["bars"].append(one); others[line_at[i - 1] - 1] += 1 if b.get("other") else 0
         if b.get("flag"): flags.append([i] + b["flag"][:2] + ([b["flag"][2]] if b["flag"][2] else []))
     for L, o in zip(lines, others): L["piece"] = not (L["bars"] and o == len(L["bars"]))
-    marks = {"v": 1, "title": title, "tempo": tempo, "time": time_sig, "lines": lines, "miss": [i for i in range(1, bars + 1) if i not in got]}      # miss: for merge_road only
+    marks = {"v": 1, "title": title, "by": by, "tempo": tempo, "time": time_sig, "lines": lines, "miss": [i for i in range(1, bars + 1) if i not in got]}      # miss: for merge_road only
     return marks, {"v": 1, "n": bars, "bars": bars, "flags": flags}, ("%d of %d bars answered" % (len(got), bars) if len(got) < bars else None)
 
 
@@ -1133,7 +1147,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=39, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=40, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -3064,6 +3078,7 @@ def scan():
             if a_marks:
                 xml, tnote = fix_time(xml, a_marks.get("time"))      # the printed time signature, where homr only guessed it (2/2 for 4/4)
                 if tnote: line_note += "; " + tnote
+            if a_marks and marks and not a_marks.get("title"): a_marks["title"] = head_words(marks.get("title"))      # the other question may have seen the title
             if a_marks: marks = merge_road(a_marks, marks)      # the reading lined up with homr's bars wins; signs only the other one saw are kept
             left = REQUEST_LIMIT - (time.time() - t0) - 10
             if left > 20 and REPAIR_MAX:      # bars that do not add up, written out from a close picture of their line

@@ -14,4 +14,10 @@ g = A.parse_ink("< | 1 | 1 | 2 | 1\n> | 1 | 3 | 3 | 1\n> | 2 | 1 | 3 | 1", T, 5)
 g = A.parse_ink("word | 1 | 1 | My heart will sing\nword | 1 | 1 | Alex\nword | 1 | 1 | Allegro ma non troppo\nword | 1 | 1 | <b>rit</b>", T, 5); expect(g["words"] == [[1, 1, "Allegro ma non troppo"]], "lyrics, names and anything that is not a word of music are left out (%s)" % g["words"])
 g = A.parse_ink("| < | 1 | 1 | 2 | 1 |\n```\nword | 3 | 1 | a tempo", T, 5); expect(len(g["hair"]) == 1 and len(g["words"]) == 1, "a table or a code block round it does no harm")
 expect(A.ai_ink(None, "<score-partwise/>", 60) is None, "no key: nothing is asked")
+# The title and the composer (31 Dec 2026): two lines at the top of the bar-by-bar answer; a model that sees none says so in its own words
+H = lambda head: (lambda m: (m["title"], m["by"], m["tempo"], m["time"]))(A.parse_annotation(head + "\n" + "\n".join("%d | | | |" % i for i in range(1, 6)), T, 5)[0])
+for head, want in (("TITLE: Chaconne\nCOMPOSER: Gustav Holst\nTEMPO: 80\nTIME: 3/4", ("Chaconne", "Gustav Holst", 80, "3/4")), ("TITLE: Chaconne\nTEMPO: none\nTIME: C", ("Chaconne", None, None, "4/4")), ("**TITLE:** Etude #3\n**COMPOSER**: none", ("Etude #3", None, None, None)),
+                   ("TITLE: None.\nCOMPOSER: (not visible)", (None, None, None, None)), ("TITLE: Not While I'm Around\nCOMPOSER: N/A", ("Not While I'm Around", None, None, None)), ("TITLE: \u201cNo More Blues\u201d\nCOMPOSER: unknown", ("No More Blues", None, None, None))):
+    expect(H(head) == want, "title and composer: %r -> %r" % (head.replace("\n", " / "), H(head)))
+expect("COMPOSER:" in A.ANNOTATE_PROMPT and "COMPOSER:" in A.ANNOTATE_PROMPT.replace(A.LITE_FROM, A.LITE_TO), "both forms of the question ask for the composer")
 print("%d PROBLEM(S) of %d" % (bad, n) if bad else "%d checks passed" % n); sys.exit(1 if bad else 0)

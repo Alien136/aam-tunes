@@ -1768,6 +1768,52 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     expect(edge && edge.in && edge.left, "AI reading: \"To Coda\" under the last note of a line stays on the page (" + JSON.stringify(edge) + ")");
     await page.context().close();
   }
+  if (want("scantitle") && /function headOf/.test(fs.readFileSync(FILE_OF, "utf8"))) {      // 31 Dec 2026: a scan nobody named takes the title printed on its first page, and shows the composer under it
+    const base = fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-reply.musicxml"), "utf8"), shot = process.env.SHOT;
+    const withHead = o => o ? base.replace("</score-partwise>", "<aam-marks>" + JSON.stringify(Object.assign({ v: 1, tempo: null, lines: [{ piece: true, bars: [1, 2, 3, 4].map(() => ({ n: 1, ch: "", rs: false, re: false, v: 0, sg: false, cd: false, end: "" })) }] }, o)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</aam-marks></score-partwise>") : base;
+    const R = r => '#aam-play [data-r="' + r + '"]';
+    // o: answers (one a page), name (typed in the form), guided, wide, inst
+    const scan = async o => {
+      const ctx = await b.newContext(o.wide ? { viewport: { width: 1280, height: 800 } } : { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await wire(ctx); let k = 0;
+      await ctx.addInitScript(() => { try { localStorage.setItem("aam-tour", "1"); localStorage.setItem("aam-scan-tour", "0"); } catch (e) {} });
+      await ctx.route("https://aam-tunes-793937527349.us-west1.run.app/**", r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/\/lines$/.test(new URL(r.request().url()).pathname) ? { ok: true, lines: [] } : { ok: true, musicxml: withHead(o.answers[Math.min(k++, o.answers.length - 1)]), bars: 4, notes: 24, seconds: 1 }) }));
+      const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message)); const pic = n => ({ name: "photo" + n + ".jpg", mimeType: "image/jpeg", buffer: fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "page.jpg")) });
+      if (o.guided) {
+        await page.goto("https://alexattardmusic.com/play/?pass=" + "0123456789abcdef".repeat(4) + "&player=test"); await page.waitForSelector(R("first") + ":not([hidden])", { timeout: 15000 }); await page.click(R("first") + ' [data-inst="' + (o.inst || "alto") + '"]'); await page.waitForTimeout(200);
+        await page.setInputFiles(R("first-pick-file"), pic(1)); await page.waitForSelector(R("first-read"), { state: "visible", timeout: 9000 }); await page.click(R("first-read"));
+      } else {
+        await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2000); await page.click(R("lib-btn")); await page.waitForTimeout(200); await page.click(R("scan-btn")); await page.waitForTimeout(200); await page.fill(R("scan-code"), "TEST-0000"); await page.selectOption(R("scan-inst"), o.inst === undefined ? "alto" : o.inst);
+        if (o.name) await page.fill(R("scan-name"), o.name);
+        for (let i = 0; i < o.answers.length; i++) { await page.setInputFiles(R("scan-file"), pic(i)); await page.waitForTimeout(400); }
+        await page.click(R("scan-read"));
+      }
+      await page.waitForURL(/[?&]t(une)?=(~|%7E)/, { timeout: 20000 }).catch(() => {}); await page.waitForSelector(R("score") + " svg", { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(900);
+      const at = () => page.evaluate(() => { const q = r => document.querySelector('#aam-play [data-r="' + r + '"]'), by = q("by"), s = q("subtitle").getBoundingClientRect(), g = by && by.getBoundingClientRect(), v = AAM_MINE.read(), sl = v.order[v.order.length - 1];
+        return { title: q("title").textContent.trim(), by: by ? by.textContent : "", sub: q("subtitle").textContent.trim(), fits: !g || (g.width > 30 && g.right <= innerWidth + 1 && Math.abs((g.top + g.bottom) / 2 - (s.top + s.bottom) / 2) < 6), pen: (() => { const h = q("title").getBoundingClientRect(), r = q("ren-btn").getBoundingClientRect(); return r.width > 30 && r.left >= h.right - 1 && r.top < h.bottom && r.bottom > h.top && r.right <= innerWidth; })(), whole: q("title").scrollWidth <= q("title").clientWidth + 1, rows: Math.round(q("title").getBoundingClientRect().height / parseFloat(getComputedStyle(q("title")).lineHeight)), side: document.documentElement.scrollWidth - innerWidth, slug: sl, kept: v.tunes[sl].title, scan: v.scans[v.tunes[sl].scanId].title }; });
+      return { ctx, page, at, s: await at() };
+    };
+    let x = await scan({ answers: [{ title: "First Suite in E\u266d & March", by: "Gustav Holst" }] });
+    expect(x.s.title === "First Suite in E\u266d & March" && x.s.kept === x.s.title && x.s.scan === x.s.title && x.s.by === "Gustav Holst" && x.s.fits && x.s.pen && x.s.side <= 1, "Scan title: no name typed on a phone: the printed title is the name, the composer stands under it, the pencil beside it (" + JSON.stringify(x.s) + ")");
+    if (shot) await x.page.screenshot({ path: shot + "-phone.png" });
+    const again = await x.page.evaluate(s => { const M = AAM_MINE.srcOf(s); AAM_MINE.saveFix(s, M); const t = AAM_MINE.read().tunes[s]; AAM_MINE.rename(s, "My solo"); const u = AAM_MINE.read().tunes[s]; return [t.title, t.by, u.title, u.by]; }, x.s.slug);
+    expect(again.join("|") === "First Suite in E\u266d & March|Gustav Holst|My solo|Gustav Holst", "Scan title: Fix notes keeps both, and a new name keeps the composer (" + again + ")"); await x.ctx.close();
+    x = await scan({ answers: [{ title: "First Suite", by: "Gustav Holst" }], name: "Band part", wide: true });
+    expect(x.s.title === "Band part" && x.s.by === "Gustav Holst" && x.s.fits, "Scan title: a typed name always wins, on a computer (" + JSON.stringify(x.s) + ")"); if (shot) await x.page.screenshot({ path: shot + "-wide.png" }); await x.ctx.close();
+    for (const [o, why] of [[null, "no answer from the AI"], [{ title: null }, "no title"], [{ title: "none", by: "N/A" }, "the word none"], [{ title: "The title is not visible in the photo.", by: "(not shown)" }, "a sentence"], [{ title: "\u2014", by: "?" }, "only a dash"]]) {
+      x = await scan({ answers: [o] }); expect(x.s.title === "Scanned page" && !x.s.by && x.s.whole && x.s.rows === 1 && x.s.pen, "Scan title: " + why + ": it stays Scanned page, whole and on one line, with the pencil beside it (" + JSON.stringify(x.s) + ")"); if (shot && o === null) await x.page.screenshot({ path: shot + "-none.png" }); await x.ctx.close();
+    }
+    x = await scan({ answers: [{ title: "Lantern Street", by: "Music by A. Person" }, { title: "Another Piece", by: "B. Person" }] });
+    expect(x.s.title === "Lantern Street" && x.s.by === "A. Person", "Scan title: two pages take the first page's title and composer (" + JSON.stringify(x.s) + ")"); await x.ctx.close();
+    x = await scan({ answers: [{ title: "Lantern Street", by: "Lantern Street" }], inst: "" });
+    expect(x.s.title === "Lantern Street" && !x.s.by && !/Lantern/.test(x.s.sub), "Scan title: the title is not shown twice (" + x.s.sub + ")"); await x.ctx.close();
+    x = await scan({ guided: true, answers: [{ title: "Lantern Street", by: "A. Person" }] }); expect(x.s.title === "Lantern Street" && x.s.by === "A. Person", "Scan title: the guided first scan takes it in place of My piece (" + JSON.stringify(x.s) + ")"); if (shot) await x.page.screenshot({ path: shot + "-guided.png" }); await x.ctx.close();
+    x = await scan({ guided: true, answers: [{ title: "untitled" }] }); expect(x.s.title === "My piece", "Scan title: the guided first scan with no title found stays My piece (" + x.s.title + ")"); await x.ctx.close();
+    x = await scan({ answers: [{ title: "A Very Long Title for a Concert Piece in Several Movements with a Dedication", by: "A Composer with a Remarkably Long Name of Several Words" }] });
+    expect(x.s.title === "A Very Long Title for a Concert Piece in Several Movements" && x.s.side <= 1 && x.s.fits && x.s.pen, "Scan title: a long title ends at a whole word and a long name stays on the screen (" + JSON.stringify(x.s) + ")"); if (shot) await x.page.screenshot({ path: shot + "-long.png" });
+    await x.page.setViewportSize({ width: 844, height: 390 }); await x.page.waitForTimeout(900); const lie = await x.at(); expect(lie.side <= 1, "Scan title: on a phone on its side, where the title gives way to the music, nothing runs off the screen (" + JSON.stringify(lie) + ")"); if (shot) await x.page.screenshot({ path: shot + "-side.png" });
+    const real = await x.page.evaluate(() => ["Not While I'm Around", "No Name Blues", "Etude #3", "1812", "(You're) My Everything", "\u201cBlue Bossa\u201d"].map(t => AAM_MINE.headOf("<aam-marks>" + JSON.stringify({ title: t }) + "</aam-marks>").title).join("|"));
+    expect(real === "Not While I'm Around|No Name Blues|Etude #3|1812|(You're) My Everything|Blue Bossa", "Scan title: real titles that look like a no are kept (" + real + ")"); await x.ctx.close();
+  }
   if (want("fix") && /function writeBars/.test(fs.readFileSync(FILE_OF, "utf8")) && /var PLAYER_VERSION = "test copy"/.test(fs.readFileSync(FILE_OF, "utf8"))) {
     // Fix notes (7 Dec 2026, test copy): a scan's notes put right by hand. One bar is shown large; a tapped note is named; the picture buttons are the
     // next longer and shorter note value; a second tap straight after the first selects everything between; Done writes the tune again.

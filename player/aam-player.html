@@ -46,6 +46,7 @@
 #aam-play .pend { outline: 2px dashed var(--accent); outline-offset: 2px; }
 #aam-play .inst-pill { margin-left: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); } #aam-play .inst-pill .inst-ic { font-size: 17px; }
 @media (max-width: 620px) { #aam-play .sub-rest { display: none; } }
+#aam-play .sub-by { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 400; } #aam-play .sub-by::before { content: "\00b7"; margin-right: .5em; } #aam-play [data-r="inst-name"]:has(+ .sub-by) { flex: none; }
 #aam-play .sub-rest { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 400; }
 #aam-play .st-list button b .inst-ic { font-size: 20px; vertical-align: -4px; margin-right: 4px; color: var(--accent-text); } #aam-play .st-list button[aria-pressed="true"] b .inst-ic { color: var(--now-ink); }
 #aam-play.is-app .pbar { padding-bottom: max(26px, calc(10px + env(safe-area-inset-bottom))); }
@@ -924,6 +925,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play.pocket.is-open { background: #fff; gap: 6px; padding-left: 0; padding-right: 0; --edge: 14px; }
 #aam-play.pocket .head { padding: 0 var(--edge); min-height: 44px; gap: 10px; } #aam-play.pocket .content > .panel:first-child { border: 0; border-radius: 0; padding: 0; background: #fff; gap: 8px; }
 #aam-play.pocket .head h1 { font: 600 var(--t, 19px)/1.25 var(--display) !important; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; display: block; width: fit-content; max-width: 100%; } #aam-play.pocket.long-t .head h1 { white-space: normal; line-height: 1.24 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: balance; } #aam-play.pocket.long-t .head .sub { display: none; }
+#aam-play.pocket .head-text:has(> .ren-b:not([hidden])) { display: grid; grid-template-columns: minmax(0, auto) 40px; justify-content: start; align-items: center; } #aam-play.pocket .head-text:has(> .ren-b:not([hidden])) > :not(h1):not(.ren-b) { grid-column: 1 / -1; } #aam-play.pocket .head-text:has(> .ren-b:not([hidden])) > h1 { max-width: 100%; }
+#aam-play.pocket.long-t .head .sub:has(> .sub-by) { display: flex; } #aam-play.pocket.long-t .sub:has(> .sub-by) > :not(.sub-by) { display: none; } #aam-play.pocket.long-t .sub-by::before { content: none; }      /* the pencil has a column of its own: beside the words it left the title 4 pixels short, so every name of one's own broke in two and was cut (31 Dec 2026). Under a long title only the composer shows */
 #aam-play.pocket .sub, #aam-play.pocket .sub.inst { gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); } #aam-play.pocket .sub .inst-ic { font-size: 17px; color: var(--muted); }
 #aam-play.pocket .head-text:has(> .mic-on:not([hidden]):not(.soft)) > .sub { display: none; } #aam-play.pocket .st-pill { margin-left: 2px; padding: 0 16px 0 4px; border-color: transparent; background-color: transparent; background-position: right 3px center; } #aam-play.pocket .lib { gap: 4px; } #aam-play.pocket .lib-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--ink); } #aam-play.pocket .acct-btn.in { width: 34px; height: 34px; font-size: 15px; margin: 3px; }
 #aam-play.pocket .music-row:not(:has(.fx-hint:not([hidden]))), #aam-play.pocket .kstrip, #aam-play.pocket .key-row > .key { display: none !important; }
@@ -1039,7 +1042,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
               <label>This part is written for
                 <select data-r="scan-inst"><option value="alto">Alto saxophone</option><option value="tenor">Tenor saxophone</option><option value="bari">Baritone saxophone</option><option value="soprano">Soprano saxophone</option>
                   <option value="clarinet">Clarinet in B flat</option><option value="trumpet">Trumpet in B flat</option><option value="flute">Flute</option><option value="piano">Piano (both hands)</option><option value="">Another instrument in concert pitch</option></select></label>
-              <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="My band part"></label>
+              <label>Name of the piece <input type="text" data-r="scan-name" maxlength="60" autocomplete="off" placeholder="Leave empty to use the printed title"></label>
               <label data-r="scan-code-lab">Your play-along code or scan phrase <input type="text" data-r="scan-code" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ABC-1234"></label>
               <div class="scan-kept" data-r="scan-kept" hidden><span>Your code is remembered on this device.</span> <button type="button" data-r="scan-code-change">Change</button></div>
               <div class="scan-free" data-r="scan-free">
@@ -1815,9 +1818,10 @@ function aamBoot(TUNE) {
       try { if (AS[pick] && !(JSON.parse(localStorage.getItem("aam-keys") || "{}")[TUNE.slug])) keyState.inst = AS[pick][2]; } catch (e) {}   // a new tune opens written for the instrument they chose last
       return;
     }
-    if (!WHO) { el.classList.remove("inst"); el.textContent = TUNE.subtitle; return; }      // an instrument with no icon yet keeps the old line of text
+    if (!WHO) { el.classList.remove("inst"); el.textContent = TUNE.subtitle + (TUNE.by ? " \u00b7 " + TUNE.by : ""); return; }      // an instrument with no icon yet keeps the old line of text
     el.classList.add("inst"); el.innerHTML = '<span class="inst-ic">' + ICON[WHO[0]] + "</span><span data-r=\"inst-name\"></span>";
     el.lastChild.textContent = WHO[1]; el.setAttribute("data-inst", WHO[0]);
+    if (TUNE.by) { var by = document.createElement("span"); by.className = "sub-by"; by.setAttribute("data-r", "by"); by.textContent = by.title = TUNE.by; el.appendChild(by); }      // the composer printed on a scanned page
   })();
   (function () {                                              // the style picker: a pill beside the instrument's name and a chip in Practice settings open the same list
     var chip = $("feel"), dlg = $("stdlg"), list = $("st-list"), pill = null;
@@ -6384,6 +6388,7 @@ var AAM_MINE = (function () {
     // page's staff lines, each with its bars' chord names, repeat signs, endings, segno, coda and "D.S. al Coda" words, the tempo, and which
     // lines belong to another piece. It is used only when its bar count for the page is the scanner's own: then bar j of one is bar j of the other.
     var pageMarks = docs.map(function (d) { var e = d.querySelector("aam-marks"); if (!e) return null; try { var o = JSON.parse(e.textContent); return o && o.lines ? o : null; } catch (x) { return null; } });
+    var by = headOf(pageMarks[0]).by;                        // the composer printed on the first page, shown small under the title
     // The note check (14 Dec 2026): a page may also carry <aam-flags>, the bars where an AI model saw the print and the scanner's reading
     // differ. Nothing is shown and nothing is changed: each flagged bar only remembers it (`fl`: the kind, and how sure), so that when a
     // student puts a bar right by hand the player can count whether it was a flagged one. No photo and no name is kept anywhere.
@@ -6846,10 +6851,20 @@ var AAM_MINE = (function () {
     var tidy = loose && !piano ? tidyScan(bars, lineStarts) : null;
     var alFine = bars.some(function (b) { return b.end === "fine"; });      // a file's D.S. or D.C. goes on to the Coda, or to the Fine where there is one
     bars.forEach(function (b) { if (b.end === "ds" || b.end === "dc") b.end += alFine ? "-fine" : "-coda"; });
-    var M = { loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, picked: picked || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, onPhoto: onPhoto.some(Boolean) ? onPhoto : undefined, lineN: loose ? pgLine.map(function (a) { return (a || []).length ? a[a.length - 1] + 1 : 0; }) : undefined, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
+    var M = { by: by || undefined, loose: loose, chrom: chrom, piano: piano || undefined, pname: pname, ai: ai || undefined, chk: chk || undefined, picked: picked || undefined, tidy: tidy || undefined, lineNote: lineNotes.join("; ") || undefined, aiRaw: aiRaw || undefined, tempo: tempo, nparts: nparts, pages: parts.length, onPhoto: onPhoto.some(Boolean) ? onPhoto : undefined, lineN: loose ? pgLine.map(function (a) { return (a || []).length ? a[a.length - 1] + 1 : 0; }) : undefined, repeats: parts.some(function (p) { return !!p.querySelector("repeat"); }),
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
+  }
+  // The title and the composer printed at the top of a scanned page, as the AI model sent them (31 Dec 2026). A model that sees none says so in its own words: that is not a name.
+  function headOf(o) {
+    var one = function (s) {
+      s = String(typeof s === "string" ? s : "").replace(/[<>*`_|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/^[\s#]+/, "").trim().replace(/^["\u201c](.*)["\u201d]$/, "$1").replace(/^[(\[]([^()\[\]]*)[)\]]\.?$/, "$1").trim();
+      if (!/[\p{L}\p{N}]/u.test(s) || /^(none|null|n\/?a|nil|unknown|untitled|unnamed|unclear|illegible|not (?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)\b.*|no (?:title|composer|name)(?: (?:is |was )?(?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)\b.*| on .*)?|(the )?(title|composer|name)\b.*\b(?:not (?:shown|visible|printed|given|found|present|legible|readable|applicable|available|clear|sure|stated|provided|listed|identified)|cut off|missing|unclear|illegible)\b.*)[.!]*$/i.test(s)) return "";
+      if (s.length > 60) s = s.slice(0, 61).replace(/\s+\S*$/, "").slice(0, 60);
+      return s;
+    }, t = one(o && o.title), b = one(o && o.by).replace(/^(?:(?:words|lyrics) (?:and|&) )?(?:music|composed|written)?\s*by:?\s+/i, "");
+    return { title: t, by: b.toLowerCase() === t.toLowerCase() ? "" : b };
   }
   function build(M) {                                        // the reading -> { tune, notes, model }
     if (!M.bars.length) throw plain("That score has no notes in it.");
@@ -6949,6 +6964,7 @@ var AAM_MINE = (function () {
     if (signs.some(function (o) { return Object.keys(o).length; })) tune.signs = signs;      // drawn on the page as printed
     if (notes.length) tune.sections[0].desc += ". " + notes.join(" ").replace(/\.$/, "");      // what was left out is said under the music
     if (inst) tune.instrument = inst;
+    if (M.by) tune.by = M.by;
     if (bpb0 !== 4 && bpb0 === Math.round(bpb0)) tune.meter = [bpb0, 4];
     if (meters.length > 1 || ["", "6/8", "2/2"].indexOf(time0) < 0) tune.meters = meters.map(function (m) { return [m[0], m[1], m[2]]; });   // the player's bar table (see BL in the player): only a piece that needs it has one
     if (W.longs) tune.longs = W.longs;
@@ -7031,6 +7047,10 @@ var AAM_MINE = (function () {
     scanOf: function (slug) {                                // the scan a tune came from, if its pages are kept on this device
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
       return sc ? { id: t.scanId, pages: sc.pages.length, title: sc.title } : null;
+    },
+    headOf: function (xml) {                                 // a page the reader service has read -> { title, by } as printed on it, "" where none was seen
+      var m = /<aam-marks>([\s\S]*?)<\/aam-marks>/.exec(String(xml || "")); if (!m) return headOf(null);
+      try { return headOf(JSON.parse(m[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"))); } catch (e) { return headOf(null); }
     },
     addPages: function (slug, more) {                        // one more page (or several) on the end of a scanned piece
       var v = read(), t = v.tunes[slug], sc = t && t.scanId && v.scans && v.scans[t.scanId];
@@ -8026,7 +8046,8 @@ function aamLibrary() {
           if (err.textContent === why) err.textContent = more; if (fErr.textContent === why) fErr.textContent = more; if (!fail.hidden) fail.querySelector("span").textContent = more; }).catch(function () {});
       };
       chain.then(function () {
-        allRead = true; var nm = sName.value.trim() || "Scanned page";
+        allRead = true; var nm = sName.value.trim();
+        if (!nm || (!first.hidden && nm === "My piece")) nm = AAM_MINE.headOf(xmls[0]).title || nm || "Scanned page";      // nobody typed a name: the title printed on the first page
         var r = target ? AAM_MINE.addPages(target, xmls) : AAM_MINE.addText(xmls, nm, { scan: true, inst: inst, chrom: CHROM[inst], title: nm });
         var mdl = r.model || (AAM_MINE.srcOf && AAM_MINE.srcOf(r.slug)) || {}, flN = (mdl.bars || []).filter(function (b) { return b.fl; }).length;
         AAM_TRACK.event("aam_my_music", { how: target ? "scan-more" : "scan", bars: r.bars, checked: mdl.chk ? 1 : 0, flagged: flN, check_off: mdl.chk ? mdl.chk.off : 0 });
