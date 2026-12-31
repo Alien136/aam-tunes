@@ -10,6 +10,8 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Changed
 
+- Scanner: chords, repeats and codas are read more reliably from a photographed page.
+
 ### Fixed
 
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.

@@ -32,7 +32,7 @@ TIMEOUT = int(os.environ.get("AAM_TIMEOUT", "240"))
 # the list rides along inside the MusicXML as <aam-marks> (JSON), and the player lines it up with homr's bars. Without a key, or when the call
 # fails, the page is read as before. The photo goes to Anthropic's API for this and is not kept here.
 AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-AI_MODEL = os.environ.get("AAM_AI_MODEL", "claude-sonnet-5-5")
+AI_MODEL = os.environ.get("AAM_AI_MODEL", "claude-sonnet-5-6")
 AI_TIMEOUT = int(os.environ.get("AAM_AI_TIMEOUT", "75"))
 AI_PROMPT = """This is a photo of one page of printed music. Read its ROAD MAP and CHORD SYMBOLS only, never the notes. Answer with one JSON object and nothing else:
 
@@ -59,9 +59,11 @@ def ai_marks(im):
     if not AI_KEY: return None
     try:
         small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
-        body = json.dumps({"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
+        q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "messages": [{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
-            {"type": "text", "text": AI_PROMPT}]}]}).encode()
+            {"type": "text", "text": AI_PROMPT}]}]}
+        if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
+        body = json.dumps(q).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST",
                                      headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=AI_TIMEOUT))
@@ -665,7 +667,8 @@ def ai_rests(src, work, xml, wait):
             "Read each digit carefully (a 15 is not an 11, a 7 is not a 1). Do not count ordinary one-bar rests. One line of answer for each picture, "
             "in this form and nothing else:\nline <number> | <the numbers, separated by commas, or none>\n\n"
             + "\n".join("line %d: a note-reading program found %d multi-bar rest%s here" % (li, per[li], "" if per[li] == 1 else "s") for li in lines))})
-        q = {"model": AI_MODEL, "max_tokens": 400, "messages": [{"role": "user", "content": content}]}
+        q = {"model": AI_MODEL, "max_tokens": 4000, "messages": [{"role": "user", "content": content}]}      # 400 until 31 Dec 2026: a model that always thinks (Sonnet 5.6) spends that before it answers
+        if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(q).encode(), method="POST",
                                      headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=max(8, wait)))
@@ -964,7 +967,7 @@ def ai_ink(im, xml, wait):
         text, bars = reading_text(xml, with_lines=True)
         if not bars or len(text) > 60000: return None
         small = im.copy(); small.thumbnail((1568, 1568), Image.LANCZOS); buf = io.BytesIO(); small.save(buf, "JPEG", quality=85)
-        q = {"model": AI_MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": [
+        q = {"model": AI_MODEL, "max_tokens": AI_MAX_TOKENS, "messages": [{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
             {"type": "text", "text": INK_PROMPT + text}]}]}
         if AI_EFFORT and not _no_effort: q["output_config"] = {"effort": AI_EFFORT}
@@ -1147,7 +1150,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=41, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=42, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
