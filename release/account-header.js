@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.29.1 · 2026-12-31 04:49 UTC (after 39117b8)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.29.2 · 2026-12-31 10:45 UTC (after ff14e82)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -190,7 +190,8 @@
   }
   function hwRaw(it, c) {                                  // a change of today, written on the planner's own item
     var d = day(), daily = hwDaily(it), set = function (f, v) { if (v === null || v === undefined) delete it[f]; else it[f] = v; };
-    Object.keys(c).forEach(function (f) { if (!daily || (f !== "done" && f !== "how")) set(f, c[f]); }); if (!daily) return it;
+    if (c.log1) it.log = (it.log || []).concat(c.log1).slice(-20);      // every Test of this line, for the teacher's page: d the day, s the percent, b the speed, k which key or part, w it was the whole line (31 Dec 2026)
+    Object.keys(c).forEach(function (f) { if (f !== "log1") if (!daily || (f !== "done" && f !== "how")) set(f, c[f]); }); if (!daily) return it;
     if (c.n) it.nd = d; else if ("n" in c) delete it.nd;
     if ("done" in c) { var ds = (it.days || []).filter(function (x) { return x !== d; }); if (c.done) { ds.push(d); it.how = c.how || "self"; if (c.how === "passed") it.pd = d; } else delete it.how; ds = ds.sort().slice(-90); if (ds.length) it.days = ds; else delete it.days; it.done = ds.length > 0; }
     return it;
@@ -289,8 +290,10 @@
   // Practice with Play and no microphone (27 Dec 2026, Alex: "the students computer is not allowing the mic ... she should get credit for practicing via the minutes required because shes playing and speeding it up"):
   // the minutes with the band finish the line for today, and it says so, so the teacher knows that nobody heard it. A page that listens needs a good take or five heard minutes, as before.
   // A line that names parts of a study wants a minute of each of them. The fastest speed counts from half a minute on.
+  // "Listens" means it has heard somebody play on this device in the last three days (31 Dec 2026: a microphone that was on but dead, the wrong one or taken by a video call, stopped the minutes from counting, and heard nothing itself)
+  function hwEars(yes) { if (!yes) return (lsg("aam-ears") || "") >= day(Date.now() - 3 * 864e5); try { localStorage.setItem("aam-ears", day(Date.now())); } catch (e) {} return true; }
   function hwBand(i, secs) {
-    var C = window.AAM_CHECK, p = C && C.playing && C.playing(), h = hwGet(), it = h && h.items[i]; if (!p || p.ears || !it || it.done || !it.go || !hwNeed(it)) return;
+    var C = window.AAM_CHECK, p = C && C.playing && C.playing(), h = hwGet(), it = h && h.items[i]; if (!p || p.ears && (hwEars() || document.querySelector("#aam-play.is-take")) || !it || it.done || !it.go || !hwNeed(it)) return;
     var kn = hwKeyOn(it); if (hwKeys(it).length) { if (kn && hwKeySecs(i, kn.id, "b", secs).b >= hwShare(it)) hwKeyGot(i, kn.id, "band"); return; }
     var b = jget("aam-hw-band") || {}, k = hwKey(h, i), o; if (b.d !== day()) b = { d: day() }; o = b[k] = b[k] || { v: {}, s: {} }; o.v[p.view] = (o.v[p.view] || 0) + secs; o.s[p.bpm] = (o.s[p.bpm] || 0) + secs; jput("aam-hw-band", b);
     var parts = (C.parts ? C.parts(it.t) : []), need = hwNeed(it) * (parts.length > 1 ? 2 : 1); if (hwDay(i) < need || parts.length > 1 && !parts.every(function (x) { return (o.v[x.id] || 0) >= 60; })) return;
@@ -300,6 +303,7 @@
   // Minutes on a piece that is no homework line (yet): kept on this device by day, so that a student who practices first and says "this is my homework"
   // afterwards gets them (24 Dec 2026: 11 minutes on a scanned Chaconne, and the Chaconne line still said 0).
   function hwLoose(label, secs, heard) {
+    if (heard && secs > 0) hwEars(true);
     var b = String(label || "").replace(/--.*$/, ""), l = jget("aam-hw-loose") || {}, d = day(), e; if (!b || !(secs > 0)) return;
     e = l[b] = l[b] || {}; e = e[d] = e[d] || [0, 0]; e[heard ? 1 : 0] += secs; var ks = Object.keys(l); while (ks.length > 40) delete l[ks.shift()]; jput("aam-hw-loose", l);
   }
@@ -494,16 +498,17 @@
     var n = ({ two: 2, three: 3, four: 4, five: 5, six: 6 })[m[1].toLowerCase()] || +m[1]; return n >= 1 && n <= 10 ? n : 1;
   }
   function hwHear(i, secs) {                               // the microphone heard them playing this page
-    var h = hwGet(), it = h && h.items[i]; if (!it || !(secs > 0)) return;
+    var h = hwGet(), it = h && h.items[i]; if (secs > 0) hwEars(true); if (!it || !(secs > 0)) return;
     var q = jget("aam-hw-q") || {}, d = q[day()] = q[day()] || {}, k = hwKey(h, i) + "h"; d[k] = (d[k] || 0) + secs; jput("aam-hw-q", q); fire("aam-hw-tick");
     var kn = hwKeyOn(it); if (kn && hwKeySecs(i, kn.id, "h", secs).h >= hwShare(it)) hwKeyGot(i, kn.id, "heard");
     hwTime(i); it = hwGet().items[i]; if (!it.done && !hwKeys(it).length && it.go && hwNeed(it) && hwDay(i + "h") >= hwNeed(it) * ((it.pn || []).length > 1 ? 2 : 1)) { ga("aam_hw_done", { how: "practiced" }); hwPut(i, { done: true, how: "practiced" }).catch(function () {}); hwCheer(i, { kind: "practiced" }); }
   }
   function hwFaster(bpm, top) { if (!(bpm > 0)) return 0; var b = Math.round(bpm / 5) * 5, cap = Math.max(120, top || 0); return b + 10 <= cap ? b + 10 : b + 4 < cap ? cap : 0; }      // Alex's own rule: clean, then ten faster
   function hwTake(i, t) {                                  // a take was marked: t = { score, bpm, pass: it was the whole line, from its start; count: how many good times through; again: what Play it again does; part, parts: which part of the study it was, of which the line names; go(id): opens a part; top: the tune's own tempo }
-    var h = hwGet(), it = h && h.items[i]; if (!it) return "";
+    if (t.score >= 40) hwEars(true); var h = hwGet(), it = h && h.items[i]; if (!it) return "";
     var ok = t.pass && t.score >= hwPass(it), was = it.done, need = hwReps(it), row = hwRow(it), c = {}, goal = hwGoal(it), old = hwClean(it), star = hwAtGoal(it), up = 0, K = hwKeys(it), P = K.length ? K : t.parts && t.parts.length > 1 ? t.parts : null, n = 0, taken = false; if (t.pass && t.score > (it.best || 0)) { c.best = t.score; c.bpm = t.bpm || null; }
     if (K.length) { var kn = hwKeyOn(it); t.part = kn ? kn.id : ""; t.go = function (id) { var x = K.filter(function (y) { return y.id === id; })[0]; location.href = hwLinks(h, i, it)[0][1] + "&key=" + encodeURIComponent(x.name.replace("♭", "b").replace("♯", "#")); }; }
+    if (!t.quiet && t.score >= 0) { var pn = (P || []).filter(function (x) { return x.id === t.part; })[0]; c.log1 = { d: day(), s: Math.min(100, Math.round(t.score)) }; if (t.bpm > 0) c.log1.b = Math.round(t.bpm); if (pn && pn.name) c.log1.k = String(pn.name).slice(0, 40); if (t.pass) c.log1.w = 1; }      // a Test, not what the app hears while they practice
     if (ok && goal && t.bpm > 0) {                         // a clean take at a speed: the step, and every one below it
       var v = Math.min(300, Math.round(t.bpm)); hwSteps(it).concat(goal).forEach(function (x) { if (Math.abs(t.bpm - x) <= x * 0.03) v = x; });
       if (K.length) { var kf = JSON.parse(JSON.stringify(it.kf || {})); if (t.part && v > (kf[t.part] || 0)) { kf[t.part] = v; c.kf = kf; } v = Math.min.apply(null, K.map(function (x) { return kf[x.id] || 0; })); }      // the line's speed is that of its slowest key: 120 in C says nothing about D flat
@@ -524,8 +529,8 @@
     return was ? up ? "step" : "again" : fin ? "passed" : n < need ? "more" : taken ? "time" : "part";
   }
   function hwRound(tool, score) {                          // theory, ear training, sight-reading: a round was finished
-    var i = hwLine(tool), h = hwGet(), it = h && h.items[i]; if (!it || it.done) return;
-    var fair = score >= 60 || hwOne(it), need = hwOne(it) ? 1 : hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
+    var i = hwLine(tool), h = hwGet(), it = h && h.items[i], lg = { d: day(), s: Math.max(0, Math.min(100, Math.round(score))), w: 1 }; if (it && it.done && !hwOne(it)) hwPut(i, { log1: lg }).catch(function () {}); if (!it || it.done) return;
+    var fair = score >= 60 || hwOne(it), need = hwOne(it) ? 1 : hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (!hwOne(it)) c.log1 = lg; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
     var wait = fair && n >= need && hwLeft(i, it) > 0; if (wait) c.tk = day(); else if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
     if (fair) { if (wait) hwWell(i, { kind: "round", score: Math.round(score), n: need, need: 1, taken: true }); else hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need }); }
   }

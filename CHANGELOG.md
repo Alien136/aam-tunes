@@ -7,13 +7,22 @@ What students and teachers can do that they couldn't before, newest first. Versi
 ### Added
 
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
-- My students: the score of every Test on a homework line, with its day, speed and key.
 
 ### Changed
 
 ### Fixed
 
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
+
+## v1.29.2 · 2026-12-31
+
+### Added
+
+- My students: the score of every Test on a homework line, with its day, speed and key.
+
+### Fixed
+
+- Homework: practice minutes count when the microphone is on but hears nothing.
 - My students: Keep, New goal and Drop are one row of buttons again.
 
 ## v1.29.1 · 2026-12-30
