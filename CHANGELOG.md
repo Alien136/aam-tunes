@@ -10,12 +10,16 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Changed
 
-- Scanner: chords, repeats and codas are read more reliably from a photographed page.
-- Scanner: a measure where several sharps, flats or naturals were missed is put right by itself.
-
 ### Fixed
 
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
+
+## v1.29.3 · 2026-12-31
+
+### Changed
+
+- Scanner: chords, repeats and codas are read more reliably from a photographed page.
+- Scanner: a measure where several sharps, flats or naturals were missed is put right by itself.
 
 ## v1.29.2 · 2026-12-31
 
