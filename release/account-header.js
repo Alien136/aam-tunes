@@ -1,4 +1,4 @@
-/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.29 · 2026-12-30 21:48 UTC (after c06071b)).
+/* Alex Attard Music · the account button in the site's menu bar (released copy, v1.29.1 · 2026-12-31 04:49 UTC (after 39117b8)).
    Loaded on every page by the small loader in WPCode > Header & Footer > Footer (account/header-loader.html).
    One menu item for everything a student uses (22 Dec 2026; it replaces the old "Students" drop-down and "Sign in"):
    signed out it reads "Free apps" (Sign in or create a free account first, then Play-along, Theory, Ear training, Sight-reading, Free scanner, Lessons and billing);
@@ -991,20 +991,32 @@
         if (!ok) { lss("aam-mine-of", of); return false; } lss("aam-mine-away", !who && had ? "1" : null); return minePut(MKEY, next).then(function () { return who ? minePut(MKEY + "@" + who, null) : null; }).then(function () { return had || will; }); });
     }).catch(function () { return false; });
   }
-  // The scans from before: the other student here says once which are theirs
-  function mineAsk() {
-    var u = lsg("aam-mine-of"), old = jget("aam-mine-old"); if (!u || PAGE_TOOL !== "player" || !old || !Object.keys(old.s || {}).length || (old.asked || {})[u]) return; var all = [];
+  // The scans from before: the other student here is asked which are theirs. Asked by itself once; after that "Missing a scan?" under their list, or /play/?missing=1, asks again (31 Dec 2026: one tap on
+  // "None are mine" used to be the last word, and a piece could stay out of reach in another student's list)
+  function mineSay(t, sub) {
+    hwCss(); var d = el("dialog", "aam-hwd askd mined"), hd = el("div", "hd"), ok = el("button", "go", "OK"); d.setAttribute("aria-label", t); hd.appendChild(el("b", "", t)); d.appendChild(hd); sub.forEach(function (x) { d.appendChild(el("p", "", x)); }); var gap = el("p", "", ""); d.appendChild(gap);
+    ok.onclick = function () { d.close(); }; d.addEventListener("close", function () { d.remove(); }); d.appendChild(ok); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+  function mineLink() {                                    // only where there is something to look through
+    var n = 0, w = setInterval(function () { var l = document.querySelector('#aam-play [data-r="lib-list"]'); if (!l && ++n < 60) return; clearInterval(w); if (!l || document.querySelector(".aam-missing")) return;
+      var b = el("button", "aam-missing", "Missing a scan?"); b.type = "button"; b.style.cssText = "display:block;margin:10px 0 4px;padding:10px 0;border:0;background:none;color:inherit;font:600 14px/1.3 inherit;text-decoration:underline;text-align:left;cursor:pointer"; b.onclick = function () { mineAsk(true); }; l.parentNode.insertBefore(b, l.nextSibling); }, 250);
+  }
+  function mineAsk(again) {
+    var u = lsg("aam-mine-of"), old = jget("aam-mine-old"); if (PAGE_TOOL !== "player") return;
+    if (!u) { if (again) mineSay("Sign in first", ["Sign in to your own account on this computer, then open this page again."]); return; } old = old || { s: {} }; if (!again && !Object.keys(old.s || {}).length) return; var all = [];
     try { for (var k = 0; k < localStorage.length; k++) all.push(localStorage.key(k)); } catch (e) {}
     Promise.all([mineGet(MKEY), kv(function (st) { return st.getAllKeys(); }).catch(function () { return []; })]).then(function (a) {
       var here = a[0] || { order: [], tunes: {} }, ks = all.concat(a[1]).filter(function (x, i, l) { return typeof x === "string" && x.indexOf(MKEY + "@") === 0 && x !== MKEY + "@" + u && l.indexOf(x) === i; });
       return Promise.all(ks.map(mineGet)).then(function (vs) {
-        var rows = []; vs.forEach(function (v, i) { ((v && v.order) || []).forEach(function (s) { if (old.s[s] && !here.tunes[s]) rows.push({ s: s, k: ks[i], v: v, t: (v.tunes[s] || {}).title || old.s[s] }); }); }); if (!rows.length) return;
+        var rows = []; vs.forEach(function (v, i) { ((v && v.order) || []).forEach(function (s) { if ((old.s || {})[s] && !here.tunes[s]) rows.push({ s: s, k: ks[i], v: v, t: (v.tunes[s] || {}).title || old.s[s] }); }); });
+        if (!rows.length) { if (again) mineSay("No other scans to choose from", [here.order.length ? "In your list on this device: " + here.order.map(function (s) { return (here.tunes[s] || {}).title || "A piece"; }).join(", ") + "." : "Your list on this device is empty.", "Scans stay on the computer, tablet or phone they were made on. Look there too, or scan the page again."]); return; }
+        mineLink(); if (!again && (old.asked || {})[u] || document.querySelector("dialog.mined")) return;
         hwCss(); var d = el("dialog", "aam-hwd askd mined"), hd = el("div", "hd"), ul = el("ul"), ok = el("button", "go"), said = function () { var n = ul.querySelectorAll("input:checked").length; ok.textContent = n ? n === 1 ? "This one is mine" : "These " + n + " are mine" : "None are mine"; }; d.setAttribute("aria-label", "Are any of these yours?");
         hd.appendChild(el("b", "", "Are any of these yours?")); d.appendChild(hd); d.appendChild(el("p", "", "They were scanned on this computer before each student had their own list. The rest stay with whoever else uses it."));
         rows.forEach(function (x) { var li = el("li"), l = el("label", "row"), c = el("input"); c.type = "checkbox"; c.onchange = said; x.c = c; l.appendChild(c); l.appendChild(el("span", "", x.t)); li.appendChild(l); ul.appendChild(li); }); d.appendChild(ul); d.appendChild(ok); said();
-        ok.onclick = function () { ok.disabled = true; var mine = rows.filter(function (x) { return x.c.checked; }), vsNow = {}; mine.forEach(function (x) { var t1 = x.v.tunes[x.s], sc = t1 && t1.scanId; here.tunes[x.s] = t1; here.order.push(x.s); if (sc && x.v.scans && x.v.scans[sc]) { here.scans = here.scans || {}; here.scans[sc] = x.v.scans[sc]; delete x.v.scans[sc]; } delete x.v.tunes[x.s]; x.v.order = x.v.order.filter(function (y) { return y !== x.s; }); vsNow[x.k] = x.v; });
+        ok.onclick = function () { ok.disabled = true; var mine = rows.filter(function (x) { return x.c.checked; }), vsNow = {}; old.got = old.got || {}; mine.forEach(function (x) { var both = !!old.got[x.s], t1 = x.v.tunes[x.s], sc = t1 && t1.scanId; here.tunes[x.s] = t1; here.order.push(x.s); if (sc && x.v.scans && x.v.scans[sc]) { here.scans = here.scans || {}; here.scans[sc] = x.v.scans[sc]; if (!both) delete x.v.scans[sc]; } old.got[x.s] = 1; if (both) return; delete x.v.tunes[x.s]; x.v.order = x.v.order.filter(function (y) { return y !== x.s; }); vsNow[x.k] = x.v; });
           old.asked = old.asked || {}; old.asked[u] = 1; var end = function () { lss("aam-mine-old", JSON.stringify(old)); d.close(); }; if (!mine.length) return end();
-          minePut(MKEY, here).then(function (kept) { if (!kept) { ok.disabled = false; return; } return Promise.all(Object.keys(vsNow).map(function (k) { return minePut(k, vsNow[k]); })).then(function () { end(); location.reload(); }); }); };
+          minePut(MKEY, here).then(function (kept) { if (!kept) { ok.disabled = false; return; } return Promise.all(Object.keys(vsNow).map(function (k) { return minePut(k, vsNow[k]); })).then(function () { end(); if (!again) return location.reload(); var q = new URLSearchParams(location.search); q.delete("missing"); q.delete("t"); q.set("tune", mine[0].s); location.href = location.pathname + "?" + q; }); }); };      // looked for on purpose: the page opens on it
         d.addEventListener("cancel", function (e) { e.preventDefault(); }); d.addEventListener("close", function () { d.remove(); }); document.body.appendChild(d); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
       });
     }).catch(function () {});
@@ -1022,10 +1034,11 @@
       run.then(function () { location.reload(); }); return false;
     }
     if (!o) lss("aam-owner", uid);
-    mineSync().then(function (ch) { if (ch && PAGE_TOOL === "player") location.reload(); else mineAsk(); });
+    mineSync().then(function (ch) { if (ch && PAGE_TOOL === "player") location.reload(); else mineAsk(/[?&]missing=1(&|$)/.test(location.search)); });
     return true;
   }
   window.addEventListener("storage", function (e) { if (e.key === "aam-owner" && e.oldValue && e.newValue !== e.oldValue && (PAGE_TOOL || /^\/account(\/|$)/.test(P))) location.reload(); });   // signed out in another tab: this one lets go too
+  if (!signedHere() && PAGE_TOOL === "player" && /[?&]missing=1(&|$)/.test(location.search)) mineRun.then(function () { mineSay("Sign in first", ["Sign in to your own account on this computer, then open this page again."]); });
   if (!signedHere() || lsg("aam-owner") && lsg("aam-mine-of") && lsg("aam-owner") !== lsg("aam-mine-of")) mineSync().then(function (ch) { if (ch && PAGE_TOOL === "player") location.reload(); });
   function leave() {                                       // before signing out: minutes, booklets and theory scores into the account -> true once all of it is there
     return me().then(function (u) {

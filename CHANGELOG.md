@@ -14,6 +14,12 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
 
+## v1.29.1 · 2026-12-30
+
+### Fixed
+
+- Play-along: a student on a shared computer can look again for a scan that ended up in a brother or sister's list.
+
 ## v1.29 · 2026-12-30
 
 ### Added
