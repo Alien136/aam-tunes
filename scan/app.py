@@ -13,7 +13,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, datetime, hashlib, hmac, io, json, os, re, secrets, shutil, subprocess, tempfile, threading, time, urllib.parse, urllib.request
+import base64, datetime, hashlib, hmac, io, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -711,7 +711,12 @@ def fix_time(xml, printed):
         sigs = re.findall(r"<time[^>]*>\s*<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>\s*</time>", xml)
         if not sigs: return xml, ""
         hb, ht = int(sigs[0][0]), int(sigs[0][1])
-        if (hb, ht) == (pb, pt) or hb * pt != pb * ht: return xml, ""      # already right, or a different bar length
+        if (hb, ht) == (pb, pt): return xml, ""      # already right
+        if hb * pt != pb * ht:      # a different bar length: only when the bars themselves take the printed side
+            # "Donna Lee" in the Real Book (31 Dec 2026): its title is lettered on a staff of its own, homr read that as music in 1/4, and the player refused the piece
+            L = [v for v in player_lengths(xml) if v]; near = lambda b, t: sum(abs(v - b * 4.0 / t) < .01 for v in L)
+            if len(L) < 8 or near(pb, pt) * 2 < len(L) or near(hb, ht) * 5 > len(L): return xml, ""
+            return re.sub(r"<time(?:\s[^>]*)?>.*?</time>", "<time><beats>%d</beats><beat-type>%d</beat-type></time>" % (pb, pt), xml, flags=re.S), "time %d/%d read as %d/%d, by the bars" % (pb, pt, hb, ht)
         out = re.sub(r"<time([^>]*)>\s*<beats>%d</beats>\s*<beat-type>%d</beat-type>\s*</time>" % (hb, ht),
                      lambda mm: "<time>" + "<beats>%d</beats><beat-type>%d</beat-type></time>" % (pb, pt), xml)
         return out, "time %d/%d read as %d/%d" % (pb, pt, hb, ht)
@@ -2504,6 +2509,25 @@ def recover_staves(xml, src, boxes, work, deadline):
         return xml, boxes, ""
 
 
+# homr 1.0.0 decides from the picture which staves belong together, and on lead sheets it takes two lines of the melody for the two hands of
+# a piano ("Fly Me to the Moon", lines 7 and 8; every pair of "Donna Lee": 31 Dec 2026). The page is then a "piano page" and nothing after homr
+# looks at its lines. So unless the page is piano, homr is run with that decision switched off: the same program, every staff on its own.
+HOMR_SINGLE = ("import numpy as np, homr.staff_relations as s; g = s.group_staffs; "
+               "s.group_staffs = lambda st, pr, pb: g(st, pr, np.array([[1.0 if c == s.SEPARATE else 0.0 for c in range(len(s.CLASSES))] for _ in pr])); "
+               "from homr.main import main; main()")
+
+
+def homr_cmd(args, single):
+    return [sys.executable, "-c", HOMR_SINGLE] + args if single else ["homr"] + args
+
+
+def mixed_page(path):
+    """Whether homr's staff file has both paired and single staves: a piano page is piano all the way down, so the pairs are a mistake."""
+    try: k = [ln.split()[0] for ln in open(path) if ln.strip()]
+    except Exception: return False
+    return "1" in k and "0" in k
+
+
 def lines_pass(xml, src, work, deadline):
     """Missing staves put back, then every line read again on its own: (xml, note)."""
     boxes = read_boxes(os.path.join(work, "page.txt"))
@@ -2545,7 +2569,7 @@ def line_merge(xml, src, boxes, work, deadline):
                 except Exception as e: c = None; print("stamp clef: %s" % str(e)[:80], flush=True)
                 if c is None: continue
                 pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200)); pad.save(os.path.join(lw, "U_L%02d.png" % k)); stamps += 1
-        p = subprocess.Popen(["homr", "--no-title", lw], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(homr_cmd(["--no-title", lw], True), cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         late = False
         while p.poll() is None:
             if time.time() > deadline: p.kill(); late = True; break      # the lines read so far are still used
@@ -2584,6 +2608,13 @@ def line_merge(xml, src, boxes, work, deadline):
                         for m in p2.findall("measure"): p2.remove(m)
                         for m in cms2: p2.append(m)
                         cms = cms2; cx_ = ET.tostring(r2, encoding="unicode")
+                if v == "U" and len(cms) == b - a + 1 and len(cms[0].findall("note")) == 1 and sum(len(x) == len(y) for x, y in zip(_steps(cms[1:]), _steps(ms[a:b]))) * 4 >= 3 * (b - a):
+                    # a double bar or a section letter right after the clef that was put there is read as a note in a measure of its own in front of the line ("Fly Me", letter B)
+                    for n in cms[0].findall("note"): cms[0].remove(n)
+                    r2 = ET.fromstring(cx_.encode("utf-8")); p2 = r2.find("part"); cms, _r = _drop_lead_empty([copy.deepcopy(m) for m in cms])
+                    for m in p2.findall("measure"): p2.remove(m)
+                    for m in cms: p2.append(m)
+                    cx_ = ET.tostring(r2, encoding="unicode")
                 if len(cms) != b - a or ck != kl: continue
                 cl = _bars_by_line(reading_text(cx_, with_lines=True)[0]); cl = [x for L in cl for x in L]
                 if len(cl) != b - a: continue
@@ -3114,12 +3145,14 @@ def scan():
             got = {}
             side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes. For kind "line" too: leaving it out was tried on 28 Dec 2026 and lost a 1st ending, a segno and an end repeat whenever the lined-up reading slipped (tools/scan_gate.py --kind line); it costs no time, only one question
             log = open(os.path.join(work, "homr.log"), "w")
-            p = subprocess.Popen(["homr", "--no-title", "--write-staff-positions", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
-            while p.poll() is None:
-                if time.time() - t0 > TIMEOUT:
-                    p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
-                time.sleep(1)
-                if int(time.time() - t0) % 5 == 0: yield " "
+            for single in ((True,) if kind in ("line", "chords") else (False, True)):      # not said: read as homr sees it, and again staff by staff when only some of its staves are pairs
+                if single and kind not in ("line", "chords") and (kind == "piano" or not mixed_page(os.path.join(work, "page.txt"))): break
+                p = subprocess.Popen(homr_cmd(["--no-title", "--write-staff-positions", page], single), cwd=work, stdout=log, stderr=subprocess.STDOUT)
+                while p.poll() is None:
+                    if time.time() - t0 > TIMEOUT:
+                        p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
+                    time.sleep(1)
+                    if int(time.time() - t0) % 5 == 0: yield " "
             log.close(); out = os.path.join(work, "page.musicxml")
             if not os.path.exists(out):
                 tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
