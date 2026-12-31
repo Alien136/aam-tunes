@@ -220,6 +220,9 @@ expect(S("alex", "/studio-choice", id=p2, line="1", do="goal", bpm="90").get_jso
 expect([S("alex", "/studio-choice", **k).status_code for k in (dict(id=p2, line="0", do="goal", bpm="90"), dict(id=p2, line="1", do="goal", bpm="900"), dict(id=p2, line="9", do="keep"), dict(id=p2, line="-1", do="keep"), dict(id="../x/y/zzz", line="0", do="keep"), dict(id=p2, line="0", do="burn"))] == [400] * 6, "what makes no sense is refused")
 w3 = use()["weeks"][0]; expect([SP.advice(i) for i in w3["items"]][1:] == ["ALEX: keep it, new goal 90", "ALEX: keep it", "ALEX: drop it"] and SP.chosen(w3) == ["2 bpm=90", "3"], "the planner tool reads them (%s)" % SP.chosen(w3))
 S("alex", "/studio-choice", id=p2, line="3", do=""); expect("3" not in db.store["choices/" + p2]["lines"], "a choice can be taken back"); c.post("/planner-delete", data=dict(code=CODE, id=p2)); expect("choices/" + p2 not in db.store, "and goes with its planner"); del db.store["planners/2026-12-01-zz"]
+# every Test of a line, for the teacher (31 Dec 2026): the student's browser wrote them, so only what fits is passed on
+junk = [{"d": "2026-12-30", "s": 84.4, "b": 90, "k": " F ", "w": 1}, {"d": "x", "s": 50}, {"d": "2026-12-30", "s": 900}, {"d": "2026-12-30", "s": True}, "no", {"d": "2026-12-31", "s": 40, "b": "fast", "k": 5}]
+expect(A.tests_of({"log": junk}) == [{"day": "2026-12-30", "score": 84, "whole": True, "bpm": 90, "part": "F"}, {"day": "2026-12-31", "score": 40, "whole": False}] and A.tests_of({"log": "x"}) == [] and A.tests_of({}) == [] and len(A.tests_of({"log": junk[:1] * 50})) == 20, "a line's Tests: day, score, speed and key, and nothing that doesn't fit")
 # enrollment and the studio policies (25 Dec 2026)
 A._tries.clear(); A.POLICIES or sys.exit("no policies.json")
 PLAN = dict(first="Maya", day="2", time="16:00", len="30", every="1", price="40", start="2027-01-12"); post = lambda url, **d: c.post(url, data=d); T_ = dict(token="alex")

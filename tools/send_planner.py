@@ -138,7 +138,8 @@ def parse_item(line):
 
 def how(i):
     """How a line stands, and on how many days it was done (homework is for every day, 24 Dec 2026)."""
-    n = len(i.get("days") or []); return how0(i) + (", on %d day%s" % (n, "" if n == 1 else "s") if n and i["done"] else "")
+    n = len(i.get("days") or []); L = i.get("tests") or []
+    return how0(i) + (", on %d day%s" % (n, "" if n == 1 else "s") if n and i["done"] else "") + ("; %d test%s: %s" % (len(L), "" if len(L) == 1 else "s", ", ".join("%d%%" % x["score"] for x in L[-6:])) if L else "")
 
 
 def how0(i):

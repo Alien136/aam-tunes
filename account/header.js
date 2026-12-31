@@ -190,7 +190,8 @@
   }
   function hwRaw(it, c) {                                  // a change of today, written on the planner's own item
     var d = day(), daily = hwDaily(it), set = function (f, v) { if (v === null || v === undefined) delete it[f]; else it[f] = v; };
-    Object.keys(c).forEach(function (f) { if (!daily || (f !== "done" && f !== "how")) set(f, c[f]); }); if (!daily) return it;
+    if (c.log1) it.log = (it.log || []).concat(c.log1).slice(-20);      // every Test of this line, for the teacher's page: d the day, s the percent, b the speed, k which key or part, w it was the whole line (31 Dec 2026)
+    Object.keys(c).forEach(function (f) { if (f !== "log1") if (!daily || (f !== "done" && f !== "how")) set(f, c[f]); }); if (!daily) return it;
     if (c.n) it.nd = d; else if ("n" in c) delete it.nd;
     if ("done" in c) { var ds = (it.days || []).filter(function (x) { return x !== d; }); if (c.done) { ds.push(d); it.how = c.how || "self"; if (c.how === "passed") it.pd = d; } else delete it.how; ds = ds.sort().slice(-90); if (ds.length) it.days = ds; else delete it.days; it.done = ds.length > 0; }
     return it;
@@ -504,6 +505,7 @@
     var h = hwGet(), it = h && h.items[i]; if (!it) return "";
     var ok = t.pass && t.score >= hwPass(it), was = it.done, need = hwReps(it), row = hwRow(it), c = {}, goal = hwGoal(it), old = hwClean(it), star = hwAtGoal(it), up = 0, K = hwKeys(it), P = K.length ? K : t.parts && t.parts.length > 1 ? t.parts : null, n = 0, taken = false; if (t.pass && t.score > (it.best || 0)) { c.best = t.score; c.bpm = t.bpm || null; }
     if (K.length) { var kn = hwKeyOn(it); t.part = kn ? kn.id : ""; t.go = function (id) { var x = K.filter(function (y) { return y.id === id; })[0]; location.href = hwLinks(h, i, it)[0][1] + "&key=" + encodeURIComponent(x.name.replace("♭", "b").replace("♯", "#")); }; }
+    if (!t.quiet && t.score >= 0) { var pn = (P || []).filter(function (x) { return x.id === t.part; })[0]; c.log1 = { d: day(), s: Math.min(100, Math.round(t.score)) }; if (t.bpm > 0) c.log1.b = Math.round(t.bpm); if (pn && pn.name) c.log1.k = String(pn.name).slice(0, 40); if (t.pass) c.log1.w = 1; }      // a Test, not what the app hears while they practice
     if (ok && goal && t.bpm > 0) {                         // a clean take at a speed: the step, and every one below it
       var v = Math.min(300, Math.round(t.bpm)); hwSteps(it).concat(goal).forEach(function (x) { if (Math.abs(t.bpm - x) <= x * 0.03) v = x; });
       if (K.length) { var kf = JSON.parse(JSON.stringify(it.kf || {})); if (t.part && v > (kf[t.part] || 0)) { kf[t.part] = v; c.kf = kf; } v = Math.min.apply(null, K.map(function (x) { return kf[x.id] || 0; })); }      // the line's speed is that of its slowest key: 120 in C says nothing about D flat
@@ -524,8 +526,8 @@
     return was ? up ? "step" : "again" : fin ? "passed" : n < need ? "more" : taken ? "time" : "part";
   }
   function hwRound(tool, score) {                          // theory, ear training, sight-reading: a round was finished
-    var i = hwLine(tool), h = hwGet(), it = h && h.items[i]; if (!it || it.done) return;
-    var fair = score >= 60 || hwOne(it), need = hwOne(it) ? 1 : hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
+    var i = hwLine(tool), h = hwGet(), it = h && h.items[i], lg = { d: day(), s: Math.max(0, Math.min(100, Math.round(score))), w: 1 }; if (it && it.done && !hwOne(it)) hwPut(i, { log1: lg }).catch(function () {}); if (!it || it.done) return;
+    var fair = score >= 60 || hwOne(it), need = hwOne(it) ? 1 : hwReps(it), n = (it.n || 0) + (fair ? 1 : 0), c = { n: n || null }; if (!hwOne(it)) c.log1 = lg; if (score > (it.best || 0)) c.best = Math.round(score);      // guessing through a round (under 60%) is not one
     var wait = fair && n >= need && hwLeft(i, it) > 0; if (wait) c.tk = day(); else if (fair && n >= need) { c.done = true; c.how = "passed"; ga("aam_hw_done", { how: "round" }); } hwPut(i, c).catch(function () {});
     if (fair) { if (wait) hwWell(i, { kind: "round", score: Math.round(score), n: need, need: 1, taken: true }); else hwCheer(i, { kind: "round", score: Math.round(score), n: n, need: need }); }
   }

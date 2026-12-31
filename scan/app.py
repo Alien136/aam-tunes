@@ -1147,7 +1147,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=40, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=41, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -1623,7 +1623,19 @@ def planner_lines(p, days):
         g = i.get("go") if isinstance(i.get("go"), dict) else {}
         o = {"t": i.get("t"), "done": bool(i.get("done")), "how": i.get("how") if i.get("done") else None, "best": i.get("best"), "times": i.get("n"), "bpm": i.get("bpm"), "goal": g.get("bpm"), "to": g.get("to"), "clean": i.get("clean"), "from": i.get("from"),
              "go": i.get("go"), "carried": int(i.get("carried") or 0), "idle": int(i.get("idle") or 0), "days": [str(d) for d in i.get("days") or [] if re.match(r"^20\d\d-\d\d-\d\d$", str(d))][-90:], "moved": bool(i.get("moved")), "secs": sum(d["hw"].get("%s_%d" % (p.id, n), 0) for d in days), "heard": sum(d["hw"].get("%s_%dh" % (p.id, n), 0) for d in days)}
-        o["hint"] = hint(o); out.append(o)
+        o["tests"] = tests_of(i); o["hint"] = hint(o); out.append(o)
+    return out
+
+
+def tests_of(i):
+    """The Tests a student took on a homework line, oldest first (31 Dec 2026, Alex: "what kind of scores they are getting when/if they use the test mode"). The student's own browser wrote them, so only what fits is passed on."""
+    out = []
+    for t in (i.get("log") if isinstance(i.get("log"), list) else [])[-20:]:
+        if not isinstance(t, dict) or not re.match(r"^20\d\d-\d\d-\d\d$", str(t.get("d"))) or isinstance(t.get("s"), bool) or not isinstance(t.get("s"), (int, float)) or not 0 <= t["s"] <= 100: continue
+        o = {"day": str(t["d"]), "score": int(round(t["s"])), "whole": bool(t.get("w"))}
+        if isinstance(t.get("b"), (int, float)) and not isinstance(t.get("b"), bool) and 10 <= t["b"] <= 400: o["bpm"] = int(round(t["b"]))
+        if isinstance(t.get("k"), str) and t["k"].strip(): o["part"] = t["k"].strip()[:40]
+        out.append(o)
     return out
 
 
@@ -1713,7 +1725,8 @@ def studio_route():
         days = practice_days(x, who.uid, 28) if who else []; rows = planner_lines(p, days); ds, secs = played(days, p.get("date")); on = [d["day"] for d in days if sum(d[k] for k in PLAYED) >= 60]
         out.append({"email": e, "name": p.get("student") or "Student", "date": p.get("date"), "title": p.get("title"), "seen": bool(p.get("seen")), "account": bool(who), "confirmed": bool(getattr(who, "email_verified", False)),
                     "done": sum(1 for i in rows if i["done"]), "items": len(rows), "days": ds, "secs": secs, "last": on[0] if on else None, "ask": sum(1 for i in rows if i["hint"] == "ask"),
-                    "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] not in (None, "none")), "chosen": len(choices(x, p.id))})
+                    "untouched": sum(1 for i in rows if not i["done"] and i["secs"] < 60 and i["to"] not in (None, "none")), "chosen": len(choices(x, p.id)),
+                    "tests": sum(len(i["tests"]) for i in rows), "average": round(sum(t["score"] for i in rows for t in i["tests"]) / max(1, sum(len(i["tests"]) for i in rows)))})
     out.sort(key=lambda r: (r["date"] or "", r["name"]), reverse=True)
     have, fresh = {e for e, _ in mine}, []
     for u in x["auth"].list_users().iterate_all():
