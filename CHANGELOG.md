@@ -8,6 +8,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
 - Player: each homework line is a record with its own symbol, a gold ring for the week and a tick for today.
+- Player: on a phone, press a homework record to open its goal, its speeds and what is done today.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
 
 ### Changed
