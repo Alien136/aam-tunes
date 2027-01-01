@@ -12,7 +12,7 @@ const msg = async p => { await p.click("#aam-sight .ac-mail"); await p.waitForTi
   for (const [w, h] of [[1280, 860], [393, 660]]) {
     const N = w + ": "; let p = await open(b, "account", { header: true, w, h, query: "try=1", seed: S({ note: NOTE }), wait: 4000 }), s = await home(p);
     T(N + "Alex's message stands under the name, and says it is new", s.mail === "Alex\u2019s message" && await p.evaluate(() => document.querySelector("#aam-sight .ac-mail").classList.contains("new")), s.mail); T(N + "the first line not done is ready to start", /london-bridge/.test(s.to) && /hw=p1_1/.test(s.to), s.to); T(N + "the next lesson is on the home screen", /\b(SUN|MON|TUE|WED|THU|FRI|SAT)/i.test(s.les) && /Lesson( in| tomorrow| today)?\b/.test(s.les) && s.wide, s.les);
-    let w1 = await msg(p); T(N + "a press opens what Alex said, in his words", w1.t.includes(NOTE.slice(0, 40)) && /Alex, after your .* lesson/.test(w1.t) && w1.fit && !w1.pics, w1); await p.click("#aam-sight dialog.ac-msg .link"); await p.waitForTimeout(300);
+    let w1 = await msg(p); T(N + "a press opens what Alex said, in his words", w1.t.includes(NOTE.slice(0, 40)) && /Alex, after your .* lesson/.test(w1.t) && w1.fit, w1); await p.click("#aam-sight dialog.ac-msg .link"); await p.waitForTimeout(300);
     await p.reload(); await p.waitForTimeout(4000); T(N + "read once: no longer marked as new", await p.evaluate(() => !document.querySelector("#aam-sight .ac-mail").classList.contains("new")));
     // my lessons
     await p.click('#aam-sight .fh-ft [data-c="les"]'); await p.waitForTimeout(500);
