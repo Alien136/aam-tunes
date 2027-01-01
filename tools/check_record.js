@@ -57,6 +57,8 @@ function wav(name, rh, o) {
       if (SHOTS && name === "slow") { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, "cheer-pass.png") }); }
       if (ch) { await t.tap(".aam-hwc .stay"); await page.waitForTimeout(300); expect(await page.evaluate(() => !document.querySelector(".aam-hwc") && !!document.querySelector("#aam-play .score .pt-good")), name + ": Stay on this one shows the marks"); }
       if (SHOTS && /slow|wrong/.test(name)) await page.screenshot({ path: path.join(SHOTS, "rec-" + name.replace(/ /g, "") + ".png") });
+      if (name !== "goes back") { const clean = /slow|fast|soft/.test(name), rec = await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); return Object.values((JSON.parse(localStorage.getItem("aam-speed") || "null") || { r: {} }).r); }); if (clean) await page.waitForSelector(".aam-spt", { timeout: 4000 }).catch(() => {}); const say = await page.evaluate(() => (document.querySelector(".aam-spt") || {}).textContent || "");
+        expect(clean ? rec.length === 1 && rec[0].g === "tune" && /^Hot Cross Buns$/i.test(rec[0].t) && Math.abs(rec[0].v - o.bpm) <= 0.06 * o.bpm + 2 && /New speed record/.test(say) : !rec.length && !say, name + ": " + (clean ? "a speed record, and it is told" : "no speed record") + " (" + JSON.stringify(rec) + " " + say + ")"); }
     });
   }
   // The right note, and nothing but (27 Dec 2026, Alex: "I'm hearing her play F naturals when the tune says F# and she is getting it correct"): three notes a half step low, plainly, with a slide

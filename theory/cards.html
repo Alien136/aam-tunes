@@ -2119,7 +2119,7 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (!G.t0) { G.t0 = Date.now(); if (G.timed) G.timer = setInterval(tick, 100); }     // the clock starts with the first answer
     G.lock = true; G.asked++;
     var c = G.card, ok = i === c.at, k = S.mode + "|" + c.id, btns = root.querySelectorAll(".opt"), slow = Date.now() - G.shownAt > (G.D ? 9000 : 4000);
-    btns[c.at].classList.add("right"); var took = Date.now() - G.shownAt, back = ok && !G.shown && !!mem.miss[k] && c.opts.length > 2 && !(G.asked - ((G.at_ || {})[k] || -9) < 4); G.tm = (G.tm || []).concat(took).slice(-6); heatAdd(k, ok); var guess = guessing(); if (!ok) { G.at_ = G.at_ || {}; G.at_[k] = G.asked; }
+    btns[c.at].classList.add("right"); var took = Date.now() - G.shownAt, back = ok && !G.shown && !!mem.miss[k] && c.opts.length > 2 && !(G.asked - ((G.at_ || {})[k] || -9) < 4); G.tm = (G.tm || []).concat(took).slice(-6); heatAdd(k, ok); fastAdd(ok && !G.shown, took, c.opts.length); var guess = guessing(); if (!ok) { G.at_ = G.at_ || {}; G.at_[k] = G.asked; }
     if (ok) { G.right++; if (!slow && mem.miss[k]) { mem.miss[k]--; if (!mem.miss[k]) delete mem.miss[k]; } }
     else { if (!G.shown) btns[i].classList.add("wrong"); mem.miss[k] = Math.min(5, (mem.miss[k] || 0) + 2); G.wrongs[c.id] = { c: c, x: ((G.wrongs[c.id] || {}).x || 0) + 1 }; }
     G.inrow = ok ? (G.inrow || 0) + 1 : 0; var five = false, line = ""; if (ok && !guess) line = bandRight(btns[i], back); five = !!line;
@@ -2130,7 +2130,10 @@ var FLUTE_FING = {"60":[["C","Cs","L1","L2","L3","R1","R2","R3","T"],"RH pinky: 
     if (G.D && !ok) { G.held = Date.now(); if (c.play) { $("hearit").hidden = false; $("hearit-t").textContent = c.auto ? "Hear it again" : "Hear it"; } var hearAll = !!c.opts[0].p; $("said").appendChild(el("muted", hearAll ? "Tap any answer to hear it" : "Tap to go on")); if (hearAll) { $("skip").hidden = false; $("skip").textContent = "Next"; } return; }     // theory: the correction stays until the student moves on
     G.wait = setTimeout(function () { if (G) next(); }, ok ? (G.timed ? 240 : five ? 850 : c.auto ? 620 : G.D ? 520 : 240) : 1100);
   }
-  function finish() { whyOff();
+  // ten right in a row, and how long the looking took (2 Jan 2027: speed records). The sounds of Ear training take their own time, so they have none. Ten lucky taps on two-answer cards are not one: the ten together need a thousand ways to be wrong
+  function fastAdd(ok, ms, many) { if (EARS || !G) return; var F = G.fa = G.fa || [], s = 0, w = 1; if (!ok) { G.fa = []; return; } F.push([ms, many]); if (F.length > 10) F.shift(); if (F.length < 10) return; F.forEach(function (x) { s += x[0]; w *= x[1]; }); s = Math.ceil(s / 1000); if (w >= 1000 && (!G.fb || s < G.fb)) G.fb = s; }
+  function fastSay() { var A = window.AAM_ACCT; if (!G || !G.fb || !A || !A.speed) return; var mix = G.mix || G.guide; A.speed.add(mix ? { k: "theory|mix|" + theoryLevel(), t: "Theory mix, Level " + theoryLevel(), g: "theory", u: "s", v: G.fb } : { k: "theory|" + S.mode + "|" + S.level, t: MODES[S.mode].replace(/\?$/, "") + ", " + LEVELS[S.level].name, g: "theory", u: "s", v: G.fb }); }
+  function finish() { whyOff(); fastSay();
     if (!G) return; if (G.mix) return mixDone(); if (G.guide) return guideDone();
     clearInterval(G.timer); clearTimeout(G.wait); hush();
     var now = G.held || Date.now(), secs = G.t0 ? Math.min(G.timed ? SPRINT : 1e9, (now - G.t0) / 1000) : 0, acc = G.asked ? Math.round(100 * G.right / G.asked) : 0, bk = bestKey(), was = mem.best[bk] || 0;

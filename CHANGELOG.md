@@ -6,6 +6,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- My account: the latest speed record stands on the page, and a tap shows them all: scales, tunes, sight-reading and ten theory answers in a row.
 - My account: a homework cover shows the real music, written out: the scales it asks for, or the first lines of the tune or the student's own scan.
 - My account: the homework page shows the week at a glance, each line with its record and its seven days.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
