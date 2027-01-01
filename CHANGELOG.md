@@ -14,6 +14,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - My account: a new home screen with what to do now in front, each homework line as a record with its own cover, and the practice, the next lesson and the music below.
 - Theory and Ear training: a home screen with one thing to start and a record for every skill.
 - My account: the teacher's message after a lesson opens with a picture, friends most weeks and flowers when every tune of the week before turned gold.
+- Theory and Ear training: the lesson after a miss is a window of its own, with the picture of the question.
+- Sight-reading: covers show a page of the level's own music, every level can be picked on the first screen, and gold lines take the place of stars.
+- The well-done window waits until a theory or ear training round is over.
 - Theory, Ear training and Sight-reading have new symbols: a C7, a singing bird and a treble clef.
 - My account: the homework records turn by themselves, one every 15 seconds.
 - My account: one button, My music, opens your books, your gold tunes and the book shop in a window of its own.

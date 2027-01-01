@@ -466,7 +466,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
         <h2 style="margin-top:6px">Sight-reading</h2>
         <div class="stats">
           <div class="stat wide"><b data-r="st-level"></b><span data-r="st-sec"></span><div class="bar" data-r="st-bar-box"><i data-r="st-bar"></i></div><span data-r="st-bar-t"></span></div>
-          <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e2a400" d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4-4.8-4.5 6.5-.8z"/></svg><span data-r="st-stars">0</span></b><span>stars earned</span></div>
+          <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#e6b23f"/><circle cx="12" cy="12" r="4.6" fill="#fff8ea"/></svg><span data-r="st-stars">0</span></b><span>gold lines</span></div>
           <div class="stat"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#ah-fl)" d="M12 2c1 3.2-1.6 4.8-1.6 7.4 0 1.3.9 2.3 2 2.3 1.4 0 2.2-1.3 1.9-3.2C17 10.5 19 13.4 19 16a7 7 0 0 1-14 0c0-3.4 2.3-5.4 3.6-7.2C10.3 6.5 11.3 4.4 12 2z"/><path fill="#ffe2a0" d="M12.200 14.200c.5 1.600 2.700 2.200 2.700 4.500a2.900 2.900 0 0 1-5.800 0c0-2 1.900-2.600 3.100-4.500z"/></svg><span data-r="st-streak">0</span></b><span data-r="st-best">days in a row</span></div>
           <div class="stat"><b data-r="st-lines">0</b><span>lines played</span></div>
           <div class="stat"><b data-r="st-month">0</b><span>days practiced this month</span></div>
@@ -488,7 +488,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     <dialog class="h-sheet other" data-r="other" aria-labelledby="other-h"><h2 id="other-h" data-r="other-h"></h2><p data-r="other-p"></p><div class="ob"><button class="go" type="button" data-r="other-up">Create a new account</button><button class="alt" type="button" data-r="other-in"></button><button class="link" type="button" data-r="other-no"></button></div><p class="muted" role="status" data-r="other-e"></p></dialog>
         <div class="panel acct" data-r="acct">
       <div data-r="acct-out">
-        <div class="who"><span><b>Keep your stars on every device.</b> <span class="muted">A free account saves your level, stars and streak.</span></span></div>
+        <div class="who"><span><b>Keep your gold on every device.</b> <span class="muted">A free account saves your level, gold lines and streak.</span></span></div>
         <div class="row2" style="margin-top:10px"><button class="alt" data-r="acct-signin">Sign in</button><button class="alt" data-r="acct-signup">Create free account</button></div>
       </div>
       <form data-r="acct-form" hidden novalidate>
@@ -1389,10 +1389,10 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     $("st-bar-box").hidden = !has; $("st-bar-t").hidden = !has;
     $("st-bar").style.width = (inSec * 10) + "%";
     $("st-bar-t").textContent = "Section " + (Math.floor(i / 10) + 1) + ", " + SECTIONS[Math.floor(i / 10)] + ": level " + inSec + " of 10";
-    var stars = 0; Object.keys(save.stars).forEach(function (k) { var x = save.stars[k];   // as on the sight-reading page: a level's three best lines count
-      stars += x && typeof x === "object" ? Object.keys(x).map(function (n) { return +x[n] || 0; }).sort(function (p, q) { return q - p; }).slice(0, 3).reduce(function (p, q) { return p + q; }, 0) : +x || 0; });
+    var gold = 0; Object.keys(save.stars).forEach(function (k) { var x = save.stars[k];   // as on the sight-reading page: a level's three best lines count, and a line at 90% is gold
+      if (x && typeof x === "object") gold += Math.min(3, Object.keys(x).filter(function (n) { return +x[n] > 2; }).length); });
     var s = streak(), mk = new Date(), pre = mk.getFullYear() + "-" + (mk.getMonth() + 1) + "-", month = Object.keys(save.days).filter(function (k) { return k.indexOf(pre) === 0 && save.days[k] > 0; }).length;
-    $("st-stars").textContent = stars; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");
+    $("st-stars").textContent = gold; $("st-streak").textContent = s; $("st-best").textContent = (s === 1 ? "day" : "days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "");
     $("st-lines").textContent = save.total || 0; $("st-month").textContent = month;
     sLv = has ? i + 1 : 0; sOf = names.length; drawNext();
   }

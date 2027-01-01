@@ -192,7 +192,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="0"]'); expect(/Level 44/.test(await txt(page, "rd-level")) && await page.isVisible("#aam-sight .sr-bpm"), "Start reading opens a Level 44 line with its tempo");
     // 14. a clean take at the level tempo earns 3 stars and a best; a slowed take is practice: no stars, still counts for today
     r = await takeOnce(page, CLEAN);
-    expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="3 of 3 stars"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns 3 stars and a best (" + await txt(page, "msg") + ")");
+    expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="1 of 1 gold"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns a gold line and a best (" + await txt(page, "msg") + ")");
     await page.click(R("play"));
     for (let k = 0; k < 8; k++) {                         // a line with no speed difficulty to take away stays a counted take even slowed down: find one that has some
       await page.evaluate(() => { const t = document.querySelector('#aam-sight [data-r="tempo"]'); t.value = t.min; t.dispatchEvent(new Event("input")); });
@@ -203,7 +203,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     r = await takeOnce(page, CLEAN);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).days);
     const sum = o => Object.values(o || {}).reduce((a, v) => a + v, 0);
-    expect(r && /practice/.test(await txt(page, "msg")) && !(await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] .stars'))) && sum(after) === sum(before) + 1, "a slowed take earns no stars but counts for today (" + await txt(page, "msg") + ")");
+    expect(r && /practice/.test(await txt(page, "msg")) && !(await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] .lrs'))) && sum(after) === sum(before) + 1, "a slowed take makes no gold line but counts for today (" + await txt(page, "msg") + ")");
     await page.context().close();
     // 15. the streak: days in a row, and up to two missed days a week are rest days
     page = await open(b, {}, PAGE + "?beta", () => { const d = new Date(), k = x => x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(), days = {};
@@ -232,7 +232,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.context().close();
     // 17. accounts: create one, confirm the email, progress goes to the account; another device signs in and both progresses merge (21 Dec 2026)
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 4 }, placed: true, cv: 2, t: 1000, days: {}, total: 5, best: { "sax|4": 80 }, stars: { "sax|4": 2 } })); });
-    expect(await page.isVisible(R("acct-signup")) && /Keep your stars on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
+    expect(await page.isVisible(R("acct-signup")) && /Keep your gold on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
     await page.click(R("acct-signup")); expect(await page.isVisible(R("acct-form")) && await page.isVisible(R("acct-age")), "Create free account opens the form with the age box");
     await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
     expect(/13 or older/.test(await txt(page, "acct-err")), "the age box must be ticked (" + await txt(page, "acct-err") + ")");

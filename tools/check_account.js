@@ -40,7 +40,7 @@ const LIVE = process.argv.includes("--live");
     // a student who already plays on this device: Level 24 on alto, some stars and days
     const seed = () => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
       const d = new Date(), k = x => x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(), days = {}; for (let i = 0; i < 3; i++) { const x = new Date(d); x.setDate(d.getDate() - i); days[k(x)] = 3; }
-      localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 23 }, placed: true, cv: 2, t: 1, total: 42, bestStreak: 5, days, stars: { "sax|23": 3, "sax|22": 2 }, best: {} })); };
+      localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 23 }, placed: true, cv: 2, t: 1, total: 42, bestStreak: 5, days, stars: { "sax|23": { 1: 3, 2: 3, 3: 2 }, "sax|22": { 1: 2 } }, best: {} })); };
     let ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await wire(ctx); await ctx.addInitScript(seed);
     let page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
     // 1. signed out: the menu bar says Sign in and goes to the account page, which opens the sign-in form
@@ -76,7 +76,7 @@ const LIVE = process.argv.includes("--live");
     await page.click(R("acct-go")); await page.waitForFunction(() => !document.querySelector('#aam-sight [data-r="prof"]').hidden, null, { timeout: 8000 });
     await page.waitForFunction(() => /Progress saved/.test(document.querySelector('#aam-sight [data-r="acct-sync"]').textContent), null, { timeout: 8000 });
     expect(await txt(page, "hi") === "Hi Maya" && /maya@example\.com/.test(await txt(page, "mail")), "signed in: Hi Maya and the email");
-    expect(await txt(page, "st-level") === "Level 24 of 80" && await txt(page, "st-sec") === "New notes: Upper B and Upper C" && /^Section 3, The whole staff: level 4 of 10$/.test(await txt(page, "st-bar-t")) && await txt(page, "st-stars") === "5" && await txt(page, "st-streak") === "3" && /best 5/.test(await txt(page, "st-best")) && await txt(page, "st-lines") === "42",
+    expect(await txt(page, "st-level") === "Level 24 of 80" && await txt(page, "st-sec") === "New notes: Upper B and Upper C" && /^Section 3, The whole staff: level 4 of 10$/.test(await txt(page, "st-bar-t")) && await txt(page, "st-stars") === "2" && await txt(page, "st-streak") === "3" && /best 5/.test(await txt(page, "st-best")) && await txt(page, "st-lines") === "42",
       "the profile shows level, section, stars, streak and lines (" + [await txt(page, "st-level"), await txt(page, "st-stars"), await txt(page, "st-streak"), await txt(page, "st-lines")].join(" / ") + ")");
     expect(/^Hi Maya/.test((await page.textContent("nav.links .aam-acct > a")).trim()), "the menu bar now says Hi Maya");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-profile.png"), fullPage: true });
@@ -189,7 +189,7 @@ const LIVE = process.argv.includes("--live");
       const go = u => page.goto("https://alexattardmusic.com/account/?beta" + (u || "")), into = async (e, p) => { await page.waitForSelector(R("acct-form") + ":not([hidden])"); await page.fill(R("acct-email"), e); await page.fill(R("acct-pass"), p); await page.click(R("acct-go")); await page.waitForSelector(R("prof") + ":not([hidden])", { timeout: 12000 }); await page.waitForTimeout(700); };
       const fbs = () => page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
       await go(); await page.waitForSelector(R("prof") + ":not([hidden])"); await page.waitForTimeout(700); await page.reload(); await page.waitForSelector(R("prof") + ":not([hidden])"); await page.waitForTimeout(700);
-      let F0 = await fbs(); expect(JSON.stringify(F0.docs["users/m1"].sight.stars["sax|40"]) === '{"7":3,"8":2}' && await txt(page, "st-stars") === "5", "stars survive signing in and reloading (" + JSON.stringify(F0.docs["users/m1"].sight.stars) + ", shown " + await txt(page, "st-stars") + ")");
+      let F0 = await fbs(); expect(JSON.stringify(F0.docs["users/m1"].sight.stars["sax|40"]) === '{"7":3,"8":2}' && await txt(page, "st-stars") === "1", "gold lines survive signing in and reloading (" + JSON.stringify(F0.docs["users/m1"].sight.stars) + ", shown " + await txt(page, "st-stars") + ")");
       await go("&signout=1"); await page.waitForFunction(() => /You're signed out\. Your progress is saved/.test(document.querySelector('#aam-sight [data-r="acct-ok"]').textContent), null, { timeout: 12000 });
       F0 = await fbs(); const left = await page.evaluate(() => ["aam-sight", "aam-library", "aam-cards", "aam-usage-q", "aam-scan-pass", "aam-owner"].filter(k => localStorage.getItem(k)));
       expect(!left.length && await page.evaluate(() => localStorage.getItem("aam-mymusic")) === "keep", "sign out clears the student's progress from the device; scans are put aside with their owner (tools/check_shared.js), and nothing is ever deleted (left: " + left + ")");

@@ -594,7 +594,7 @@
   // o.kind: take | round | time (the minutes just filled up)
   function hwWell(i, o) {
     hwCheer.t && clearTimeout(hwCheer.t);
-    if (busyTool() || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy())) { hwCheer.t = setTimeout(function () { hwWell(i, o); }, 250); return; }
+    if (busyTool() || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy()) || o.kind === "time" && window.AAM_MID && window.AAM_MID()) { hwCheer.t = setTimeout(function () { hwWell(i, o); }, 250); return; }      // the minutes can fill up in the middle of a question (1 Jan 2027, Alex: "i got this popup randomly ... why did it popup?"): it comes when the round is over
     hwCheer.t = null; var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
     var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3 6 20.6l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
     var open = h.items.filter(function (x) { return !x.done; }).length, fin = o.kind === "time" || o.first, all = fin && !open, row = o.need > 1 && o.n < o.need, pn = it.pn || [], K1 = hwKeys(it).length > 0, pp = it.pp || {}, partsLeft = K1 && hwPartsOk(it) >= hwShareOf(it) ? [] : pn.length > 1 ? pn.filter(function (x) { return !(pp[x.id] || {}).ok; }) : [], wkK = K1 && pn.length > 4 ? hwWkKeys(it, h.date).map(function (x) { return x.id; }) : null, left = it.done ? 0 : hwLeft(i, it), mine = pn.filter(function (x) { return x.id === o.part; })[0];
