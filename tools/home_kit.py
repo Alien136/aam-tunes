@@ -14,7 +14,7 @@ read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
 src, js = read("site", "home-kit.css"), read("site", "home-kit.js")
 fcss, fjs = read("site", "frame-kit.css"), read("site", "frame-kit.js")
 FA, FB, FJA, FJB = "/* FRAME KIT */\n", "/* END FRAME KIT */", "/* FRAME KIT JS */\n", "  /* END FRAME KIT JS */"      # the frame of the apps: only in the pages that have its markers
-CA, CB, cov = "/* COVER KIT JS */\n", "  /* END COVER KIT JS */", read("site", "cover-kit.js")      # the record covers, drawn from the tune itself
+CA, CB, cov = "/* COVER KIT JS */\n", "  /* END COVER KIT JS */", read("site", "cover-kit.js") + read("site", "example-kit.js")      # the record covers, drawn from the tune itself
 bad = 0
 for rel, box in PAGES.items():
     f = os.path.join(ROOT, rel); t = was = read(rel)
