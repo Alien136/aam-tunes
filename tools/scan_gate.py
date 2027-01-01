@@ -162,13 +162,14 @@ class CachedHomr:
     dir = None; version = "?"; stats = {"hit": 0, "run": 0, "seconds": 0.0}; use = True
 
     def __new__(cls, args, *a, **kw):
-        if not args or os.path.basename(str(args[0])) != "homr": return subprocess.Popen(args, *a, **kw)
+        if not args or (os.path.basename(str(args[0])) != "homr" and not (len(args) > 3 and args[1] == "-c" and "homr.main" in args[2])): return subprocess.Popen(args, *a, **kw)
         return super().__new__(cls)
 
     def __init__(self, args, cwd=None, stdout=None, stderr=None, **kw):
         cwd = cwd or os.getcwd()
-        paths = [a for a in args[1:] if not str(a).startswith("-")]
-        opts = [a for a in args[1:] if str(a).startswith("-")]
+        own = args[3:] if args[1] == "-c" else args[1:]      # homr_cmd: homr with every staff on its own
+        paths = [a for a in own if not str(a).startswith("-")]
+        opts = [a for a in own if str(a).startswith("-")] + (["single"] if args[1] == "-c" else [])
         key, watch, inputs = hashlib.sha256(("homr %s %s" % (self.version, " ".join(opts))).encode()), [], set()
         for p in paths:
             full = p if os.path.isabs(p) else os.path.join(cwd, p)
@@ -270,7 +271,7 @@ def service_checks(A):
             cut = ([att() + '<barline location="right"><bar-style>light-light</bar-style></barline>'] if cut_lead else []) + [(att() if not cut_lead else "") + cut_first, q4("G")]
             class FakeHomr:
                 def __init__(self, args, cwd=None, **kw):
-                    d = [a for a in args[1:] if not str(a).startswith("-")][0]
+                    d = args[-1]
                     for f in os.listdir(d):
                         if f.endswith(".png"): open(os.path.join(d, f[:-4] + ".musicxml"), "w").write(doc(cut))
                 def poll(self): return 0
@@ -306,7 +307,7 @@ def service_checks(A):
         good = doc([att() + '<barline location="right"><bar-style>light-light</bar-style></barline>', q4("C"), q4("D")])
         class FakeHomr2:
             def __init__(self, args, cwd=None, **kw):
-                d = [a for a in args[1:] if not str(a).startswith("-")][0]
+                d = args[-1]
                 for f in os.listdir(d):
                     if f.endswith(".png"): open(os.path.join(d, f[:-4] + ".musicxml"), "w").write(good if "_L00" in f else doc([att() + q4("E"), q4("F")]))
             def poll(self): return 0
@@ -320,6 +321,20 @@ def service_checks(A):
         P.append(("line_merge: a line read with an empty first measure is used without it (4 bars, each 4 beats)", len(ms) == 4 and L == [4.0] * 4 and note.startswith("lines: size"), "%s; %s" % (note, L)))
     finally:
         A.page_frame, A.cut_line, A._staff_at, A.subprocess.Popen = saved; shutil.rmtree(work, ignore_errors=True)
+    # 4b. a time signature read off a title that sits on a staff, and staves paired on a page that is not piano (31 Dec 2026)
+    tp = lambda xs: "".join(xs).join(['<?xml version="1.0"?><score-partwise><part id="P1">', "</part></score-partwise>"])
+    tb = lambda n, beats, sig="": '<measure number="%d"><attributes><divisions>2</divisions>%s</attributes>%s</measure>' % (n, sig, ('<note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><type>quarter</type><time-modification><actual-notes>1</actual-notes><normal-notes>1</normal-notes></time-modification></note>') * beats)
+    ts = "<time><beats>1</beats><beat-type>4</beat-type></time>"
+    y, tn = A.fix_time(tp([tb(1, 1, ts)] + [tb(i, 4) for i in range(2, 14)]), "4/4")
+    P.append(("fix_time: 1/4 read off a title, twelve bars of 4 beats and 4/4 printed: 4/4, and no note is lost", "<beats>4</beats>" in y and "<beats>1</beats>" not in y and y.count("<note>") == 49, tn))
+    y, tn = A.fix_time(tp([tb(1, 3, ts.replace(">1<", ">3<"))] + [tb(i, 3) for i in range(2, 14)]), "4/4")
+    P.append(("fix_time: bars of 3 beats keep 3/4 whatever the AI says", not tn, tn))
+    td = tempfile.mkdtemp(prefix="gate-svc-"); mp = os.path.join(td, "page.txt")
+    got = []
+    for rows in ("0 .5 .1 .8 .03\n1 .5 .3 .8 .1\n", "1 .5 .1 .8 .1\n1 .5 .3 .8 .1\n", "0 .5 .1 .8 .03\n"):
+        open(mp, "w").write(rows); got.append(A.mixed_page(mp))
+    shutil.rmtree(td, ignore_errors=True)
+    P.append(("mixed_page: single and paired staves on one page is a mistake; a piano page and a page of single lines are not", got == [True, False, False], str(got)))
     # 5. merge_road and repeat signs (15 Dec 2026): two AI readings of a made-up 12-bar page, three lines of four bars, the same chords.
     def road(signs):
         bar = lambda n, o: dict({"n": 1, "ch": ["C", "Dm7", "G7", "C"][n % 4], "rs": False, "re": False, "v": 0, "sg": False, "cd": False, "end": "", "dbl": False, "sec": ""}, **o)

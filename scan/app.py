@@ -13,7 +13,7 @@ Nothing is kept: the photo and the reading live in a temporary folder that is re
 music is written to the log. Only someone with a valid play-along code can use it (the same hashes the player checks, read from the
 public index, or a scan-only phrase listed below by its hash), and each code has a daily allowance, so a stranger cannot run up the bill.
 """
-import base64, datetime, hashlib, hmac, io, json, os, re, secrets, shutil, subprocess, tempfile, threading, time, urllib.parse, urllib.request
+import base64, datetime, hashlib, hmac, io, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from flask import Flask, jsonify, request
 from PIL import Image, ImageOps
 
@@ -223,6 +223,10 @@ def carry_key(xml, key_in=None):
                 to = med([12 * ((d + sx["shift"]) // 7 + 1) + STEPN[L7[(d + sx["shift"]) % 7]] for d in sx["di"]])
                 if abs(to - home) + 3 < abs(a - home): sx["use"] = sx["shift"]
         read_key, true_key, kept, reclef = 0, (key_in or 0), 0, 0
+        doubt = 0      # measures read in another clef than a treble first line: line_merge reads those lines again with line 1's clef in front (stamp_clef)
+        if (part.findtext("measure/attributes/clef/sign") or "G").strip() == "G":
+            for m in ms:
+                if any(id(n) in stretch_of for n in m.findall("note")): m.set("aam-clef", "1"); doubt += 1
         for i, m in enumerate(ms):
             pr = m.find("print"); new_line = i == 0 or (pr is not None and pr.get("new-system") == "yes")
             for k in m.findall("attributes/key"):
@@ -266,7 +270,7 @@ def carry_key(xml, key_in=None):
                 ET.SubElement(p, "octave").text = str(no)
                 if (ns, no) not in signs and kv and read_key != true_key:          # the key's sign, carried from the first line: the player may
                     n.set("aam-key", "1"); signs.setdefault(("k", ns, no), []).append(n)      # check it against the chord
-        if not kept and not reclef: return xml, ""
+        if not kept and not reclef and not doubt: return xml, ""
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"), "key kept on %d line(s), %d clef(s) read as treble" % (kept, reclef)
     except Exception as e:
         print("carry_key failed: %s" % str(e)[:80], flush=True)
@@ -324,6 +328,7 @@ AI_MAX_TOKENS = int(os.environ.get("AAM_AI_MAX_TOKENS", "16000"))
 AI_EFFORT = os.environ.get("AAM_AI_EFFORT", "low")      # "" leaves the model's own default
 _no_effort = []
 SIGNS_ON = os.environ.get("AAM_SIGNS", "1") != "0"      # signs one line reading saw taken into the kept one (15 Dec 2026, see merge_signs)
+CLEF_FIX = os.environ.get("AAM_CLEF_FIX", "1") != "0"      # line 1's clef put in front of a line read in another (31 Dec 2026); AAM_CLEF_FIX=0 switches it off
 LINES_ON = os.environ.get("AAM_LINES", "1") != "0"      # line-by-line reading (14 Dec 2026); AAM_LINES=0 switches it off      # seconds a whole scan may take: Cloud Run and gunicorn stop a request at 300   # seconds the reply may wait for it; after that the parallel road-map reading is used
 ANNOTATE_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar, numbered
 as the machine counted them. Use the MACHINE'S bar numbers, even where its count is wrong: it may run two printed bars together or add one.
@@ -706,7 +711,12 @@ def fix_time(xml, printed):
         sigs = re.findall(r"<time[^>]*>\s*<beats>(\d+)</beats>\s*<beat-type>(\d+)</beat-type>\s*</time>", xml)
         if not sigs: return xml, ""
         hb, ht = int(sigs[0][0]), int(sigs[0][1])
-        if (hb, ht) == (pb, pt) or hb * pt != pb * ht: return xml, ""      # already right, or a different bar length
+        if (hb, ht) == (pb, pt): return xml, ""      # already right
+        if hb * pt != pb * ht:      # a different bar length: only when the bars themselves take the printed side
+            # "Donna Lee" in the Real Book (31 Dec 2026): its title is lettered on a staff of its own, homr read that as music in 1/4, and the player refused the piece
+            L = [v for v in player_lengths(xml) if v]; near = lambda b, t: sum(abs(v - b * 4.0 / t) < .01 for v in L)
+            if len(L) < 8 or near(pb, pt) * 2 < len(L) or near(hb, ht) * 5 > len(L): return xml, ""
+            return re.sub(r"<time(?:\s[^>]*)?>.*?</time>", "<time><beats>%d</beats><beat-type>%d</beat-type></time>" % (pb, pt), xml, flags=re.S), "time %d/%d read as %d/%d, by the bars" % (pb, pt, hb, ht)
         out = re.sub(r"<time([^>]*)>\s*<beats>%d</beats>\s*<beat-type>%d</beat-type>\s*</time>" % (hb, ht),
                      lambda mm: "<time>" + "<beats>%d</beats><beat-type>%d</beat-type></time>" % (pb, pt), xml)
         return out, "time %d/%d read as %d/%d" % (pb, pt, hb, ht)
@@ -2314,6 +2324,57 @@ def cut_line(page, box, up, dn, target, sharpen=0):
     return im, tilt
 
 
+# ---- A line with no clef printed (31 Dec 2026, homr 1.0.0). Lead sheets often print the clef on line 1 only. homr then guesses one for the lines
+# after it, sometimes names one clef and reads the notes in another, and carry_key cannot tell a line a fifth too low from a right one. So a
+# line read in a clef the first line does not have is read once more with line 1's own clef, cut from the same photo, put in front of it.
+
+def _staff_left(g, up_px, st):
+    """The column where the staff starts in a grey picture of one line whose staff is `st` px tall from row `up_px`."""
+    import cv2, numpy as np
+    b = cv2.adaptiveThreshold(g[max(0, int(up_px - st * .15)):int(up_px + st * 1.15)], 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 25, 10)
+    b = cv2.morphologyEx(b, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (max(7, int(st * .14)), 1)))      # short level runs: a clef or key breaks the lines up
+    rows = np.zeros(b.shape[1], int)
+    for x in range(b.shape[1]):      # how many separate lines this column crosses
+        c = np.concatenate(([0], (b[:, x] > 0).astype(int))); rows[x] = int((np.diff(c) == 1).sum())
+    n = max(4, int(st * .9)); ok = rows >= 3
+    for x in range(len(ok) - n):
+        if ok[x] and ok[x:x + n].mean() > .75: return x
+    return None
+
+
+def _rows(g, x, st):
+    import numpy as np
+    r = g[:, x:x + int(st * 6)].astype(np.float32).mean(1); return r - r.mean()
+
+
+def stamp_clef(first, line, up_px, st):
+    """The picture `line` with the clef of `first` in front of its staff, or None. Both are cut_line pictures of one size; first's staff starts at row up_px."""
+    import cv2, numpy as np
+    A, B = np.asarray(first.convert("RGB")), np.asarray(line.convert("RGB")); ga, gb = cv2.cvtColor(A, cv2.COLOR_RGB2GRAY), cv2.cvtColor(B, cv2.COLOR_RGB2GRAY)
+    xa, xb = _staff_left(ga, up_px, st), _staff_left(gb, up_px, st)
+    if xa is None or xb is None: return None
+    w = int(st * .92); x0 = max(0, xa - 2); clef = A[:, x0:x0 + w]      # a treble clef and the space before it: under a staff's height wide
+    ra, rb = _rows(ga, xa + int(st * 1.2), st), _rows(gb, xb, st); n = min(len(ra), len(rb)); lo, hi = max(0, int(up_px - st * .3)), min(n, int(up_px + st * 1.3)); best = (None, 0)
+    for d in range(-int(st * .12), int(st * .12) + 1):      # the staves laid on each other to the pixel
+        a0, a1 = max(lo, lo + d), min(hi, hi + d)
+        if a0 - d < 0 or a1 > n or a1 - d > n: continue
+        c = float((ra[a0 - d:a1 - d] * rb[a0:a1]).sum())
+        if best[0] is None or c > best[0]: best = (c, d)
+    d = best[1]; H = B.shape[0]; out = np.full((H, B.shape[1] - xb + w, 3), 255, np.uint8); out[:, w:] = B[:, xb:]
+    y0, y1 = max(0, d), min(H, clef.shape[0] + d); out[y0:y1, :clef.shape[1]] = clef[y0 - d:y1 - d]
+    return Image.fromarray(out)
+
+
+def _steps(measures):
+    return [[7 * int(n.findtext("pitch/octave")) + "CDEFGAB".index(n.findtext("pitch/step")) for n in m.findall("note") if n.find("pitch") is not None and n.find("chord") is None] for m in measures]
+
+
+def same_height(a, b):
+    """Whether two readings of one line put its notes at the same height: half or more of the notes of the bars with as many notes in both."""
+    d = [x - y for p, q in zip(_steps(a), _steps(b)) if len(p) == len(q) for x, y in zip(p, q)]
+    return bool(d) and sum(v == 0 for v in d) * 2 >= len(d)
+
+
 # ---- A staff homr did not find (14 Dec 2026, Alex's Donna Lee page: homr found 7 of its 8 staves and missed line 5, the B section; the
 # AI then labelled every line after it one line early, so from bar 17 on the chords sat over the wrong notes). Where the gap between two
 # staves homr found is about twice the usual spacing (or there is room for a staff above the first or below the last), the photo is
@@ -2461,6 +2522,25 @@ def recover_staves(xml, src, boxes, work, deadline):
         return xml, boxes, ""
 
 
+# homr 1.0.0 decides from the picture which staves belong together, and on lead sheets it takes two lines of the melody for the two hands of
+# a piano ("Fly Me to the Moon", lines 7 and 8; every pair of "Donna Lee": 31 Dec 2026). The page is then a "piano page" and nothing after homr
+# looks at its lines. So unless the page is piano, homr is run with that decision switched off: the same program, every staff on its own.
+HOMR_SINGLE = ("import numpy as np, homr.staff_relations as s; g = s.group_staffs; "
+               "s.group_staffs = lambda st, pr, pb: g(st, pr, np.array([[1.0 if c == s.SEPARATE else 0.0 for c in range(len(s.CLASSES))] for _ in pr])); "
+               "from homr.main import main; main()")
+
+
+def homr_cmd(args, single):
+    return [sys.executable, "-c", HOMR_SINGLE] + args if single else ["homr"] + args
+
+
+def mixed_page(path):
+    """Whether homr's staff file has both paired and single staves: a piano page is piano all the way down, so the pairs are a mistake."""
+    try: k = [ln.split()[0] for ln in open(path) if ln.strip()]
+    except Exception: return False
+    return "1" in k and "0" in k
+
+
 def lines_pass(xml, src, work, deadline):
     """Missing staves put back, then every line read again on its own: (xml, note)."""
     boxes = read_boxes(os.path.join(work, "page.txt"))
@@ -2493,7 +2573,16 @@ def line_merge(xml, src, boxes, work, deadline):
                 if not v: tilts.append(t)
                 pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200))
                 fn = os.path.join(lw, "V%d_L%02d.png" % (v, k)); pad.save(fn); files.append(fn)
-        p = subprocess.Popen(["homr", "--no-title", lw], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        doubt = [k for k in range(1, len(starts)) if any(m.get("aam-clef") for m in ms[starts[k]:starts[k + 1] if k + 1 < len(starts) else len(ms)])]
+        stamps = 0
+        if CLEF_FIX and doubt:
+            up, dn, target, sharp = LINE_SIZES[0]; one = cut_line(page, boxes[0], up, dn, target, sharp)[0]
+            for k in doubt:
+                try: c = stamp_clef(one, cut_line(page, boxes[k], up, dn, target, sharp)[0], up * target, target)
+                except Exception as e: c = None; print("stamp clef: %s" % str(e)[:80], flush=True)
+                if c is None: continue
+                pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200)); pad.save(os.path.join(lw, "U_L%02d.png" % k)); stamps += 1
+        p = subprocess.Popen(homr_cmd(["--no-title", lw], True), cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         late = False
         while p.poll() is None:
             if time.time() > deadline: p.kill(); late = True; break      # the lines read so far are still used
@@ -2505,7 +2594,7 @@ def line_merge(xml, src, boxes, work, deadline):
             try: full = int(tm.findtext("beats")) * 4 / int(tm.findtext("beat-type"))
             except Exception: pass
         page_at = _attrs_at(ms)
-        new_ms, used, signs_taken, keys_dropped = [], [], 0, 0
+        new_ms, used, signs_taken, keys_dropped, clef_moved = [], [], 0, 0, 0
         for k in range(len(starts)):
             a, b = starts[k], (starts[k + 1] if k + 1 < len(starts) else len(ms))
             cand = [("page", ms[a:b], page_lines[k] if k < len(page_lines) else [], page_at[a:b])]
@@ -2517,8 +2606,9 @@ def line_merge(xml, src, boxes, work, deadline):
             kl = (kl or "0").strip()
             try: kin = int(kl) if k else None
             except Exception: kin = None
-            for v in range(len(LINE_SIZES)):
-                fx = os.path.join(lw, "V%d_L%02d.musicxml" % (v, k))
+            stamped = None; page_cand = cand[0]
+            for v in list(range(len(LINE_SIZES))) + ["U"]:
+                fx = os.path.join(lw, "U_L%02d.musicxml" % k if v == "U" else "V%d_L%02d.musicxml" % (v, k))
                 if not os.path.exists(fx): continue
                 try: cx_ = carry_key(open(fx, encoding="utf-8").read(), kin)[0]; cr = ET.fromstring(cx_.encode("utf-8")).find("part")
                 except Exception: continue      # e.g. half written when time ran out
@@ -2531,17 +2621,29 @@ def line_merge(xml, src, boxes, work, deadline):
                         for m in p2.findall("measure"): p2.remove(m)
                         for m in cms2: p2.append(m)
                         cms = cms2; cx_ = ET.tostring(r2, encoding="unicode")
+                if v == "U" and len(cms) == b - a + 1 and len(cms[0].findall("note")) == 1 and sum(len(x) == len(y) for x, y in zip(_steps(cms[1:]), _steps(ms[a:b]))) * 4 >= 3 * (b - a):
+                    # a double bar or a section letter right after the clef that was put there is read as a note in a measure of its own in front of the line ("Fly Me", letter B)
+                    for n in cms[0].findall("note"): cms[0].remove(n)
+                    r2 = ET.fromstring(cx_.encode("utf-8")); p2 = r2.find("part"); cms, _r = _drop_lead_empty([copy.deepcopy(m) for m in cms])
+                    for m in p2.findall("measure"): p2.remove(m)
+                    for m in cms: p2.append(m)
+                    cx_ = ET.tostring(r2, encoding="unicode")
                 if len(cms) != b - a or ck != kl: continue
                 cl = _bars_by_line(reading_text(cx_, with_lines=True)[0]); cl = [x for L in cl for x in L]
                 if len(cl) != b - a: continue
-                cand.append(("size%d" % (v + 1), cms, cl, _attrs_at(cms)))
+                if v == "U":
+                    if any(m.get("aam-clef") for m in cms): continue      # still not read in line 1's clef: no help
+                    stamped = cms
+                cand.append(("clef" if v == "U" else "size%d" % (v + 1), cms, cl, _attrs_at(cms)))
+            if stamped is not None:
+                keep = [c for c in cand if c[1] is stamped or same_height(c[1], stamped)]; clef_moved += not any(c is page_cand for c in keep); cand = keep
             scores = [_line_score(c[2], [o[2] for o in cand if o is not c], full) for c in cand]
             best = max(range(len(cand)), key=lambda i: (scores[i], -i))
             name, chosen, _, at = cand[best]; used.append(name)
             chosen = [copy.deepcopy(m) for m in chosen]
             try: kf = int(kl)
             except Exception: kf = 0
-            if name != "page": keys_dropped += drop_line_keys(chosen, kf, cand[0][1])
+            if name != "page": keys_dropped += drop_line_keys(chosen, kf, page_cand[1])
             if SIGNS_ON:
                 tk, mk = merge_signs(chosen, [c[1] for c in cand if c is not cand[best]], kf); signs_taken += tk
             for j, m in enumerate(chosen):      # a double bar any reading saw at the end of this bar
@@ -2559,7 +2661,7 @@ def line_merge(xml, src, boxes, work, deadline):
             # lengths as quarter notes (6/8 came back as 3/4, 2/2 as 4/4), and the player trusts a time signature it is given
             for tag in ("divisions", "key", "time", "clef"):
                 own = None if tag == "time" else cand[best][1][0].find("attributes/" + tag)
-                if own is None: own = cand[0][1][0].find("attributes/" + tag)      # the page's own at this bar (a key change at the line start)
+                if own is None: own = page_cand[1][0].find("attributes/" + tag)      # the page's own at this bar (a key change at the line start)
                 e = own if own is not None else st.get(tag)
                 if e is not None: att.append(copy.deepcopy(e))
             if long_rest is not None: att.append(copy.deepcopy(long_rest))
@@ -2568,12 +2670,12 @@ def line_merge(xml, src, boxes, work, deadline):
             new_ms += chosen
         for m in ms: part.remove(m)
         for i, m in enumerate(new_ms, 1):
-            m.set("number", str(i)); part.append(m)
+            m.set("number", str(i)); m.attrib.pop("aam-clef", None); part.append(m)
             if ms[i - 1].get("aam-at"): m.set("aam-at", ms[i - 1].get("aam-at"))      # a line read again keeps its measures' places on the photo (bar_places)
         out = ET.tostring(root, encoding="unicode")
         tl = max((abs(t) for t in tilts), default=0)
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + out, "lines: " + " ".join(used) + (" tilt %.1f" % tl if tl >= .2 else "") + (" (out of time)" if late else "") + (
-            " signs %d" % signs_taken if signs_taken else "") + (" keys dropped %d" % keys_dropped if keys_dropped else "")
+            " signs %d" % signs_taken if signs_taken else "") + (" clef put on %d, %d moved" % (stamps, clef_moved) if stamps else "") + (" keys dropped %d" % keys_dropped if keys_dropped else "")
     except Exception as e:
         return xml, "lines: failed %s" % str(e)[:80]
 
@@ -3056,12 +3158,14 @@ def scan():
             got = {}
             side = threading.Thread(target=lambda: got.update(marks=ai_marks(im)), daemon=True); side.start()      # the chords and the road map, read while homr reads the notes. For kind "line" too: leaving it out was tried on 28 Dec 2026 and lost a 1st ending, a segno and an end repeat whenever the lined-up reading slipped (tools/scan_gate.py --kind line); it costs no time, only one question
             log = open(os.path.join(work, "homr.log"), "w")
-            p = subprocess.Popen(["homr", "--no-title", "--write-staff-positions", page], cwd=work, stdout=log, stderr=subprocess.STDOUT)
-            while p.poll() is None:
-                if time.time() - t0 > TIMEOUT:
-                    p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
-                time.sleep(1)
-                if int(time.time() - t0) % 5 == 0: yield " "
+            for single in ((True,) if kind in ("line", "chords") else (False, True)):      # not said: read as homr sees it, and again staff by staff when only some of its staves are pairs
+                if single and kind not in ("line", "chords") and (kind == "piano" or not mixed_page(os.path.join(work, "page.txt"))): break
+                p = subprocess.Popen(homr_cmd(["--no-title", "--write-staff-positions", page], single), cwd=work, stdout=log, stderr=subprocess.STDOUT)
+                while p.poll() is None:
+                    if time.time() - t0 > TIMEOUT:
+                        p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
+                    time.sleep(1)
+                    if int(time.time() - t0) % 5 == 0: yield " "
             log.close(); out = os.path.join(work, "page.musicxml")
             if not os.path.exists(out):
                 tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
