@@ -1,5 +1,5 @@
 /* Pressing a place in the bottom bar (27 Dec 2026): it gives under the finger, gold rises through the word and the icon, the old place runs empty, and the next page carries on with the bar already there.
-   Usage: NODE_PATH=<playwright> node tools/check_press.js [--shots dir]   (the test copy) */
+   Usage: NODE_PATH=<playwright> node tools/check_press.js [--shots dir]   (the released pages: in the new frame, on the test copy since 1 Jan 2027, the apps take the whole screen and have no bottom bar) */
 const path = require("path"), { launch, open } = require("./lab/open.js"), SH = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : "";
 let n = 0, bad = 0; const ok = (c, t) => { n++; if (!c) bad++; console.log((c ? "ok   " : "FAIL ") + t); };
 const seed = () => { localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Maya"); if (!localStorage.getItem("__fbmock")) localStorage.setItem("__fbmock", JSON.stringify({ users: { "maya@example.com": { pass: "x", uid: "u1x", verified: true } }, current: "maya@example.com", sent: [], docs: {} })); };
@@ -8,7 +8,7 @@ const gold = p => p.evaluate(() => Object.fromEntries([...document.querySelector
 (async () => {
   const b = await launch();
   for (const w of [390, 320]) {
-    const p = await open(b, "theory", { header: true, seed, w, wait: 2600 }), box = async i => { const r = await p.locator("#aam-dock nav a").nth(i).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const p = await open(b, "theory", { live: true, header: true, seed, w, wait: 2600 }), box = async i => { const r = await p.locator("#aam-dock nav a").nth(i).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     let g = await gold(p); ok(g.Theory[0] === 100 && g.Theory[1] === 100 && g.Ear[0] === 0 && g.Play[0] === 0 && g.Reading[1] === 0, w + ": only the open page is gold (" + JSON.stringify(g) + ")"); if (SH) await p.screenshot({ path: path.join(SH, "press-" + w + ".png"), clip: { x: 0, y: 700, width: w, height: 80 } });
     ok(await p.evaluate(() => { const a = [...document.querySelectorAll("#aam-dock nav a")]; return a.every(x => { const s = x.querySelector("span"), r = s.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); }), w + ": nothing is cut off");
     const [x, y] = await box(3); await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(170); const dn = await p.evaluate(() => { const a = document.querySelectorAll("#aam-dock nav a")[3]; return [a.className, new DOMMatrix(getComputedStyle(a.querySelector(".ic")).transform).a]; }); g = await gold(p); ok(dn[1] < 0.9 && g.Ear[1] > 0 && g.Ear[0] < 90, w + ": finger down: the icon gives (" + dn[1].toFixed(2) + ") and the gold starts at the word (" + g.Ear + ")");
@@ -21,6 +21,6 @@ const gold = p => p.evaluate(() => Object.fromEntries([...document.querySelector
     // You: the bar is there while the account page is still signing in
     const c = await box(0); await p.mouse.click(c[0], c[1], { delay: 60 }); await p.waitForURL(/account/, { timeout: 8000 }); await p.waitForFunction(() => { const d = document.getElementById("aam-dock"); return d && d.classList.contains("on"); }, null, { timeout: 8000 }); await p.waitForTimeout(6000); g = await gold(p); ok(g.You[1] === 100 && await p.evaluate(() => document.getElementById("aam-dock").classList.contains("on")), w + ": You opens the account, the bar stays"); ok(!p.errors.length, w + ": no script errors " + p.errors.join(" | ")); await p.context().close();
   }
-  { const p = await open(b, "theory", { header: true, seed, wait: 2600 }); await p.emulateMedia({ reducedMotion: "reduce" }); const r = await p.locator("#aam-dock nav a").nth(3).boundingBox(); await p.mouse.move(r.x + 20, r.y + 20); await p.mouse.down(); await p.waitForTimeout(40); const g = await gold(p); ok(g.Ear[0] === 100, "less motion asked for: gold at once, no movement"); await p.context().close(); }
+  { const p = await open(b, "theory", { live: true, header: true, seed, wait: 2600 }); await p.emulateMedia({ reducedMotion: "reduce" }); const r = await p.locator("#aam-dock nav a").nth(3).boundingBox(); await p.mouse.move(r.x + 20, r.y + 20); await p.mouse.down(); await p.waitForTimeout(40); const g = await gold(p); ok(g.Ear[0] === 100, "less motion asked for: gold at once, no movement"); await p.context().close(); }
   await b.close(); console.log(bad ? bad + " PROBLEM(S) of " + n : n + " press checks passed"); process.exit(bad ? 1 : 0);
 })();

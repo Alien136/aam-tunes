@@ -11,6 +11,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Player: on a phone, press a homework record to open its goal, its speeds and what is done today.
 - Theory and Ear training: the same frame as the player, with the question on top, the answers below and one big button.
 - Sight-reading: the same frame, with the music filling the page and Play in the middle.
+- My account: a new home screen with what to do now in front, each homework line as a record with its own cover, and the practice, the next lesson and the music below.
 - Theory and Ear training: a home screen with one thing to start and a record for every skill.
 - Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
