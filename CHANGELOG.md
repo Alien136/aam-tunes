@@ -13,6 +13,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Sight-reading: the same frame, with the music filling the page and Play in the middle.
 - My account: a new home screen with what to do now in front, each homework line as a record with its own cover, and the practice, the next lesson and the music below.
 - Theory and Ear training: a home screen with one thing to start and a record for every skill.
+- My account: the homework records turn by themselves, one every 15 seconds.
 - My account: My music opens in its own window, with your books, your gold tunes and the book shop.
 - Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
