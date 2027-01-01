@@ -40,6 +40,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Changed
 
+- Scanner: long rests in band parts are counted right, and lines without a printed clef are read more reliably.
 - My account: on a phone the homework records turn like a wheel, and the bottom row is three equal parts.
 - My account: the homework list stands in two columns on a computer, and a student's page has the same back arrow as the others.
 - Sight-reading: the music starts at the top and stays there, and hard lines fill the width of the card.
