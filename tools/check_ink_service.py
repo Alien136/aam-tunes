@@ -13,6 +13,11 @@ g = A.parse_ink("< | 2 | 1 | 1 | 1\n< | 4 | 1 | 5 | 1\n< | 77 | 1 | 78 | 1\n< | 
 g = A.parse_ink("< | 1 | 1 | 2 | 1\n> | 1 | 3 | 3 | 1\n> | 2 | 1 | 3 | 1", T, 5); expect(len(g["hair"]) == 2, "two wedges never overlap (%s)" % g["hair"])
 g = A.parse_ink("word | 1 | 1 | My heart will sing\nword | 1 | 1 | Alex\nword | 1 | 1 | Allegro ma non troppo\nword | 1 | 1 | <b>rit</b>", T, 5); expect(g["words"] == [[1, 1, "Allegro ma non troppo"]], "lyrics, names and anything that is not a word of music are left out (%s)" % g["words"])
 g = A.parse_ink("| < | 1 | 1 | 2 | 1 |\n```\nword | 3 | 1 | a tempo", T, 5); expect(len(g["hair"]) == 1 and len(g["words"]) == 1, "a table or a code block round it does no harm")
+# 8va and 8vb (1 Jan 2027): both ends on real notes, in order, never overlapping
+g = A.parse_ink("8va | 1 | 2 | 3 | 2\n8vb | 5 | 1 | 5 | 1", T, 5); expect(g["oct"] == [["8va", 1, 2, 3, 2], ["8vb", 5, 1, 5, 1]] and not g["hair"], "an 8va over a bar line, an 8vb on one note (%s)" % g["oct"])
+g = A.parse_ink("8va | 4 | 1 | 5 | 1\n8va | 1 | 1 | 4 | 1\n8va | 3 | 1 | 1 | 1\n8va | 77 | 1 | 78 | 1\n8va | x | 1 | 2 | 1\n8 | 1 | 1 | 2 | 1\n15ma | 1 | 1 | 2 | 1", T, 5); expect(g is None, "an end on a bar of rests or on no bar, backwards, not a number, another sign: left out (%s)" % g)
+g = A.parse_ink("8va | 1 | 1 | 2 | 1\n8va | 2 | 1 | 3 | 1\n8va | 3 | 1 | 3 | 3", T, 5); expect(g["oct"] == [["8va", 1, 1, 2, 1], ["8va", 3, 1, 3, 3]], "two octave signs never share a note (%s)" % g["oct"])
+g = A.parse_ink("< | 1 | 1 | 2 | 1\nword | 1 | 1 | dolce", T, 5); expect("oct" not in g, "no octave sign: the answer is as it was"); expect("8va | first bar" in A.INK_PROMPT, "the question asks for it")
 expect(A.ai_ink(None, "<score-partwise/>", 60) is None, "no key: nothing is asked")
 # The title and the composer (31 Dec 2026): two lines at the top of the bar-by-bar answer; a model that sees none says so in its own words
 H = lambda head: (lambda m: (m["title"], m["by"], m["tempo"], m["time"]))(A.parse_annotation(head + "\n" + "\n".join("%d | | | |" % i for i in range(1, 6)), T, 5)[0])

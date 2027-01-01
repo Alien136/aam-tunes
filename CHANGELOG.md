@@ -14,6 +14,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Theory and Ear training: a home screen with one thing to start and a record for every skill.
 - Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
+- Scanner: an 8va or 8vb is drawn over its notes, and they sound an octave higher or lower. Fix notes can take the sign off.
 
 ### Changed
 
