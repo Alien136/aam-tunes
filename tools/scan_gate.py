@@ -335,6 +335,21 @@ def service_checks(A):
         open(mp, "w").write(rows); got.append(A.mixed_page(mp))
     shutil.rmtree(td, ignore_errors=True)
     P.append(("mixed_page: single and paired staves on one page is a mistake; a piano page and a page of single lines are not", got == [True, False, False], str(got)))
+    # 4c. several lines read at the same time (1 Jan 2027): every picture is read once, and a reader that dies is made up for
+    lw = tempfile.mkdtemp(prefix="gate-svc-"); seen = []
+    for i in range(7): open(os.path.join(lw, "V0_L%02d.png" % i), "w").write(str(i))
+    class FakeReader:
+        def __init__(self, args, **k):
+            d = args[-1]; fs = sorted(f for f in os.listdir(d) if f.endswith(".png")); seen.append(len(fs)); self.returncode = -9 if len(seen) == 2 else 0
+            for f in fs[:1] if self.returncode else fs: open(os.path.join(d, f[:-4] + ".musicxml"), "w").write(open(os.path.join(d, f)).read())
+        def poll(self): return self.returncode
+        def kill(self): pass
+    keep_sp, keep_n = A.subprocess, A.READERS; A.subprocess = types.SimpleNamespace(Popen=FakeReader, DEVNULL=None, STDOUT=None); A.READERS = 3
+    try: late = A.read_lines(lw, lw, time.time() + 30)
+    finally: A.subprocess, A.READERS = keep_sp, keep_n
+    right = all(os.path.exists(os.path.join(lw, "V0_L%02d.musicxml" % i)) and open(os.path.join(lw, "V0_L%02d.musicxml" % i)).read() == str(i) for i in range(7))
+    shutil.rmtree(lw, ignore_errors=True)
+    P.append(("read_lines: 7 pictures over 3 readers, one of them dies: all 7 are read, each to its own name", right and not late and seen == [3, 2, 2, 1], str(seen)))
     # 5. merge_road and repeat signs (15 Dec 2026): two AI readings of a made-up 12-bar page, three lines of four bars, the same chords.
     def road(signs):
         bar = lambda n, o: dict({"n": 1, "ch": ["C", "Dm7", "G7", "C"][n % 4], "rs": False, "re": False, "v": 0, "sg": False, "cd": False, "end": "", "dbl": False, "sec": ""}, **o)

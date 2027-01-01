@@ -1173,7 +1173,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=44, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=45, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2525,7 +2525,13 @@ def recover_staves(xml, src, boxes, work, deadline):
 # homr 1.0.0 decides from the picture which staves belong together, and on lead sheets it takes two lines of the melody for the two hands of
 # a piano ("Fly Me to the Moon", lines 7 and 8; every pair of "Donna Lee": 31 Dec 2026). The page is then a "piano page" and nothing after homr
 # looks at its lines. So unless the page is piano, homr is run with that decision switched off: the same program, every staff on its own.
-HOMR_SINGLE = ("import numpy as np, homr.staff_relations as s; g = s.group_staffs; "
+HOMR_THREADS = ("import os, onnxruntime as o; n = int(os.environ.get('AAM_READER_THREADS') or 0); _S = o.InferenceSession\n"
+                "def _s(m, sess_options=None, **k):\n"
+                "    sess_options = sess_options or o.SessionOptions()\n"
+                "    if n: sess_options.intra_op_num_threads = n\n"
+                "    return _S(m, sess_options=sess_options, **k)\n"
+                "o.InferenceSession = _s\n")      # several readers at once share the processors instead of each taking them all (see read_lines)
+HOMR_SINGLE = HOMR_THREADS + ("import numpy as np, homr.staff_relations as s; g = s.group_staffs; "
                "s.group_staffs = lambda st, pr, pb: g(st, pr, np.array([[1.0 if c == s.SEPARATE else 0.0 for c in range(len(s.CLASSES))] for _ in pr])); "
                "from homr.main import main; main()")
 
@@ -2557,6 +2563,41 @@ def lines_pass(xml, src, work, deadline):
     return xml, (rec + "; " + note) if rec else note
 
 
+# ---- Several lines read at the same time (1 Jan 2027). Two thirds of a scan was homr reading the cut-out lines one after another, which keeps
+# about one processor busy however many there are. The same pictures are now shared out over READERS runs of homr, each in a folder of its own, and what they
+# write is put back in one folder: every line gets exactly the reading it had, sooner. A reader that dies (out of memory) is made up for by one more run.
+READERS = max(1, int(os.environ.get("AAM_LINE_READERS", "3") or 1))
+
+
+def read_lines(lw, work, deadline):
+    """homr on every picture in the folder lw. Returns whether time ran out (the lines read so far are still there)."""
+    def run(files, folders):
+        """files shared out over that many readers -> (late, a reader died)"""
+        ps = []
+        for j in range(folders):
+            d = os.path.join(lw, "r%d" % j); os.makedirs(d, exist_ok=True)
+            for f in files[j::folders]: os.replace(os.path.join(lw, f), os.path.join(d, f))
+            env = dict(os.environ, AAM_READER_THREADS=str(max(1, (os.cpu_count() or 1) // folders))) if folders > 1 else dict(os.environ)
+            ps.append((d, subprocess.Popen(homr_cmd(["--no-title", d], True), cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, env=env)))
+        late = False
+        while any(p.poll() is None for _, p in ps):
+            if time.time() > deadline:
+                for _, p in ps:
+                    if p.poll() is None: p.kill()
+                late = True; time.sleep(.5); break
+            time.sleep(.5)
+        for d, _ in ps:
+            for f in os.listdir(d): os.replace(os.path.join(d, f), os.path.join(lw, f))
+        return late, any(p.poll() for _, p in ps)
+    files = sorted(f for f in os.listdir(lw) if f.endswith(".png"))
+    late, died = run(files, min(READERS, len(files)))
+    if died and not late and READERS > 1:
+        left = [f for f in files if not os.path.exists(os.path.join(lw, f[:-4] + ".musicxml"))]
+        print("line readers: one died, %d of %d pictures read again" % (len(left), len(files)), flush=True)
+        if left: late, _ = run(left, 1)
+    return late
+
+
 def line_merge(xml, src, boxes, work, deadline):
     """(xml, note): the page reading with each line replaced by its best line-by-line reading. Any failure returns the page reading."""
     import xml.etree.ElementTree as ET, copy
@@ -2582,12 +2623,7 @@ def line_merge(xml, src, boxes, work, deadline):
                 except Exception as e: c = None; print("stamp clef: %s" % str(e)[:80], flush=True)
                 if c is None: continue
                 pad = Image.new("RGB", (c.width + 80, c.height + 400), "white"); pad.paste(c, (40, 200)); pad.save(os.path.join(lw, "U_L%02d.png" % k)); stamps += 1
-        p = subprocess.Popen(homr_cmd(["--no-title", lw], True), cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-        late = False
-        while p.poll() is None:
-            if time.time() > deadline: p.kill(); late = True; break      # the lines read so far are still used
-            time.sleep(1)
-        if late: time.sleep(.5)
+        late = read_lines(lw, work, deadline)      # out of time: the lines read so far are still used
         page_lines = _bars_by_line(reading_text(xml, with_lines=True)[0])
         tm = root.find(".//time"); full = 4.0
         if tm is not None:
