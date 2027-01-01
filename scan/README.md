@@ -22,7 +22,7 @@ AAM_INDEX=file://$PWD/index.json PORT=8099 python3 scan/app.py
 curl -F code=<a play-along code> -F image=@page.jpg localhost:8099/scan
 ```
 
-A page takes about a minute and up to 2 GB of memory. Without an API key the service still reads the notes and leaves out step 2.
+A page takes about a minute and a half on 8 processors. The lines are read by several readers at once (`AAM_LINE_READERS`, 3 unless set), and each reader needs about 1.3 GB of memory: the live service runs 8 readers with 8 processors and 12 GB. Without an API key the service still reads the notes and leaves out step 2.
 
 ## Checking a change
 
