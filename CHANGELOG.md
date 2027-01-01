@@ -17,6 +17,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Sight-reading: after a hard line the next one is shorter and slower, and strong readers move up faster.
 - Sight-reading: when one line brings two good things, both are shown.
 - Player: at the end of a tune it says how fast it was, and Learn says how many notes came on the first try.
+- Scanner: a page is read in about half the time, because its lines are read side by side.
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
 - Player: each homework line is a record with its own symbol, a gold ring for the week and a tick for today.
 - Player: on a phone, press a homework record to open its goal, its speeds and what is done today.
