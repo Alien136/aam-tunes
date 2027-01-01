@@ -13,17 +13,26 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Sight-reading: the same frame, with the music filling the page and Play in the middle.
 - My account: a new home screen with what to do now in front, each homework line as a record with its own cover, and the practice, the next lesson and the music below.
 - Theory and Ear training: a home screen with one thing to start and a record for every skill.
+- My account: My music opens in its own window, with your books, your gold tunes and the book shop.
 - Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
 - Scanner: an 8va or 8vb is drawn over its notes, and they sound an octave higher or lower. Fix notes can take the sign off.
 
 ### Changed
 
+- My account: on a phone the homework records turn like a wheel, and the bottom row is three equal parts.
+- My account: the homework list stands in two columns on a computer, and a student's page has the same back arrow as the others.
+- Sight-reading: the music starts at the top and stays there, and hard lines fill the width of the card.
+- Player: on a phone, Play, Learn and Test are the same size, with the same room on both sides of Play.
+- Player: with the phone on its side, slower and faster and the way back are in reach.
 - Homework: the message after a good take or round shows the record, the speeds and what comes next.
 - Player: a back arrow to My account, and a darker Play button.
 
 ### Fixed
 
+- Theory and Ear training: an explanation left open no longer stands over the next round.
+- Player: a phone's address bar no longer makes the music jump and cut its last line.
+- Homework: the list and the speed card fit small phones.
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
 
 ## v1.29.3 · 2026-12-31

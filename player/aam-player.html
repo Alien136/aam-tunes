@@ -967,6 +967,23 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .psh .rhy button span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; } #aam-play .psh .rhy svg { width: 52px; height: 24px; } #aam-play .psh .seg[data-r="views"] .lg, #aam-play .psh .psh-p > .chip .lg { display: inline; } #aam-play .psh .seg[data-r="views"] .sm, #aam-play .psh .psh-p > .chip .sm { display: none; }
 #aam-play .psh .rhy button[aria-pressed="true"], #aam-play .psh .seg[data-r="views"] button[aria-pressed="true"] { background: var(--now); color: #fff; } #aam-play .psh .chip[hidden] { display: none; } #aam-play .psh-list .no { background: none; color: var(--accent-text); justify-content: center; }
 @media (max-width: 359px) { #aam-play.pocket.is-open { --edge: 10px; } #aam-play.pocket .key-row > .seg.mode button { font-size: 13px; padding: 0 3px; } #aam-play.pocket .key-row > .next-line { font-size: 0; width: 42px; padding: 0; text-align: center; } #aam-play.pocket .key-row > .next-line::after { content: "\203A"; font-size: 24px; } #aam-play.pocket .pills button { padding: 0 10px 0 12px; font-size: 14px; } }
+/* the walk through every screen (1 Jan 2027): equal gaps beside Play, three equal parts for Play, Learn and Test, and a way back with the phone on its side */
+@media(max-width:359px){#aam-play .tp-row{gap:12px}#aam-play .tp-in{width:112px}}
+@media(max-width:620px){#aam-play .pbar .p-left::after,#aam-play .pbar .p-right::before{width:6px}#aam-play .pbar .p-bpm,#aam-play .pbar .p-gear{width:48px;min-width:48px}}
+@media(max-width:359px){#aam-play .pbar{padding-left:8px;padding-right:8px}}
+#aam-play.pocket .key-row>.seg.mode button{flex:1 1 0}
+#aam-play.pocket .key-row>.next-line{padding:0 12px}
+@media(min-width:660px){#aam-play.pocket.lie .pbar .step{display:grid!important}}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head{display:block!important;position:absolute;left:4px;top:8px;width:36px;min-height:46px;padding:0;z-index:3}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head>:not(.head-text),#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head-text>:not(.back-b){display:none!important}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head-text{position:static;padding:0}#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .back-b{left:0!important;top:50%}
+#aam-play.pocket.lie .content>.panel:first-child>[data-r="hw-bar"]{margin-left:44px!important}
+#aam-play.pocket .key-row>.next-line{flex:none}
+@media(max-width:359px){#aam-play.pocket .key-row>.next-line{display:grid;place-items:center;padding:0;gap:0;line-height:1}}
+#aam-play.pocket .tp-dlg .kcard{grid-template-columns:minmax(0,1fr)}
+#aam-play.pocket.lie .p-left .p-bpm{order:2;margin:0}#aam-play.pocket.lie .p-left .step:last-of-type{order:3}
+#aam-play.pocket.lie .p-right>.seg.mode button{padding:0 12px;height:38px;line-height:38px}
+#aam-play.pocket .key-row>.seg.mode{background:#e8f4fd}#aam-play.pocket .back-b{color:var(--accent-text)}#aam-play.pocket .key-row>.seg.mode button{height:38px;line-height:38px}
 @media (prefers-reduced-motion: reduce) { #aam-play .psh, #aam-play .psh-c { animation: none; } }
 /* on a homework line there is one Next, the homework's: the booklet's own took a student to a page that was not homework */
 #aam-play.has-hw .next-line, #aam-play.has-hw [data-r="learn-next"] { display: none !important; }
@@ -3692,11 +3709,11 @@ function aamBoot(TUNE) {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
     if (chart) { keysFit(0); fitGlove(); return; }
-    score.style.paddingLeft = score.style.paddingRight = "";
+    var pl = score.style.paddingLeft, pr = score.style.paddingRight; score.style.paddingLeft = score.style.paddingRight = "";
     var w = score.clientWidth;
     if (!w) return;
     var per = perOf(w);
-    if (per === perShown) return;
+    if (per === perShown) { score.style.paddingLeft = pl; score.style.paddingRight = pr; return; }      // nothing to draw: the margins the last drawing chose stay, or a phone's address bar made the music jump wider and cut its last line (1 Jan 2027)
     perShown = per;
     var base = layoutBase(per);
     paint(per, base);
@@ -4149,7 +4166,7 @@ function aamBoot(TUNE) {
     var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     function head() {                                        // the title on one line when it fits at 15 pixels or more, else on two small ones (then the line under it gives way)
       var t = $("title"), b = t.parentNode; if (!on) { root.classList.remove("long-t"); t.style.removeProperty("--t"); return; }
-      var k = t.textContent + "|" + b.clientWidth; if (head.k === k || !b.clientWidth) return; head.k = k; root.classList.remove("long-t"); var z = 19; for (; z >= 15; z--) { t.style.setProperty("--t", z + "px"); if (t.scrollWidth <= t.clientWidth + 1) return; } root.classList.add("long-t"); t.style.setProperty("--t", "15.5px");
+      var k = t.textContent + "|" + b.clientWidth; if (head.k === k || !b.clientWidth) return; head.k = k; root.classList.remove("long-t"); var z = 19; for (; z >= 15; z--) { t.style.setProperty("--t", z + "px"); if (t.scrollWidth <= t.clientWidth + 1) return; } var cut = t.textContent.lastIndexOf(" \u00b7 "), sh = cut > 0 ? t.textContent.slice(0, cut) : ""; if (/[a-z]{3}/i.test(sh)) { t.title = t.textContent; t.textContent = sh; return head(); } root.classList.add("long-t"); t.style.setProperty("--t", "15.5px");
     }
     pills.onclick = function (e) { var b = e.target.closest("[data-p]"), k = b && b.getAttribute("data-p"); if (!k) return; if (k === "edit" && shown($("fix-btn")) !== shown($("ch-btn"))) { (shown($("fix-btn")) ? $("fix-btn") : $("ch-btn")).click(); return; } show(S[k]._t, S[k], k); };
     $("psh-x").onclick = function () { close(); }; sh.onclick = function (e) { if (e.target === sh) return close(); var b = e.target.closest("button"); if (b && now !== "x" && body.contains(b) && !b.closest(".ks-mode")) setTimeout(close, now === "edit" ? 0 : 140); };      // one choice, and back to the music

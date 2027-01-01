@@ -125,7 +125,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(r && r.bad === 0 && r.miss === 0 && r.score >= 85, "a clean take scores 85% or more with no red (" + (r ? r.score + "%, " + r.good + " green, " + r.time + " amber, " + r.bad + " red, " + r.miss + " missed" : "no result") + ")");
     expect(await page.evaluate(() => document.querySelectorAll("#aam-sight .score .sr-good").length) === (r ? r.good : -1), "the green marks are on the notes");
     expect(/^Score \d+%/.test(await txt(page, "msg")) && await page.isVisible(R("key")), "the score line and the colour key show");
-    expect(await page.isVisible(R("mic")) && await S(page, "S.micLive()"), "the page says the microphone is on while it is");
+    expect(await page.evaluate(() => { const m = document.querySelector('#aam-sight [data-r="mic"]'); return !m.hidden && !!m.closest(".sr-more") && /Nothing is recorded/.test(m.textContent) && /Turn it off/.test(m.textContent); }) && await S(page, "S.micLive()"), "while the microphone is on, the settings say so and turn it off");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-computer.png") });
     // 4. try again with two wrong notes: exactly two red, and a tap says what was played
     r = await takeOnce(page, "return notes.map((n, i) => ({ midi: n.midi + (i === 1 || i === 3 ? 2 : 0), at: n.s * spq, len: Math.max(0.08, n.d * spq * 0.85) }))", "again");
