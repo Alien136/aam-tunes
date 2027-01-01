@@ -467,7 +467,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     function apps() {
       var T = saved("aam-cards"), E = saved("aam-ear"), R = saved("aam-sight"), i0 = (saved("aam-inst").i || ""), lv = function (m) { var i = m.th && m.th[i0] ? i0 : (m.set || {}).inst; return m.th && m.th[i] ? Math.max(m.th[i], (m.now || {})[i] || 0) : 0; };
       var one = function (id, name, l, on, url) { var w = week(on); return { id: id, name: name, lv: l, days: w.filter(function (x) { return x.on; }).length, ok: w.some(function (x) { return x.now && x.on; }), href: WEB + url }; };
-      return [one("theory", "Theory", lv(T), function (k) { return k in (T.qd || {}) || k in (T.mx || {}); }, "/theory/" + (BT ? "?beta" : "")), one("ear", "Ear", lv(E), function (k) { return k in (E.qd || {}) || k in (E.mx || {}); }, BT ? "/theory/?beta&ear" : "/ear-training/"), one("reading", "Reading", R.placed || R.total ? ((R.level || {})[{ alto: "sax", tenor: "sax" }[R.inst] || R.inst] || 0) + 1 : 0, function (k) { return (R.days || {})[k.replace(/-0/g, "-")] > 0; }, "/sight/" + (BT ? "?beta" : ""))];
+      return [one("theory", "Theory", lv(T), function (k) { return k in (T.qd || {}) || k in (T.mx || {}) || k in (T.rd || {}); }, "/theory/" + (BT ? "?beta" : "")), one("ear", "Ear", lv(E), function (k) { return k in (E.qd || {}) || k in (E.mx || {}) || k in (E.rd || {}); }, BT ? "/theory/?beta&ear" : "/ear-training/"), one("reading", "Reading", R.placed || R.total ? ((R.level || {})[{ alto: "sax", tenor: "sax" }[R.inst] || R.inst] || 0) + 1 : 0, function (k) { return (R.days || {})[k.replace(/-0/g, "-")] > 0; }, "/sight/" + (BT ? "?beta" : ""))];
     }
 
     // ---- the home screen of an app: one thing to start, the record of it, and every other record under it. Start stays in one place whatever is open.
@@ -1081,6 +1081,8 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     { id: "jumps", b: "Big jumps", g: SG('<path d="M5.500 14C7 5 15 3 18 7"/>' + SD(5.5, 18) + SD(18.5, 10)), has: /skips|leaps|high/i, re: /jump|leap|skip|interval|octave/ },
     { id: "pace", b: "Keeping up", g: SG('<path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 13l3.500-3.500M9.500 2.500h5"/>'), has: /speed round|faster|beat yourself/i, re: /speed|fast|slow|keep up|keeping|behind|stop|lost|tempo/ }];
   var roadSteps = function (id) { var r = ROADS.filter(function (x) { return x.id === id; })[0]; return !r ? [] : levels().map(function (l, i) { return i; }).filter(function (i) { var l = levels()[i]; return typeof r.has === "function" ? r.has(l) : r.has.test(l.name); }); };
+  // a road never jumps more than four levels: the levels in between are steps too (the rhythm road went from Level 27 to 45)
+  var roadHas = roadSteps; roadSteps = function (id) { var o = []; roadHas(id).forEach(function (x, i, R) { if (i) for (var y = R[i - 1] + 4; y < x - 1; y += 4) o.push(y); o.push(x); }); return o; };
   function road() { var s = ROADON && save.road && save.road[INST[save.inst].set], R = s && roadSteps(s.id); return R && R.length ? { s: s, id: s.id, b: ROADS.filter(function (x) { return x.id === s.id; })[0].b, R: R, at: Math.min(s.at, R.length - 1) } : null; }
   function roadSet(id, at) { save.road = save.road || {}; save.road[INST[save.inst].set] = { id: id, at: at, ok: 0, bad: 0 }; keep(); }
   function roadPick(id) {                                 // where to start: the last step at or below their reading level, less one: the first line should be a win. No level yet: three short lines find it
@@ -1100,7 +1102,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
   function roadWords(v) { return ["meter", "minor", "jumps", "rhythm", "keys", "pace", "notes"].filter(function (id) { return roadOk(id) && ROADS.filter(function (r) { return r.id === id; })[0].re.test(v); }); }
   function roadChat(text) { FX.chat({ sym: "reading", hello: "What feels hard right now? Say it in your own words, or pick one.", say: "I lose my place when it jumps", roads: ROADS.filter(function (r) { return roadOk(r.id); }), match: roadWords, got: save.placed || save.total ? "You start with a line you can read, then one small step at a time." : "First three short lines to find your starting spot.", start: roadPick, test: function () { asking = false; roadWant = ""; startWarm(); }, away: FX.away("reading") }, text); }
   function roadAdvise(score) {                            // after a first try at the level tempo
-    var r = road(), s = r && r.s, n = r && r.R.length; if (!s) return; if (score >= 85) { s.ok = (s.ok || 0) + 1; s.bad = 0; } else if (score < 50) { s.bad = (s.bad || 0) + 1; s.ok = 0; } else { s.bad = 0; }
+    var r = road(), s = r && r.s, n = r && r.R.length; if (!s) return; if (score >= 85) { s.ok = (s.ok || 0) + 1; s.bad = 0; } else if (score < 70) { s.bad = (s.bad || 0) + 1; s.ok = 0; } else { s.bad = 0; }
     var step = function (i) { return shortNew(levels()[r.R[i]]); }, home = function () { $("back").onclick(); };
     keep(); if (s.ok >= 2 && r.at < n - 1) { s.at = r.at + 1; setTimeout(keep, 0); s.ok = 0; track("aam_guide_step", { app: "sight", road: r.id, step: s.at + 1 }); cele("You've got it. Next: " + step(s.at), "Step " + (s.at + 1) + " of " + n + " in " + r.b.charAt(0).toLowerCase() + r.b.slice(1) + ".", [["Done for today", home], ["Next line", function () { newLine(); }]], bigRec(false)); }
     else if (s.ok >= 2) { s.done = 1; cele("You finished this road", "Every step of " + r.b.charAt(0).toLowerCase() + r.b.slice(1) + ".", [["Done for today", home], ["Pick the next one", function () { home(); asking = true; drawSetup(); }]], bigRec(false)); }
@@ -1241,13 +1243,15 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     $("rd-ring").hidden = true;
     track("aam_sight_placed", { instrument: save.inst, level: placed + 1 });
   }
+  var celeQ = [];                                          // what else this line brought: its card comes after the first one
+  function celeAfter(fn) { if ($("cele").hidden) fn(); else celeQ.push(fn); }
   function cele(title, text, btns, extra) {               // a moment worth marking: the warm-up result, a level up, today's goal
-    var c = $("cele"); c.innerHTML = "";
+    var c = $("cele"); c.innerHTML = ""; c.__b = null;      // its own buttons go into the bar, also when it follows another card
     if (extra) { var x = document.createElement("div"); x.innerHTML = extra; c.appendChild(x); }
     var b = document.createElement("b"); b.textContent = title; c.appendChild(b);
     if (text) { var p = document.createElement("span"); p.textContent = text; c.appendChild(p); }
     var row = document.createElement("div"); row.className = "btns";
-    btns.forEach(function (y, j) { var bt = document.createElement("button"); bt.className = j === btns.length - 1 ? "go" : "alt"; bt.textContent = y[0]; bt.setAttribute("data-c", String(j)); bt.onclick = y[1]; row.appendChild(bt); });
+    btns.forEach(function (y, j) { var bt = document.createElement("button"); bt.className = j === btns.length - 1 ? "go" : "alt"; bt.textContent = y[0]; bt.setAttribute("data-c", String(j)); bt.onclick = function () { var q = celeQ; celeQ = []; y[1](); if (y[0] !== "Done for today" && $("cele").hidden && q.length) { celeQ = q.slice(1); q[0](); } else if (!$("cele").hidden) celeQ = q; }; row.appendChild(bt); });
     c.appendChild(row); c.hidden = false; if (c.scrollIntoView && c.getBoundingClientRect().top < 0) c.scrollIntoView();
   }
   function card(lvN) {                                    // a picture for home: no name on it
@@ -1267,7 +1271,8 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
   }
 
   // ---------------------------------------------------------------- the reading screen: the line, its tempo and what it counts for
-  function barsFor(i) { var lv = levels()[i]; return linkBars || (lv && lv.bars) || (i < 9 ? 8 : 16); }
+  function easeOff() { var h = save.hist[histKey()] || [], r = onRoad && road(); return !warm.on && !linkBars && (h[h.length - 1] < 70 || !!(r && r.s.bad)); }      // the last line went badly: the next one is half as long and a fifth slower
+  function barsFor(i) { var lv = levels()[i], n = linkBars || (lv && lv.bars) || (i < 9 ? 8 : 16); return easeOff() ? Math.max(4, n / 2) : n; }
   function tempoOf() { return line.userTempo || line.tempo; }
   function counts() {                                     // at the level tempo or faster it counts; slowed, only while the line stays nearly as hard (within 5%) and inside the level's band
     if (tempoOf() >= line.tempo) return true;
@@ -1298,8 +1303,9 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     var li = warm.on ? warm.li : lvIdx();
     line = makeLine(save.inst, li, warm.on ? 4 : barsFor(li), lineNo);
     $("rd-level").textContent = warm.on ? "Finding your level" : onRoad && road() ? road().b + " · Step " + (road().at + 1) : INST[save.inst].name + " · Level " + (li + 1); $("rd-sub").title = levels()[li].name;
-    $("up").hidden = true; $("cele").hidden = true; $("copy").hidden = warm.on; $("tempo-box").hidden = warm.on; $("hear").hidden = warm.on; $("nomic-row").hidden = warm.on;
-    drawNamesBtn(); drawLine(); drawTempo(); drawGoal(); drawDay(); idleUI();
+    $("up").hidden = true; $("cele").hidden = true; celeQ = []; $("copy").hidden = warm.on; $("tempo-box").hidden = warm.on; $("hear").hidden = warm.on; $("nomic-row").hidden = warm.on;
+    var ease = easeOff(); if (ease) line.userTempo = Math.round(line.tempo * .8 / 2) * 2;
+    drawNamesBtn(); drawLine(); drawTempo(); drawGoal(); drawDay(); idleUI(); if (ease) say("A shorter line, a little slower. Read one bar ahead.");
     if (warm.on) $("rd-sub").textContent = "Warm-up line " + (warm.k + 1) + " of 3";
     track("aam_sight_line", { instrument: save.inst, level: li + 1, bars: line.nbars, tune: line.tune, warmup: warm.on ? 1 : 0 });
   }
@@ -1411,6 +1417,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     if (!take.on) return; take.on = false; cancelAnimationFrame(take.raf); ear.listen(null); if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; }
     $("count").hidden = true; cloudOff(); if (ear.live()) ear.rest(); if (silent) { tries = Math.max(0, tries - 1); }
   }
+  var markTil = 0; window.AAM_MID = function () { return !!take.on || Date.now() < markTil; };
   function finish() {
     var mode = take.mode, frames = take.frames; stopTake(false);
     var first = tries === 1, k = histKey(), cnt = !warm.on && counts();
@@ -1422,7 +1429,7 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
       $("score").scrollTop = 0; setTimeout(function () { $("score").scrollTo({ top: 0, behavior: "auto" }); }, 420); if (first) dayDone();
       return;
     }
-    result = grade(frames, take.spq);
+    result = grade(frames, take.spq); markTil = Date.now() + 2600;
     if (!result) { idleUI(); say("Nothing was heard. Check the microphone, then play from the first beat after the count-in."); return; }
     paint(); idleUI();
     var right = result.good + result.time, run = longestRun(result);
@@ -1433,31 +1440,34 @@ html.aam-fx, html.aam-fx body { overflow: hidden !important; } html.aam-fx #aam-
     var msg = $("msg"); msg.classList.add("big");
     msg.innerHTML = "<span>Score " + result.score + "%" + (cnt ? " " + goldHtml([stars], 22) + (stars > 2 ? " Gold line!" : "") : "") + " <span style=\"font:500 14px/1.45 var(--body);color:var(--muted)\">· " + right + " of " + result.n + " notes right" + (innerWidth < 760 ? "" : " · longest run " + run) + (isBest ? " · <b style=\"color:#0b5c41\">new best</b>" : "") + (cnt ? "" : " · practice: a gold line needs the level tempo, but it counts for today") + "</span></span>";
     save.total++;
+    if (first && !cnt && line.userTempo < line.tempo && result.score >= 80) { save.hist[k] = (save.hist[k] || []).concat([80]).slice(-12); if (onRoad && road()) road().s.bad = 0; }      // the easier line went well: back to the full one
     if (first) { dayAdd(); if (cnt) { var h = save.hist[k] = (save.hist[k] || []).concat([result.score]).slice(-12); if (onRoad) roadAdvise(result.score); else advise(h); } }
     keep(); drawDay(); drawGoal();
-    if (gold0 < 3 && goldAt(k) > 2 && $("cele").hidden) cele("Level " + (lvIdx() + 1) + " is gold", "Three lines at 90% or better.", [["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { newLine(); }]], bigRec(true));
+    var lvNow = lvIdx() + 1; if (gold0 < 3 && goldAt(k) > 2) celeAfter(function () { cele("Level " + lvNow + " is gold", "Three lines at 90% or better.", [["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { if (result) newLine(); else $("cele").hidden = true; }]], bigRec(true)); });
     if (first) dayDone();
     try { if (window.AAM_ACCT && window.AAM_ACCT.hw) window.AAM_ACCT.hw.round("sight", result.score); } catch (e) {}      // homework: a line read marks it
     track("aam_sight_done", { instrument: save.inst, level: lvIdx() + 1, bars: line.nbars, score: result.score, notes: result.n, in_time: result.good, early_late: result.time, wrong: result.bad, missed: result.miss, first_try: first ? 1 : 0, tempo: tempoOf(), difficulty: +diffNow(), line: lineNo, tune: line.tune, stars: stars, counted: cnt ? 1 : 0, best: isBest ? 1 : 0, run: run });
   }
   function longestRun(res) { var best = 0, n = 0; res.items.forEach(function (x) { if (x.res === "good" || x.res === "time") { n++; best = Math.max(best, n); } else n = 0; }); return best; }
   function dayDone() {                                    // the line that fills today's goal
-    var t = save.days[today()] || 0, g = save.goal || 3; if (t !== g || !$("cele").hidden) return;
+    var t = save.days[today()] || 0, g = save.goal || 3; if (t !== g) return;
     var s = streak();
-    cele("Today's goal done", s + (s === 1 ? " day" : " days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "") + ". Up to two missed days a week keep your streak going.",
-      (acctSignedIn() ? [] : [["Save my gold", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); acctOpen("up"); }]]).concat([["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { newLine(); }]]), '<span class="ring" style="display:inline-block">' + ringSvg(g, g, 64) + "</span>");
+    celeAfter(function () { cele("Today's goal done", s + (s === 1 ? " day" : " days") + " in a row" + (save.bestStreak > s ? " · best " + save.bestStreak : "") + ". Up to two missed days a week keep your streak going.",
+      (acctSignedIn() ? [] : [["Save my gold", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); acctOpen("up"); }]]).concat([["Done for today", function () { stopTake(true); stopHear(); ear.stop(); show("setup"); drawSetup(); }], ["Keep reading", function () { if (result) newLine(); else $("cele").hidden = true; }]]), '<span class="ring" style="display:inline-block">' + ringSvg(g, g, 64) + "</span>"); });
     track("aam_sight_goal", { instrument: save.inst, streak: s });
   }
-  function advise(h) {                                    // three first tries in a row at 85% or more, at the level tempo: move up. Three under 50%: ease off.
-    var l3 = h.slice(-3), i = lvIdx(), n = levels().length; if (l3.length < 3) return;
-    var hiAll = l3.every(function (x) { return x >= 85; }), loAll = l3.every(function (x) { return x < 50; }), up = $("up");
+  // First tries at the level tempo (2 Jan 2027, the guide "The reward system": every student about eight or nine right out of ten). Three in a row at 85% or two at 92%: a level up. Two at 96%: as much as four levels, so strong
+  // readers don't wait. Two in a row under 70%: the offer to go back one, and the lines are shorter and slower by themselves (easeOff) until one goes well.
+  function advise(h) {
+    var l3 = h.slice(-3), l2 = h.slice(-2), i = lvIdx(), n = levels().length; if (l2.length < 2) return;
+    var all = function (l, v) { return l.every(function (x) { return x >= v; }); }, hiAll = l3.length > 2 && all(l3, 85) || all(l2, 92), loAll = l2.every(function (x) { return x < 70; }), up = $("up"), to = Math.min(n - 1, i + (all(l2, 96) ? 4 : 1));
     if (hiAll && i < n - 1) {
-      var nx = levels()[i + 1];
-      cele("Level " + (i + 2) + " unlocked", "Three lines in a row at 85% or better. " + (nx.section && nx.section !== levels()[i].section ? "On to Section " + nx.section + ": " + nx.sectionName + ". " : "") + "New at Level " + (i + 2) + ": " + shortNew(nx).replace(/^New: /, "") + ".",
-        [["Save a card for home", function () { card(i + 2); }], ["Stay on " + (i + 1), function () { $("cele").hidden = true; }], ["Go to Level " + (i + 2), function () { save.hist[histKey()] = []; setLevel(i + 1); newLine(); }]], bigRec(false, String(i + 2)));
-      track("aam_sight_levelup", { instrument: save.inst, level: i + 2 });
+      var nx = levels()[to];
+      cele("Level " + (to + 1) + " unlocked", (to > i + 1 ? "Two lines almost perfect, so you skip ahead. " : all(l2, 92) ? "Two lines in a row at 92% or better. " : "Three lines in a row at 85% or better. ") + (nx.section && nx.section !== levels()[i].section ? "On to Section " + nx.section + ": " + nx.sectionName + ". " : "") + "New at Level " + (to + 1) + ": " + shortNew(nx).replace(/^New: /, "") + ".",
+        [["Save a card for home", function () { card(to + 1); }], ["Stay on " + (i + 1), function () { $("cele").hidden = true; }], ["Go to Level " + (to + 1), function () { save.hist[histKey()] = []; setLevel(to); newLine(); }]], bigRec(false, String(to + 1)));
+      track("aam_sight_levelup", { instrument: save.inst, level: to + 1 });
     } else if (loAll && i > 0) {
-      up.hidden = false; up.className = "note warn"; $("up-msg").textContent = "These are hard right now. Slow the click with the Tempo slider and read ahead, or go back to Level " + i + " for a while.";
+      up.hidden = false; up.className = "note warn"; $("up-msg").textContent = "These are hard right now, so the next lines are shorter and slower. Or go back to Level " + i + " for a while.";
       $("up-go").textContent = "Go to Level " + i; $("up-go").onclick = function () { save.hist[histKey()] = []; setLevel(i - 1); newLine(); };
     }
     $("up-no").onclick = function () { up.hidden = true; };

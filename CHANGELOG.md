@@ -6,6 +6,12 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
+- Theory and Ear training: each instrument can be heard alone at the end, with a line about what it does.
+- Theory and Ear training: cards get easier or harder to fit each student, and every finished round counts for the day.
+- Sight-reading: after a hard line the next one is shorter and slower, and strong readers move up faster.
+- Sight-reading: when one line brings two good things, both are shown.
+- Player: at the end of a tune it says how fast it was, and Learn says how many notes came on the first try.
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
 - Player: each homework line is a record with its own symbol, a gold ring for the week and a tick for today.
 - Player: on a phone, press a homework record to open its goal, its speeds and what is done today.

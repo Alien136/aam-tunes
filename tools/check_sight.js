@@ -153,12 +153,12 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(!(await S(page, "S.micLive()")) && await page.evaluate(() => window.__stops) >= 1 && !(await page.isVisible(R("mic"))), "switching away from the tab releases the microphone");
     await page.context().close();
 
-    // 10. three clean first tries: the page offers the next level, and the counts are kept
+    // 10. two lines almost perfect: the page offers a level further on (2 Jan 2027; before, three at 85% and always one level), and the counts are kept
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&i=flute&l=2&b=4&n=501");
-    for (let i = 0; i < 3; i++) { r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "flute line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)"); if (i < 2) await page.click(R("play")); }
-    expect(await page.isVisible(R("cele")) && /Level 3 unlocked/.test(await txt(page, "cele")), "three lines at 85% or more unlock the next level");
+    let fl = []; for (let i = 0; i < 3 && !(await page.isVisible(R("cele"))); i++) { if (i) await page.click(R("play")); r = await takeOnce(page, CLEAN); fl.push(r ? r.score : 0); expect(r && r.score >= 85, "flute line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)"); } const upTo = fl.slice(-2).every(x => x >= 96) ? 6 : 3; expect(fl.length === (fl.slice(0, 2).every(x => x >= 92) ? 2 : 3), "the level opens after " + fl.length + " lines (" + fl + ")");
+    expect(await page.isVisible(R("cele")) && new RegExp("Level " + upTo + " unlocked").test(await txt(page, "cele")), "good lines unlock Level " + upTo);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-phone.png"), fullPage: true });
-    await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="2"]'); expect(/Level 3/.test(await txt(page, "rd-level")), "Go to Level 3 moves up");
+    await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="2"]'); expect((await txt(page, "rd-level")).includes("Level " + upTo), "Go to Level " + upTo + " moves up");
     await page.click("#aam-sight .fx-back"); expect(/lines? read today/.test(await txt(page, "today-s")) && await page.$$eval("#aam-sight [data-r=week] .on.now", e => e.length) === 1 && await page.evaluate(() => document.querySelector('#aam-sight [data-r="start"]').className) === "h-go", "the start page: today is marked, and Play has the gold button (" + await txt(page, "today-s") + ")");
     // 11. without the microphone: the click runs, nothing is marked, the microphone is never opened
     const gum = await page.evaluate(() => window.__gum);
@@ -166,6 +166,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.waitForFunction(() => /^Done/.test(document.querySelector('#aam-sight [data-r="msg"]').textContent), null, { timeout: 60000 });
     expect(await page.evaluate(() => window.__gum) === gum && !(await S(page, "S.micLive()")), "practice without the microphone never opens it");
     // 12. Hear it plays and stops by itself
+    if (await page.isVisible(R("cele"))) { expect(/Today.s goal done/.test(await txt(page, "cele")), "the third line fills today's goal"); await page.evaluate(() => [...document.querySelectorAll("#aam-sight button")].filter(b => b.offsetParent && b.textContent === "Keep reading")[0].click()); await page.waitForTimeout(500); }
     await page.click(R("hear")); expect(await txt(page, "hear") === "Stop", "Hear it starts");
     await page.waitForFunction(() => document.querySelector('#aam-sight [data-r="hear"]').textContent === "Hear it", null, { timeout: 60000 }); ok.push("Hear it ends by itself");
     await page.context().close();

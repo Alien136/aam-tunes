@@ -2822,12 +2822,12 @@ function aamBoot(TUNE) {
   }
   function learnTarget() { while (learn.i < learn.seq.length && learn.seq[learn.i] < 0) learn.i++; return learn.i < learn.seq.length ? learn.seq[learn.i] : null; }   // tied notes ride along
   function learnNext(skipped) {
-    if (skipped) learn.skips++;
+    if (skipped) learn.skips++; else if (!learn.misses) learn.first = (learn.first || 0) + 1;
     learn.prev = learn.seq[learn.i]; learn.i++; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.badNote = null; learn.gap = false; learn.since = Date.now();
     $("learn-skip").hidden = true;                         // Skip comes back only for a note that will not go (three wrong tries, or twenty seconds on it)
     var t = learnTarget(); learnPaint();
     if (t == null) { var nxt = root.querySelector('[data-r="next-line"]'), more = !!nxt && !nxt.hidden;
-      modeOver = "play"; learnSay("You played every note. Now tap Play " + (ONE_START ? "below " : "") + "and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
+      modeOver = "play"; var nn = learn.seq.filter(function (m) { return m >= 0; }).length, ft = learn.first || 0; learnSay((learn.skips ? "You reached the end: " + (nn - learn.skips) + " of " + nn + " notes" : ft >= nn ? "All " + nn + " notes, every one on the first try" : "You played all " + nn + " notes, " + ft + " on the first try") + ". Now tap Play " + (ONE_START ? "below " : "") + "and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
     learnSay(skipped ? "Skipped. Next note: " + noteName(t + EAR_SHIFT) + "." : "Next: " + noteName(t + EAR_SHIFT), false); learnFing();
   }
   function learnHear(r) {
@@ -2917,7 +2917,7 @@ function aamBoot(TUNE) {
     var go = function () {
       micOpen("learn", function (m) { $("learn-bar").hidden = false; $("learn-skip").hidden = true; learnSay(m, false); perShown = 0; drawScore(); }).then(function () {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = learn.muddy = false; learn.mud = learn.soft = 0; learn.level = 0; $("learn-check").hidden = $("learn-mic").hidden = true;
-        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
+        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = learn.first = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
@@ -4753,12 +4753,14 @@ function aamBoot(TUNE) {
     if (!state.cycle || (state.reps && state.pass >= state.reps)) return;
     cycleId = T.scheduleOnce(function () { var k = keyState.key, n = 0; do { k = ((k + state.cycle) % 12 + 12) % 12; if (k > 6) k -= 12; } while (!canKey(k) && ++n < 12); keyState.key = k; }, (BT(rng()[1] + 1) - 24) + "i");
   }
+  function endLine() {                                    // the music came to its end by itself (2 Jan 2027): say so, and how fast it was. Only the Stop button says "Stopped"
+    var whole = !hasLoop() && state.start <= BT(0); return (whole ? "That was the whole tune, at " : "That was the end, at ") + Math.round(state.tempo) + " bpm."; }
   function armEnd() {
     var T = Tone.Transport, le = BT(rng()[1] + 1);
     if (endId !== null) { T.clear(endId); endId = null; }
     if (state.reps && state.pass >= state.reps) {
       T.loop = false;
-      endId = T.scheduleOnce(function (time) { Tone.Draw.schedule(function () { if (state.playing) { stop(); if (window.AAM_DEMO_END) window.AAM_DEMO_END(); } }, time); }, le + "i");
+      endId = T.scheduleOnce(function (time) { Tone.Draw.schedule(function () { if (state.playing) { var tl = pt && pt.on || window.AAM_DEMO_END ? "" : endLine(); stop(); if (tl) { $("now-where").textContent = tl; flash(tl, 3200); } if (window.AAM_DEMO_END) window.AAM_DEMO_END(); } }, time); }, le + "i");
     } else T.loop = true;
   }
   function startFrom() {

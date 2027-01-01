@@ -594,7 +594,7 @@
   // o.kind: take | round | time (the minutes just filled up)
   function hwWell(i, o) {
     hwCheer.t && clearTimeout(hwCheer.t);
-    if (busyTool() || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy()) || o.kind === "time" && window.AAM_MID && window.AAM_MID()) { hwCheer.t = setTimeout(function () { hwWell(i, o); }, 250); return; }      // the minutes can fill up in the middle of a question (1 Jan 2027, Alex: "i got this popup randomly ... why did it popup?"): it comes when the round is over
+    if ((o.kind === "round" && window.AAM_MID ? false : busyTool()) || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy()) || (o.kind === "time" || o.kind === "round") && window.AAM_MID && window.AAM_MID(o.kind)) { hwCheer.t = setTimeout(function () { hwWell(i, o); }, 250); return; }      // the minutes can fill up in the middle of a question (1 Jan 2027, Alex: "i got this popup randomly ... why did it popup?"): it comes when the round is over
     hwCheer.t = null; var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss(); [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
     var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3 6 20.6l1.3-6.7-5-4.7 6.8-.8z"/></svg>';
     var open = h.items.filter(function (x) { return !x.done; }).length, fin = o.kind === "time" || o.first, all = fin && !open, row = o.need > 1 && o.n < o.need, pn = it.pn || [], K1 = hwKeys(it).length > 0, pp = it.pp || {}, partsLeft = K1 && hwPartsOk(it) >= hwShareOf(it) ? [] : pn.length > 1 ? pn.filter(function (x) { return !(pp[x.id] || {}).ok; }) : [], wkK = K1 && pn.length > 4 ? hwWkKeys(it, h.date).map(function (x) { return x.id; }) : null, left = it.done ? 0 : hwLeft(i, it), mine = pn.filter(function (x) { return x.id === o.part; })[0];
@@ -625,7 +625,7 @@
   // click the next one"). It waits until they have stopped playing. A star for every line of the homework; Next says what comes next.
   function hwCheer(i, o) {
     hwCheer.t && clearTimeout(hwCheer.t);
-    if (busyTool() || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy())) { hwCheer.t = setTimeout(function () { hwCheer(i, o); }, 250); return; }
+    if ((o && o.kind === "round" && window.AAM_MID ? false : busyTool()) || (window.AAM_CHECK && window.AAM_CHECK.busy && window.AAM_CHECK.busy()) || o && o.kind === "round" && window.AAM_MID && window.AAM_MID("round")) { hwCheer.t = setTimeout(function () { hwCheer(i, o); }, 250); return; }
     hwCheer.t = null; var h = hwGet(), it = h && h.items[i]; if (!it) return; hwCss();
     [].forEach.call(document.querySelectorAll(".aam-hwd, .aam-hwc"), function (x) { x.remove(); });
     var part = o.need > 1 && o.n < o.need, left = h.items.filter(function (x) { return !x.done; }).length, all = !part && !left, nx = part ? -1 : hwNext(i), d = el("dialog", "aam-hwc" + (part ? " part" : "") + (all ? " all" : ""));
@@ -1396,7 +1396,7 @@
   // lines are left today. They only ever count things to do today and are gone once done: nothing red is left to nag.
   function bubbles() {
     if (site) return; var t = new Date(), k = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2), set = function (n, v, say) { var b = box.querySelector('[data-nb="' + n + '"]'); if (!b) return; b.hidden = !v; if (n === "home") b.textContent = v || ""; if (v) b.setAttribute("aria-label", say); };
-    var there = {}; try { there = JSON.parse(localStorage.getItem("aam-q") || "{}") || {}; } catch (e) {} if (there.d !== k) there = {}; var open = function (key, book) { try { if (there[book]) return false; var m = JSON.parse(localStorage.getItem(key) || "null"); return !!m && Object.keys(m.th || {}).length > 0 && !(k in (m.qd || {})); } catch (e) { return false; } }; set("theory", open("aam-cards", "theory"), "today's question is open"); set("ear", open("aam-ear", "ear"), "today's question is open");
+    var there = {}; try { there = JSON.parse(localStorage.getItem("aam-q") || "{}") || {}; } catch (e) {} if (there.d !== k) there = {}; var open = function (key, book) { try { if (there[book]) return false; var m = JSON.parse(localStorage.getItem(key) || "null"); return !!m && Object.keys(m.th || {}).length > 0 && !(k in (m.qd || {})) && !(k in (m.rd || {})); } catch (e) { return false; } }; set("theory", open("aam-cards", "theory"), "today's question is open"); set("ear", open("aam-ear", "ear"), "today's question is open");
     var HW = window.AAM_ACCT && window.AAM_ACCT.hw, h = HW && HW.get(), n = 0; if (h && h.items) h.items.forEach(function (x) { var v = HW.view ? HW.view(x) : x; if (!v.done && !(x.go && x.go.to === "none")) n++; }); set("home", n, n + " to do today");
   }
   window.addEventListener("aam-day-kept", bubbles); window.addEventListener("storage", bubbles);

@@ -49,7 +49,7 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
   let cards = await play(p, i => i % 3 !== 2);
   let m = await store(p);
   expect(cards.length === 10 && cards.every((c, i) => c.asked === i), "ten cards");
-  expect(cards.filter(c => c.kind !== "back" && c.kind !== "day").every(c => c.kind === "new" && c.step === 6 && c.mine.indexOf(c.mode + c.level) >= 0 && NOSOUND(c.mode)), "no scores yet: every card comes from the student's own level, none with sound (" + cards.map(c => c.kind + ":" + c.mode + c.level).join(" ") + ")");
+  expect(cards.filter(c => c.kind !== "back" && c.kind !== "day" && c.kind !== "known").every(c => c.kind === "new" && c.step === 6 && c.mine.indexOf(c.mode + c.level) >= 0 && NOSOUND(c.mode)), "no scores yet: every new card comes from the student's own level, none with sound (" + cards.map(c => c.kind + ":" + c.mode + c.level).join(" ") + ")");
   expect(m.qd[day()] === 1, "its answer is kept as today's question, so My account shows it done");
   const backs = cards.map((c, i) => c.kind === "back" ? i : -1).filter(i => i >= 0), misses = [2, 5];
   expect(misses.every(i => backs.some(j => j - i === 2 || j - i === 3)) , "a missed card's family comes back two or three cards later (missed 3 and 6, back at " + backs.map(i => i + 1).join(" and ") + ")");
