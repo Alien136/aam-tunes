@@ -48,6 +48,9 @@ const FAKE = () => {
 };
 const R = r => '#aam-sight [data-r="' + r + '"]';
 const txt = (page, r) => page.evaluate(r => document.querySelector('#aam-sight [data-r="' + r + '"]').textContent, r);
+const myLevel = async page => { if (await page.isVisible("#aam-sight .fx-home") && !(await page.isVisible(R("acct")))) await page.evaluate(() => { const b = [...document.querySelectorAll("#aam-sight .fx-home button")].find(x => /^(My level|I know my level)$/.test(x.textContent.trim())); b.click(); }); await page.waitForTimeout(200); };      // the steps and the levels stand behind "My level"
+const press = (page, r) => page.evaluate(q => document.querySelector(q).click(), R(r));      // Sign out is in the site's menu and Delete on My account: the page's own buttons work the same but no longer show to a signed-in student
+const inSheet = async (page, r) => { await page.evaluate(() => { if (!document.querySelector(".sr-more").open) document.querySelector(".sr-bpm .v").click(); }); await page.click(R(r)); await page.click(".sr-more .h-done"); };      // what belongs to a line stands in its sheet since the frame (1 Jan 2027)
 const S = (page, f, a) => page.evaluate(([f, a]) => new Function("S", "a", "return " + f)(document.getElementById("aam-sight").__sight, a), [f, a]);
 async function open(b, opts, url, init, arg) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ...opts }); await wire(ctx);
@@ -101,12 +104,12 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
       const ann = () => page.evaluate(() => [].map.call(document.querySelectorAll("#aam-sight .score .abcjs-annotation"), e => e.textContent.trim()));
       const a1 = await ann(), nn = await S(page, "S.line().notes.filter(x => !x.rest).length");
       expect(a1.length === nn && a1.every(x => /^[A-G][♯♭]?$/.test(x)) && /Hide note names/.test(await txt(page, "names")), name + ": level 5 shows a letter name under every note (" + a1.length + " of " + nn + ")");
-      await page.click(R("names")); expect((await ann()).length === 0 && /Show note names/.test(await txt(page, "names")), name + ": Hide note names takes them away");
-      await page.click(R("names")); expect((await ann()).length === nn, name + ": and Show brings them back");
+      await inSheet(page, "names"); expect((await ann()).length === 0 && /Show note names/.test(await txt(page, "names")), name + ": Hide note names takes them away");
+      await inSheet(page, "names"); expect((await ann()).length === nn, name + ": and Show brings them back");
       expect(await S(page, "JSON.stringify([S.helps(0), S.helps(25), S.helps(75)].map(h => [h.names, h.cloud, h.hearFollow, h.click]))") === "[[true,true,true,true],[false,false,true,true],[false,false,false,false]]", name + ": help by level: names and cloud early, no lit-up Hear it and no click after the count-in at the top");
       // the level sets the length: 8 bars early on, 16 bars at every section check and from level 41
       expect(await S(page, "S.line().nbars") === 8, name + ": a level 5 line is 8 bars");
-      await page.click(R("back")); await page.click('#aam-sight [data-sec="8"]'); await page.click('#aam-sight [data-lv="71"]'); await page.waitForSelector("#aam-sight .score svg");
+      await page.click("#aam-sight .fx-back"); await page.click('#aam-sight [data-sec="8"]'); await page.click('#aam-sight [data-lv="71"]'); await page.waitForSelector("#aam-sight .score svg");
       const l16 = await page.evaluate(() => ({ bars: document.querySelector("#aam-sight").__sight.line().bars.length, wide: document.documentElement.scrollWidth <= window.innerWidth + 1, sub: document.querySelector('#aam-sight [data-r="rd-sub"]').textContent }));
       expect(l16.bars === 16 && l16.wide && !/Unit|Book/.test(l16.sub), name + ": a level 71 line is 16 bars, drawn whole, and fits (" + JSON.stringify(l16) + ")");
       expect(await page.evaluate(() => document.querySelector('#aam-sight [data-r="names"]').hidden && !document.querySelector("#aam-sight .score .abcjs-annotation")) && /keep the beat yourself/.test(await txt(page, "msg")), name + ": level 71 has no note names and says the click stops after the count-in");
@@ -122,7 +125,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(r && r.bad === 0 && r.miss === 0 && r.score >= 85, "a clean take scores 85% or more with no red (" + (r ? r.score + "%, " + r.good + " green, " + r.time + " amber, " + r.bad + " red, " + r.miss + " missed" : "no result") + ")");
     expect(await page.evaluate(() => document.querySelectorAll("#aam-sight .score .sr-good").length) === (r ? r.good : -1), "the green marks are on the notes");
     expect(/^Score \d+%/.test(await txt(page, "msg")) && await page.isVisible(R("key")), "the score line and the colour key show");
-    expect(await page.isVisible(R("mic")) && await S(page, "S.micLive()"), "the page says the microphone is on while it is");
+    expect(await page.evaluate(() => { const m = document.querySelector('#aam-sight [data-r="mic"]'); return !m.hidden && !!m.closest(".sr-more") && /Nothing is recorded/.test(m.textContent) && /Turn it off/.test(m.textContent); }) && await S(page, "S.micLive()"), "while the microphone is on, the settings say so and turn it off");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-computer.png") });
     // 4. try again with two wrong notes: exactly two red, and a tap says what was played
     r = await takeOnce(page, "return notes.map((n, i) => ({ midi: n.midi + (i === 1 || i === 3 ? 2 : 0), at: n.s * spq, len: Math.max(0.08, n.d * spq * 0.85) }))", "again");
@@ -150,19 +153,20 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(!(await S(page, "S.micLive()")) && await page.evaluate(() => window.__stops) >= 1 && !(await page.isVisible(R("mic"))), "switching away from the tab releases the microphone");
     await page.context().close();
 
-    // 10. three clean first tries: the page offers the next level, and the counts are kept
+    // 10. two lines almost perfect: the page offers a level further on (2 Jan 2027; before, three at 85% and always one level), and the counts are kept
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta&i=flute&l=2&b=4&n=501");
-    for (let i = 0; i < 3; i++) { r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "flute line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)"); if (i < 2) await page.click(R("play")); }
-    expect(await page.isVisible(R("cele")) && /Level 3 unlocked/.test(await txt(page, "cele")), "three lines at 85% or more unlock the next level");
+    let fl = []; for (let i = 0; i < 3 && !(await page.isVisible(R("cele"))); i++) { if (i) await page.click(R("play")); r = await takeOnce(page, CLEAN); fl.push(r ? r.score : 0); expect(r && r.score >= 85, "flute line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)"); } const upTo = fl.slice(-2).every(x => x >= 96) ? 6 : 3; expect(fl.length === (fl.slice(0, 2).every(x => x >= 92) ? 2 : 3), "the level opens after " + fl.length + " lines (" + fl + ")");
+    expect(await page.isVisible(R("cele")) && new RegExp("Level " + upTo + " unlocked").test(await txt(page, "cele")), "good lines unlock Level " + upTo);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "marked-phone.png"), fullPage: true });
-    await page.click(R("cele") + ' [data-c="2"]'); expect(/Level 3/.test(await txt(page, "rd-level")), "Go to Level 3 moves up");
-    await page.click(R("back")); expect(/lines? read today/.test(await txt(page, "today-s")) && await page.$$eval("#aam-sight [data-r=week] .on.now", e => e.length) === 1 && await page.evaluate(() => document.querySelector('#aam-sight [data-r="start"]').className) === "h-go", "the start page: today is marked, and Play has the gold button (" + await txt(page, "today-s") + ")");
+    await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="2"]'); expect((await txt(page, "rd-level")).includes("Level " + upTo), "Go to Level " + upTo + " moves up");
+    await page.click("#aam-sight .fx-back"); expect(/lines? read today/.test(await txt(page, "today-s")) && await page.$$eval("#aam-sight [data-r=week] .on.now", e => e.length) === 1 && await page.evaluate(() => document.querySelector('#aam-sight [data-r="start"]').className) === "h-go", "the start page: today is marked, and Play has the gold button (" + await txt(page, "today-s") + ")");
     // 11. without the microphone: the click runs, nothing is marked, the microphone is never opened
     const gum = await page.evaluate(() => window.__gum);
-    await page.click(R("start")); await page.click(R("nomic")); await page.click(R("play"));
+    await page.click(R("start")); await inSheet(page, "nomic"); await page.click(R("play"));
     await page.waitForFunction(() => /^Done/.test(document.querySelector('#aam-sight [data-r="msg"]').textContent), null, { timeout: 60000 });
     expect(await page.evaluate(() => window.__gum) === gum && !(await S(page, "S.micLive()")), "practice without the microphone never opens it");
     // 12. Hear it plays and stops by itself
+    if (await page.isVisible(R("cele"))) { expect(/Today.s goal done/.test(await txt(page, "cele")), "the third line fills today's goal"); await page.evaluate(() => [...document.querySelectorAll("#aam-sight button")].filter(b => b.offsetParent && b.textContent === "Keep reading")[0].click()); await page.waitForTimeout(500); }
     await page.click(R("hear")); expect(await txt(page, "hear") === "Stop", "Hear it starts");
     await page.waitForFunction(() => document.querySelector('#aam-sight [data-r="hear"]').textContent === "Hear it", null, { timeout: 60000 }); ok.push("Hear it ends by itself");
     await page.context().close();
@@ -183,13 +187,13 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.click(R("play")); expect(!(await cloud()), "the cloud goes away when the take stops");
     for (let i = 0; i < 3; i++) {
       r = await takeOnce(page, CLEAN); expect(r && r.score >= 85, "warm-up line " + (i + 1) + " clean (" + (r ? r.score : "none") + "%)");
-      if (i < 2) { expect(/Line \d of 3/.test(await txt(page, "cele")), "after warm-up line " + (i + 1) + " the next one is offered"); await page.click(R("cele") + ' [data-c="0"]'); }
+      if (i < 2) { expect(/Line \d of 3/.test(await txt(page, "cele")), "after warm-up line " + (i + 1) + " the next one is offered"); await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="0"]'); }
     }
     expect(/You read at Level 45/.test(await txt(page, "cele")) && /Level 44, one step easier/.test(await txt(page, "cele")), "three clean warm-up lines (levels 3, 17 and 45) place at Level 45 and start at 44 (" + await txt(page, "cele") + ")");
-    await page.click(R("cele") + ' [data-c="0"]'); expect(/Level 44/.test(await txt(page, "rd-level")) && await page.isVisible(R("tempo-box")), "Start reading opens a Level 44 line with the tempo slider");
+    await page.click('#aam-sight :is([data-r="cele"], .fx-foot) [data-c="0"]'); expect(/Level 44/.test(await txt(page, "rd-level")) && await page.isVisible("#aam-sight .sr-bpm"), "Start reading opens a Level 44 line with its tempo");
     // 14. a clean take at the level tempo earns 3 stars and a best; a slowed take is practice: no stars, still counts for today
     r = await takeOnce(page, CLEAN);
-    expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="3 of 3 stars"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns 3 stars and a best (" + await txt(page, "msg") + ")");
+    expect(r && r.score >= 90 && await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] [aria-label="1 of 1 gold"]')) && /Your best here: \d+%/.test(await txt(page, "goal")), "a clean take at the level tempo earns a gold line and a best (" + await txt(page, "msg") + ")");
     await page.click(R("play"));
     for (let k = 0; k < 8; k++) {                         // a line with no speed difficulty to take away stays a counted take even slowed down: find one that has some
       await page.evaluate(() => { const t = document.querySelector('#aam-sight [data-r="tempo"]'); t.value = t.min; t.dispatchEvent(new Event("input")); });
@@ -200,7 +204,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     r = await takeOnce(page, CLEAN);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem("aam-sight")).days);
     const sum = o => Object.values(o || {}).reduce((a, v) => a + v, 0);
-    expect(r && /practice/.test(await txt(page, "msg")) && !(await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] .stars'))) && sum(after) === sum(before) + 1, "a slowed take earns no stars but counts for today (" + await txt(page, "msg") + ")");
+    expect(r && /practice/.test(await txt(page, "msg")) && !(await page.evaluate(() => !!document.querySelector('#aam-sight [data-r="msg"] .lrs'))) && sum(after) === sum(before) + 1, "a slowed take makes no gold line but counts for today (" + await txt(page, "msg") + ")");
     await page.context().close();
     // 15. the streak: days in a row, and up to two missed days a week are rest days
     page = await open(b, {}, PAGE + "?beta", () => { const d = new Date(), k = x => x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(), days = {};
@@ -229,7 +233,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.context().close();
     // 17. accounts: create one, confirm the email, progress goes to the account; another device signs in and both progresses merge (21 Dec 2026)
     page = await open(b, { viewport: { width: 390, height: 780 } }, PAGE + "?beta", () => { localStorage.setItem("aam-sight", JSON.stringify({ inst: "alto", level: { sax: 4 }, placed: true, cv: 2, t: 1000, days: {}, total: 5, best: { "sax|4": 80 }, stars: { "sax|4": 2 } })); });
-    expect(await page.isVisible(R("acct-signup")) && /Keep your stars on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
+    expect(await page.isVisible(R("acct-signup")) && /Keep your gold on every device/.test(await txt(page, "acct")), "a signed-out student sees the free account offer on the start page");
     await page.click(R("acct-signup")); expect(await page.isVisible(R("acct-form")) && await page.isVisible(R("acct-age")), "Create free account opens the form with the age box");
     await page.fill(R("acct-name"), "Maya"); await page.fill(R("acct-email"), "student@example.com"); await page.fill(R("acct-pass"), "longenough1"); await page.click(R("acct-go"));
     expect(/13 or older/.test(await txt(page, "acct-err")), "the age box must be ticked (" + await txt(page, "acct-err") + ")");
@@ -250,7 +254,7 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     expect(/student@example\.com/.test(await txt(page, "acct-who")) && d0 && d0.sight.stars["sax|4"] === 2 && d0.sight.level.sax === 4, "once confirmed: signed in, and this device's progress is saved to the account");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "account-signed-in.png") });
     await page.evaluate(() => { window.AAM_ACCT = Object.assign({ v: 1, busy() {} }, window.AAM_ACCT, { leave: () => Promise.resolve(true) }); });   // the account core comes with the site's menu-bar script, which this page doesn't load
-    await page.click(R("acct-out-btn")); await page.waitForFunction(() => !localStorage.getItem("aam-owner"), null, { timeout: 12000 }); await page.waitForTimeout(1500);      // saved, cleared, and the page starts again
+    await press(page, "acct-out-btn"); await page.waitForFunction(() => !localStorage.getItem("aam-owner"), null, { timeout: 12000 }); await page.waitForTimeout(1500);      // saved, cleared, and the page starts again
     expect(await page.isVisible(R("acct-signup")) && await page.evaluate(() => localStorage.getItem("aam-acct") === null), "Sign out shows the offer again");
     const mock = await page.evaluate(() => localStorage.getItem("__fbmock")); await page.context().close();
     //    another device: its own progress at a higher level, played later; signing in keeps both
@@ -271,16 +275,16 @@ const CLEAN = "return notes.map(n => ({ midi: n.midi, at: n.s * spq, len: Math.m
     await page.reload(); await page.waitForFunction(() => /Progress saved/.test((document.querySelector('#aam-sight [data-r="acct-sync"]') || {}).textContent || ""), null, { timeout: 8000 });
     expect(/student@example\.com/.test(await txt(page, "acct-who")), "a signed-in student stays signed in after a reload");
     //    a level change is saved to the account a moment later
-    await page.click(R("more")); await page.click(R("lv-up")); await page.waitForTimeout(3200);
+    await myLevel(page); if (!(await page.isVisible(R("lv-up")))) await page.click(R("more")); await page.click(R("lv-up")); await page.waitForTimeout(3200);
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(fb.docs["users/" + uid].sight.level.sax === 10, "changing level saves to the account within a few seconds");
     //    delete the account: the account and its progress go (practice days, library and theory too), this device keeps its own
     await page.evaluate(u => { const s = JSON.parse(localStorage.getItem("__fbmock")); s.docs["users/" + u + "/days/2026-12-20"] = { player: 60 }; s.docs["users/" + u + "/data/library"] = { pdfs: {} }; s.docs["users/" + u + "/data/theory"] = { v: {} }; localStorage.setItem("__fbmock", JSON.stringify(s)); }, uid);
     let planCalls = 0, planOk = false; await page.context().route(/run\.app\/account-planners-delete/, r => { planCalls++; return r.fulfill({ status: planOk ? 200 : 502, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ok: planOk }) }); });
-    page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(600);
+    page.once("dialog", d => d.accept()); await press(page, "acct-del"); await page.waitForTimeout(600);
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(planCalls === 1 && fb.users["student@example.com"] && fb.docs["users/" + uid] && /nothing was deleted/.test(await txt(page, "acct-sync")), "the planners can't be deleted: nothing else is, and the page says so");
-    planOk = true; page.once("dialog", d => d.accept()); await page.click(R("acct-del")); await page.waitForTimeout(700);
+    planOk = true; page.once("dialog", d => d.accept()); await press(page, "acct-del"); await page.waitForTimeout(700);
     expect(planCalls === 2, "Delete my account deletes the planners first");
     fb = await page.evaluate(() => JSON.parse(localStorage.getItem("__fbmock")));
     expect(!Object.keys(fb.docs).some(k => k.startsWith("users/" + uid + "/")), "Delete my account also removes the practice days, library and theory progress");

@@ -12,7 +12,7 @@ const see = p => p.evaluate(() => { const h = JSON.parse(localStorage.getItem("a
   const b = await launch(), go = (app, q, s) => open(b, app, { ...(LIVE || !/theory|ear/.test(app) ? {} : { patch: { "theory/cards.html": x => x.replace("var GUIDE = true, GN", "var GUIDE = false, GN") } }), live: LIVE, header: true, query: q, seed, seedArg: s || {}, wait: 2500 });
   let p = await go("theory", "", {}), s = await see(p); console.log("     links:", s.links.join("  "));
   expect(/\/theory\/\?(beta&)?today$/.test(s.links[0]) && /today$/.test(s.links[1]) && !/today/.test(s.links[2]), "Practice on the line opens today's question, in theory and in ear training");
-  expect(!s.done[0] && await p.isVisible('#aam-cards [data-c="mix-card"]'), "the theory page itself offers today's mix, which starts with today's question"); if (SH) await p.screenshot({ path: SH + "/day-home.png" });
+  expect(!s.done[0] && await p.isVisible('.fx-home .fh-go[data-c="mix"]'), "the theory page itself offers today's mix, which starts with today's question"); if (SH) await p.screenshot({ path: SH + "/day-home.png" });
   await p.click('#aam-cards [data-c="mix"]'); await p.waitForTimeout(300); s = await see(p); expect(s.game && s.title === "Today's mix" && s.opts > 1, "one tap: the first card (" + s.title + ")"); if (SH) await p.screenshot({ path: SH + "/day-q.png" });
   await p.click("#aam-cards .opt >> nth=0"); await p.waitForTimeout(900); s = await see(p); expect(s.done[0] && !s.done[1], "one answer finishes the theory line and nothing else (" + s.bar.slice(0, 60) + ")"); if (SH) await p.screenshot({ path: SH + "/day-done.png" }); await p.context().close();
   for (const app of ["theory", "ear"]) for (const k of [0, 1, 2]) {      // each answer in turn: right and wrong both count

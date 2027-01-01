@@ -33,28 +33,29 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
 
   // ---- 1. where it shows
   let p = await run({ th: { alto: 6 }, now: { alto: 6 } });
-  let home = await p.evaluate(() => { const r = document.getElementById("aam-cards"), m = r.querySelector('[data-c="mix-card"]'), d = r.querySelector('[data-c="decks"]'); return { first: !!m && (d.firstElementChild === m || d.children[1] === m && /question/i.test(d.firstElementChild.textContent)), go: !!m && m.querySelector('[data-c="mix"]').className, days: m ? m.querySelectorAll(".h-wk i").length : 0, on: m ? m.querySelectorAll(".h-wk i.on").length : -1, play: (r.querySelector('[data-c="play"]') || {}).className, primary: [...r.querySelectorAll("[data-c=decks] .h-go")].filter(e => !e.classList.contains("q")).length, sw: document.documentElement.scrollWidth <= innerWidth, t: m ? m.innerText : "" }; });
-  expect(home.first && home.go === "h-go" && /Start/.test(home.t) && home.days === 7 && home.on === 0, "a student with a level: Today's mix is the first card on the home screen, with one gold button and the seven days of the week (" + JSON.stringify(home) + ")");
-  expect(home.primary === 1 && / q$/.test(home.play) && home.sw, "one first tap: until the mix is done the level's Play button steps back"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home.png") });
-  let q = await run({ th: {} }); expect(!(await q.$(C("mix-card"))) && /Find your theory level/.test(await text(q)), "no level yet: the level test comes first, no mix"); await q.context().close();
-  q = await run({ th: { alto: 6 } }, { live: true }); expect(!!(await q.$(C("mix-card"))), "a released copy has the mix (Alex, 25 Dec 2026)"); await q.context().close();
-  q = await run({ th: { alto: 6 } }, { ear: true }); expect(!(await q.$(C("mix-card"))), "ear training has no mix"); await q.context().close();
+  const homeOf = p => p.evaluate(() => { const r = document.querySelector("#aam-cards .fx-home"), g = r && !r.hidden && r.querySelector(".fh-go"), wk = [...(r || document.body).querySelectorAll(".fh-wk u")]; return { go: g ? g.getAttribute("data-c") : "", n: r ? r.querySelectorAll(".fh-go").length : 0, days: wk.length, on: wk.filter(x => /on/.test(x.className)).length, now: wk.filter(x => /on/.test(x.className) && /now/.test(x.className)).length, sw: document.documentElement.scrollWidth <= innerWidth, low: g ? g.getBoundingClientRect().bottom <= innerHeight : false, t: r ? r.querySelector(".fh-tx").innerText.replace(/\s+/g, " ") : "" }; });
+  let home = await homeOf(p);
+  expect(home.go === "mix" && /Today's mix/.test(home.t) && /Start/.test(home.t) && home.days === 7 && home.on === 0, "a student with a level: Today's mix is what the home screen opens on, with the seven days of the week (" + JSON.stringify(home) + ")");
+  expect(home.n === 1 && home.sw && home.low, "one gold button, on the first screen"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home.png") });
+  let q = await run({ th: {} }); expect(!(await q.$(".fh-go[data-c=mix]")) && /Find your theory level/.test(await text(q)), "no level yet: the level test comes first, no mix"); await q.context().close();
+  q = await run({ th: { alto: 6 } }, { live: true }); expect(!!(await q.$(".fh-go[data-c=mix]")), "a released copy has the mix (Alex, 25 Dec 2026)"); await q.context().close();
+  q = await run({ th: { alto: 6 } }, { ear: true }); expect(!(await q.$(".fh-go[data-c=mix]")), "ear training has no mix"); await q.context().close();
 
   // ---- 2. no scores yet: the student's level only; today's question is the first card; never three right or two wrong in a row, so the step stays
   await p.tap(C("mix")); await p.waitForTimeout(300); let s = await st(p);
-  expect(await vis(p, "game") && /Today's mix/.test(await text(p)) && /Card 1 of 10/.test(await text(p)) && (await p.textContent(C("clock"))) === "", "the round opens: Card 1 of 10, no clock");
+  expect(await vis(p, "game") && /Today's mix/.test(await text(p)) && /1 of 10/.test(await text(p)) && (await p.textContent(C("clock"))) === "", "the round opens: Card 1 of 10, no clock");
   expect(s.kind === "day" && s.n >= 3 && /Today's question comes first/.test(await said(p)), "today's question is still open, so it is the first card (" + s.kind + ")"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-card1.png") });
   expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById("aam-cards").getBoundingClientRect().bottom <= innerHeight), "a card fits one phone screen");
   let cards = await play(p, i => i % 3 !== 2);
   let m = await store(p);
   expect(cards.length === 10 && cards.every((c, i) => c.asked === i), "ten cards");
-  expect(cards.filter(c => c.kind !== "back" && c.kind !== "day").every(c => c.kind === "new" && c.step === 6 && c.mine.indexOf(c.mode + c.level) >= 0 && NOSOUND(c.mode)), "no scores yet: every card comes from the student's own level, none with sound (" + cards.map(c => c.kind + ":" + c.mode + c.level).join(" ") + ")");
+  expect(cards.filter(c => c.kind !== "back" && c.kind !== "day" && c.kind !== "known").every(c => c.kind === "new" && c.step === 6 && c.mine.indexOf(c.mode + c.level) >= 0 && NOSOUND(c.mode)), "no scores yet: every new card comes from the student's own level, none with sound (" + cards.map(c => c.kind + ":" + c.mode + c.level).join(" ") + ")");
   expect(m.qd[day()] === 1, "its answer is kept as today's question, so My account shows it done");
   const backs = cards.map((c, i) => c.kind === "back" ? i : -1).filter(i => i >= 0), misses = [2, 5];
   expect(misses.every(i => backs.some(j => j - i === 2 || j - i === 3)) , "a missed card's family comes back two or three cards later (missed 3 and 6, back at " + backs.map(i => i + 1).join(" and ") + ")");
   expect(backs.every(j => { const c = cards[j], from = cards.filter((x, i) => !x.right && (j - i === 2 || j - i === 3)); return /One like the card you missed/.test(c.tip) && from.some(x => x.mode === c.mode ? x.id !== c.id : x.id === c.id); }), "it comes back in another form: another card of that deck, or the same note in another notes deck, and says so");
   // ---- 3. the end
-  let end = await p.evaluate(() => { const r = document.getElementById("aam-cards"), b = r.querySelector('[data-c="placed"]'); return { vis: !!b.offsetParent, score: (b.querySelector('[data-c="mix-score"]') || {}).textContent, dots: b.querySelectorAll(".mixdots i").length, on: b.querySelectorAll(".mixdots i.on").length, line: (b.querySelector('[data-c="mix-line"]') || {}).textContent, bottom: r.getBoundingClientRect().bottom <= innerHeight, sw: document.documentElement.scrollWidth <= innerWidth, more: !!b.querySelector('[data-c="mix-more"]'), home: !!b.querySelector('[data-c="mix-home"]') }; });
+  let end = await p.evaluate(() => { const r = document.getElementById("aam-cards"), b = r.querySelector('[data-c="placed"]'); return { vis: !!b.offsetParent, score: (b.querySelector('[data-c="mix-score"]') || {}).textContent, dots: b.querySelectorAll(".mixdots i").length, on: b.querySelectorAll(".mixdots i.on").length, line: (b.querySelector('[data-c="mix-line"]') || {}).textContent, bottom: r.getBoundingClientRect().bottom <= innerHeight, sw: document.documentElement.scrollWidth <= innerWidth, more: !!r.querySelector('[data-c="mix-more"]'), home: !!r.querySelector('[data-c="mix-home"]') }; });
   expect(end.vis && end.score === "7" && end.dots === 10 && end.on === 7 && end.more && end.home, "the end: 7 right of 10, a dot for each card, then Play or Home (" + JSON.stringify(end) + ")"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-end.png") });
   expect(/Back tomorrow: \S/.test(end.line) && end.line.split(". ").length <= 2 + 1 && end.line.length < 170, "one sentence or two short ones: what got better, what comes back tomorrow (" + end.line + ")");
   expect(end.bottom && end.sw, "the end fits one phone screen, no scrolling");
@@ -63,8 +64,8 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
   expect(puts[0] && puts[0][0] === "theory" && puts[0][1].mx[day()] === 7 && puts[1].length === 1 && puts[1][0][0] === "theory" && puts[1][0][1] === 70, "it goes to the account, and a finished mix marks the theory homework line");
   expect(Object.keys(m.miss).length >= 1, "the cards missed are remembered for tomorrow's mix");
   await p.tap(C("mix-home")); await p.waitForTimeout(250);
-  home = await p.evaluate(() => { const r = document.getElementById("aam-cards"), mc = r.querySelector('[data-c="mix-card"]'); return { t: mc.innerText, on: mc.querySelectorAll(".h-wk i.on").length, now: mc.querySelectorAll(".h-wk i.on.now").length, play: r.querySelector('[data-c="play"]').className, mix: mc.querySelector('[data-c="mix"]').className }; });
-  expect(/7 of 10 right/.test(home.t) && /Again/.test(home.t) && home.on === 1 && home.now === 1 && home.mix === "h-go q" && home.play === "h-go", "home afterwards: today is marked, the level's Play button leads again (" + JSON.stringify(home) + ")"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home-done.png") });
+  home = await homeOf(p);
+  expect(/7 of 10 right/.test(home.t) && /Again/.test(home.t) && home.on === 1 && home.now === 1, "home afterwards: today is marked, the result stands there (" + JSON.stringify(home) + ")"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-home-done.png") });
   // a second mix the same day: no question of the day, and the day keeps the better score
   await p.tap(C("mix")); await p.waitForTimeout(300); s = await st(p); expect(s.kind !== "day", "a second mix does not ask today's question again"); cards = await play(p, () => false); m = await store(p);
   expect(m.mx[day()] === 7, "the day keeps the better of two mixes"); await p.context().close();
@@ -95,7 +96,7 @@ let bad = 0, n = 0; const expect = (c, m) => { n++; if (!c) bad++; console.log((
 
   // ---- 5. stopping early keeps nothing; the question of the day leads into the mix
   p = await run({ th: { alto: 6 }, qd: { [day()]: 1 } }); await p.tap(C("mix")); await p.waitForTimeout(300); await ans(p, true); await ans(p, true); await p.tap(C("quit")); await p.waitForTimeout(250); m = await store(p);
-  expect(await vis(p, "mix-card") && (!m.mx || !(day() in m.mx)) && m.set.mode === "name" && m.set.level === 1 && /Today's mix/.test(await text(p)), "Stop before the tenth card: nothing is kept for the day, and the student's settings are as they were"); await p.context().close();
+  expect((await homeOf(p)).go === "mix" && (!m.mx || !(day() in m.mx)) && m.set.mode === "name" && m.set.level === 1 && /Today's mix/.test(await text(p)), "Stop before the tenth card: nothing is kept for the day, and the student's settings are as they were"); await p.context().close();
   p = await run({ th: { alto: 6 }, qd: { [day()]: 1 } }, { today: true }); await p.waitForTimeout(300);
   expect(/You've answered today's question/.test(await text(p)) && await vis(p, "day-mix") && !(await p.$(C("day-more"))), "after the question of the day, the next thing offered is Today's mix"); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "mix-after-question.png") });
   await p.tap(C("day-mix")); await p.waitForTimeout(300); expect(await vis(p, "game") && (await st(p)).kind !== "day", "it starts the mix"); await play(p, () => true);

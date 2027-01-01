@@ -922,7 +922,7 @@ INK_ON = os.environ.get("AAM_INK", "0") == "1"
 INK_PROMPT = """This is a photo of one page of printed music, and below it a machine's reading of the notes, line by line and bar by bar. Use the MACHINE'S bar
 numbers. In each bar count its notes from left to right, 1, 2, 3 ... (rests are not counted; a tied note counts).
 
-List only two things that are PRINTED on the page (never pencil marks):
+List only three things that are PRINTED on the page (never pencil marks):
 1. Hairpins: the long open wedges for getting louder or softer. One line each:
    < | first bar | first note | last bar | last note      for louder (the wedge opens to the right)
    > | first bar | first note | last bar | last note      for softer (the wedge closes to the right)
@@ -930,7 +930,11 @@ List only two things that are PRINTED on the page (never pencil marks):
 2. Words for tempo and expression, such as rit., a tempo, dolce, cresc., dim., Allegro. One line each:
    word | bar | note | the word as printed
    Leave out the title, names, lyrics, chord symbols, p, mf, f and other letters for loudness, and bar numbers.
-If there is none of either, answer: none. No other text.
+3. Octave signs: 8va (often only a small 8) over the notes, or 8vb (or 8va bassa) under them, with a dashed line as far as the last note it covers. One line each:
+   8va | first bar | first note | last bar | last note    for a sign over the staff (played an octave higher)
+   8vb | first bar | first note | last bar | last note    for a sign under the staff (played an octave lower)
+   Give the first and the last note under the dashed line. A finger number, a bar number, a rest's number or the small 8 of a clef is not an octave sign.
+If there is none of these, answer: none. No other text.
 
 THE READING:
 """
@@ -944,7 +948,8 @@ teneramente tenuto tranquillo troppo tutti un vivace vivo voce volta waltz warml
 
 
 def parse_ink(ans, text, bars):
-    """The model's lines -> {"hair": [[sign, bar, note, bar, note]], "words": [[bar, note, text]]} or None. Only bars and notes that are in the
+    """The model's lines -> {"hair": [[sign, bar, note, bar, note]], "words": [[bar, note, text]],
+    "oct": [["8va" or "8vb", bar, note, bar, note]]} or None. Only bars and notes that are in the
     reading, only known words of music: a wrong guess is left out, not drawn."""
     have = {}
     for x in text.splitlines():
@@ -953,13 +958,16 @@ def parse_ink(ans, text, bars):
     def spot(b, n):
         b, n = int(b), int(n)
         return (b, max(1, min(have[b], n))) if have.get(b) else None
-    hair, words = [], []
+    hair, words, octs = [], [], []
     for raw in ans.splitlines():
         p = [x.strip() for x in raw.strip().strip("`").strip().strip("|").split("|")]
         try:
             if len(p) >= 5 and p[0] in "<>" and p[0]:
                 a, z = spot(p[1], p[2]), spot(p[3], p[4])
                 if a and z and a < z and z[0] - a[0] <= 8: hair.append([p[0], a[0], a[1], z[0], z[1]])
+            elif len(p) >= 5 and p[0].lower() in ("8va", "8vb"):      # one note alone can have the sign
+                a, z = spot(p[1], p[2]), spot(p[3], p[4])
+                if a and z and a <= z and z[0] - a[0] <= 16: octs.append([p[0].lower(), a[0], a[1], z[0], z[1]])
             elif len(p) >= 4 and p[0].lower() == "word":
                 a = spot(p[1], p[2]); w = re.sub(r"[^A-Za-z0-9 .'-]", "", p[3].replace("\u00f9", "u").replace("\u00e9", "e")).strip()[:40]
                 if a and w and all(t in INK_WORDS for t in re.findall(r"[a-z']+", w.lower())): words.append([a[0], a[1], w])
@@ -967,11 +975,16 @@ def parse_ink(ans, text, bars):
     hair.sort(key=lambda h: (h[1], h[2])); keep = []
     for h in hair:                                            # two wedges never overlap on one staff
         if not keep or (h[1], h[2]) >= (keep[-1][3], keep[-1][4]): keep.append(h)
-    return {"v": 1, "hair": keep[:60], "words": words[:40]} if keep or words else None
+    octs.sort(key=lambda h: (h[1], h[2])); ok = []
+    for h in octs:                                            # nor do two octave signs: not even on one note
+        if not ok or (h[1], h[2]) > (ok[-1][3], ok[-1][4]): ok.append(h)
+    out = {"v": 1, "hair": keep[:60], "words": words[:40]}
+    if ok: out["oct"] = ok[:20]
+    return out if keep or words or ok else None
 
 
 def ai_ink(im, xml, wait):
-    """The hairpins and words of a one-line page, or None. Never raises."""
+    """The hairpins, words and octave signs of a one-line page, or None. Never raises."""
     if not AI_KEY or not INK_ON or "<staves>2" in xml or wait < 20: return None
     try:
         text, bars = reading_text(xml, with_lines=True)

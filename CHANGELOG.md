@@ -6,15 +6,60 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- My account: a homework cover shows the real music, written out: the scales it asks for, or the first lines of the tune or the student's own scan.
+- My account: the homework page shows the week at a glance, each line with its record and its seven days.
+- My music: See all lists every book, single tune and scan, and a book opens its contents.
+- Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
+- Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
+- Theory and Ear training: each instrument can be heard alone at the end, with a line about what it does.
+- Theory and Ear training: cards get easier or harder to fit each student, and every finished round counts for the day.
+- Sight-reading: after a hard line the next one is shorter and slower, and strong readers move up faster.
+- Sight-reading: when one line brings two good things, both are shown.
+- Player: at the end of a tune it says how fast it was, and Learn says how many notes came on the first try.
 - Scanner: a page you don't name takes the title printed on it, with the composer beneath.
+- Player: each homework line is a record with its own symbol, a gold ring for the week and a tick for today.
+- Player: on a phone, press a homework record to open its goal, its speeds and what is done today.
+- Theory and Ear training: the same frame as the player, with the question on top, the answers below and one big button.
+- Sight-reading: the same frame, with the music filling the page and Play in the middle.
+- My account: a new home screen with what to do now in front, each homework line as a record with its own cover, and the practice, the next lesson and the music below.
+- Theory and Ear training: a home screen with one thing to start and a record for every skill.
+- My account: the teacher's message after a lesson opens with a picture, friends most weeks and flowers when every tune of the week before turned gold.
+- Theory, Ear training and Sight-reading: the bottom row is three equal parts, what feels hard is a small chat, and the settings have one button, the instrument.
+- The covers of Theory, Ear training and Sight-reading are real examples of the apps.
+- My account: the button in the message always leads to the whole first screen, also from the student list.
+- Theory and Ear training: the lesson after a miss is a window of its own, with the picture of the question.
+- Sight-reading: covers show a page of the level's own music, every level can be picked on the first screen, and gold lines take the place of stars.
+- The well-done window waits until a theory or ear training round is over.
+- Theory, Ear training and Sight-reading have new symbols: a C7, a singing bird and a treble clef.
+- My account: the homework records turn by themselves, one every 15 seconds.
+- My account: one button, My music, opens your books, your gold tunes and the book shop in a window of its own.
+- Theory: Show me gives the answer and how to find it.
+- Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
+- Scanner: an 8va or 8vb is drawn over its notes, and they sound an octave higher or lower. Fix notes can take the sign off.
+
+### Changed
+
+- My account: on a phone the homework records turn like a wheel, and the bottom row is three equal parts.
+- My account: the homework list stands in two columns on a computer, and a student's page has the same back arrow as the others.
+- Sight-reading: the music starts at the top and stays there, and hard lines fill the width of the card.
+- Player: on a phone, Play, Learn and Test are the same size, with the same room on both sides of Play.
+- Player: with the phone on its side, slower and faster and the way back are in reach.
+- Homework: the message after a good take or round shows the record, the speeds and what comes next.
+- Player: a back arrow to My account, and a darker Play button.
+
+### Fixed
+
+- Theory and Ear training: an explanation left open no longer stands over the next round.
+- Player: a phone's address bar no longer makes the music jump and cut its last line.
+- Homework: the list and the speed card fit small phones.
+- Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
+
+## v1.29.3 · 2026-12-31
 
 ### Changed
 
 - Scanner: chords, repeats and codas are read more reliably from a photographed page.
-
-### Fixed
-
-- Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.
+- Scanner: a measure where several sharps, flats or naturals were missed is put right by itself.
 
 ## v1.29.2 · 2026-12-31
 

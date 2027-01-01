@@ -75,7 +75,7 @@ def printed(name, work):
             if key in at: L[at[key]]["st"] = max(L[at[key]]["st"], int(v[0]))      # a chord: its top note
             else: at[key] = len(L); L.append({"st": int(v[0]), "bar": int(bar), "t": float(t)})
     here = lambda s, t: at.get((s, t)); nxt = lambda s, t: next((i for i, n in enumerate(notes[s]) if n["t"] >= float(t) - 1e-6), None); before = lambda s, t: max([i for i, n in enumerate(notes[s]) if n["t"] < float(t) - 1e-6] or [0])
-    slur, hair = {}, {}
+    slur, hair, octv = {}, {}, {}
     for s, bar, t, gr, k, *v in ev:
         if s not in notes: continue
         if gr != "0":
@@ -98,7 +98,8 @@ def printed(name, work):
         elif k == "word": marks.append(("word", s, i, v[0]))
         elif k == "breath": marks.append(("breath mark", s, before(s, t), ""))
         elif k == "gliss": marks.append(("slide", s, i, ""))
-        elif k == "ottava" and v[0] not in ("0", "()"): marks.append(("8va", s, nxt(s, t), ""))
+        elif k == "ottava" and v[0] not in ("0", "()"): octv[s] = (nxt(s, t), v[0])
+        elif k == "ottava" and s in octv: a, w = octv.pop(s); marks.append(("8va", s, a, "%s %d" % ("8vb" if w[0] == "-" else "8va", before(s, t))))
         elif k == "longrest" and int(re.sub(r"\D", "", "%d" % round(float(v[0])))) >= 1 and float(v[0]) > 1.01: marks.append(("long rest", s, nxt(s, t), v[0]))
         elif k == "tempo":
             if v[0]: marks.append(("tempo word", s, nxt(s, t), v[0]))
@@ -170,6 +171,9 @@ class RightAnswers:
             if k == "hairpin":
                 h, z = v.split(); z = to.get(int(z))
                 if z is not None: out.append("%s | %d | %d | %d | %d" % (h, b, n, *spots[z]))
+            elif k == "8va":
+                h, z = v.split(); z = to.get(int(z))
+                if z is not None: out.append("%s | %d | %d | %d | %d" % (h, b, n, *spots[z]))
             elif k in ("word", "tempo word"): out.append("word | %d | %d | %s" % (b, n, v))
         return "\n".join(out) or "none"
 
@@ -180,7 +184,7 @@ const fs = require("fs"), { chromium } = require("playwright"), { wire, CODE } =
 (async () => { const jobs = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), out = [], b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1200, height: 1600 } }); await wire(ctx); const p = await ctx.newPage();
   for (const j of jobs) { await p.goto("https://alexattardmusic.com/play/?t=flute-beginner-ode-to-joy&c=" + encodeURIComponent(CODE) + "&player=test"); await p.waitForFunction(() => window.AAM_MINE && AAM_MINE.addText, null, { timeout: 30000 });
     const r = await p.evaluate(async j => { try { const nm = (AAM_MINE.headOf ? AAM_MINE.headOf(j.xml).title : "") || "Scanned page", a = AAM_MINE.addText(j.xml, nm, { title: nm, scan: true, inst: j.piano ? "piano" : "concert", chrom: 0 }), M = AAM_MINE.srcOf(a.slug); await AAM_MINE.kept(); const t = JSON.parse(localStorage.getItem("aam-mymusic")).tunes[a.slug];
-      return { slug: a.slug, rh: t.sections[0].abc.rh, lh: t.sections[0].abc.lh || [], seq: t.seq || null, tempo: t.tempo || M.tempo || null, title: t.title, bars: M.bars.map(b => { const o = {}; ["ch", "rs", "re", "v", "sg", "cd", "end", "dbl", "sec"].forEach(k => { if (b[k]) o[k] = b[k]; }); return o; }) }; } catch (e) { return { err: String(e && e.message || e) }; } }, j);
+      return { slug: a.slug, rh: t.sections[0].abc.rh, lh: t.sections[0].abc.lh || [], ott: t.sections[0].ott || [], seq: t.seq || null, tempo: t.tempo || M.tempo || null, title: t.title, bars: M.bars.map(b => { const o = {}; ["ch", "rs", "re", "v", "sg", "cd", "end", "dbl", "sec"].forEach(k => { if (b[k]) o[k] = b[k]; }); return o; }) }; } catch (e) { return { err: String(e && e.message || e) }; } }, j);
     if (!r.err) { await p.goto("https://alexattardmusic.com/play/?t=" + r.slug + "&player=test"); await p.waitForSelector(".abcjs-note", { timeout: 20000 }); await p.waitForTimeout(1500); r.page = await p.evaluate(() => document.querySelector("#aam-play").innerText + " " + [...document.querySelectorAll('[data-r="score"] text')].map(e => e.textContent).join(" "));
       if (j.shot) { const s = await p.$('[data-r="score"]'); await s.screenshot({ path: j.shot }); } }
     r.id = j.id; out.push(r); }
@@ -189,7 +193,7 @@ const fs = require("fs"), { chromium } = require("playwright"), { wire, CODE } =
 ABC = re.compile(r'!([^!]*)!|"([^"]*)"|\[[KML]:[^\]]*\]|\((\d)(?::\d*)*|(\()|(\))|(\.)(?=[\[\^_=a-gA-G!(.])|(\[[^\]]+\]|[\^_=]*[a-gA-G][,\']*)([\d/]*)(-?)|(z)[\d/]*')
 def st_abc(x): return max("CDEFGAB".index(m.group(1).upper()) + (7 if m.group(1).islower() else 0) + 7 * m.group(2).count("'") - 7 * m.group(2).count(",") for m in re.finditer(r"([a-gA-G])([,']*)", x))
 NAMES = {">": "accent", "^": "marcato", "tenuto": "tenuto", "wedge": "wedge", "fermata": "fermata", "trill": "trill", "breath": "breath mark"}
-def drawn(bars):
+def drawn(bars, ott=()):
     """The ABC of one hand, bar by bar as on the page -> (note steps, marks, the first note of each printed bar, its last)."""
     steps, marks, first, last, slurs, hair, tie = [], [], {}, {}, [], None, None
     for bi, abc in enumerate(bars):
@@ -218,6 +222,9 @@ def drawn(bars):
                 if ti: tie = i
                 pre = []
         last[bi] = len(steps) - 1
+    for b0, n0, b1, n1, v in ott:                             # an 8va: its notes are drawn where they are printed and sound an octave away
+        a, z = first[b0] + n0, first[b1] + n1; marks.append(("8va", a, "%s %d" % ("8va" if v > 0 else "8vb", z)))
+        for i in range(a, z + 1): steps[i] += 7 * v
     return steps, marks, first, last
 
 
@@ -225,7 +232,7 @@ def compare(name, notes, marks, r):
     """-> {kind: [printed, kept]}, extras {kind: n}, and the marks that were lost"""
     n, lost, extra = {}, [], {}; staves = list(notes); add = lambda k, ok, what: (n.setdefault(k, [0, 0]), n[k].__setitem__(0, n[k][0] + 1), n[k].__setitem__(1, n[k][1] + bool(ok)), None if ok else lost.append("%s: %s" % (k, what)))
     for h, s in enumerate(staves):
-        got, gm, first, last = drawn(r["lh"] if h else r["rh"]); want = [x["st"] for x in notes[s]]; to = lay(want, got); gm = list(gm); B = r["bars"]
+        got, gm, first, last = drawn(r["lh"] if h else r["rh"], () if h else r["ott"]); want = [x["st"] for x in notes[s]]; to = lay(want, got); gm = list(gm); B = r["bars"]
         inbar = lambda j: next((b for b in sorted(first) if first[b] <= j <= last[b]), None)
         for i, st in enumerate(want): add("note", i in to and got[to[i]] == st, "bar %d" % notes[s][i]["bar"])
         def has(kind, i, v=""):
@@ -237,7 +244,7 @@ def compare(name, notes, marks, r):
             if ms != s: continue
             what = "bar %d %s" % (notes[s][i]["bar"], v if isinstance(v, str) else ""); j = to.get(i); bb = B[inbar(j)] if j is not None and inbar(j) is not None and inbar(j) < len(B) else {}
             if k in ("slur", "tie"): ok = v in to and has(k, i, to[v])
-            elif k == "hairpin": ok = int(v.split()[1]) in to and has(k, i, "%s %d" % (v[0], to[int(v.split()[1])]))
+            elif k in ("hairpin", "8va"): ok = int(v.split()[1]) in to and has(k, i, "%s %d" % (v.split()[0], to[int(v.split()[1])]))
             elif k == "word": ok = has(k, i, v)
             elif k == "tempo word": ok = has("word", i, v)
             elif k == "metronome number": ok = r["tempo"] == int(v)
@@ -273,7 +280,7 @@ def main():
         if now["ai"] and "api.anthropic.com" in getattr(req, "full_url", ""):
             msg = json.loads(req.data.decode())["messages"][0]["content"][-1]["text"]
             if "multi-bar rest" in msg and msg.startswith("Each picture"): return G.io.BytesIO(json.dumps({"content": [{"type": "text", "text": now["ai"].rests(msg)}], "stop_reason": "end_turn"}).encode())
-            if "List only two things" in msg: return G.io.BytesIO(json.dumps({"content": [{"type": "text", "text": now["ai"].ink(msg.split("THE READING:\n", 1)[1])}], "stop_reason": "end_turn"}).encode())
+            if "List only three things" in msg: return G.io.BytesIO(json.dumps({"content": [{"type": "text", "text": now["ai"].ink(msg.split("THE READING:\n", 1)[1])}], "stop_reason": "end_turn"}).encode())
         return was(req, timeout=timeout, **kw)
     A.urllib.request.urlopen = urlopen
     try:

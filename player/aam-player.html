@@ -136,6 +136,9 @@
 /* header + My tunes menu */
 #aam-play .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 #aam-play .head-text { min-width: 0; }
+#aam-play .back-b[hidden] { display: none !important; } #aam-play .back-b { position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--accent-text); box-shadow: 0 0 0 1px #d3e3ee; text-decoration: none; } #aam-play .back-b::before { content: ""; position: absolute; inset: -3px; } #aam-play .back-b:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } #aam-play .head-text:has(> .back-b:not([hidden])) { position: relative; padding-left: 54px; }
+@media (hover: hover) { #aam-play .back-b:hover { background: var(--tint); } }
+#aam-play.pocket .head-text:has(> .back-b:not([hidden])) { padding-left: 28px; } #aam-play.pocket .back-b { left: -10px; width: 36px; height: 44px; margin-top: -22px; background: none; box-shadow: none; color: var(--ink); } #aam-play.pocket.fixing .back-b, #aam-play.is-demo .back-b { display: none !important; }
 #aam-play .lib { position: relative; flex: none; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
 /* the student's account (21 Dec 2026): a round button beside My tunes. Signed in: the first letter of their name in gold; signed out: a person to tap to sign in */
 #aam-play .acct-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; flex: none; text-decoration: none; background: var(--surface); color: var(--accent-text); border: 1px solid var(--line); box-sizing: border-box; }
@@ -400,7 +403,7 @@
   #aam-play.roomy .content > .panel:first-child { padding: 10px 14px; gap: 8px; }
   #aam-play.roomy .music-row.none { display: none; }
   #aam-play.roomy .head:has([data-r="hw-bar"]:not([hidden]) .aam-hwl) { grid-template-columns: minmax(0, 1fr) 660px; } #aam-play.roomy .head .aam-hwl { width: auto; flex: none; } #aam-play.roomy .head .aam-hwl .st { flex: none; width: 52px; } #aam-play.roomy .head .aam-hwb .d { padding: 0 14px; }
-  #aam-play.roomy .head.head:has(.aam-hwb.dots:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; min-height: 54px; } #aam-play.roomy .head .aam-hwb.dots { padding: 0; max-width: none; }
+  #aam-play.roomy .head.head:has(.aam-hwb.dots:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; min-height: 54px; } #aam-play.roomy .head:has(.aam-hwb.dots:not([hidden])) .head-text { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); gap: 1px 4px; justify-items: start; align-content: center; } #aam-play.roomy .head:has(.aam-hwb.dots:not([hidden])) .head-text > :not(.back-b) { margin-top: 0; margin-bottom: 0; max-width: 100%; } #aam-play.roomy .head:has(.aam-hwb.dots:not([hidden])) .head-text > :not(h1):not(.ren-b):not(.back-b) { grid-column: 1 / -1; } #aam-play.roomy .head:has(.aam-hwb.dots:not([hidden])) .ren-b { margin: -8px 0; } #aam-play.roomy .head.two-t:has(.aam-hwb.dots:not([hidden])) .sub { display: none; } #aam-play.roomy .head .aam-hwb.dots { padding: 0; max-width: none; }
   #aam-play.roomy .p-right > .seg.mode { flex: none; margin: 0 auto 0 0; order: -1; } #aam-play.roomy .p-right > .seg.mode button { padding: 0 14px; min-height: 42px; font: 600 14px var(--body); }
   #aam-play.roomy .key-row > .chip { flex: none; order: 2; } #aam-play.roomy .key-row > .next-line { order: 3; } #aam-play.roomy .key-row > .p-hear { order: 4; } #aam-play.roomy .key-row { min-height: 44px; }
   #aam-play.roomy .key-row > .key:not([hidden]) { display: block; flex: 1 1 0; min-width: 0; height: auto; max-height: 2.8em; font-size: 12px; line-height: 1.4; overflow: hidden; } #aam-play.roomy .key-row > .key[hidden] ~ .ks-mode { margin-right: auto; }
@@ -505,6 +508,7 @@
 #aam-play .score .mk-l { color: var(--accent-text); fill: var(--accent-text); }
 #aam-play .score .mk-t { color: var(--accent-text); fill: var(--accent-text); }      /* the Sample Solo's guide tones */
 #aam-play .score .nl-t { font: 700 12.5px "Inter", "Segoe UI Symbol", "Apple Symbols", sans-serif; fill: #0b63a8; stroke: none; text-anchor: middle; pointer-events: none; }
+#aam-play .score .ott-t { font: italic 700 13px Georgia, "Times New Roman", serif; fill: var(--ink); stroke: none; pointer-events: none; } #aam-play .score .ott-l { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; } #aam-play .score .ott-e { stroke-dasharray: none; }
 #aam-play .score .ch-t { font: 500 13.5px "Inter", "Segoe UI Symbol", "Apple Symbols", sans-serif; fill: var(--ink); }
 #aam-play .key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
 #aam-play .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
@@ -781,7 +785,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play.one-start .pbar { align-items: end; }
 #aam-play.one-start .pbar .p-left, #aam-play.one-start .pbar .p-right { align-self: center; }
 #aam-play.one-start .pbar button.play { height: 84px; min-width: 176px; margin: -46px 0 -2px; padding: 0 32px 0 26px; gap: 11px; font-size: 22px; position: relative;
-  background: linear-gradient(180deg, #46b6fa, var(--accent) 46%, #1590df); box-shadow: 0 0 0 8px var(--surface), 0 14px 22px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); transition: transform .16s cubic-bezier(.32, .72, 0, 1), box-shadow .16s; }
+  background: linear-gradient(180deg, #1c8bd2, #0c77ba 40%, #0a669f); box-shadow: 0 0 0 8px var(--surface), 0 14px 22px -6px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .42); transition: transform .16s cubic-bezier(.32, .72, 0, 1), box-shadow .16s; }
 #aam-play.one-start .pbar button.play::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: inherit; box-shadow: 0 -7px 16px rgba(20, 23, 26, .09); clip-path: inset(-24px -24px 58%); }      /* the bar's shadow goes on round the collar */
 #aam-play.one-start .pbar button.play svg { width: 30px; height: 30px; }
 #aam-play.one-start .pbar button.play:active { transform: translateY(2px) scale(.985); box-shadow: 0 0 0 8px var(--surface), 0 6px 12px -4px rgba(12, 119, 186, .5), inset 0 1.5px 0 rgba(255, 255, 255, .3); }
@@ -930,6 +934,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play.pocket .sub, #aam-play.pocket .sub.inst { gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); } #aam-play.pocket .sub .inst-ic { font-size: 17px; color: var(--muted); }
 #aam-play.pocket .head-text:has(> .mic-on:not([hidden]):not(.soft)) > .sub { display: none; } #aam-play.pocket .st-pill { margin-left: 2px; padding: 0 16px 0 4px; border-color: transparent; background-color: transparent; background-position: right 3px center; } #aam-play.pocket .lib { gap: 4px; } #aam-play.pocket .lib-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--ink); } #aam-play.pocket .acct-btn.in { width: 34px; height: 34px; font-size: 15px; margin: 3px; }
 #aam-play.pocket .music-row:not(:has(.fx-hint:not([hidden]))), #aam-play.pocket .kstrip, #aam-play.pocket .key-row > .key { display: none !important; }
+#aam-play [data-r="hw-under"][hidden], #aam-play:not(.pocket) [data-r="hw-under"], #aam-play.pocket.lie [data-r="hw-under"], #aam-play.is-take [data-r="hw-under"], #aam-play.fixing [data-r="hw-under"], #aam-play.is-learning [data-r="hw-under"], #aam-play.pocket.is-tight.is-busy [data-r="hw-under"] { display: none !important; } #aam-play.pocket [data-r="hw-under"] { flex: none; margin: -2px var(--edge); }
+#aam-play.no-under [data-r="hw-under"] { display: none !important; }      /* the music comes first: see underFit. The speeds are also in the list behind the record */
 #aam-play.pocket [data-r="hw-bar"] { margin: 0 var(--edge); } #aam-play.pocket .learn-bar { margin: 0 var(--edge); }
 #aam-play.pocket .pills { display: flex; gap: 8px; padding: 0 var(--edge); flex: none; min-width: 0; }
 #aam-play.pocket .pills button { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 40px; padding: 0 13px 0 15px; border-radius: 999px; background: #f0f4f8; color: var(--ink); font: 600 15px/1 var(--body); white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background .12s; } #aam-play.pocket .pills button:active { background: #dfe7ee; }
@@ -961,6 +967,23 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .psh .rhy button span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; } #aam-play .psh .rhy svg { width: 52px; height: 24px; } #aam-play .psh .seg[data-r="views"] .lg, #aam-play .psh .psh-p > .chip .lg { display: inline; } #aam-play .psh .seg[data-r="views"] .sm, #aam-play .psh .psh-p > .chip .sm { display: none; }
 #aam-play .psh .rhy button[aria-pressed="true"], #aam-play .psh .seg[data-r="views"] button[aria-pressed="true"] { background: var(--now); color: #fff; } #aam-play .psh .chip[hidden] { display: none; } #aam-play .psh-list .no { background: none; color: var(--accent-text); justify-content: center; }
 @media (max-width: 359px) { #aam-play.pocket.is-open { --edge: 10px; } #aam-play.pocket .key-row > .seg.mode button { font-size: 13px; padding: 0 3px; } #aam-play.pocket .key-row > .next-line { font-size: 0; width: 42px; padding: 0; text-align: center; } #aam-play.pocket .key-row > .next-line::after { content: "\203A"; font-size: 24px; } #aam-play.pocket .pills button { padding: 0 10px 0 12px; font-size: 14px; } }
+/* the walk through every screen (1 Jan 2027): equal gaps beside Play, three equal parts for Play, Learn and Test, and a way back with the phone on its side */
+@media(max-width:359px){#aam-play .tp-row{gap:12px}#aam-play .tp-in{width:112px}}
+@media(max-width:620px){#aam-play .pbar .p-left::after,#aam-play .pbar .p-right::before{width:6px}#aam-play .pbar .p-bpm,#aam-play .pbar .p-gear{width:48px;min-width:48px}}
+@media(max-width:359px){#aam-play .pbar{padding-left:8px;padding-right:8px}}
+#aam-play.pocket .key-row>.seg.mode button{flex:1 1 0}
+#aam-play.pocket .key-row>.next-line{padding:0 12px}
+@media(min-width:660px){#aam-play.pocket.lie .pbar .step{display:grid!important}}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head{display:block!important;position:absolute;left:4px;top:8px;width:36px;min-height:46px;padding:0;z-index:3}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head>:not(.head-text),#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head-text>:not(.back-b){display:none!important}
+#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .head-text{position:static;padding:0}#aam-play.pocket.lie:has([data-r="hw-bar"]:not([hidden])) .back-b{left:0!important;top:50%}
+#aam-play.pocket.lie .content>.panel:first-child>[data-r="hw-bar"]{margin-left:44px!important}
+#aam-play.pocket .key-row>.next-line{flex:none}
+@media(max-width:359px){#aam-play.pocket .key-row>.next-line{display:grid;place-items:center;padding:0;gap:0;line-height:1}}
+#aam-play.pocket .tp-dlg .kcard{grid-template-columns:minmax(0,1fr)}
+#aam-play.pocket.lie .p-left .p-bpm{order:2;margin:0}#aam-play.pocket.lie .p-left .step:last-of-type{order:3}
+#aam-play.pocket.lie .p-right>.seg.mode button{padding:0 12px;height:38px;line-height:38px}
+#aam-play.pocket .key-row>.seg.mode{background:#e8f4fd}#aam-play.pocket .back-b{color:var(--accent-text)}#aam-play.pocket .key-row>.seg.mode button{height:38px;line-height:38px}
 @media (prefers-reduced-motion: reduce) { #aam-play .psh, #aam-play .psh-c { animation: none; } }
 /* on a homework line there is one Next, the homework's: the booklet's own took a student to a page that was not homework */
 #aam-play.has-hw .next-line, #aam-play.has-hw [data-r="learn-next"] { display: none !important; }
@@ -1008,6 +1031,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
   </div>
   <header class="head">
     <div class="head-text">
+      <a class="back-b" data-r="back-b" href="https://alexattardmusic.com/account/" aria-label="Back to my practice" title="Back to my practice" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg></a>
       <div class="eyebrow">Alex Attard Music · Play-Along</div>
       <h1 data-r="title">Play-Along</h1>
       <button type="button" class="ren-b" data-r="ren-btn" aria-label="Rename this tune" title="Rename" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500z"/><path d="M14.500 6l3 3"/></svg></button>
@@ -1180,6 +1204,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
       <div class="form" data-r="form" aria-label="The form, bar by bar"></div>
       <div class="score" data-r="score" aria-label="The music, bar by bar" hidden><div data-r="score-in"></div></div>
       <div class="kmore" data-r="kmore" aria-label="The other keys" hidden></div>
+      <div data-r="hw-under" class="aam-hwu" hidden></div>
       <div class="key-row"><div class="key" data-r="key" hidden></div>
         <div class="ks-mode" data-r="ks-mode" role="group" aria-label="What happens after each time through" hidden><button type="button" data-r="ks-one">Stay in this key</button><button type="button" data-r="ks-all">All 12 keys</button></div>
         <button class="p-ic p-hear" data-r="hear" aria-pressed="false" aria-label="Hear the notes played"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.8 4V5.5l-4.8 4z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="off" d="M4 4l16 16"/></svg></button></div>
@@ -1212,7 +1237,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
         <div class="fx-stage" data-r="fx-stage" aria-label="The bar being fixed: tap a note"></div>
       </div>
       <div class="fx-sel">
-        <div class="fx-name"><b data-r="fx-name" aria-live="polite"></b><button type="button" class="fx-ink" data-r="fx-ink" hidden></button></div>
+        <div class="fx-name"><b data-r="fx-name" aria-live="polite"></b><button type="button" class="fx-ink" data-r="fx-ink" hidden></button><button type="button" class="fx-ink" data-r="fx-oct" hidden></button></div>
         <small data-r="fx-to">Change to</small>
         <button type="button" class="fx-val" data-r="fx-longer"></button>
         <button type="button" class="fx-val" data-r="fx-shorter"></button>
@@ -2797,12 +2822,12 @@ function aamBoot(TUNE) {
   }
   function learnTarget() { while (learn.i < learn.seq.length && learn.seq[learn.i] < 0) learn.i++; return learn.i < learn.seq.length ? learn.seq[learn.i] : null; }   // tied notes ride along
   function learnNext(skipped) {
-    if (skipped) learn.skips++;
+    if (skipped) learn.skips++; else if (!learn.misses) learn.first = (learn.first || 0) + 1;
     learn.prev = learn.seq[learn.i]; learn.i++; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.badNote = null; learn.gap = false; learn.since = Date.now();
     $("learn-skip").hidden = true;                         // Skip comes back only for a note that will not go (three wrong tries, or twenty seconds on it)
     var t = learnTarget(); learnPaint();
     if (t == null) { var nxt = root.querySelector('[data-r="next-line"]'), more = !!nxt && !nxt.hidden;
-      modeOver = "play"; learnSay("You played every note. Now tap Play " + (ONE_START ? "below " : "") + "and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
+      modeOver = "play"; var nn = learn.seq.filter(function (m) { return m >= 0; }).length, ft = learn.first || 0; learnSay((learn.skips ? "You reached the end: " + (nn - learn.skips) + " of " + nn + " notes" : ft >= nn ? "All " + nn + " notes, every one on the first try" : "You played all " + nn + " notes, " + ft + " on the first try") + ". Now tap Play " + (ONE_START ? "below " : "") + "and play it in time" + (more ? ", or go on to the next line." : "."), false); $("learn-skip").hidden = true; $("learn-again").hidden = false; $("learn-next").hidden = !more; ear.off(learnHear); learn.done = true; learnPlayOff(false); learnTrack("aam_learn_done"); learnFing(); learnLvlShow(); return; }
     learnSay(skipped ? "Skipped. Next note: " + noteName(t + EAR_SHIFT) + "." : "Next: " + noteName(t + EAR_SHIFT), false); learnFing();
   }
   function learnHear(r) {
@@ -2892,7 +2917,7 @@ function aamBoot(TUNE) {
     var go = function () {
       micOpen("learn", function (m) { $("learn-bar").hidden = false; $("learn-skip").hidden = true; learnSay(m, false); perShown = 0; drawScore(); }).then(function () {
         learn.devs = []; learn.heardAt = Date.now(); learn.help = learn.muddy = false; learn.mud = learn.soft = 0; learn.level = 0; $("learn-check").hidden = $("learn-mic").hidden = true;
-        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
+        learn.on = true; learn.key = keyState.key; learn.alts = seq.alts || {}; learn.seq = seq.map(function (m) { return m < 0 ? m : m + keyState.key + soundOct(keyState.key); }); learn.i = 0; learn.prev = null; learn.okRun = learn.badRun = learn.offRun = learn.misses = 0; learn.skips = learn.wrong = learn.tuned = learn.first = 0; learn.t0 = Date.now(); learn.done = false; learn.autoFing = false; learn.gap = true; learn.level = 0; learn.since = Date.now();
         learn.since = Date.now();
         learnPlayOff(true);
         $("learn-bar").hidden = false; $("learn-skip").hidden = true; $("learn-again").hidden = true; $("learn-next").hidden = true; $("learn-btn").setAttribute("aria-pressed", "true"); $("learn-btn").setAttribute("aria-label", "Stop learning"); learnLvlShow();
@@ -3510,15 +3535,46 @@ function aamBoot(TUNE) {
   }
   var staffTops = [], staffBot0 = 0;                       // top of each line's upper staff (and the bottom of the first line), in the drawing's own units
   var TIGHT = NOTA && NOTA.lh ? { sep: 34, sys: 26 } : { sep: 66, sys: 26 };   // phones start from close-set lines (a single staff needs more air for its chord names)
+  // 8va and 8vb over a scan's notes (1 Jan 2027). The engraver has no such sign, so the page draws it: the word, a dashed line as far as the last note, a small hook at its end; over a line break it
+  // goes on with (8va). It stands clear of everything over its own notes, and lineMetrics counts it, so chord names and the line above keep clear of it.
+  function ottSegs(svg, view) {
+    var sec = TUNE.sections.filter(function (s) { return s.id === view; })[0], out = []; if (!svg || !sec || !sec.ott || !sec.ott.length) return out;
+    var U = unitsFor(view).of, lineOf = function (e) { return +(/abcjs-l(\d+)/.exec(e.getAttribute("class") || "") || [0, 0])[1]; }, all = {};
+    var inLine = function (l) { return all[l] || (all[l] = [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-l" + l)).filter(function (e) { return !/abcjs-(staff|staff-extra|bar)\b/.test(e.getAttribute("class")); }).map(function (e) { return e.getBBox(); }).filter(function (b) { return b.width || b.height; })); };
+    sec.ott.forEach(function (o) {
+      var segs = [];
+      for (var j = o[0]; j <= o[2]; j++) [].slice.call(svg.querySelectorAll(".abcjs-note.abcjs-v0.abcjs-mm" + (U[j] === undefined ? j : U[j]))).forEach(function (e, n) {
+        if ((j === o[0] && n < o[1]) || (j === o[2] && n > o[3])) return; var l = lineOf(e), b = e.getBBox(), s = segs[segs.length - 1];
+        if (!s || s.l !== l) segs.push(s = { l: l, up: o[4] > 0, x0: b.x, x1: b.x }); s.x1 = Math.max(s.x1, b.x + b.width);
+      });
+      segs.forEach(function (s, i) {
+        var st = [].slice.call(svg.querySelectorAll(".abcjs-staff.abcjs-l" + s.l)).map(function (e) { return e.getBBox(); })[0], w = Math.max(s.x1, s.x0 + (i ? 34 : 24)), over = inLine(s.l).filter(function (b) { return b.x < w + 2 && b.x + b.width > s.x0 - 2; });
+        s.word = (i ? "(" : "") + (s.up ? "8va" : "8vb") + (i ? ")" : ""); s.end = i === segs.length - 1;
+        s.y = s.up ? Math.min.apply(null, over.map(function (b) { return b.y; }).concat([st ? st.y : Infinity])) - 6 : Math.max.apply(null, over.map(function (b) { return b.y + b.height; }).concat([st ? st.y + st.height : 0])) + 15;
+        out.push(s);
+      });
+    });
+    return out;
+  }
+  function ottDraw(svg, view) {
+    var S = ottSegs(svg, view), NS = "http://www.w3.org/2000/svg"; if (!S.length) return; var g = document.createElementNS(NS, "g"); g.setAttribute("class", "ott-g");
+    svg.appendChild(g);
+    S.forEach(function (s) {
+      var t = document.createElementNS(NS, "text"); t.setAttribute("class", "ott-t"); t.setAttribute("x", s.x0 - 1); t.setAttribute("y", s.y); t.textContent = s.word; g.appendChild(t);
+      var a = s.x0 + t.getBBox().width + 3, y = s.y - 4, p = document.createElementNS(NS, "path"); if (s.x1 - a < 6) return;
+      p.setAttribute("class", "ott-l"); p.setAttribute("d", "M" + a.toFixed(1) + " " + y.toFixed(1) + "H" + s.x1.toFixed(1)); g.appendChild(p);
+      if (s.end) { p = p.cloneNode(); p.setAttribute("class", "ott-l ott-e"); p.setAttribute("d", "M" + s.x1.toFixed(1) + " " + y.toFixed(1) + "v" + (s.up ? 7 : -7)); g.appendChild(p); }
+    });
+  }
   // What one line of music really takes up, measured from the ink (low notes, beams and chord names), not just the staves.
-  function lineMetrics(svg) {
-    var q = function (sel) { return [].slice.call(svg.querySelectorAll(sel)); }, out = [];
+  function lineMetrics(svg, view) {
+    var q = function (sel) { return [].slice.call(svg.querySelectorAll(sel)); }, out = [], ott = ottSegs(svg, view || state.view);
     for (var l = 0; q(".abcjs-staff.abcjs-l" + l).length; l++) {
       var st = q(".abcjs-staff.abcjs-l" + l).map(function (e) { return e.getBBox(); });
       var staffTop = Math.min.apply(null, st.map(function (b) { return b.y; })), staffBot = Math.max.apply(null, st.map(function (b) { return b.y + b.height; }));
-      var hi = Math.min.apply(null, q(".abcjs-note.abcjs-v0.abcjs-l" + l + ", .abcjs-beam-elem.abcjs-v0.abcjs-l" + l + ", .abcjs-ending.abcjs-v0.abcjs-l" + l).map(function (e) { return e.getBBox().y; }).concat([staffTop]));
+      var hi = Math.min.apply(null, q(".abcjs-note.abcjs-v0.abcjs-l" + l + ", .abcjs-beam-elem.abcjs-v0.abcjs-l" + l + ", .abcjs-ending.abcjs-v0.abcjs-l" + l).map(function (e) { return e.getBBox().y; }).concat([staffTop], ott.filter(function (s) { return s.l === l && s.up; }).map(function (s) { return s.y - 11; })));
       var names = Math.min(staffTop - 9, hi - 5);           // chord names: one baseline per line, clear of the highest note
-      var ink = Math.max.apply(null, q(".abcjs-l" + l).map(function (e) { var b = e.getBBox(); return b.y + b.height; }).concat([staffBot]));
+      var ink = Math.max.apply(null, q(".abcjs-l" + l).map(function (e) { var b = e.getBBox(); return b.y + b.height; }).concat([staffBot], ott.filter(function (s) { return s.l === l && !s.up; }).map(function (s) { return s.y + 3; })));
       out.push({ staffTop: staffTop, staffBot: staffBot, names: names, top: Math.min(staffTop - 34, names - 16), ink: ink });
     }
     return out;
@@ -3536,7 +3592,7 @@ function aamBoot(TUNE) {
     ["solo"].concat(TUNE.sections.map(function (s) { return s.id; })).forEach(function (id) {
       try {
         ABCJS.renderAbc(tmp, abcFor(id, per, TIGHT), { add_classes: true, staffwidth: w, visualTranspose: notationShift(), paddingleft: 0, paddingright: 0 });
-        var m = lineMetrics(tmp.querySelector("svg")); all.push(m);
+        var m = lineMetrics(tmp.querySelector("svg"), id); all.push(m);
         m.forEach(function (x) { tail = Math.max(tail, x.ink - x.staffBot + 5 + under); });
       } catch (e) {}
     });
@@ -3641,15 +3697,23 @@ function aamBoot(TUNE) {
   function keyWord() { return $("ks-now").textContent.trim(); }      // "F major" on an exercise that goes through the keys: its key buttons are away during a take
   function roomBusy() { var b = state.playing || room.take, was = root.classList.contains("is-busy"); if (b === was) return; root.classList.toggle("is-busy", b); if (room.lvl) { perShown = 0; drawScore(); } }      // the homework bar and the menus step aside only while something plays
   function roomTake(on) { if (room.take === on) return; room.take = on; root.classList.toggle("is-take", on); roomBusy(); roomSet(on && window.innerHeight < 430 ? 1 : 0); perShown = 0; drawScore(); modeShow(); }
+  // The speeds of a homework line above Play, Learn and Test on a phone (31 Dec 2026): only when they cost no music. A tune that fits the screen whole without them keeps the whole screen.
+  var underKey = "", underNo = {};
+  function underFit() {
+    var e = $("hw-under"), P = window.AAM_POCKET; if (!e || e.hidden || !P || !P.on() || score.hidden || state.playing || room.take || (learn && learn.on)) return;
+    var k = [state.view, window.innerWidth, window.innerHeight, keyState.inst, rhy.n, root.classList.contains("fixing")].join("|"), whole = function () { var l = lineCount(), b = l && lineBox(l - 1); return !!b && b.bot <= score.clientHeight + 3; }, put = function (no) { root.classList.toggle("no-under", no); perShown = 0; drawScore(); }; if (k === underKey) return; underKey = k;
+    if (underNo[k] === undefined) { put(true); if (!whole() || window.innerHeight < 620) underNo[k] = window.innerHeight < 620; else { put(false); underNo[k] = !whole(); } } if (root.classList.contains("no-under") !== underNo[k]) put(underNo[k]);
+  }
+  window.addEventListener("aam-hw-under", function () { setTimeout(underFit, 30); });
   function drawScore() {
     var chart = state.view === "chords" || !NOTA;
     $("form").hidden = !chart; score.hidden = chart; $("key").hidden = chart;
     if (chart) { keysFit(0); fitGlove(); return; }
-    score.style.paddingLeft = score.style.paddingRight = "";
+    var pl = score.style.paddingLeft, pr = score.style.paddingRight; score.style.paddingLeft = score.style.paddingRight = "";
     var w = score.clientWidth;
     if (!w) return;
     var per = perOf(w);
-    if (per === perShown) return;
+    if (per === perShown) { score.style.paddingLeft = pl; score.style.paddingRight = pr; return; }      // nothing to draw: the margins the last drawing chose stay, or a phone's address bar made the music jump wider and cut its last line (1 Jan 2027)
     perShown = per;
     var base = layoutBase(per);
     paint(per, base);
@@ -3661,17 +3725,18 @@ function aamBoot(TUNE) {
     showRange();
     score.scrollTop = 0; setSnaps(); fitGlove();
     if (state.playing) { pagingStart(); markNow(curBar, true); }
-    cloudAgain();
+    cloudAgain(); if (underKey) setTimeout(underFit, 60);
   }
   function notationShift() { return shiftOf(keyState.key) + octAt(keyState.key); }   // semitones to move the written notes, kept near the staff
   function paint(per, sp) {
     var opts = { add_classes: true, responsive: "resize", staffwidth: staffW(per), visualTranspose: notationShift(),
-      paddingleft: 0, paddingright: 0, paddingtop: 26, paddingbottom: sp.tail + 2, selectTypes: false };
+      paddingleft: 0, paddingright: 0, paddingtop: TUNE.sections.some(function (s) { return s.id === state.view && s.ott; }) ? 44 : 26, paddingbottom: sp.tail + 2, selectTypes: false };
     ABCJS.renderAbc($("score-in"), abcFor(state.view, per, sp), opts);
     var nat = lineMetrics(score.querySelector("svg")), skips = [0], any = false;
     for (var i = 1; i < nat.length; i++) { skips[i] = Math.max(0, Math.round(sp.P - (nat[i].staffTop - nat[i - 1].staffTop))); if (skips[i]) any = true; }
     if (any) ABCJS.renderAbc($("score-in"), abcFor(state.view, per, sp, skips), opts);   // drawn again with every line the same distance apart
     var svg = score.querySelector("svg"), q = function (sel) { return [].slice.call(svg.querySelectorAll(sel)); };
+    ottDraw(svg, state.view);
     if (SG) {                                                // "To Coda" or "D.C. al Coda" under a line's last note ran off the page: bring it back in
       var vbw = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width || 0, words = Object.keys(SIGNTXT).map(function (k) { return SIGNTXT[k]; });
       if (vbw) q("text").forEach(function (t) {
@@ -4101,7 +4166,7 @@ function aamBoot(TUNE) {
     var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     function head() {                                        // the title on one line when it fits at 15 pixels or more, else on two small ones (then the line under it gives way)
       var t = $("title"), b = t.parentNode; if (!on) { root.classList.remove("long-t"); t.style.removeProperty("--t"); return; }
-      var k = t.textContent + "|" + b.clientWidth; if (head.k === k || !b.clientWidth) return; head.k = k; root.classList.remove("long-t"); var z = 19; for (; z >= 15; z--) { t.style.setProperty("--t", z + "px"); if (t.scrollWidth <= t.clientWidth + 1) return; } root.classList.add("long-t"); t.style.setProperty("--t", "15.5px");
+      var k = t.textContent + "|" + b.clientWidth; if (head.k === k || !b.clientWidth) return; head.k = k; root.classList.remove("long-t"); var z = 19; for (; z >= 15; z--) { t.style.setProperty("--t", z + "px"); if (t.scrollWidth <= t.clientWidth + 1) return; } var cut = t.textContent.lastIndexOf(" \u00b7 "), sh = cut > 0 ? t.textContent.slice(0, cut) : ""; if (/[a-z]{3}/i.test(sh)) { t.title = t.textContent; t.textContent = sh; return head(); } root.classList.add("long-t"); t.style.setProperty("--t", "15.5px");
     }
     pills.onclick = function (e) { var b = e.target.closest("[data-p]"), k = b && b.getAttribute("data-p"); if (!k) return; if (k === "edit" && shown($("fix-btn")) !== shown($("ch-btn"))) { (shown($("fix-btn")) ? $("fix-btn") : $("ch-btn")).click(); return; } show(S[k]._t, S[k], k); };
     $("psh-x").onclick = function () { close(); }; sh.onclick = function (e) { if (e.target === sh) return close(); var b = e.target.closest("button"); if (b && now !== "x" && body.contains(b) && !b.closest(".ks-mode")) setTimeout(close, now === "edit" ? 0 : 140); };      // one choice, and back to the music
@@ -4688,12 +4753,14 @@ function aamBoot(TUNE) {
     if (!state.cycle || (state.reps && state.pass >= state.reps)) return;
     cycleId = T.scheduleOnce(function () { var k = keyState.key, n = 0; do { k = ((k + state.cycle) % 12 + 12) % 12; if (k > 6) k -= 12; } while (!canKey(k) && ++n < 12); keyState.key = k; }, (BT(rng()[1] + 1) - 24) + "i");
   }
+  function endLine() {                                    // the music came to its end by itself (2 Jan 2027): say so, and how fast it was. Only the Stop button says "Stopped"
+    var whole = !hasLoop() && state.start <= BT(0); return (whole ? "That was the whole tune, at " : "That was the end, at ") + Math.round(state.tempo) + " bpm."; }
   function armEnd() {
     var T = Tone.Transport, le = BT(rng()[1] + 1);
     if (endId !== null) { T.clear(endId); endId = null; }
     if (state.reps && state.pass >= state.reps) {
       T.loop = false;
-      endId = T.scheduleOnce(function (time) { Tone.Draw.schedule(function () { if (state.playing) { stop(); if (window.AAM_DEMO_END) window.AAM_DEMO_END(); } }, time); }, le + "i");
+      endId = T.scheduleOnce(function (time) { Tone.Draw.schedule(function () { if (state.playing) { var tl = pt && pt.on || window.AAM_DEMO_END ? "" : endLine(); stop(); if (tl) { $("now-where").textContent = tl; flash(tl, 3200); } if (window.AAM_DEMO_END) window.AAM_DEMO_END(); } }, time); }, le + "i");
     } else T.loop = true;
   }
   function startFrom() {
@@ -5087,7 +5154,7 @@ function aamBoot(TUNE) {
       toks.forEach(function (t, i) { t.el.classList.toggle("fx-on", !!sel && view.map[i] >= sel[0] && view.map[i] <= sel[1]); });
       var on = toks.filter(function (t, i) { return sel && view.map[i] >= sel[0] && view.map[i] <= sel[1]; });
       if (on.length) { var r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "fx-band"); r.setAttribute("x", on[0].x0 + 1); r.setAttribute("width", Math.max(4, on[on.length - 1].x1 - on[0].x0 - 2)); r.setAttribute("y", 2); r.setAttribute("height", toks.h - 4); r.setAttribute("rx", 7); svg.insertBefore(r, svg.firstChild); }
-      var nm = $("fx-name"), lo = $("fx-longer"), sh = $("fx-shorter"); nm.classList.remove("nudge"); var sg = sel && !M.piano ? F.signs(M, k, sel) : ""; $("fx-ink").hidden = !sg; $("fx-ink").textContent = "Remove " + sg;
+      var nm = $("fx-name"), lo = $("fx-longer"), sh = $("fx-shorter"); nm.classList.remove("nudge"); var sg = sel && !M.piano ? F.signs(M, k, sel) : ""; $("fx-ink").hidden = !sg; $("fx-ink").textContent = "Remove " + sg; var oc = sel && !M.piano ? F.octOf(M, k, sel) : ""; $("fx-oct").hidden = !oc; $("fx-oct").textContent = "Remove " + oc; $("fx-oct").setAttribute("aria-label", "Remove " + oc); $("fx-ink").setAttribute("aria-label", "Remove " + sg); if (sg && oc) { $("fx-ink").textContent = "No " + sg; $("fx-oct").textContent = "No " + oc; }      // both on one line under a finger
       if (!sel) { nm.textContent = view.map.length ? (!shotBtn.hidden && !shotOn ? "Tap a note, or the camera to see your page" : "Tap a note") : "This bar is empty: tap + to add a note"; lo.hidden = sh.hidden = $("fx-to").hidden = true; if (M.piano) { $("fx-cnext").disabled = $("fx-cdel").disabled = $("fx-cadd").disabled = true; } return; }
       var n = F.name(M, k, sel); nm.textContent = n.text; $("fx-to").hidden = !(n.longer || n.shorter);
       if (M.piano) {                                         // a chord: which of its notes the pitch buttons move
@@ -5143,8 +5210,8 @@ function aamBoot(TUNE) {
     var before0 = null, liveT = 0, live = function (now) {
       clearTimeout(liveT); liveT = setTimeout(function () {
         if (!M || typeof AAM_MINE.preview !== "function") return; var S = TUNE.sections[0], t = null; try { t = AAM_MINE.preview(M); } catch (e) { return; }      // a bar half way through a change can be unwritable: the page waits
-        if (!t || !S || t.sections[0].abc.rh.length !== S.abc.rh.length) return; if (!before0) before0 = { rh: S.abc.rh, lh: S.abc.lh, nlh: TUNE.notation.lh };
-        S.abc.rh = t.sections[0].abc.rh; if (t.sections[0].abc.lh) S.abc.lh = t.sections[0].abc.lh; if (t.notation.lh && NOTA) NOTA.lh = t.notation.lh; page();
+        if (!t || !S || t.sections[0].abc.rh.length !== S.abc.rh.length) return; if (!before0) before0 = { rh: S.abc.rh, lh: S.abc.lh, nlh: TUNE.notation.lh, ott: S.ott };
+        S.abc.rh = t.sections[0].abc.rh; S.ott = t.sections[0].ott; if (t.sections[0].abc.lh) S.abc.lh = t.sections[0].abc.lh; if (t.notation.lh && NOTA) NOTA.lh = t.notation.lh; page();
       }, now ? 0 : 180);
     };
     var page = function () { var y = score.scrollTop; unitCache = {}; staffWs = {}; bases = {}; perShown = 0; drawScore(); score.scrollTop = y; marks(); pagePick(); mask.hidden = true; };
@@ -5224,7 +5291,7 @@ function aamBoot(TUNE) {
     };
     var leave = function () {
       M = null; undo = []; sel = null; hand = 0; pics = null; shotDraw(); F.range(55, 93, 71); fixer.on = false; panel.hidden = true; $("fx-hint").hidden = true; root.classList.remove("fixing"); spacer.style.height = "0"; clearTimeout(liveT);
-      if (before0) { var S = TUNE.sections[0]; S.abc.rh = before0.rh; S.abc.lh = before0.lh; if (NOTA) NOTA.lh = before0.nlh; before0 = null; } page(); fitGlove();      // Cancel: the page as it was
+      if (before0) { var S = TUNE.sections[0]; S.abc.rh = before0.rh; S.abc.lh = before0.lh; S.ott = before0.ott; if (NOTA) NOTA.lh = before0.nlh; before0 = null; } page(); fitGlove();      // Cancel: the page as it was
     };
     fixer = { on: false, open: function (j) { open(modelBar(j)); }, tap: tapPage };
     btn.onclick = function () {
@@ -5252,6 +5319,7 @@ function aamBoot(TUNE) {
     $("fx-shorter").onclick = function () { act(function () { F.len(M, k, sel, -1); }); };
     $("fx-dot").onclick = function () { act(function () { F.dot(M, k, sel); }); };
     $("fx-trip").onclick = function () { act(function () { var r = F.trip(M, k, sel); if (!r.ok) { nudge(r.why); return false; } sel = [F.groupOf(M, k, sel[0])[0], F.groupOf(M, k, sel[1])[1]]; }); };
+    $("fx-oct").onclick = function () { var was = sel && F.octOff(M, k, sel); if (!was) return; undo.push({ k: k, oct: was }); fresh = false; draw(); live(); };
     $("fx-ink").onclick = function () { act(function () { return F.ink(M, k, sel) || false; }); };
     $("fx-rest").onclick = function () { act(function () { F.rest(M, k, sel); }); };
     $("fx-del").onclick = function () { act(function () { var at = F.del(M, k, sel); sel = at < 0 ? null : F.groupOf(M, k, at); }); };
@@ -5264,6 +5332,7 @@ function aamBoot(TUNE) {
     $("fx-undo").onclick = function () {
       var u = undo.pop(); if (!u) { nudge("Nothing to undo"); return; }
       if (u.meter) { M.bars.forEach(function (b, i) { var o = u.meter[i]; b.sig = o[0]; b.bpb = o[1]; b.kind = o[2]; if (o[3]) b.mx = o[3]; else delete b.mx; }); open(u.k, true); live(true); return; }
+      if (u.oct) { F.octBack(M, u.oct); open(u.k, true); live(true); return; }
       if (M.piano) { if (M.bars[k]) M.bars[k].it = []; M.bars[u.k].h[u.hand] = JSON.parse(u.h); hand = u.hand; setRange(); }
       M.bars[u.k].it = JSON.parse(u.it); if (u.fx) M.bars[u.k].fx = true; else delete M.bars[u.k].fx;
       k = u.k; sel = u.sel && u.sel[1] < M.bars[k].it.length ? u.sel : null; fresh = false; draw(); live();
@@ -5275,7 +5344,7 @@ function aamBoot(TUNE) {
         var t = ac.currentTime + 0.08, spb = 60 / Math.max(30, state.tempo);
         M.bars[k].it.forEach(function (x) {
           var d = x.d * spb;
-          if (!x.rest) (x.notes && x.notes.length ? x.notes : [x]).forEach(function (q, qi, all) { var o = ac.createOscillator(), g = ac.createGain(), len = Math.max(0.06, d * 0.92), v = 0.22 / Math.sqrt(all.length); o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, (q.midi + M.chrom - 69) / 12);
+          if (!x.rest) (x.notes && x.notes.length ? x.notes : [x]).forEach(function (q, qi, all) { var o = ac.createOscillator(), g = ac.createGain(), len = Math.max(0.06, d * 0.92), v = 0.22 / Math.sqrt(all.length); o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, (q.midi + 12 * (x.ov || 0) + M.chrom - 69) / 12);
             g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.setValueAtTime(v, t + Math.max(0.02, len - 0.03)); g.gain.linearRampToValueAtTime(0, t + len); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02); });
           t += d;
         });
@@ -5726,12 +5795,15 @@ var AAM_MINE = (function () {
       pos += len;
     };
     var ord = raw ? M.bars.map(function (_, i) { return i; }) : order || orderOf(M.bars); out.ord = ord;
+    // 8va and 8vb (1 Jan 2027): a note under the sign carries ov (1 or -1), the sign's first note ovb. It stays in the reading and on the page where it is printed, and it SOUNDS an octave higher
+    // (lower). out.ott: each sign as [bar, first note, bar, last note, 1 or -1], notes counted as they are drawn. The page draws the sign from it (ottSegs).
+    out.ott = []; var ov = null;
     var ink = raw || M.piano ? null : pairInk(M.bars), loud = 90;      // (Fix notes shows a bar's notes alone: raw)
     ord.forEach(function (bi, k) {
       var b = M.bars[bi];
       if (raw) { if (bi !== onlyK) return; k = bi; }
       var ferms = loose && b.it.filter(function (x) { return (x.ar || []).indexOf("!fermata!") >= 0; }).length > 1, arOf = function (it) { return (it.ar || []).filter(function (x, j, a) { return a.indexOf(x) === j && !(ferms && x === "!fermata!"); }).sort(function (x, y) { return (x === ".") - (y === "."); }).join(""); };      // two fermatas in one bar of a photo: tenuto lines or dots read wrong (27 Dec 2026, a student's Mercy, Mercy, Mercy). They are not drawn
-      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, barLen = 0, keyPre = "", map = [], total = sumOf(items);
+      var items = b.it, bpb = b.bpb, time = b.kind, no = b.no, t = 0, s = "", mk = "", trip = 0, mixed = false, pad = 0, tail = 0, barLen = 0, keyPre = "", map = [], total = sumOf(items), ovRaw = 0;
       prev = alt; cur = {}; alt = {};
       if (raw) { prev = {}; setKey(b.f); }
       else if (k === 0) setKey(b.f);                                                                 // the key the piece opens in names the tune
@@ -5786,10 +5858,11 @@ var AAM_MINE = (function () {
         else {
           var nm = spell(it.step, it.alt, it.oct), bare = nm.replace(/^[=^_]+/, ""), pk = ink ? ink.get(it) || {} : {}, dyx = ink && it.dy || "";
           if (LOUD[dyx]) loud = LOUD[dyx];
-          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + arOf(it); else if (raw) s += arOf(it);      // Fix notes shows a note's signs too: what is on the page can be taken off there
+          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + arOf(it); else if (raw) { if (it.ov && ovRaw !== it.ov) s += '"^' + (it.ov > 0 ? "8va" : "8vb") + '"'; ovRaw = it.ov || 0; s += arOf(it); }      // Fix notes shows a note's signs too: what is on the page can be taken off there
           s += lens.map(function (l, n) { return (n ? bare : nm) + l + (n < lens.length - 1 || it.tie ? "-" : ""); }).join("") + new Array((pk.c || 0) + 1).join(")"); mk += new Array(lens.length + 1).join(".");
           if (!raw) {
-            var snd = it.midi + chrom;
+            var snd = it.midi + chrom + 12 * (it.ov || 0);
+            if (!it.ov) ov = null; else { if (!ov || it.ovb || ov[4] !== it.ov) out.ott.push(ov = [k, mk.length - lens.length, k, 0, it.ov]); ov[2] = k; ov[3] = mk.length - 1; }
             if (held && held[1] === snd) held[2] = Math.round((held[2] + it.d) * 1e4) / 1e4;       // the second half of a tie: one long sound
             else { held = [Math.round((pos + t) * 1e4) / 1e4, snd, Math.round(it.d * 1e4) / 1e4, ink ? Math.min(127, loud + ((it.ar || []).some(function (x) { return x === "!>!" || x === "!^!"; }) ? 12 : 0)) : 90]; out.ev.push(held); }
             if (!it.tie) held = null;
@@ -5931,6 +6004,7 @@ var AAM_MINE = (function () {
   //  - a bar the scanner read as nothing but rests, where the AI reads notes that fill the bar: the AI's bar is used whole;
   //  - a bar where the AI is sure (3) of a wrong pitch, and its bar has the same notes and lengths as the scanner's except one or two notes a
   //    whole step or less away (a notehead put on the wrong line or space, often on ledger lines): those pitches are taken.
+  //    Three or more are taken only when no notehead moves and just the signs differ; a rest read as a note is made a rest again.
   // Anything bigger is left for the student, and the page names every bar the AI changed.
   // Which tuplets a scan missed (15 Dec 2026, Alex: "It's a triplet on beat 3 and 2 eighth notes on beat 4; the reader is seeing it as a 5-tuplet").
   // sols: the groupings that make a bar add up, each a list of [first item, 3 or 5, the notes' length]. The scanner gives no beams or note places,
@@ -5985,17 +6059,23 @@ var AAM_MINE = (function () {
       bar.it = made; return made.filter(function (o) { return !o.rest; }).length;
     }
     if (Math.abs(ptot - total) > 0.03 || sure < 3 || pr.length !== its.length) return 0;
-    var diff = [];
+    var diff = [], swap = null, onlySigns = true;
     for (var i = 0; i < its.length; i++) {
       var it = its[i], x = pr[i];
-      if (!!it.rest !== !!x.rest || Math.abs((it.d || 0) - x.d) > 0.02) return 0;
+      if (Math.abs((it.d || 0) - x.d) > 0.02) return 0;
+      // a printed rest the scanner read as a note, and nothing else in the bar but signs (Donna Lee bar 20, 31 Dec 2026: the first of two quarter rests came back as a D)
+      if (!it.rest && x.rest && kind === "rhythm" && !swap) { swap = it; continue; }
+      if (!!it.rest !== !!x.rest) return 0;
       if (it.rest || !(x.step in STEP)) continue;
       var m2 = 12 * (x.oct + 1) + STEP[x.step] + x.alt;
-      if (m2 !== it.midi) { if (Math.abs(m2 - it.midi) > 2) return 0; diff.push([it, x, m2]); }
+      if (m2 !== it.midi) { if (Math.abs(m2 - it.midi) > 2) return 0; diff.push([it, x, m2]); if (x.step !== it.step || x.oct !== it.oct) onlySigns = false; }
     }
-    if (!diff.length || diff.length > 2) return 0;
+    // More than two notes: only when every notehead stays where the scanner put it and just its sharp, flat or natural differs (31 Dec 2026: Donna Lee
+    // bar 13 and Fly Me bars 3 and 19 each missed three signs; the AI had them right and the student was left with the wrong notes).
+    if ((!diff.length && !swap) || (diff.length > 2 && !onlySigns) || (swap && !onlySigns)) return 0;
+    if (swap) { swap.rest = true; swap.ai = 1; ["midi", "step", "alt", "oct", "tie", "tied"].forEach(function (k) { delete swap[k]; }); }
     diff.forEach(function (d) { d[0].step = d[1].step; d[0].alt = d[1].alt; d[0].oct = d[1].oct; d[0].midi = d[2]; d[0].ai = 1; });
-    return diff.length;
+    return diff.length + (swap ? 1 : 0);
   };
   // ---- After a scan, without the AI (14 Dec 2026, Alex's Fly Me to the Moon: "we must have more options than this"):
   //  - a double bar the scanner saw stands, as well as the ones the AI read;
@@ -6846,6 +6926,12 @@ var AAM_MINE = (function () {
       var at = function (b, n) { var B = (pgBars[pi] || [])[b - 1], L = B && !B.cutOut ? (B.it || []).filter(function (i) { return !i.rest; }) : []; return L.length ? L[Math.max(0, Math.min(L.length, n) - 1)] : null; };
       (o.hair || []).forEach(function (h) { var a = at(h[1], h[2]), z = at(h[3], h[4]); if (a && z && a !== z && (h[0] === "<" || h[0] === ">")) { a.wo = h[0]; z.wc = 1; } });
       (o.words || []).forEach(function (w) { var a = at(w[0], w[1]), t = String(w[2] || "").replace(/[^A-Za-z0-9 .'\-]/g, "").slice(0, 40).trim(); if (a && t) a.wd = t; });
+      var line = [].concat.apply([], (pgBars[pi] || []).filter(function (b) { return b && !b.cutOut; }).map(function (b) { return b.it || []; }));      // 8va and 8vb (service v43): every note and rest from the first to the last
+      (o.oct || []).forEach(function (h) {
+        var a = line.indexOf(at(h[1], h[2])), z = line.indexOf(at(h[3], h[4])), v = h[0] === "8va" ? 1 : h[0] === "8vb" ? -1 : 0; if (!v || a < 0 || z < a) return;
+        var run = line.slice(a, z + 1); if (run.some(function (i) { return i.ov || (!i.rest && (i.midi + 12 * v > 108 || i.midi + 12 * v < 40)); })) return;      // over another sign, or off every instrument: a misread
+        run.forEach(function (i) { i.ov = v; }); run[0].ovb = 1;
+      });
     });
     var lineStarts = []; pgBars.forEach(function (pb, pi) { var ln = -1; (pb || []).forEach(function (b, j) { if (b && !b.cutOut && pgLine[pi][j] !== ln) { lineStarts.push(b); ln = pgLine[pi][j]; } }); });      // the first real bar of each line
     var tidy = loose && !piano ? tidyScan(bars, lineStarts) : null;
@@ -6875,7 +6961,8 @@ var AAM_MINE = (function () {
     var piano = !!M.piano;
     if (!ev.length && !(piano && W.evl.length)) throw plain("That score has no notes in it.");
     if (time0) { abc[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + abc[0]; if (piano) Pg.lh[0] = "[M:" + (time0 === "2/2" ? "C|" : time0) + "] " + Pg.lh[0]; }   // the time signature as printed
-    var low = Math.min.apply(null, ev.map(function (e) { return e[1] - chrom; })), high = Math.max.apply(null, ev.map(function (e) { return e[1] - chrom; }));
+    var asDrawn = piano ? [] : [].concat.apply([], bars.map(function (b) { return (b.it || []).filter(function (i) { return !i.rest; }).map(function (i) { return i.midi; }); }));      // where the notes stand on the staff: under an 8va they sound higher
+    var low = Math.min.apply(null, asDrawn), high = Math.max.apply(null, asDrawn);
     if (!piano && (low < 52 || high > 96)) throw plain("These notes go too far off the treble staff for the player to show them clearly.");
     var c = chrom, nm = M.pname.toLowerCase(), inst = c === -9 ? "alto" : c === -21 ? "bari" : c === -14 ? "tenor" : c === -2 ? (/trumpet|cornet/.test(nm) ? "trumpet" : /sopran/.test(nm) ? "soprano" : "clarinet")
       : c === 0 ? (/flute/.test(nm) ? "flute" : /piano|keyboard/.test(nm) ? "piano" : "") : null;
@@ -6929,6 +7016,10 @@ var AAM_MINE = (function () {
     if (M.clefCue) notes.push("Bars written in another clef (the piano's cue) were left as rests.");
     if (M.fixed) notes.push(M.fixed === 1 ? "One bar was put right by hand." : M.fixed + " bars were put right by hand.");
     if (piano) notes.push("Both hands were read." + (W.oneLine ? " Each hand is drawn as one line of rhythm: a note held under moving notes is drawn short, but it sounds its full length." : ""));
+    [[1, "8va", "higher"], [-1, "8vb", "lower"]].forEach(function (x) {      // said under the music: a sign read where none is printed would be heard an octave out
+      var at = (Pg.ott || []).filter(function (o) { return o[4] === x[0]; }).map(function (o) { return o[2] > o[0] ? (o[0] + 1) + " to " + (o[2] + 1) : String(o[0] + 1); }).filter(function (t, i, a) { return a.indexOf(t) === i; });
+      if (at.length) notes.push("An " + x[1] + " in " + (at.length > 1 || / to /.test(at[0]) ? "bars " : "bar ") + at.join(", ") + ": those notes sound an octave " + x[2] + " than they are written. If your page has no " + x[1] + " there, take it off in Fix notes.");
+    });
     if (M.voices2) notes.push("Where the staff had two voices, the first was kept.");
     if (rough.length) notes.push((rough.length === 1 ? "Bar " + rough[0] + " was" : "Bars " + rough.slice(0, 8).join(", ") + (rough.length > 8 ? " and others" : "") + " were") + " hard to read: check " + (rough.length === 1 ? "it" : "them") + " against your page.");
     if (meters.length > 1) notes.push("Time signatures: " + meters.map(function (m) { return (m[3] === "2/2" ? "cut time" : m[3]) + " from bar " + (m[0] + 1); }).join(", ") + ".");
@@ -6952,6 +7043,7 @@ var AAM_MINE = (function () {
       bars: blen.map(function (b, j) { if (rows[j]) return rows[j]; if (b === bpb0) return [chord]; var c2 = {}; for (var ck in chord) c2[ck] = chord[ck]; c2.beats = b; return [c2]; }),
       sections: [{ id: "notes", title: "Notes", tab: "Notes", desc: opt.scan ? "Read from your photo and kept on this device. A scan can misread a note: check it against your page" : "Your own music, kept on this device", rh: ev, lh: [], abc: { rh: abc, marks: marks } }],
       notation: { key: (minor ? MIN : MAJ)[fifths + 7] + (minor ? "m" : ""), staves: "treble" } };
+    if (Pg.ott && Pg.ott.length) tune.sections[0].ott = Pg.ott;
     if (piano) { tune.style = "solo"; tune.notation.staves = "piano"; tune.notation.lh = Pg.lh; if (W.lhClef !== "bass") tune.notation.lh_clef = W.lhClef; tune.sections[0].lh = W.evl; tune.sections[0].abc.lh = Pg.lh; tune.subtitle += " · piano"; }      // the same shape as the library's piano pieces
     if (hasCh) {                                             // a lead sheet: the chords over the melody and on their own page; the band plays them where it can
       tune.hide = ["solo"]; tune.open_on = "notes"; tune.subtitle += " · lead sheet";
@@ -7217,10 +7309,17 @@ var AAM_MINE = (function () {
         },
         signs: function (M, k, sel) { var N = { ".": "dot", "!>!": "accent", "!^!": "accent", "!tenuto!": "tenuto", "!tenuto!.": "tenuto", "!fermata!": "fermata", "!wedge!": "wedge", "!trill!": "trill", "!breath!": "breath mark" }, s = []; each(M.bars[k].it, sel, function (x) { (x.ar || []).forEach(function (a) { var n = N[a] || "sign"; if (s.indexOf(n) < 0) s.push(n); }); }); return s.length > 1 ? "signs" : s[0] || ""; },
         ink: function (M, k, sel) { var n = 0; each(M.bars[k].it, sel, function (x) { if ((x.ar || []).length) { delete x.ar; n++; } }); if (n) touched(M, k); return n; },      // the printed signs of the selected notes come off; the notes stay
+        octOf: function (M, k, sel) { var v = 0; each(M.bars[k].it, sel, function (x) { if (x.ov && !x.rest) v = v || x.ov; }); return v ? (v > 0 ? "8va" : "8vb") : ""; },
+        octOff: function (M, k, sel) {                       // the whole 8va over the selected note comes off, in every bar it covers -> what it was, for Undo
+          var L = [], i = -1; M.bars.forEach(function (b, bi) { (b.it || []).forEach(function (x, xi) { if (bi === k && xi >= sel[0] && xi <= sel[1] && x.ov && !x.rest && i < 0) i = L.length; L.push([x, bi, xi]); }); }); if (i < 0) return null;
+          var a = i, z = i, v = L[i][0].ov; while (a > 0 && !L[a][0].ovb && L[a - 1][0].ov === v) a--; while (z + 1 < L.length && L[z + 1][0].ov === v && !L[z + 1][0].ovb) z++;
+          return L.slice(a, z + 1).map(function (q) { var was = [q[1], q[2], q[0].ov, q[0].ovb, !!M.bars[q[1]].fx]; delete q[0].ov; delete q[0].ovb; return was; }).map(function (w) { M.bars[w[0]].fx = true; return w; });
+        },
+        octBack: function (M, was) { was.forEach(function (w) { var x = M.bars[w[0]].it[w[1]]; if (x) { x.ov = w[2]; if (w[3]) x.ovb = w[3]; } if (!w[4]) delete M.bars[w[0]].fx; }); },
         del: function (M, k, sel) { var b = M.bars[k]; b.it.splice(sel[0], sel[1] - sel[0] + 1); touched(M, k); return b.it.length ? Math.min(sel[0], b.it.length - 1) : -1; },
         add: function (M, k, sel) {                          // one more like the last selected one, after it (a quarter note on the middle line in an empty bar)
           var b = M.bars[k], src = sel ? b.it[sel[1]] : null, x;
-          if (src) { typed(src); x = JSON.parse(JSON.stringify(src)); delete x.trip; delete x.tup; delete x.tie; relen(x); }
+          if (src) { typed(src); x = JSON.parse(JSON.stringify(src)); delete x.ovb; delete x.trip; delete x.tup; delete x.tie; relen(x); }
           else { var sp = spellAt(HOME, 1, b.f); x = { ty: "quarter", step: sp[0], alt: sp[1], oct: sp[2], midi: HOME }; relen(x); }
           if (x.notes) { x.notes.forEach(function (n) { delete n.ti; delete n.to; delete n.m0; }); delete x.u0; }      // a piano chord copied: a new sound, not tied
           var at = sel ? groupOf(b.it, sel[1])[1] + 1 : b.it.length; b.it.splice(at, 0, x); touched(M, k); return at;
@@ -7312,6 +7411,7 @@ function aamLibrary() {
     var name = ""; try { name = localStorage.getItem("aam-acct-name") || ""; } catch (e) {}
     var on = signedHere(), beta = /[?&]beta(=|&|$)/.test(location.search), A = "https://alexattardmusic.com/account/";
     b.href = $("acct-in").href = A + (beta ? "?beta" : ""); $("acct-up").href = A + "?new=1" + (beta ? "&beta" : "");
+    if ($("back-b") && !DEMO) { $("back-b").hidden = !hwHere(); $("back-b").href = A + (beta ? "?beta" : ""); }
     $("acct-in").hidden = $("acct-up").hidden = hwHere(); b.hidden = !on;      // no "Sign up" for someone who left their email a minute ago
     b.classList.toggle("in", on); m.hidden = true;
     if (!on) return;
@@ -8265,6 +8365,8 @@ function aamLibrary() {
   // ---- homework (23 Dec 2026): the account core knows the newest planner; the bar says which line this tune is, counts the minutes on it and ticks it
   var OWNQ = location.search;
   var HWQ = !DEMO && new URLSearchParams(location.search).get("hw") || "";
+  function headFit() { var H = root.querySelector(".head"), t = $("title"); if (!H || !t || !root.classList.contains("roomy")) return; H.classList.remove("two-t"); if (t.clientHeight > 34) H.classList.add("two-t"); }      // a name on two lines takes the instrument's line: the row stays as high as it was
+  if (!DEMO) window.addEventListener("resize", headFit);
   function hwBar(slug) {
     var own = (CAT.pdfs || []).filter(function (p) { return p.id === AAM_MINE.PDF; })[0]; try { localStorage.setItem("aam-own-n", String(own ? own.tunes.length : 0)); } catch (e) {}
     var bar = $("hw-bar"); if (DEMO || !bar || !hwHere()) return;
@@ -8273,7 +8375,7 @@ function aamLibrary() {
       var t = CAT.tunes[slug] || {};
       var esc1 = function (x) { return esc(String(x || "")); }, min = function (s) { return s < 60 ? "" : Math.floor(s / 60) + " min practiced"; };
       var draw = function () {
-        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (A.hw.markKeys && $("ks-keys")) A.hw.markKeys($("ks-keys"), r && r.i >= 0 ? r.i : -1); if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; window.AAM_ASK = null; if (!r) return;
+        var h = A.hw.get(), r = h && !hwPicking ? A.hw.open(slug, t.title) : null, C0 = window.AAM_CHECK; if (A.hw.markKeys && $("ks-keys")) A.hw.markKeys($("ks-keys"), r && r.i >= 0 ? r.i : -1); if (C0 && C0.auto && C0.slug === slug && !(r && r.i >= 0)) C0.auto.here(false); bar.className = "hw-bar"; bar.hidden = !r; root.classList.toggle("has-hw", !!(r && r.i >= 0)); bar.innerHTML = ""; if ($("hw-under")) $("hw-under").hidden = true; window.AAM_ASK = null; if (!r) return;
         var P = window.AAM_POCKET && window.AAM_POCKET.on() ? window.AAM_POCKET : null;
         if (r.ask && A.hw.askBar) { A.hw.askBar(bar, r.ask, function (i) { A.hw.set(slug, i); AAM_TRACK.event("aam_hw_pick", { how: i < 0 ? "none" : "line" }); draw(); }); return; }      // one row: the likeliest line and Yes
         if (r.ask && P) {                                    // a phone: one quiet line; the lines to choose from are in the sheet
@@ -8287,8 +8389,8 @@ function aamLibrary() {
           return;
         }
         var C = window.AAM_CHECK && window.AAM_CHECK.slug === slug ? window.AAM_CHECK : null, no = null; if (!r.sure) { no = document.createElement("button"); no.type = "button"; no.className = "no"; no.setAttribute("data-a", "no"); no.setAttribute("aria-label", "Change: this is not that homework"); no.textContent = "Change"; no.onclick = function () { A.hw.set(slug, -2); draw(); }; }
-        A.hw.bar(bar, r.i, { dots: true, slim: !!P, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
-        if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
+        A.hw.bar(bar, r.i, { dots: true, slim: !!P, under: P ? $("hw-under") : null, printed: P && P.printed, extra: no, check: window.AAM_CHECK && window.AAM_CHECK.slug === slug && window.AAM_CHECK.can() ? function () { ask(r.i); } : null, practice: C && C.practice, tempo: C && C.tempo, now: C && C.now });
+        headFit(); if (C && C.rhythm && A.hw.rhythm) C.rhythm(A.hw.rhythm(h.items[r.i].t));      // "in sixteenths" in the line: the page opens that way, and its speeds are counted in them
         if (C && A.hw.goal(h.items[r.i]) && opened !== r.i) { opened = r.i; C.tempo(A.hw.speed(h.items[r.i])); A.hw.begin(r.i, { tempo: C.tempo, learn: C.learn }); }      // once: their own step, not the goal tempo
         if (C && C.auto && C.can()) { C.auto.here(true); if (!asked && C.auto.can() && A.hw.listen) { asked = true; A.hw.listen({ pref: C.auto.pref, set: C.auto.set }); } }
       }, opened = -1, asked = false;
