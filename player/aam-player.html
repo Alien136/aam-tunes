@@ -1066,6 +1066,7 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .score .pg-space { height: 0; }
 #aam-play .score-over { position: absolute; z-index: 2; overflow: hidden; background: #fff; pointer-events: none; border-bottom: 2px solid var(--accent);
   border-radius: 8px 8px 0 0; box-shadow: 0 5px 10px -6px rgba(29,161,242,.55); animation: aam-over .22s ease-out; }
+#aam-play .score-over.low { z-index: 3; border-bottom: 0; border-radius: 0; border-top: 2px solid var(--accent); } #aam-play .score-over.low .over-tab { top: 0; bottom: auto; border-radius: 0 0 0 6px; }
 #aam-play .score-over .over-tab { position: absolute; right: 0; bottom: 0; padding: 2px 8px; border-radius: 6px 0 0 0; background: var(--accent); color: #fff; font: 600 10px/14px var(--body); letter-spacing: .04em; }
 #aam-play .score-over .sc-clone { border: 0; padding: 0; margin: 0; overflow: visible; position: static; height: auto !important; max-height: none; background: transparent; flex: none; display: block; }
 @keyframes aam-over { from { opacity: 0; } to { opacity: 1; } }
@@ -3882,7 +3883,7 @@ function aamBoot(TUNE) {
         left = b.x + b.width;
       });
     }
-    if (SEQ) { var pm = measures; measures = []; SEQ.forEach(function (j, k) { if (pm[j]) measures[k] = pm[j]; }); }
+    pageM = measures; if (SEQ) { var pm = measures; measures = []; SEQ.forEach(function (j, k) { if (pm[j]) measures[k] = pm[j]; }); }
     if (HIDE.indexOf("names") < 0) chordNames(svg, state.view, lineY);
     if (TUNE.scanId && window.AAM_MINE && AAM_MINE.padOf) { var pad0 = unitsFor(state.view)[0].length > 1 ? 0 : AAM_MINE.padOf(TUNE.slug); if (pad0) [].slice.call(svg.querySelectorAll(".abcjs-v0.abcjs-rest.abcjs-mm0"), 0, pad0).forEach(function (r) { r.classList.add("pk-pad"); }); }
     // grey passing tones and blue lick notes, as in the PDF
@@ -3908,12 +3909,12 @@ function aamBoot(TUNE) {
   score.addEventListener("click", function (e) { var i = measureAt(e); if (i >= 0) { tapEv = e; tapBar(i); tapEv = null; } });
   score.addEventListener("pointerdown", function (e) { dragDown(measureAt(e), e); });
   score.addEventListener("pointermove", function (e) { if (drag) dragOver(measureAt(e)); });
-  var curBar = -1;
+  var curBar = -1, pageM = [];
   // Page turns: the music stays still while you read. When the band starts the last bar of the bottom line,
   // the page jumps (no sliding) so that line is at the top and the next lines are fresh below it.
   // It also jumps straight to the bar being played if it is out of view (loop back to the top, a tapped bar).
   function lineBox(l) {
-    var ms = measures.filter(function (m) { return m && m.line === l; });
+    var ms = (pageM.length ? pageM : measures).filter(function (m) { return m && m.line === l; });      // every bar on the page, also one that is never played (between D.S. and the Coda): with only the played ones a whole such line ended the count, and the Coda under it was never shown
     if (!ms.length) return null;
     var r = ms[0].rect.getBoundingClientRect(), o = score.getBoundingClientRect().top - score.scrollTop;
     return { top: r.top - o, bot: r.bottom - o };
@@ -3935,8 +3936,10 @@ function aamBoot(TUNE) {
   // The music is cut into pages (as many whole lines as fit the box) and scrolling is locked. When the band reaches the
   // bottom half of a page, the top half is replaced by the top of the NEXT page, under a blue line, so your eyes have
   // somewhere to go. When the band finishes the page, the line goes and the rest of the next page appears.
+  // What comes next is what is PLAYED next, not what is printed next (Alex, 2 Jan 2027: "when I did a first ending the page turn opened up to the rest of the tune not back to the beginning"): a first ending,
+  // a repeat, D.S., Coda and a loop turn to the line the band jumps to, and the blue tab says so.
   // When the band stops, it is ordinary scrollable sheet music again.
-  var pager = { on: false, n: 0, page: -1, over: null, starts: [0] };
+  var pager = { on: false, n: 0, page: -1, over: null, overAt: 0, plan: null, starts: [0] };
   var spacer = document.createElement("div"); spacer.className = "pg-space"; score.appendChild(spacer);
   function lineCount() { var n = 0; while (lineBox(n)) n++; return n; }
   // A page is as many WHOLE lines as fit the box, counted line by line: the lines of a dense piano piece are not all the same height, and
@@ -3944,7 +3947,13 @@ function aamBoot(TUNE) {
   function pgFirst(p) { return pager.starts[p] || 0; }
   function pgCount(p) { return (p + 1 < pager.starts.length ? pager.starts[p + 1] : lineCount()) - pgFirst(p); }
   function pgOf(line) { var p = 0; for (var i = 0; i < pager.starts.length; i++) if (pager.starts[i] <= line) p = i; return p; }
-  function pageTop(p) { var b = lineBox(pgFirst(p)); return !b || p === 0 ? 0 : Math.max(0, b.top - 6); }
+  function lineTop(l) { var b = lineBox(l); return !b || l === 0 ? 0 : Math.max(0, b.top - 6); }
+  function pageTop(p) { return lineTop(pgFirst(p)); }
+  function cutPages(at) {                                  // the first line of every page; at: a line that has to start one (the band jumps to it), or -1
+    var s = [0], vh = score.clientHeight;
+    for (var l = 0, b, top = 0; (b = lineBox(l)); l++) if (l > s[s.length - 1] && (l === at || b.bot - top > vh + 2)) { s.push(l); top = lineTop(l); }      // this line does not fit under the ones before it: it starts the next page
+    return s;
+  }
   function dropOver() { if (pager.over) { pager.over.parentNode.removeChild(pager.over); pager.over = null; } }
   // A long piano piece is tens of thousands of drawn shapes, and the browser walks all of them whenever anything on the page changes.
   // While the band plays, only the lines of the page being played (and its neighbours' edges) stay in the drawing; the rest come back when it stops.
@@ -3963,13 +3972,11 @@ function aamBoot(TUNE) {
     cull.groups.forEach(function (g) { var d = g.bot < y0 || g.top > y1 ? "none" : ""; if (g.el.style.display !== d) g.el.style.display = d; });
   }
   function pagingStart() {
-    dropOver(); pager.on = true; pager.page = -1; pager.n = 0; pager.starts = [0];
+    dropOver(); pager.on = true; pager.page = -1; pager.n = 0; pager.starts = [0]; pager.plan = null;
     if (score.hidden || !measures.length) return;
     cullMeasure();
     var vh = score.clientHeight;
-    for (var l = 0, b, top = 0; (b = lineBox(l)); l++) {
-      if (l > pager.starts[pager.starts.length - 1] && b.bot - top > vh + 2) { pager.starts.push(l); top = Math.max(0, b.top - 6); }      // this line does not fit under the ones before it: it starts the next page
-    }
+    pager.starts = cutPages(-1);
     pager.n = pgCount(0);
     if (pager.n < 2) cullReset();                           // a box too short for two lines (a phone on its side) scrolls line by line instead of turning pages: every line stays in the drawing
     spacer.style.height = vh + "px"; score.classList.add("paging");       // room below the last page so it can sit at the top
@@ -3981,22 +3988,30 @@ function aamBoot(TUNE) {
     dropOver(); pager.on = false; pager.page = -1; cullReset();
     spacer.style.height = "0"; score.classList.remove("paging"); fitGlove();
   }
-  function nextPage(p) {                                   // the page the band goes to after page p, or -1 if it stays or ends here
-    var r = rng(), first = measures[r[0]], lastM = measures[r[1]];
-    if (!first || !lastM) return -1;
-    if (lastM.line > pgFirst(p) + pgCount(p) - 1) return p + 1 < pager.starts.length ? p + 1 : -1;
-    var again = !state.reps || state.pass < state.reps, fp = pgOf(first.line);
-    return again && fp !== p && !state.cycle ? fp : -1;     // (through the keys: the next time is in a new key, so there is nothing true to show early)
+  // Where the band goes from page p when it is on bar k: { line: the line it goes to, starts: the pages as they are then, say: the words on the tab, hi: the lowest line it still plays here }, or null if it stays or ends here.
+  // h: how many lines at the top of the page the picture of the next page may cover; a line under it that is still to be played on this page comes first.
+  function nextTurn(p, k, h) {
+    var r = rng(), hi = measures[k].line, to = -1, was = k;
+    for (var j = k + 1; j <= r[1] && to < 0; was = j++) { var m = measures[j]; if (!m) continue; if (pgOf(m.line) !== p) { to = j; break; } if (m.line < pgFirst(p) + h) return null; hi = Math.max(hi, m.line); }
+    if (to < 0) {                                          // the end of the tune, or of the loop: from the top again
+      if (!measures[r[0]] || state.cycle || state.reps && state.pass >= state.reps || pgOf(measures[r[0]].line) === p) return null;      // (through the keys: the next time is in a new key, so there is nothing true to show early)
+      to = r[0]; was = r[1];
+    }
+    var line = measures[to].line, on = pgFirst(p + 1) === line && p + 1 < pager.starts.length && BN(to) > BN(was), starts = pager.starts;
+    if (!on) { starts = cutPages(-1); var at = 0; starts.forEach(function (s) { if (s <= line) at = s; }); if (line - at >= Math.max(1, h)) starts = cutPages(line); }      // a repeat that starts low on its page would be out of the picture: its line goes to the top of the page
+    var jump = BN(to) !== BN(was) + 1;
+    return { line: line, starts: starts, hi: hi, jump: jump, say: !jump ? "Next page" : (BN(to) > BN(was) ? "On to bar " : "Back to bar ") + BN(to) };
   }
-  function showOver(np, p, h) {                            // the top half of page np, laid over the top half of page p
-    var svg = score.querySelector("svg"), cut = lineBox(pgFirst(p) + h);
+  function showOver(T, p, h, low) {                        // the top of the page that comes next, laid over the top h lines of page p; low: over everything under them
+    var svg = score.querySelector("svg"), cut = h < pgCount(p) && lineBox(pgFirst(p) + h), first = 0; T.starts.forEach(function (s) { if (s <= T.line) first = s; });
+    if (!cut && low) { var me = lineBox(pgFirst(p)), to = lineBox(first); if (me && to && score.clientHeight - (me.bot + 8 - pageTop(p)) >= to.bot - lineTop(first) + 4) cut = { top: me.bot + 16 }; }      // the tune's last line alone on its page: the empty room under it
     if (!svg || !cut) return;
-    var sr = score.getBoundingClientRect(), vr = svg.getBoundingClientRect();
-    var o = document.createElement("div"); o.className = "score-over";
-    o.style.top = (score.offsetTop + score.clientTop) + "px"; o.style.left = (score.offsetLeft + score.clientLeft) + "px";
-    var oh = Math.max(0, cut.top - 8 - pageTop(p));
+    var sr = score.getBoundingClientRect(), vr = svg.getBoundingClientRect(), npTop = lineTop(first), y = Math.max(0, cut.top - 8 - pageTop(p));
+    var o = document.createElement("div"); o.className = "score-over" + (low ? " low" : "");
+    o.style.top = (score.offsetTop + score.clientTop + (low ? y : 0)) + "px"; o.style.left = (score.offsetLeft + score.clientLeft) + "px";
+    var oh = low ? Math.max(0, score.clientHeight - y) : y;
     o.style.width = score.clientWidth + "px"; o.style.height = oh + "px";
-    var c = svg.cloneNode(false), y0 = pageTop(np) - 60, y1 = pageTop(np) + oh + 60;
+    var c = svg.cloneNode(false), y0 = npTop - 60, y1 = npTop + oh + 60;
     [].forEach.call(svg.children, function (kid) {        // only the lines the overlay shows: copying a whole long piece froze the music at every turn
       var g = null, k2; cull.groups.forEach(function (x) { if (x.el === kid) g = x; });
       if (g && (g.bot < y0 || g.top > y1)) return;
@@ -4007,12 +4022,12 @@ function aamBoot(TUNE) {
     [].slice.call(c.querySelectorAll(".lr-now, .lr-ok, .lr-miss")).forEach(function (e) { e.classList.remove("lr-now", "lr-ok", "lr-miss"); });
     c.removeAttribute("id");
     c.style.cssText = "position:absolute;display:block;max-width:none;left:" + (vr.left - sr.left - score.clientLeft) + "px;top:" +
-      (vr.top - sr.top - score.clientTop + score.scrollTop - pageTop(np)) + "px;width:" + vr.width + "px;height:" + vr.height + "px";
+      (vr.top - sr.top - score.clientTop + score.scrollTop - npTop) + "px;width:" + vr.width + "px;height:" + vr.height + "px";
     var w = document.createElement("div"); w.className = "score sc-clone"; w.appendChild(c); o.appendChild(w);   // "score" so the music keeps its colours
-    var nb = null; for (var nl = pgFirst(np), xb; (xb = lineBox(nl)); nl++) { if (xb.bot - pageTop(np) > oh - 2) { nb = xb; break; } }      // the first line of the next page that does not fit whole above the blue line: hide it and its tips
-    if (nb) { var cv = document.createElement("div"); cv.style.cssText = "position:absolute;left:0;right:0;bottom:0;background:#fff;top:" + Math.max(0, nb.top - pageTop(np) - 2) + "px"; o.appendChild(cv); }
-    var tab = document.createElement("span"); tab.className = "over-tab"; tab.textContent = "Next page"; o.appendChild(tab);
-    score.parentNode.insertBefore(o, score.nextSibling); pager.over = o;
+    var nb = null; for (var nl = first, xb; (xb = lineBox(nl)); nl++) { if (xb.bot - npTop > oh - 2) { nb = xb; break; } }      // the first line of the next page that does not fit whole above the blue line: hide it and its tips
+    if (nb) { var cv = document.createElement("div"); cv.style.cssText = "position:absolute;left:0;right:0;bottom:0;background:#fff;top:" + Math.max(0, nb.top - npTop - 2) + "px"; o.appendChild(cv); }
+    var tab = document.createElement("span"); tab.className = "over-tab"; tab.textContent = T.say; o.appendChild(tab);
+    score.parentNode.insertBefore(o, score.nextSibling); pager.over = o; pager.overAt = low ? 0 : h;
   }
   function markNow(k, force) {
     if (state.playing && !pager.on) { if (roomLow()) { roomSet(room.lvl + 1); perShown = 0; drawScore(); } if (!pager.on) pagingStart(); }
@@ -4021,10 +4036,15 @@ function aamBoot(TUNE) {
     var m = measures[k];
     if (!m || score.hidden) return;
     if (pager.on && pager.n >= 1) {                         // one line to a page too (23 Dec 2026): it used to be scrolled past the pager, the cover stayed under line 1 and hid the line being played
-      var p = pgOf(m.line), idx = m.line - pgFirst(p), h = Math.ceil(pgCount(p) / 2);
+      if (pager.plan && pager.plan.line === m.line && pgOf(m.line) !== pager.page) { pager.starts = pager.plan.starts; pager.page = -1; }      // the jump that was shown: the page is cut the way it was shown
+      var p = pgOf(m.line), idx = m.line - pgFirst(p), h = Math.ceil(pgCount(p) / 2), T;
       if (p !== pager.page || force) { pager.page = p; dropOver(); score.scrollTop = pageTop(p); cullTo(p); fitGlove(); }
-      if (idx >= h && !pager.over) { var np = nextPage(p); if (np >= 0) showOver(np, p, h); }
-      if (idx < h && pager.over) dropOver();               // jumped back up the page (a tapped bar, a loop)
+      if (pager.over && idx < Math.min(h, pager.overAt)) dropOver();               // jumped back up the page (a tapped bar, a loop)
+      T = pager.plan = nextTurn(p, k, idx >= h ? h : idx);
+      if (T && !pager.over) {
+        if (idx >= h) showOver(T, p, h);
+        else if (T.hi === m.line && T.jump) showOver(T, p, idx || 1, !idx);      // a first ending in the top half: the lines above it, or, on the first line, the ones under it
+      }
       return;
     }
     var box = lineBox(m.line), next = lineBox(m.line + 1);
@@ -8266,7 +8286,8 @@ function aamLibrary() {
     var scClose = function () { CAM.stop(); sc.hidden = sForm.hidden = true; sBtn.setAttribute("aria-expanded", "false"); box.insertBefore(err, rm); };
     var camGo = function (then) {                            // -> false when there is no live camera here: the caller opens the phone's own way instead
       if (!cams || camOff) return false; tipsGet();
-      CAM.open({ root: $("lib").closest("#aam-play"), n: addTo || pages.length ? base + pages.length + 1 : 1, close: then ? function () {} : function () { if (!pages.length) scClose(); }, pick: function () { (then ? fq("first-pick-file") : sFile).click(); },
+      CAM.open({ root: $("lib").closest("#aam-play"), n: addTo || pages.length ? base + pages.length + 1 : 1, close: then ? function () {} : function () { if (!pages.length) scClose(); }, pick: function () { if (!then && pages.length) sFile.click(); },      // back to our own card, which has the button for a photo or a PDF; the phone's menu comes when that is pressed, not over it (Alex, 2 Jan 2027: "two messages ... can we have just one"). With pages waiting the card has no such button
+       
         shot: function (b, s) { AAM_TRACK.event("aam_scan_camera", { auto: s.auto ? 1 : 0, seen: s.k, px: Math.max(s.w, s.h) }); var f; try { f = new File([b], "", { type: "image/jpeg" }); } catch (e) { f = b; } if (then) return then(f); pages.push({ file: f, url: URL.createObjectURL(b), warn: s.warn, cam: 1 }); drawPages(); } })
         .catch(function (e) { camOff = /NotAllowed|Security/.test((e && e.name) || "") ? "The camera is off for this page. Choose a photo instead, or allow the camera in your browser\u2019s settings and reload." : "The camera didn\u2019t start. Choose a photo instead."; AAM_TRACK.event("aam_scan_camera", { off: String((e && e.name) || "error").slice(0, 30) }); if (then) fErr.textContent = camOff; else { err.textContent = camOff; drawPages(); } });
       return true;

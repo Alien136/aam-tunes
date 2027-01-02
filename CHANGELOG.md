@@ -70,6 +70,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Fixed
 
+- Player: at a first ending, a repeat, a D.S. or a Coda the page turns to the line that is played next, with its bar number on the blue tab.
+- Player: a Coda shows while the band plays it, also after a line that is skipped.
+- Scanner: Photos, PDF in the camera goes to the scan page first, without the phone's own menu on top.
 - Player: a tie that carries over to the next line is drawn whole on both lines.
 - Scanner: a tie read as a slur is one long note again, also in scans made earlier.
 - Player: the bass recordings are in tune with the piano, and a room sound that wobbled beside the low A is filtered out.
