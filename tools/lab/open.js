@@ -10,7 +10,7 @@ const NM = [path.join(ROOT, "tools/node_modules"), process.env.AAM_NODE_MODULES 
 let pw; try { pw = require("playwright"); } catch (e) { pw = require("/opt/npm-tools/node_modules/playwright"); }
 const APP = { player: ["/play/", "player/loader.html"], theory: ["/theory/", "theory/loader.html"], ear: ["/ear-training/", "ear/loader.html"], sight: ["/sight/", "sight/loader.html"], account: ["/account/", "account/loader.html"], start: ["/start/", "start/loader.html"] };
 const TYPE = { ".json": "application/json", ".js": "application/javascript", ".mp3": "audio/mpeg" }, H = { "access-control-allow-origin": "*" };
-const launch = () => pw.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+const launch = film => pw.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"].concat(film ? ["--use-file-for-fake-video-capture=" + film] : []) });      // film: an .mjpeg the camera "sees" (check_camera.js)
 async function open(b, app, o = {}) {
   const w = o.w || 390, h = o.h || 780, touch = w < 900, ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: touch, hasTouch: touch, permissions: o.mic ? ["microphone"] : [] });
   if (o.record) await ctx.addInitScript(() => {                    // everything the app sends to the speakers also goes to a recorder

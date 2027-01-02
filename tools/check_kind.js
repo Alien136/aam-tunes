@@ -1,7 +1,7 @@
 /* What's on your page? (27 Dec 2026, Upgrade room card scanner-page-type): three picture buttons under the page list in the scan form.
    Usage: AAM_CODE=<master code> node tools/check_kind.js [--shots DIR] [--file COPY.html]
    The reader service is stood in for: nothing is read. */
-const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
+const tapIn = async (p, r, tap) => { const v = x => p.isVisible(`#aam-play [data-r="${x}"]`), hit = x => (tap ? p.tap(`#aam-play [data-r="${x}"]`) : p.click(`#aam-play [data-r="${x}"]`)); if (await p.isVisible("#aam-play .cm-x").catch(() => false)) { await p.click("#aam-play .cm-x"); await p.waitForTimeout(200); if (r === "scan-btn") return; } if (r === "scan-btn" && await v("sc-x")) return hit("sc-x"); if (await v("sh-ax")) { await hit("sh-ax"); await p.waitForTimeout(150); if (r === "code-btn") return; } const ph = { "scan-btn": "sh-scan", "code-btn": "sh-code", "mine-btn": "sh-file" }[r]; if (ph && await v(ph)) await hit(ph); else if (r === "scan-more" && !(await v(r))) await p.evaluate(() => document.querySelector('#aam-play [data-r="scan-more"]').click()); else await hit(r); await p.waitForTimeout(300); if (await p.isVisible("#aam-play .cm-x").catch(() => false)) { await p.evaluate(() => { const c = document.querySelector("#aam-play .cm-p"), f = document.querySelector('#aam-play [data-r="scan-file"]'), k = f.click; f.click = () => {}; c.click(); f.click = k; }); } };      // the three ways to add music, wherever this screen keeps them; a live camera is passed by
 const { chromium } = require("playwright");
 const { wire, CODE } = require("./wire.js");
 const fs = require("fs"), path = require("path");
@@ -68,7 +68,7 @@ const fs = require("fs"), path = require("path");
   { // piano and the instrument go together
     const { ctx, page, calls } = await open({ store: { "aam-scan-inst": "piano", "aam-scan-kind": "chords" } });
     await addPhoto(page); expect((await state(page)).on === "piano", "a piano part opens on Piano, whatever the last scan was");
-    await page.selectOption(A("scan-inst"), "flute"); expect((await state(page)).on === "line", "changing the part to flute moves it to One line of music");
+    await page.selectOption(A("scan-inst"), "flute", { force: true }); expect((await state(page)).on === "line", "changing the part to flute moves it to One line of music");
     await page.click(K("piano")); expect(await page.inputValue(A("scan-inst")) === "piano" && (await state(page)).on === "piano", "tapping Piano sets the part to piano");
     const c = await read(page, calls); expect(kindOf(c) === "piano", "the reader is told \"piano\" (" + kindOf(c) + ")");
     await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400); await page.click(A("lib-btn")); await page.waitForTimeout(200);

@@ -24,7 +24,7 @@ pages_css = [l for l in fcss.split("\n") if l.startswith("& .fh-cv .sr-pg {")][0
 def put(t, a, b, s): i = t.index(a) + len(a); return t[:i] + s + t[t.index(b, i):]
 bad = 0
 f = os.path.join(ROOT, "player/aam-player.html"); t = was = read("player/aam-player.html")
-t = put(t, KA, KB, (bcss + pages_css).replace("& ", "#aam-play ").replace(".fh-cv", ".sh-cv")); t = put(t, KJA, KJB, read("site", "cover-kit.js") + read("site", "excerpt-kit.js") + bjs)
+t = put(t, KA, KB, (bcss + pages_css).replace("& ", "#aam-play ").replace(".fh-cv", ".sh-cv") + read("site", "scan-kit.css").replace("& ", "#aam-play ")); t = put(t, KJA, KJB, read("site", "cover-kit.js") + read("site", "excerpt-kit.js") + bjs + read("site", "scan-kit.js"))
 if t != was:
     bad += 1
     if "--check" not in sys.argv: open(f, "w", encoding="utf-8").write(t)

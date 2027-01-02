@@ -12,9 +12,12 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - My account: the homework page shows the next thing to practice as one big card with a Start button, and says what to do on every other line.
 - My account: Start my homework opens the first thing that isn't done yet.
 - Play-along: a round X closes each homework window.
-- Play-along on a phone: the music menu is a shelf with the last tune, the books, the student's own scans, and one button to add music.
+- Play-along on a phone: My music has the books, the scans and the tunes on three tabs, with Scan a page in the middle of the bar below.
 - Each book series has its own cover color, in the play-along and in My account.
 - Play-along on a phone: the back arrow no longer stands on the title of a scanned tune, and the band style has its own room on small phones.
+- Scan a page on a phone opens a live camera that guides the hand and takes the picture by itself when the page is straight, sharp and well lit.
+- Scan a page has its own window on a computer, takes a file dropped on it, and knows the student's instrument.
+- A photo that looks blurry, dark or far away is pointed out before it is read.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
 - Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
 - Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
