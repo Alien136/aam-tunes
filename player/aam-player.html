@@ -17,6 +17,7 @@
   display: grid; gap: 24px; box-sizing: border-box; text-align: left; }
 #aam-play *, #aam-play *::before, #aam-play *::after { box-sizing: border-box; }
 #aam-play button { all: unset; box-sizing: border-box; cursor: pointer; }
+#aam-play input, #aam-play select, #aam-play textarea { min-height: 0; box-shadow: none; letter-spacing: normal; } #aam-play input[type=range] { padding: 0; }      /* the website's theme gives every box its own padding and shadow (tools/check_inputs.js) */
 #aam-play [hidden] { display: none !important; }
 #aam-play .eyebrow { font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
 #aam-play h1 { font: 700 40px/1.05 var(--display); margin: 8px 0 4px; padding: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
@@ -750,8 +751,8 @@ html.aam-full, html.aam-full body { overflow: hidden !important; }
 #aam-play .tips-panel .tour-btn { justify-self: start; }
 #aam-play .tp-dlg { align-items: start; } #aam-play .tp-dlg .kcard { margin-top: min(14vh, 110px); gap: 18px; }      /* near the top: the number pad comes up from below */
 #aam-play .tp-row { display: flex; align-items: center; justify-content: center; gap: 18px; } #aam-play .tp-row .step { width: 52px; height: 52px; font-size: 26px; }
-#aam-play .tp-in { box-sizing: border-box; width: 136px; height: 76px; border: 2px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); text-align: center; font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .tp-in:focus { outline: none; border-color: var(--now); box-shadow: 0 0 0 4px var(--range); }
-#aam-play .p-bpm-in { box-sizing: border-box; order: 4; flex: none; width: 76px; height: 42px; border: 2px solid var(--now); border-radius: 12px; background: #fff; color: var(--ink); text-align: center; font: 700 20px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .p-bpm-in:focus { outline: none; box-shadow: 0 0 0 4px var(--range); }
+#aam-play .tp-in { box-sizing: border-box; padding: 0; width: 136px; height: 76px; border: 2px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); text-align: center; font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .tp-in:focus { outline: none; border-color: var(--now); box-shadow: 0 0 0 4px var(--range); }
+#aam-play .p-bpm-in { box-sizing: border-box; padding: 0; order: 4; flex: none; width: 76px; height: 42px; border: 2px solid var(--now); border-radius: 12px; background: #fff; color: var(--ink); text-align: center; font: 700 20px/1 var(--display); font-variant-numeric: tabular-nums; } #aam-play .p-bpm-in:focus { outline: none; box-shadow: 0 0 0 4px var(--range); }
 @media (min-width: 760px) and (hover: hover) { #aam-play .p-bpm { border-radius: 12px; } #aam-play .p-bpm:hover { background: var(--tint); cursor: text; } }
 @media (max-width: 430px) { #aam-play .p-key small { display: none; } #aam-play .p-key { min-width: 40px; justify-items: center; } }
 /* the tuner (a gauge with a needle) and "hear the notes" (a speaker, struck through when it is off) live on the play bar, shaped like the metronome button */
@@ -3584,11 +3585,16 @@ function aamBoot(TUNE) {
       return head + idx.map(function (i, x) { return fn(i) + (x < idx.length - 1 ? " " + barJoin(i) + " " : ""); }).join("") + " " + barEnd(b) + "\n";
     };
     var many = function (i) { var u = U[U.of[i]]; return u.length > 1 ? "Z" + u.length : null; };
+    // A tie or a slur carried over from the line before gets room in front of the line's first note: without it its second half was a stub on top of the flats (Alex, 2 Jan 2027).
+    var carried = function (bars, i) {
+      if (i < 1 || !bars[i - 1]) return ""; if (/-\s*$/.test(bars[i - 1])) return "y1 ";
+      for (var k = 0, n = 0; k < i; k++) n = Math.max(0, n + (bars[k].replace(/"[^"]*"|![^!]*!/g, "").match(/\((?!\d)|\)/g) || []).reduce(function (q, c) { return q + (c === "(" ? 1 : -1); }, 0)); return n ? "y1 " : "";
+    };
     for (var s = 0; s < U.length; s += per) {
       var idx = []; for (var i = s; i < Math.min(s + per, U.length); i++) idx.push(U[i][U[i].length - 1]);      // a block of rests stands for its last bar here (its bar line is that bar's)
       if (skips && skips[s / per] > 0) out += "%%vskip " + skips[s / per] + "\n";   // extra space above this line, so every line is the same distance apart
-      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return many(i) || signBar(i, rh[i].replace(TUNE.mine ? /"(?!\^)[^"]*"/g : /"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames); a scan keeps its printed words ("^rit.")
-      if (lh) out += "[V:LH] " + line(idx, function (i) { return many(i) || lh[i]; });
+      out += (lh ? "[V:RH] " : "") + line(idx, function (i) { return many(i) || (i === idx[0] && s ? carried(rh, i) : "") + signBar(i, rh[i].replace(TUNE.mine ? /"(?!\^)[^"]*"/g : /"[^"]*"/g, "")); });   // chord names are drawn afterwards (chordNames); a scan keeps its printed words ("^rit.")
+      if (lh) out += "[V:LH] " + line(idx, function (i) { return many(i) || (i === idx[0] && s ? carried(lh, i) : "") + lh[i]; });
     }
     return out;
   }
@@ -3625,6 +3631,17 @@ function aamBoot(TUNE) {
       });
     });
     return out;
+  }
+  // The second half of a tie or a slur that began on the line above: the engraver draws every one as the same short stub. Here it starts just after the clef and flats and ends at its note.
+  function arcsIn(svg) {
+    [].slice.call(svg.querySelectorAll("path.abcjs-start-edge")).forEach(function (e) {
+      var c = e.getAttribute("class"), l = (/abcjs-l(\d+)/.exec(c) || [])[1], v = (/abcjs-v(\d+)/.exec(c) || [])[1], n = (e.getAttribute("d") || "").match(/-?[\d.]+/g); if (!n || n.length !== 14 || l === undefined) return; n = n.map(Number);
+      var x0 = n[0], x1 = n[6], left = Math.max.apply(null, [].slice.call(svg.querySelectorAll(".abcjs-staff-extra.abcjs-l" + l + ".abcjs-v" + v)).map(function (s) { var b = s.getBBox(); return b.x + b.width; }).filter(function (x) { return x < x1 - 8; }).concat([0])) + 5;
+      var to = Math.max(left, x1 - 48), k = (x1 - to) / (x1 - x0), tall = k > 1 && Math.abs(n[1] - n[7]) < 0.1 ? Math.min(1.5, Math.sqrt(k)) : 1; if (!(x1 > x0) || !(k > 0)) return;
+      var P = n.map(function (q, i) { return +(i % 2 ? n[1] + (q - n[1]) * tall : x1 - (x1 - q) * k).toFixed(2); });
+      P[9] = +(P[5] + n[9] - n[5]).toFixed(2); P[11] = +(P[3] + n[11] - n[3]).toFixed(2);      // as thin as every other arc
+      e.setAttribute("d", "M " + P[0] + " " + P[1] + " C " + P.slice(2, 8).join(" ") + " C " + P.slice(8, 14).join(" ") + " z");
+    });
   }
   function ottDraw(svg, view) {
     var S = ottSegs(svg, view), NS = "http://www.w3.org/2000/svg"; if (!S.length) return; var g = document.createElementNS(NS, "g"); g.setAttribute("class", "ott-g");
@@ -3807,6 +3824,7 @@ function aamBoot(TUNE) {
     if (any) ABCJS.renderAbc($("score-in"), abcFor(state.view, per, sp, skips), opts);   // drawn again with every line the same distance apart
     var svg = score.querySelector("svg"), q = function (sel) { return [].slice.call(svg.querySelectorAll(sel)); };
     ottDraw(svg, state.view);
+    arcsIn(svg);
     if (SG) {                                                // "To Coda" or "D.C. al Coda" under a line's last note ran off the page: bring it back in
       var vbw = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width || 0, words = Object.keys(SIGNTXT).map(function (k) { return SIGNTXT[k]; });
       if (vbw) q("text").forEach(function (t) {
@@ -4370,18 +4388,21 @@ function aamBoot(TUNE) {
         var pickd = got[Math.floor(Math.random() * got.length)];
         if (got.length > 1 && pickd === sndLast[prefix]) pickd = got[(got.indexOf(pickd) + 1) % got.length];
         sndLast[prefix] = pickd;
-        return { buf: sndBuf[pickd], layer: l };
+        return { buf: sndBuf[pickd], layer: l, key: pickd.slice(pickd.indexOf("-") + 1) };
       }
     }
     return null;
   }
-  function sndPlay(buf, rate, time, dur, gain, release, out) {
-    var src = new Tone.ToneBufferSource({ url: buf, playbackRate: rate, fadeOut: release, curve: "exponential" }).connect(out);
-    src.onended = function () { src.dispose(); };
+  function sndPlay(buf, rate, time, dur, gain, release, out, ring) {       // ring: a tone in the recording that is not part of the note, taken out by a narrow filter
+    var cut = ring ? new Tone.Filter({ type: "notch", frequency: ring * rate, Q: 18 }).connect(out) : null;
+    var src = new Tone.ToneBufferSource({ url: buf, playbackRate: rate, fadeOut: release, curve: "exponential" }).connect(cut || out);
+    src.onended = function () { src.dispose(); if (cut) cut.dispose(); };
     src.start(time, 0, undefined, gain);
     if (dur) src.stop(time + dur);
   }
   var PCUT = [0.42, 0.7], PMID = [0.3, 0.56, 0.84], BCUT = [0.5, 0.8], BMID = [0.4, 0.68, 0.9];
+  // Each bass recording is turned by its own few cents ("cents" in the sound set's manifest, measured by tools/tune_bass.py; 3 Jan 2027, Alex heard it on a scan: E flat and F sharp were 10 sharp, the lowest notes up to 25 flat).
+  // "ring": the A was recorded with the room ringing at 105 Hz beside its 110, a wobble that also went into the A flat and the B flat made from it.
   function sndNote(inst, midi, dur, time, vel, boost) {           // inst: "p", "b" or "e" (electric bass). Says whether a sound was found
     var I = inst === "p" ? SND.piano : inst === "e" ? SND.ebass : SND.bass, notes = I.notes, best = null;
     for (var d = 0; d <= 6 && !best; d++) {
@@ -4393,7 +4414,7 @@ function aamBoot(TUNE) {
     }
     if (!best) return false;
     var mid = (inst === "p" ? PMID : BMID)[best.tk.layer - 1], g = Math.max(0.45, Math.min(1.7, Math.pow(vel / mid, 1.3)));
-    sndPlay(best.tk.buf, Math.pow(2, (midi - best.m) / 12), time, dur, g * (boost || 1) * (inst === "e" ? EGAIN : 1), inst === "p" ? 0.5 : 0.12, inst === "p" ? SND.pOut : inst === "e" && BAND[band] && BAND[band].dark ? darkBass() : SND.bOut);
+    sndPlay(best.tk.buf, Math.pow(2, (midi - best.m + ((I.cents && I.cents[best.tk.key]) || 0) / 100) / 12), time, dur, g * (boost || 1) * (inst === "e" ? EGAIN : 1), inst === "p" ? 0.5 : 0.12, inst === "p" ? SND.pOut : inst === "e" && BAND[band] && BAND[band].dark ? darkBass() : SND.bOut, I.ring && I.ring[best.m]);
     return true;
   }
   // A style with dark: true plays the electric bass with the treble rolled off and the bottom up, like flat strings with foam under them.
@@ -4598,7 +4619,8 @@ function aamBoot(TUNE) {
   // hand moves as little as possible, kept between E3 and E5 so it never gets muddy, in Charleston-style rhythms.
   var VOICE = { "Mixolydian": [2, 5, 6, 1], "Phrygian dominant": [2, 5, 6, 1], "Melodic minor": [2, 4, 5, 1], "Locrian": [2, 4, 6, 0] };
   function voicings(c, prev) {
-    var idx = c.voice || VOICE[c.scale] || [2, 4, 6, 1];           // degree indexes: 3rd, 5th (13th on dominants), 7th, 9th. A chord can bring its own ("voice": a sus chord plays its 4th)
+    var sy = String(c.sym || "").replace(/^[A-G][#b\u266f\u266d]?/, "").replace(/\/.*$/, ""), six = /^6/.test(sy) ? [2, 4, 5, 1] : /^(dim|\u00b0|o7?$)/.test(sy) ? [2, 4, 6, 0] : TUNE.mine && /^7\(?b9\)?$/.test(sy) ? [2, 4, 6, 1] : null;      // a 6 chord has its 6th, not a major 7th; a dim7 is its own four notes (a 9th there rubs on the 3rd); a 7b9 on somebody's own lead sheet keeps the plain 5th, since it need not lead to a minor chord (3 Jan 2027)
+    var idx = c.voice || six || VOICE[c.scale] || [2, 4, 6, 1];           // degree indexes: 3rd, 5th (13th on dominants), 7th, 9th. A chord can bring its own ("voice": a sus chord plays its 4th)
     var pcs = idx.map(function (d) { return (c.root + c.degs[d]) % 12; });
     var opts = [];
     [[0, 1, 2, 3], [2, 3, 0, 1]].forEach(function (order) {        // A: from the 3rd up; B: from the 7th up
@@ -7086,8 +7108,16 @@ var AAM_MINE = (function () {
     }, t = one(o && o.title), b = one(o && o.by).replace(/^(?:(?:words|lyrics) (?:and|&) )?(?:music|composed|written)?\s*by:?\s+/i, "");
     return { title: t, by: b.toLowerCase() === t.toLowerCase() ? "" : b };
   }
+  // A slur from a note to the same note straight after it is a tie (piano scans had this from the start; one-line parts since 3 Jan 2027, Alex: "we have all the right ties but this one note is not getting tied").
+  // As a slur it is drawn as a stub at the start of a line, and the note is played twice. -> how many were put right. A tie taken off by hand leaves no slur behind, so it does not come back.
+  function slurTies(M) {
+    var n = 0, a = null; if (!M || !M.loose || M.piano) return 0;
+    (M.bars || []).forEach(function (b) { (b.it || []).forEach(function (x) { if (x.rest) { a = null; return; } if (a && a.so && x.sc && a.midi === x.midi) { if (!a.tie) { a.tie = true; n++; } if (!--a.so) delete a.so; if (!--x.sc) delete x.sc; } a = x; }); });
+    return n;
+  }
   function build(M) {                                        // the reading -> { tune, notes, model }
     if (!M.bars.length) throw plain("That score has no notes in it.");
+    slurTies(M);
     var W = writeBars(M), ord = W.ord, unfolded = ord.length !== M.bars.length || ord.some(function (x, j) { return x !== j; });
     var Pg = unfolded ? writeBars(M, undefined, M.bars.map(function (_, i) { return i; })) : W;      // the page as printed (Pg) and the bars as played (W)
     var ev = W.ev, abc = Pg.abc, marks = Pg.marks, meters = W.meters, blen = W.blen, rough = Pg.rough, bpb0 = W.bpb0, time0 = W.time0;
@@ -7330,6 +7360,7 @@ var AAM_MINE = (function () {
       v.tunes[slug] = r.tune; v.src = v.src || {}; v.src[slug] = M; write(v);
       return r;
     },
+    mend: function (slug) { try { var v = read(), M = v.src && v.src[slug]; if (M && v.tunes[slug] && slurTies(M)) this.saveFix(slug, M); } catch (e) {} },      // a scan made before slurTies: written again once, when it is next opened
     // A whole bar taken out by hand (3 Jan 2027, Alex: "it read the title as a empty measure - I want to delete this"). Never done by the player itself. Every bar remembers which one it was on the page (b.oi), so a page added later
     // still lines up, and the bars taken out are kept (M.gone), so they can come back.
     dropBar: function (M, k) {
@@ -8876,6 +8907,7 @@ function aamLibrary() {
   }
   var hwPicking = false;                                   // Practice was pressed on a line with no tune: the tune now on the page is not it yet
   function start(slug) {
+    if (slug.charAt(0) === "~") AAM_MINE.mend(slug);
     setTimeout(function () { hwBar(slug); }, 0);
     var pd = pdfOf(slug); if (pd && pd.contents) { lib.at = lib.at || {}; lib.at[pd.id] = slug; }   // remember the place in a booklet
     lib.recent = [slug].concat((lib.recent || []).filter(function (s) { return s !== slug; })).slice(0, 6);

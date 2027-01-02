@@ -68,6 +68,11 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Fixed
 
+- Player: a tie that carries over to the next line is drawn whole on both lines.
+- Scanner: a tie read as a slur is one long note again, also in scans made earlier.
+- Player: the bass recordings are in tune with the piano, and a room sound that wobbled beside the low A is filtered out.
+- Player: 6th, diminished and flat nine chords play their own notes.
+- Player: the tempo box shows the whole number on every phone.
 - Theory and Ear training: an explanation left open no longer stands over the next round.
 - Scanner: a word in the middle of a measure no longer pulls the chord name away from the first beat.
 - Player: a phone's address bar no longer makes the music jump and cut its last line.
