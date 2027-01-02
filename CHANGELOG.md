@@ -14,6 +14,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Play-along: a round X closes each homework window.
 - Play-along on a phone: the music menu is a shelf with the last tune, the books, the student's own scans, and one button to add music.
 - Each book series has its own cover color, in the play-along and in My account.
+- Play-along on a phone: the back arrow no longer stands on the title of a scanned tune, and the band style has its own room on small phones.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
 - Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
 - Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
