@@ -3455,7 +3455,7 @@ function aamBoot(TUNE) {
       var left = +m.rect.getAttribute("x"), width = +m.rect.getAttribute("width"), beat = 0, starts = [];
       if (rh) {                                             // which note of the bar each chord starts on
         var re = /"[^"]*"|(?:\[[^\]]*\]|[=_^]*[A-Ga-gzx][,']*)[\d\/]*/g, tok, k = 0;
-        while ((tok = re.exec(rh[i]))) { if (tok[0].charAt(0) === '"') starts.push(k); else k++; }
+        while ((tok = re.exec(rh[i]))) { if (tok[0].charAt(0) !== '"') k++; else if (tok[0].charAt(1) !== "^") starts.push(k); }      // a scan's printed word ("^dolce") is no chord
       }
       bar.forEach(function (c, j) {
         var ui = unitsFor(view).of[i]; if (ui === undefined) ui = i;
@@ -5858,7 +5858,7 @@ var AAM_MINE = (function () {
         else {
           var nm = spell(it.step, it.alt, it.oct), bare = nm.replace(/^[=^_]+/, ""), pk = ink ? ink.get(it) || {} : {}, dyx = ink && it.dy || "";
           if (LOUD[dyx]) loud = LOUD[dyx];
-          if (ink) s += (it.wd ? '"^' + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + arOf(it); else if (raw) { if (it.ov && ovRaw !== it.ov) s += '"^' + (it.ov > 0 ? "8va" : "8vb") + '"'; ovRaw = it.ov || 0; s += arOf(it); }      // Fix notes shows a note's signs too: what is on the page can be taken off there
+          if (ink) s += (it.wd ? '"^' + (it.wu ? it.wu + ";" : "") + it.wd + '"' : "") + new Array((pk.o || 0) + 1).join("(") + (pk.wx ? "!" + pk.wx + ")!" : "") + (dyx in LOUD ? "!" + dyx + "!" : "") + (pk.w ? "!" + pk.w + "(!" : "") + arOf(it); else if (raw) { if (it.ov && ovRaw !== it.ov) s += '"^' + (it.ov > 0 ? "8va" : "8vb") + '"'; ovRaw = it.ov || 0; s += arOf(it); }      // Fix notes shows a note's signs too: what is on the page can be taken off there
           s += lens.map(function (l, n) { return (n ? bare : nm) + l + (n < lens.length - 1 || it.tie ? "-" : ""); }).join("") + new Array((pk.c || 0) + 1).join(")"); mk += new Array(lens.length + 1).join(".");
           if (!raw) {
             var snd = it.midi + chrom + 12 * (it.ov || 0);
@@ -6053,6 +6053,7 @@ var AAM_MINE = (function () {
         if (!k || (!x.rest && !(x.step in STEP))) { ok = false; return; }
         var o = { rest: !!x.rest, d: x.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) }; if (tri) o.trip = TY[k]; if (x.tup) o.tup = x.tup.slice();
         if (!x.rest) { o.step = x.step; o.alt = x.alt; o.oct = x.oct; o.midi = 12 * (x.oct + 1) + STEP[x.step] + x.alt; o.ai = 1; }
+        if (its[0].sv && its.every(function (y) { return y.sv === its[0].sv; })) { o.sv = its[0].sv; if (!made.length && its[0].svb) o.svb = 1; }
         made.push(o);
       });
       if (!ok) return 0;
@@ -6287,6 +6288,7 @@ var AAM_MINE = (function () {
       if (!k) return null;
       var o = { rest: !!p.rest, d: p.d, ty: TY[k], dots: dots, w: (W32[TY[k]] || 0) * (dots ? 1.5 : 1) };
       if (!p.rest) { if (!(p.step in STEP)) return null; o.step = p.step; o.alt = p.alt; o.oct = p.oct; o.midi = 12 * (p.oct + 1) + STEP[p.step] + p.alt; o.ai = 1; }
+      if (like && like.sv) o.sv = like.sv;
       return o;
     };
     its.forEach(function (it) {
@@ -6303,6 +6305,26 @@ var AAM_MINE = (function () {
     if (n) bar.it = out;
     return n;
   };
+  // An 8va the note reader saw itself (homr 1.0.0, 2 Jan 2027). MusicXML then gives those notes as they SOUND, and the player keeps a scan's notes as they are PRINTED, with the
+  // octave added to the sound (ov). So they are put back where they stand on the page and marked. Without this the AI's 8va over the same notes added a second octave.
+  // By time and not by order: a second voice is written after the sign has ended. A sign that goes on over a line break is written again on the next line: that is no new sign.
+  function asPrinted(part) {
+    var now = 0, num = function (el, k) { var e = el.querySelector(k); return e ? +e.textContent || 0 : 0; };
+    [].forEach.call(part.querySelectorAll("measure"), function (m, mi) {
+      var ev = [[-1, now, 1]], t = 0, at = 0, notes = [], begun = [], pr = m.querySelector("print"), head = mi && pr && (pr.getAttribute("new-system") === "yes" || pr.getAttribute("new-page") === "yes");
+      [].forEach.call(m.children, function (el) {
+        if (el.tagName === "backup") t -= num(el, "duration"); else if (el.tagName === "forward") t += num(el, "duration");
+        else if (el.tagName === "direction") { var s = el.querySelector("octave-shift"), ty = s && s.getAttribute("type"); if (s && ty !== "continue") ev.push([t, +(s.getAttribute("size") || 8) !== 8 ? 0 : ty === "down" ? 1 : ty === "up" ? -1 : 0, head && t === 0]); }
+        else if (el.tagName === "note") { if (!el.querySelector("chord")) { at = t; if (!el.querySelector("grace")) t += num(el, "duration"); } notes.push([el, at]); }
+      });
+      notes.forEach(function (n) {
+        var e = ev[0]; ev.forEach(function (x) { if (x[0] <= n[1] + 0.001) e = x; }); if (!e[1]) return;
+        var o = n[0].querySelector("pitch > octave"); if (o) o.textContent = String(+o.textContent - e[1]); n[0].setAttribute("aam-ov", e[1]);
+        if (!e[2] && begun.indexOf(e) < 0) { begun.push(e); n[0].setAttribute("aam-ovb", "1"); }
+      });
+      now = ev[ev.length - 1][1];
+    });
+  }
   function parse(text, fileName, opt) {                    // opt (a scanned page): { inst, chrom, title }: a scan does not say what instrument the part is for
     var docs = [].concat(text).map(function (t) { return new DOMParser().parseFromString(t, "application/xml"); }), doc = docs[0];      // a scan may be several pages, read one after another
     docs.forEach(function (d) { if (d.querySelector("parsererror") || !d.querySelector("score-partwise")) throw plain("That is not a MusicXML score. In your notation app choose Export, then MusicXML."); });
@@ -6314,6 +6336,7 @@ var AAM_MINE = (function () {
     // Two staves: a piano part, read hand by hand (7 Dec 2026; it used to be refused). See "piano" in writeBars for how a hand is kept and drawn.
     var piano = parts.some(function (p) { return p.querySelector("staves") && +one(p, "staves") > 1 || p.querySelector("note > staff") && [].some.call(p.querySelectorAll("note > staff"), function (s) { return s.textContent.trim() !== "1"; }); });
     opt = opt || {};
+    if (opt.scan && !piano) parts.forEach(asPrinted);
     var loose = !!opt.scan;                                // a scanned page is read forgivingly: what cannot be read exactly is kept as well as it can be and named under the music
     if (!piano && parts.some(function (p) { return p.querySelector("backup"); }) && !loose) throw plain("That part has two voices on one staff. For now the player reads one melody line at a time.");
     var div = 1, bpb = 0, time = "", badSig = [], curF = null, curMn = false, chrom = +opt.chrom || 0, tempo = 0;
@@ -6610,6 +6633,7 @@ var AAM_MINE = (function () {
           if (offNote && !el.querySelector("rest")) clefCue++;
           var isRest = !!el.querySelector("rest") || offNote, d = (+one(el, "duration") || 0) / div, it = { rest: isRest, d: d, v: one(el, "voice") || "1" };
           var ty = one(el, "type"), dots = el.querySelectorAll("dot").length;
+          var sv = +el.getAttribute("aam-ov"); if (sv) { it.sv = sv; if (el.getAttribute("aam-ovb")) it.svb = 1; }      // under an 8va the reader saw: see asPrinted
           it.ty = ty; it.dots = dots; it.w = (W32[ty] || 0) * (dots === 1 ? 1.5 : dots ? 1.75 : 1);                    // the written length, in thirty-second notes
           if (!isRest) {
             var st = one(el, "pitch > step"), a = Math.round(+one(el, "pitch > alter") || 0), oc = +one(el, "pitch > octave");
@@ -6920,12 +6944,13 @@ var AAM_MINE = (function () {
       bars = bars.filter(function (b) { return !b.cutOut; });
       if (wasLast) bars[bars.length - 1].last = true;
     } else if (picked) { bars.forEach(function (b) { delete b.cutOut; }); picked.cut = 0; }
+    if (loose && !piano) { var bef = null; bars.forEach(function (b) { (b.it || []).forEach(function (i) { if (i.sv) { i.ov = i.sv; if (i.svb || !bef || bef.ov !== i.ov) i.ovb = 1; } delete i.sv; delete i.svb; bef = i; }); }); }      // the 8va signs the reader saw; the AI's sign over the same notes is then left out below
     // Hairpins and words (service v31): the note reader has none, so the AI model lists them by bar and note of this reading (<aam-ink>). The last thing done to the bars, after every repair.
     if (loose && !piano) docs.forEach(function (d, pi) {
       var e = d.querySelector("aam-ink"), o = null; try { o = e && JSON.parse(e.textContent); } catch (x) {} if (!o) return;
       var at = function (b, n) { var B = (pgBars[pi] || [])[b - 1], L = B && !B.cutOut ? (B.it || []).filter(function (i) { return !i.rest; }) : []; return L.length ? L[Math.max(0, Math.min(L.length, n) - 1)] : null; };
       (o.hair || []).forEach(function (h) { var a = at(h[1], h[2]), z = at(h[3], h[4]); if (a && z && a !== z && (h[0] === "<" || h[0] === ">")) { a.wo = h[0]; z.wc = 1; } });
-      (o.words || []).forEach(function (w) { var a = at(w[0], w[1]), t = String(w[2] || "").replace(/[^A-Za-z0-9 .'\-]/g, "").slice(0, 40).trim(); if (a && t) a.wd = t; });
+      (o.words || []).forEach(function (w) { var a = at(w[0], w[1]), t = String(w[2] || "").replace(/[^A-Za-z0-9 .'\-]/g, "").slice(0, 40).trim(); if (a && t) wordOn(a, t); });
       var line = [].concat.apply([], (pgBars[pi] || []).filter(function (b) { return b && !b.cutOut; }).map(function (b) { return b.it || []; }));      // 8va and 8vb (service v43): every note and rest from the first to the last
       (o.oct || []).forEach(function (h) {
         var a = line.indexOf(at(h[1], h[2])), z = line.indexOf(at(h[3], h[4])), v = h[0] === "8va" ? 1 : h[0] === "8vb" ? -1 : 0; if (!v || a < 0 || z < a) return;
@@ -6941,6 +6966,13 @@ var AAM_MINE = (function () {
       title: (opt.title || one(doc, "work > work-title") || one(doc, "movement-title") || one(doc, "credit > credit-words") || String(fileName || "").replace(/\.[a-z]+$/i, "") || "My tune").replace(/\s+/g, " ").slice(0, 60),
       stacked: stacked, grace: grace, cues: cues, clefCue: clefCue, reClef: reClef || undefined, voices2: voices2, undot: undot, inferred: inferred, badSig: badSig, scan: !!opt.scan, hasInst: opt.inst !== undefined, optInst: opt.inst, optChrom: +opt.chrom || 0, bars: bars };
     return build(M);
+  }
+  // Two words can stand over one note, a tempo and the way to play (Allegro moderato, legato): the tempo goes on top (wu), the other under it (wd). With no tempo, or two, the one listed first is on top. A third is left out.
+  var TEMPO_WORD = /^(?:(?:molto|poco|non|un|piu|meno|very|quasi) )*(?:adagi|allegr|andant|fast|grave\b|larg|lent|march\b|medium|moderat|prest|slow|swing\b|(?:a )?tempo\b|viva|vivo|waltz)/i;
+  function wordOn(a, t) {
+    var same = function (x) { return x && x.toLowerCase() === t.toLowerCase(); };
+    if (same(a.wd) || same(a.wu) || a.wu) return;
+    if (!a.wd) a.wd = t; else if (TEMPO_WORD.test(t) && !TEMPO_WORD.test(a.wd)) a.wu = t; else { a.wu = a.wd; a.wd = t; }
   }
   // The title and the composer printed at the top of a scanned page, as the AI model sent them (31 Dec 2026). A model that sees none says so in its own words: that is not a name.
   function headOf(o) {

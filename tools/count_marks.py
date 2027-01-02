@@ -10,7 +10,7 @@
       "alone"     the AI answers nothing: what the note reader finds by itself.
       "with help" the AI's questions are answered RIGHT, by script. This is the most a scan can show today, not how often the AI is right.
    A mark counts as kept only on its own note. A slur, tie or hairpin needs both ends right.
-Needs homr (pip install homr==0.7.1, homr --init). The first run takes a few minutes; later ones use the cache."""
+Needs homr (pip install homr==1.0.0 as in scan/requirements.txt, homr --init). The first run takes a few minutes; later ones use the cache."""
 import argparse, difflib, json, os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -213,7 +213,7 @@ def drawn(bars, ott=()):
             elif note:
                 i = len(steps); steps.append(st_abc(note)); ds = [v for k, v in pre if k == "deco"]; arts = [NAMES.get(d) for d in ds if d in NAMES]
                 if "." in ds: arts = [a for a in arts if a != "tenuto"] + ["tenuto + dot" if "tenuto" in arts else "dot"]
-                marks += [(a, i, "") for a in arts] + [("loudness (p, mf, f)", i, d) for d in ds if re.fullmatch(r"[pmfsz]+", d)] + [("word", i, v) for k, v in pre if k == "word"]
+                marks += [(a, i, "") for a in arts] + [("loudness (p, mf, f)", i, d) for d in ds if re.fullmatch(r"[pmfsz]+", d)] + [("word", i, w) for k, v in pre if k == "word" for w in v.split(";")]      # two words over one note: "tempo;dolce"
                 for k, v in pre:
                     if k == "open": slurs.append(i)
                     if k == "close" and hair: marks.append(("hairpin", hair[1], "%s %d" % (hair[0], i))); hair = None

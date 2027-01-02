@@ -77,15 +77,16 @@ const ONE = /data-r="m-learn"/.test(fs.readFileSync(FILE_OF, "utf8"));
 const learnTap = async page => { if (!ONE) return page.click('[data-r="learn-btn"]'); if ((await txt(page, "p-play-t")) === "Stop") return page.click('[data-r="p-play"]'); await page.click('[data-r="m-learn"]'); await page.click('[data-r="p-play"]'); };
 const bandTap = async page => { if (!ONE) return page.click('[data-r="pt-btn"]'); await page.click('[data-r="m-check"]'); await page.click('[data-r="p-play"]'); };      // no account code here, so Test goes straight to the band
 const txt = (page, r) => page.evaluate(r => document.querySelector('[data-r="' + r + '"]').textContent, r);
+const LEARNT = /every note|^(You played all|All) \d+ notes, /;      // what the page says when Learn has followed the whole line (new words since 2 Jan 2027: how many came on the first try). A line with skipped notes says something else
 async function learnRun(page, slug, ms, fresh) {          // start Learn mode and collect what it says until it finishes. fresh: a device that has never done the microphone check
   if (!fresh) await calibrated(page); await page.goto(URL_OF(slug)); await page.waitForTimeout(1600);
   await learnTap(page); const said = [], t0 = Date.now(); let green = 0;
   while (Date.now() - t0 < ms) {
     await page.waitForTimeout(150); const m = await txt(page, "learn-msg"); green = await page.evaluate(() => document.querySelectorAll(".score .lr-ok").length);
     if (said[said.length - 1] !== m) said.push(m);
-    if (/every note/.test(m)) break;
+    if (LEARNT.test(m)) break;
   }
-  return { said, green, done: /every note/.test(said[said.length - 1] || "") };
+  return { said, green, done: LEARNT.test(said[said.length - 1] || "") };
 }
 const okFail = page => page.evaluate(() => { const e = document.querySelector('#aam-play [data-r="scan-fail"]'); if (e && !e.hidden) e.querySelector("button").click(); });      // a scan that failed says so on the full screen until OK (26 Dec 2026)
 const scanRead = async page => { await okFail(page); await page.click('[data-r="scan-read"]'); };
@@ -202,7 +203,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
           if (!n || b.hidden) return { m }; const a = b.getBoundingClientRect(), r = n.getBoundingClientRect();
           return { m, hit: a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top, x: Math.round(r.left), side: b.getAttribute("data-side") }; });
         if (s.hit !== undefined) { samples++; if (s.hit) covered.push(s.x + "/" + s.side); }
-        done = /every note/.test(s.m);
+        done = LEARNT.test(s.m);
       }
       expect(samples > 10 && !covered.length && done, "Learn on a phone with Fingering on: the fingering card never covers the note to play, right side included (" + samples + " looks, covered at " + (covered.slice(0, 5).join(", ") || "none") + ")");
       expect(before[1] && !during[0] && during[1] && word === "Stop" && /^Listening\. Your turn/.test(where), "Learn: the one big button says Stop while Learn listens, so nothing else can start (top Play, bottom Play: before " + before + ", during " + during + ", '" + where + "')");
@@ -266,7 +267,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(s0.join("|") === "Fingering" && /^Your turn\. Play the note in the blue cloud: B\.$/.test(msg0) && /Stop/.test(lbl), "Learn bar: it starts with one short line and only the Fingering button; the big button reads Stop (" + s0.join(", ") + " / " + msg0 + ")");
       let skipAt = null, t0 = Date.now(); while (Date.now() - t0 < 9000 && !skipAt) { await page.waitForTimeout(200); if ((await seen()).includes("Skip note")) skipAt = await txt(page, "learn-msg"); }
       expect(!!skipAt && /This note is A/.test(skipAt), "Learn bar: Skip note appears after three wrong tries at the same note (" + (skipAt || "never").slice(0, 40) + ")");
-      let end = null; t0 = Date.now(); while (Date.now() - t0 < 14000 && !end) { await page.waitForTimeout(250); if (/every note/.test(await txt(page, "learn-msg"))) end = await seen(); }
+      let end = null; t0 = Date.now(); while (Date.now() - t0 < 14000 && !end) { await page.waitForTimeout(250); if (LEARNT.test(await txt(page, "learn-msg"))) end = await seen(); }
       expect(!!end && end.includes("Start again") && end.includes("Next line ›") && !end.includes("Skip note") && !end.includes("Stop"), "Learn bar: when the line is finished it offers Start again and Next line (" + (end || []).join(", ") + ")");
       await page.waitForTimeout(400);
       const cut = await page.evaluate(() => { const sc = document.querySelector("#aam-play .score"), box = sc.getBoundingClientRect(); return [...sc.querySelectorAll(".abcjs-note, .abcjs-staff")].filter(n => { const r = n.getBoundingClientRect(); return r.height > 0 && (r.bottom > box.bottom + 1 || r.top < box.top - 1); }).length + (sc.scrollHeight > sc.clientHeight + 2 ? 100 : 0); });
@@ -675,21 +676,21 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       });
     const cal = lvl => page => page.addInitScript(lvl => { try { if (!localStorage.getItem("aam-ear")) localStorage.setItem("aam-ear", JSON.stringify({ floor: 0.01, off: 0, at: 1, lvl: lvl })); } catch (e) {} }, lvl);
     const flat = [sil(1.5)]; hcb.forEach((m, i) => { if (i === 1) flat.push(tone(m, 1.6, { cents: -40 }), sil(0.15)); flat.push(tone(m, 0.7), sil(0.12)); }); flat.push(sil(3));     // the second note is played 40 cents flat first, then in tune
-    const run = async (page, ms) => { const said = [], t0 = Date.now(); while (Date.now() - t0 < ms) { await page.waitForTimeout(150); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; } return said; };
+    const run = async (page, ms) => { const said = [], t0 = Date.now(); while (Date.now() - t0 < ms) { await page.waitForTimeout(150); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (LEARNT.test(m)) break; } return said; };
     await withMic(wav("lvl-flat", flat), {}, async page => {
       await cal("strict")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(250);
       expect((await txt(page, "learn-lvl")) === "Learn level: Strict" && await page.evaluate(() => !document.querySelector('[data-r="learn-lvl"]').hidden), "levels: the Learn bar shows the level the check chose (Strict)");
       const said = await run(page, 20000);
       expect(said.some(m => /^Right note, but flat/.test(m)), "levels, Strict: a note 40 cents flat is not accepted, and the player says it is flat (" + said.slice(0, 4).join(" / ").slice(0, 120) + ")");
       expect(!said.some(m => WRONG.test(m)), "levels, Strict: an out-of-tune note is never called a wrong note");
-      expect(/every note/.test(said[said.length - 1] || ""), "levels, Strict: once the note is in tune the line carries on to the end");
+      expect(LEARNT.test(said[said.length - 1] || ""), "levels, Strict: once the note is in tune the line carries on to the end");
       expect(await page.evaluate(() => !document.querySelector('[data-r="learn-lvl"]').hidden), "levels: the level stays in the settings when the line is finished");
     });
     await withMic(wav("lvl-flat2", flat), {}, async page => {
       await cal("easy")(page); await page.goto(URL_OF(HCB)); await page.waitForTimeout(1600); await learnTap(page); await page.waitForTimeout(250);
       expect((await txt(page, "learn-lvl")) === "Learn level: Forgiving", "levels: after a wavering check the Learn bar shows Forgiving");
       const said = await run(page, 20000);
-      expect(!said.some(m => /^Right note, but/.test(m)) && /every note/.test(said[said.length - 1] || ""), "levels, Forgiving: the same playing, 40 cents flat, is accepted without a remark (as before levels existed)");
+      expect(!said.some(m => /^Right note, but/.test(m)) && LEARNT.test(said[said.length - 1] || ""), "levels, Forgiving: the same playing, 40 cents flat, is accepted without a remark (as before levels existed)");
     });
     await withMic(wav("lvl-pick", [sil(20)]), { ...devices["iPhone 13"] }, async page => {      // the student's own choice, on a phone
       await page.addInitScript(() => { window.__ev = []; window.gtag = function (a, n, p) { if (a === "event") window.__ev.push(n + ":" + (p && p.how || "")); }; });
@@ -722,10 +723,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         const asked = await page.evaluate(() => !document.querySelector('[data-r="hdlg"]').hidden);
         expect(asked, "piano Learn: it asks which hand (" + slug + ")");
         await page.click('[data-r="h-hands"] button[data-hand="' + h + '"]');
-        const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+        const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (LEARNT.test(m)) break; }
         const where = await page.evaluate(h => { const l = document.querySelector(".score .lr-ok"); return l ? (/abcjs-v1/.test(l.getAttribute("class")) ? "lh" : "rh") : "none"; }, h);
         expect(new RegExp("^" + (h === "lh" ? "Left" : "Right") + " hand\\.").test(said[0] || ""), "piano Learn: it says which hand it is listening to (" + (said[0] || "").slice(0, 40) + ")");
-        expect(/every note/.test(said[said.length - 1] || ""), "piano Learn, " + name + " hand: every note of the hand is followed to the end (" + seq.length + " notes; last: " + (said[said.length - 1] || "").slice(0, 50) + ")");
+        expect(LEARNT.test(said[said.length - 1] || ""), "piano Learn, " + name + " hand: every note of the hand is followed to the end (" + seq.length + " notes; last: " + (said[said.length - 1] || "").slice(0, 50) + ")");
         expect(where === h, "piano Learn, " + name + " hand: the green notes are on that hand's staff");
         expect(said.filter(m => WRONG.test(m)).length === 0, "piano Learn, " + name + " hand: no false wrong-note message (" + said.filter(m => WRONG.test(m)).slice(0, 2).join(" / ") + ")");
       });
@@ -747,10 +748,10 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         const dlg = await page.evaluate(() => { const d = document.querySelector('[data-r="hdlg"]'); return { open: !d.hidden, head: d.querySelector("h2").textContent, names: [].map.call(d.querySelectorAll('[data-r="h-hands"] b'), b => b.textContent).join(", "), note: d.querySelector(".k-note").textContent }; });
         expect(dlg.open && dlg.head === "Which part?" && dlg.names === "Part A, Part B" && !/hand/i.test(dlg.note), "duet Learn: it asks which part, in a duet's words (" + slug + ": " + dlg.head + " " + dlg.names + ")");
         await page.click('[data-r="h-hands"] button[data-hand="' + h + '"]');
-        const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+        const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (LEARNT.test(m)) break; }
         const st = await page.evaluate(() => { const ok = [].slice.call(document.querySelectorAll(".score .lr-ok")); return { v1: ok.filter(e => /abcjs-v1/.test(e.getAttribute("class"))).length, v0: ok.filter(e => /abcjs-v0/.test(e.getAttribute("class"))).length, through: !document.querySelector('[data-r="pt-btn"]').hidden }; });
         expect(new RegExp("^Part " + name + "\\.").test(said[0] || ""), "duet Learn: it says which part it is listening to (" + (said[0] || "").slice(0, 40) + ")");
-        expect(/every note/.test(said[said.length - 1] || ""), "duet Learn, part " + name + ": every note of the part is followed to the end (" + slug + ", " + seq.length + " notes; last: " + (said[said.length - 1] || "").slice(0, 50) + ")");
+        expect(LEARNT.test(said[said.length - 1] || ""), "duet Learn, part " + name + ": every note of the part is followed to the end (" + slug + ", " + seq.length + " notes; last: " + (said[said.length - 1] || "").slice(0, 50) + ")");
         expect(h === "lh" ? st.v1 === seq.length && !st.v0 : st.v0 === seq.length && !st.v1, "duet Learn, part " + name + ": the green notes are all on that part's staff (" + JSON.stringify(st) + ")");
         expect(said.filter(m => WRONG.test(m)).length === 0, "duet Learn, part " + name + ": no false wrong-note message (" + said.filter(m => WRONG.test(m)).slice(0, 2).join(" / ") + ")");
         expect(st.through, "duet Learn, part " + name + ": Play it through is still offered afterwards (it marks part A)");
@@ -759,8 +760,8 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await withMic(wav("duet-wrong", played(partSeq("sax-beginner-alto-hot-cross-buns-duet", "rh"), 0.5, 0.16)), {}, async page => {      // part A's notes played while part B is asked for
       await calibrated(page); await page.goto(URL_OF("sax-beginner-alto-hot-cross-buns-duet")); await page.waitForTimeout(1800);
       await learnTap(page); await page.waitForTimeout(300); await page.click('[data-r="h-hands"] button[data-hand="lh"]');
-      const said = [], t0 = Date.now(); while (Date.now() - t0 < 14000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
-      expect(!/every note/.test(said[said.length - 1] || "") && said.some(m => WRONG.test(m)), "duet Learn, part B: part A's notes do not pass for part B (" + said.filter(m => WRONG.test(m)).slice(0, 1).join("") + ")");
+      const said = [], t0 = Date.now(); while (Date.now() - t0 < 14000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (LEARNT.test(m)) break; }
+      expect(!LEARNT.test(said[said.length - 1] || "") && said.some(m => WRONG.test(m)), "duet Learn, part B: part A's notes do not pass for part B (" + said.filter(m => WRONG.test(m)).slice(0, 1).join("") + ")");
     });
     const all = fs.readdirSync(path.join(ROOT, "tunes")).filter(f => /\.json$/.test(f)).map(f => f.replace(/\.json$/, "")).filter(sl => { const t = tune(sl); return t.hand_labels && t.hand_labels[1] === "Part B"; });
     const page = await open({ viewport: { width: 1280, height: 800 } }, all[0]), noB = [];
@@ -790,9 +791,9 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         fit: (() => { const p = document.querySelector('[data-r="inst-btn"]').getBoundingClientRect(), l = document.querySelector('[data-r="lib-btn"]').getBoundingClientRect(); return p.right <= l.left || p.top >= l.bottom; })() }));
       expect(n === 6 && after.name === "Alto saxophone" && after.key === "D" && after.fit, "demo tune: choosing alto saxophone rewrites the page for it (key " + after.key + ") and the name fits");
       expect(after.learn, "demo tune as alto: Learn is still offered");
-      await learnTap(page); const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (/every note/.test(m)) break; }
+      await learnTap(page); const said = [], t0 = Date.now(); while (Date.now() - t0 < seq.length * 800 + 9000) { await page.waitForTimeout(200); const m = await txt(page, "learn-msg"); if (said[said.length - 1] !== m) said.push(m); if (LEARNT.test(m)) break; }
       expect(/F♯|F#/.test(said[0] || ""), "demo tune as alto: Learn names the first note as the alto reads it (" + (said[0] || "").slice(0, 60) + ")");
-      expect(/every note/.test(said[said.length - 1] || "") && said.filter(m => WRONG.test(m)).length === 0, "demo tune as alto: the melody played an octave lower is followed to the end, with no wrong-note message (" + (said[said.length - 1] || "").slice(0, 40) + ")");
+      expect(LEARNT.test(said[said.length - 1] || "") && said.filter(m => WRONG.test(m)).length === 0, "demo tune as alto: the melody played an octave lower is followed to the end, with no wrong-note message (" + (said[said.length - 1] || "").slice(0, 40) + ")");
       await page.reload(); await page.waitForTimeout(1800);
       expect((await txt(page, "inst-name")) === "Alto saxophone", "demo tune: the instrument is remembered");
     });

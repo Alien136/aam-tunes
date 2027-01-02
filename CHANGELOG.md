@@ -40,6 +40,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Theory: Show me gives the answer and how to find it.
 - Player: on a phone, the speeds of a homework line sit above Play, Learn and Test.
 - Scanner: an 8va or 8vb is drawn over its notes, and they sound an octave higher or lower. Fix notes can take the sign off.
+- Scanner: words such as stacc., Brillante and rit. al Fine stay on the page, and one note can carry two, such as Allegro moderato and legato.
 
 ### Changed
 
@@ -55,6 +56,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 ### Fixed
 
 - Theory and Ear training: an explanation left open no longer stands over the next round.
+- Scanner: a word in the middle of a measure no longer pulls the chord name away from the first beat.
 - Player: a phone's address bar no longer makes the music jump and cut its last line.
 - Homework: the list and the speed card fit small phones.
 - Player: on a phone, the name of your own music is no longer cut off, and the pencil sits beside it.

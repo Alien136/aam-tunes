@@ -102,6 +102,30 @@ the bar. At most 30 flags. An empty list is a fine answer.
 
 THE READING:
 """
+def as_printed(part):
+    """The notes under an 8va or 8vb go back to where they stand on the page (homr 1.0.0 reads the sign itself, and MusicXML gives such notes
+    as they sound: 2 Jan 2027). Changes the tree it is given. By time, because a second voice is written after the sign has ended."""
+    now = 0
+    for m in part.findall("measure"):
+        t, at, ev, notes = 0.0, 0.0, [(-1, now)], []
+        for el in m:
+            dur = float(el.findtext("duration") or 0)
+            if el.tag == "backup": t -= dur
+            elif el.tag == "forward": t += dur
+            elif el.tag == "direction":
+                s = el.find("direction-type/octave-shift")
+                if s is not None and s.get("type") != "continue": ev.append((t, {"down": 1, "up": -1}.get(s.get("type"), 0) if (s.get("size") or "8") == "8" else 0))
+            elif el.tag == "note":
+                if el.find("chord") is None:
+                    at = t
+                    if el.find("grace") is None: t += dur
+                notes.append((el, at))
+        for el, a in notes:
+            v = [e[1] for e in ev if e[0] <= a + 0.001][-1]; o = el.find("pitch/octave")
+            if v and o is not None: o.text = str(int(o.text) - v)
+        now = ev[-1][1]
+
+
 LEN = {"whole": "w", "half": "h", "quarter": "q", "eighth": "e", "16th": "s", "32nd": "t", "64th": "t"}
 def reading_text(xml, with_lines=False):
     """homr's reading as short text, one line a bar: '3: A4/q C5/q E5/q', with 'line 2' headers when with_lines.
@@ -111,6 +135,8 @@ def reading_text(xml, with_lines=False):
     root = ET.fromstring(re.sub(r"<aam-(marks|flags)>.*?</aam-(marks|flags)>", "", xml, flags=re.S))
     part = root.find("part")
     if part is None: return "", 0
+    try: as_printed(part)      # the model compares this text with the page
+    except Exception as ex: print("octave signs left as they sound: %s" % str(ex)[:60], flush=True)
     L7, STEPN = "CDEFGAB", {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
     BOT = {"G": 32, "F": 24, "C": 28}
     measures = part.findall("measure")
@@ -938,13 +964,14 @@ If there is none of these, answer: none. No other text.
 
 THE READING:
 """
-INK_WORDS = set("""a accel accelerando adagio agitato al allargando allegretto allegro andante andantino animato assai attacca ballad ben breath brightly brio bright calando
-calm cantabile cedez coda col come con cresc crescendo decresc decrescendo deciso dim diminuendo dolce dolcissimo doloroso e energico espr espress espressivo expressively fast
+INK_WORDS = set("""a accel accelerando adagio agitato al allargando allegretto allegro andante andantino animato assai attacca ballad ben breath brightly brillante brio bright calando
+calm cantabile cedez coda col come con cresc crescendo decresc decrescendo deciso dim diminuendo dolce dolcissimo doloroso e energico espr espress espressivo expressively fast fine
 flowing fuoco funk gently giocoso giusto gracefully grandioso grave grazioso in it largamente larghetto largo latin legato leggiero lento less light lightly l'istesso liberamente
 lively lunga ma maestoso majestically marc marcato march medium meno mezza misterioso moderate moderately moderato molto more morendo mosso moto non partial perdendosi pesante
 piu poco ponderoso presto prestissimo prima primo quasi quickly rall rallentando rit ritard ritardando ritenuto rock rubato scherzando semplice sempre senza simile slow slower
-slowly smorzando smoothly solo soli sonore sostenuto sotto spirito spiritoso staccato steadily straight strict string stringendo subito sub sweetly swing tempo ten tenderly
+slowly smorzando smoothly solo soli sonore sostenuto sotto spirito spiritoso stacc staccato steadily straight strict string stringendo subito sub sweetly swing tempo ten tenderly
 teneramente tenuto tranquillo troppo tutti un vivace vivo voce volta waltz warmly with the and very not too""".split())
+ROAD_WORDS = {"al", "fine", "the"}      # Fine by itself is a road sign: the note check reads it and the page draws it, so it is not a word as well. "rit. al Fine" is a word
 
 
 def parse_ink(ans, text, bars):
@@ -970,7 +997,8 @@ def parse_ink(ans, text, bars):
                 if a and z and a <= z and z[0] - a[0] <= 16: octs.append([p[0].lower(), a[0], a[1], z[0], z[1]])
             elif len(p) >= 4 and p[0].lower() == "word":
                 a = spot(p[1], p[2]); w = re.sub(r"[^A-Za-z0-9 .'-]", "", p[3].replace("\u00f9", "u").replace("\u00e9", "e")).strip()[:40]
-                if a and w and all(t in INK_WORDS for t in re.findall(r"[a-z']+", w.lower())): words.append([a[0], a[1], w])
+                said = re.findall(r"[a-z']+", w.lower())
+                if a and said and all(t in INK_WORDS for t in said) and not ("fine" in said and ROAD_WORDS.issuperset(said)): words.append([a[0], a[1], w])
         except (ValueError, KeyError): continue
     hair.sort(key=lambda h: (h[1], h[2])); keep = []
     for h in hair:                                            # two wedges never overlap on one staff
@@ -1173,7 +1201,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=45, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=46, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
