@@ -10,6 +10,7 @@ const { wire, CODE } = require("./wire.js");
   const open = async (url, scan) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await wire(ctx); const calls = [];
     await ctx.route("https://aam-tunes-793937527349.us-west1.run.app/**", route => {
+      if (new URL(route.request().url()).pathname === "/" && route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true}' });      // asking whether the reader can be told how hard to try sends nothing
       const r = route.request(), u = new URL(r.url()); calls.push({ path: u.pathname, body: r.postData() || "" });
       const ans = u.pathname === "/pass" ? { status: 200, json: { ok: true } } : scan;
       route.fulfill({ status: ans.status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(ans.json) });

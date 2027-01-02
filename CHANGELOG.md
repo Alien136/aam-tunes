@@ -18,6 +18,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Scan a page on a phone opens a live camera that guides the hand and takes the picture by itself when the page is straight, sharp and well lit.
 - Scan a page has its own window on a computer, takes a file dropped on it, and knows the student's instrument.
 - A photo that looks blurry, dark or far away is pointed out before it is read.
+- Scan a page: blue lines on the camera to line the music up with, and a level that turns gold when the page is straight.
+- The scanner cleans up dark, shadowed and shaken photos before it reads them.
+- Scan a page asks how hard the scanner should try: Quick or Careful.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
 - Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
 - Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.

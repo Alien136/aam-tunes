@@ -366,12 +366,12 @@ def service_checks(A):
     return P
 
 
-KIND = {"say": None}      # --kind: what the person said is on the page, sent with every page; None = nothing said, as an older player
+KIND = {"say": None, "try": None}      # --kind: what the person said is on the page, sent with every page; None = nothing said, as an older player
 
 
 def scan_page(A, client, image):
     with open(image, "rb") as f:
-        r = client.post("/scan", data=dict({"code": SCAN_PHRASE, "image": (f, os.path.basename(image))}, **({"kind": KIND["say"]} if KIND["say"] else {})), content_type="multipart/form-data")
+        r = client.post("/scan", data=dict({"code": SCAN_PHRASE, "image": (f, os.path.basename(image))}, **{k: v for k, v in (("kind", KIND["say"]), ("try", KIND["try"])) if v}), content_type="multipart/form-data")
     body = r.get_data(as_text=True).strip()
     try: d = json.loads(body)
     except Exception: return None, "the route answered something that is not JSON: " + body[:120]
@@ -527,6 +527,7 @@ def main():
     ap.add_argument("--private", default="/home/claude/work/scanpages/")
     ap.add_argument("--cache", default="/home/claude/work/scancache/")
     ap.add_argument("--page", action="append", help="only this page (repeatable)")
+    ap.add_argument("--try", dest="hard", choices=["1", "2"], help="how hard the reader is told to try (2 Jan 2027); the default says nothing, which is 2")
     ap.add_argument("--kind", choices=["line", "chords", "piano"], help="send every page with this answer to What's on your page?")
     ap.add_argument("--no-features", action="store_true", help="skip check_features.js")
     ap.add_argument("--no-cache", action="store_true", help="run homr again for every page (the results are still stored)")
@@ -535,7 +536,7 @@ def main():
     if not os.environ.get("AAM_CODE"): print("Set AAM_CODE to the master code (never written in the repository)."); return 2
     t0 = time.time(); os.makedirs(a.cache, exist_ok=True)
     CachedHomr.dir = a.cache; CachedHomr.version = homr_version(); CachedHomr.use = not a.no_cache
-    KIND["say"] = a.kind
+    KIND["say"] = a.kind; KIND["try"] = a.hard
     A = load_scanner(); client = A.app.test_client()
     pages = find_pages(a.private, a.page)
     print("scan gate: %d page(s): %s; scanner %s, homr %s" % (len(pages), ", ".join("%s (%s, %d answer%s)" % (p["name"], p["where"], len(p["answers"]), "" if len(p["answers"]) == 1 else "s") for p in pages),

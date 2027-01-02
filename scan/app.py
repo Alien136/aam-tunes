@@ -1201,7 +1201,7 @@ def crashed(e):
 
 
 @app.route("/", methods=["GET"])
-def health(): return cors(jsonify(ok=True, service="aam-scan", version=46, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
+def health(): return cors(jsonify(ok=True, service="aam-scan", version=47, tries=True, kinds=True, places=True, enroll=bool(POLICIES), lessons=bool(LES_FEED), ink=INK_ON, choose=True, passes=bool(MS_KEY), effort=AI_EFFORT or "default", lines=LINES_ON, ai=bool(AI_KEY), check=bool(AI_KEY) and AI_CHECK, selftest=os.path.exists(SELFTEST)))
 
 
 # ---- Planners (20 Dec 2026). Alex's planner chat sends each lesson's planner (the PDF and its homework lines) into the student's account,
@@ -2575,7 +2575,7 @@ def mixed_page(path):
     return "1" in k and "0" in k
 
 
-def lines_pass(xml, src, work, deadline):
+def lines_pass(xml, src, work, deadline, again=True):
     """Missing staves put back, then every line read again on its own: (xml, note)."""
     boxes = read_boxes(os.path.join(work, "page.txt"))
     # Not on a piano page (26 Dec 2026, Liszt's Liebestraum No. 3, p. 1, against a checked score): the page reading had 202 of 204 notes right in 27 s; with every
@@ -2587,7 +2587,7 @@ def lines_pass(xml, src, work, deadline):
     xml, boxes, rec = recover_staves(xml, src, boxes, work, deadline)
     try: json.dump(boxes, open(os.path.join(work, "boxes.json"), "w"))      # for the bar repair (ai_repair): which strip of the photo each line is
     except Exception: pass
-    xml, note = line_merge(xml, src, boxes, work, deadline)
+    xml, note = line_merge(xml, src, boxes, work, deadline) if again else (xml, "lines: quick")      # again=False (try=1): only a line that was missed is read
     return xml, (rec + "; " + note) if rec else note
 
 
@@ -2755,6 +2755,48 @@ def knock_len(xml, n):
     nt = nt.replace("<type>quarter</type>", "<type>half</type>").replace("<type>eighth</type>", "<type>quarter</type>")
     seg = seg[:k.start()] + nt + seg[k.end():]
     return xml[:m.start()] + seg + xml[m.end():]
+
+
+# ---- How hard to try (2 Jan 2027, Alex: "can we also prompt them on how hard the scanner should try?") ----
+# The player sends try=1 or 2 (an older player sends nothing: 2).
+#   1  a clean, easy page: the page read once, and only a line that was missed read again. About half the time.
+#   2  every line read again, enlarged (as since 14 Dec).
+# A third, harder level was built and measured the same day and left out: the page read twice, and every line read four times, from the photo as taken and cleaned up, with a vote.
+# It took twice as long and was no better than 2 (nine blurry and shaken photos: .77 of the notes right both ways). Do not build it again without a page it helps on.
+# Whatever the number, a photo that is dark, grey or unevenly lit is cleaned up first. Measured with homr 1.0.0 on our own pages photographed badly on purpose
+# (share of the notes right, as photographed -> cleaned): very dark 0 -> 100 and 10 -> 100 %, dim 59 -> 100, shadow 86 -> 100 and 71 -> 100, moved 41 -> 54 and 57 -> 67,
+# very blurry 36 -> 61 and 62 -> 76; a little blurry 87 -> 87 and 100 -> 95; good photos the same. So a little blur is no reason to clean (see needs_clean).
+CLEAN_ON = os.environ.get("AAM_CLEAN", "1") != "0"
+
+
+def paper_light(im):
+    """(how bright the paper is, 0 to 255; its darkest part against its brightest, 0 to 1; how sharp the lines are) in the middle of the photo.
+    Sharp, measured: good photos .30 to .41, a little blurry .19, the camera moved .14 to .17, very blurry .13 to .15."""
+    import cv2, numpy as np
+    g = np.asarray(im.convert("L")); k = 1600 / max(g.shape); g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    h, w = g.shape; g = g[h // 10:h - h // 10, w // 8:w - w // 8]; bg = cv2.medianBlur(cv2.dilate(g, np.ones((9, 9), np.uint8)), 51).astype(np.float32)
+    f = cv2.GaussianBlur(np.clip(g / np.maximum(bg, 1), 0, 1.1).astype(np.float32), (0, 0), .8); ink = max(.05, 1 - float(np.percentile(f, 1)))
+    return float(np.median(bg)), float(np.percentile(bg, 8) / max(1.0, np.percentile(bg, 92))), float(np.percentile(np.abs(np.diff(f, axis=0)), 99)) / ink
+
+
+def needs_clean(im):
+    try: light, even, sharp = paper_light(im)
+    except Exception: return False
+    return light < 165 or .1 < even < .72 or sharp < .175      # an even share near 0 is a black block printed on the page or a black edge, not a shadow
+
+
+def clean_photo(im):
+    """The photo as if lit evenly: the paper's own brightness divided out, grain smoothed, the ink darkened. Same size, grey in RGB. Never raises."""
+    import cv2, numpy as np
+    try:
+        g = np.asarray(im.convert("L")); h, w = g.shape; k = min(255, max(31, int(min(h, w) / 18) | 1))
+        bg = cv2.medianBlur(cv2.dilate(g, np.ones((9, 9), np.uint8)), k); f = np.clip(g.astype(np.float32) / np.maximum(bg, 1) * 255, 0, 255).astype(np.uint8)
+        f = cv2.fastNlMeansDenoising(f, None, 7, 5, 15).astype(np.float32); f = 2 * f - cv2.GaussianBlur(f, (0, 0), 2.2)
+        lo = float(np.percentile(f, 1.5)); f = np.clip((f - lo) / max(20, 235 - lo) * 255, 0, 255)
+        return Image.fromarray(f.astype(np.uint8)).convert("RGB")
+    except Exception as e:
+        print("clean photo: %s" % str(e)[:80], flush=True)
+        return im
 
 
 # ---- Choosing lines (18 Dec 2026, Alex: a band part is a whole page and the homework is two lines of it) ----
@@ -3207,11 +3249,18 @@ def scan():
     turn = request.form.get("turn", "0")
     if turn in ("90", "180", "270"): im = im.rotate(-int(turn), expand=True)       # the page turned clockwise by that much
     if min(im.size) < 500: give_back(); return no("That picture is too small to read. Fill the photo with the page and take it again.")
+    hard = request.form.get("try", "2"); hard = 1 if hard == "1" else 2      # how hard to try (see CLEAN_ON)
     im, picked = keep_lines(im, request.form.get("keep", ""))      # only the lines the player chose, when it chose any
-    src = im.copy()      # the photo as sent: the lines are cut from it, not from the enlarged copy
-    if max(im.size) > MAX_SIDE: im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
-    elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
-        k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    fix = CLEAN_ON and needs_clean(im)
+    if fix: im = clean_photo(im)
+    src = im.copy()      # the photo as sent (cleaned up when it needed that): the lines are cut from it, not from the enlarged copy
+
+    def sized(im):
+        if max(im.size) > MAX_SIDE: im = im.copy(); im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        elif max(im.size) < MIN_SIDE:                                # a small photo is enlarged to the size the reader was tested at (292 of 292 notes right on a 1348 px photo enlarged to 2250)
+            k = MIN_SIDE / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        return im
+    im = sized(im)
     work = tempfile.mkdtemp(prefix="aam-scan-"); t0 = time.time()
     page = os.path.join(work, "page.png"); im.save(page)
 
@@ -3224,13 +3273,21 @@ def scan():
             log = open(os.path.join(work, "homr.log"), "w")
             for single in ((True,) if kind in ("line", "chords") else (False, True)):      # not said: read as homr sees it, and again staff by staff when only some of its staves are pairs
                 if single and kind not in ("line", "chords") and (kind == "piano" or not mixed_page(os.path.join(work, "page.txt"))): break
+                how = single
                 p = subprocess.Popen(homr_cmd(["--no-title", "--write-staff-positions", page], single), cwd=work, stdout=log, stderr=subprocess.STDOUT)
                 while p.poll() is None:
                     if time.time() - t0 > TIMEOUT:
                         p.kill(); yield json.dumps(dict(ok=False, error="Reading that page took too long. Try a sharper photo with less around the edges.")); return
                     time.sleep(1)
                     if int(time.time() - t0) % 5 == 0: yield " "
-            log.close(); out = os.path.join(work, "page.musicxml")
+            log.close(); out = os.path.join(work, "page.musicxml"); first, try_note = src, ""
+            if not os.path.exists(out) and CLEAN_ON and not fix and time.time() - t0 < 80:      # nothing found: once more with the photo cleaned up, before the student is sent back
+                first = clean_photo(src); sized(first).save(page); t_2 = time.time(); try_note = " cleaned after nothing"
+                p = subprocess.Popen(homr_cmd(["--no-title", "--write-staff-positions", page], how), cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+                while p.poll() is None:
+                    if time.time() - t_2 > 80: p.kill(); break
+                    time.sleep(1)
+                    if int(time.time() - t_2) % 5 == 0: yield " "
             if not os.path.exists(out):
                 tail = open(os.path.join(work, "homr.log"), errors="ignore").read()[-300:].replace("\n", " ")
                 print("homr gave no reading (exit %s): %s" % (p.returncode, tail), flush=True)
@@ -3241,7 +3298,7 @@ def scan():
             if not notes: yield json.dumps(dict(ok=False, error="The reader found staves but no notes. Take the photo again, closer and sharper.")); return
             if LINES_ON and kind != "piano":      # every staff line read again on its own, enlarged (see line_merge); never on a page the person called piano (see lines_pass, 26 Dec)
                 t_l = time.time()
-                lm = threading.Thread(target=lambda: got.update(lines=lines_pass(xml, src, work, t0 + REQUEST_LIMIT - 70)), daemon=True); lm.start()
+                lm = threading.Thread(target=lambda: got.update(lines=lines_pass(xml, first, work, t0 + REQUEST_LIMIT - 70, hard > 1)), daemon=True); lm.start()
                 while lm.is_alive():
                     lm.join(4)
                     if lm.is_alive(): yield " "
@@ -3249,6 +3306,7 @@ def scan():
                 line_note += " (%.0f s)" % (time.time() - t_l)
                 bars, notes = xml.count("<measure "), len(re.findall(r"<note>(?!<rest)", xml))
             else: line_note = "lines: off" if not LINES_ON else "lines: skipped (piano)"
+            line_note = "try %d%s%s; " % (hard, " cleaned" if fix else "", try_note) + line_note
             if key_note: line_note += "; " + key_note
             line_note += "; places %d" % placed
             if picked: line_note += "; " + picked
@@ -3257,7 +3315,7 @@ def scan():
                 if side.is_alive(): yield " "
             marks = got.get("marks")
             if REST_FIX and "<multiple-rest>" in xml and REQUEST_LIMIT - (time.time() - t0) > 90:      # the numbers over the long rests, before anything is lined up with the bars
-                t_m = time.time(); rs = threading.Thread(target=lambda: got.update(rests=ai_rests(src, work, xml, 25)), daemon=True); rs.start()
+                t_m = time.time(); rs = threading.Thread(target=lambda: got.update(rests=ai_rests(first, work, xml, 25)), daemon=True); rs.start()
                 while rs.is_alive() and time.time() - t_m < 30:
                     rs.join(4)
                     if rs.is_alive(): yield " "
@@ -3279,7 +3337,7 @@ def scan():
             if a_marks: marks = merge_road(a_marks, marks)      # the reading lined up with homr's bars wins; signs only the other one saw are kept
             left = REQUEST_LIMIT - (time.time() - t0) - 10
             if left > 20 and REPAIR_MAX:      # bars that do not add up, written out from a close picture of their line
-                t_r = time.time(); rp = threading.Thread(target=lambda: got.update(rep=ai_repair(src, work, xml, left - 5)), daemon=True); rp.start()
+                t_r = time.time(); rp = threading.Thread(target=lambda: got.update(rep=ai_repair(first, work, xml, left - 5)), daemon=True); rp.start()
                 while rp.is_alive() and time.time() - t_r < left:
                     rp.join(4)
                     if rp.is_alive(): yield " "

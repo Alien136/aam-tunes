@@ -46,7 +46,7 @@
       if (r.light < 62) return out("dark", "It\u2019s too dark here. Find more light"); if (r.cover < 3 || !r.most || r.rough > 0.075)      // paper is smooth between the lines; wood, cloth and carpet are not
         return out("none", "Point at one page of music");
       if (r.outL && r.outR && r.cover > 6) return out("far", "Move back a little"); if (r.outL && !r.outR && !r.right) return out("left", "Move a little to the left"); if (r.outR && !r.outL && !r.left) return out("right", "Move a little to the right");
-      if (Math.abs(r.turn) > 5.5) return out("turn", "Line the page up with the frame"); if (r.lean > 0.16) return out("lean", "Hold the phone flat above the page");
+      if (Math.abs(r.turn) > 5.5) return out("turn", "Line the music up with the blue lines"); if (r.lean > 0.16) return out("lean", "Hold the phone flat above the page");
       if (r.cover < 6 && r.ink < 0.3) return out("blur", "Hold still, getting it sharp"); if (r.cover < 6 || !r.left || !r.right) return out("near", "Move closer, fill the frame"); if (r.gap < GAP) return out("small", "Move closer, fill the frame"); if (r.light < 88 || r.ink < 0.13) return out("dim", "A bit more light"); if (r.shade < 0.42) return out("shade", "Move your shadow off the page"); if (r.sharp < SHARP) return out("blur", "Hold still, getting it sharp");
       return out("ok", "Perfect. Hold it there");
     }
@@ -64,8 +64,11 @@
     function stop() { clearTimeout(timer); timer = null; if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (box && box.parentNode) box.parentNode.removeChild(box); box = null; on = null; document.removeEventListener("visibilitychange", away); window.removeEventListener("resize", fit); }
     function away() { if (document.hidden && on) { var f = on.close; stop(); f(); } }
     function fit() {                                         // the frame: a sheet of paper, as large as the screen allows
-      var m = q(".cm-mid").getBoundingClientRect(), wide = m.width > m.height * 1.15, r = wide ? 11 / 8.5 : 8.5 / 11, w = Math.min(m.width, m.height * r), f = q(".cm-f"); f.style.width = Math.floor(w) + "px"; f.style.height = Math.floor(w / r) + "px"; var W = Math.floor(w), H = Math.floor(w / r), R = 14; f.querySelector("svg").setAttribute("viewBox", "-2 -2 " + (W + 4) + " " + (H + 4)); f.querySelector("path").setAttribute("d", "M" + W / 2 + " 0H" + (W - R) + "A" + R + " " + R + " 0 0 1 " + W + " " + R + "V" + (H - R) + "A" + R + " " + R + " 0 0 1 " + (W - R) + " " + H + "H" + R + "A" + R + " " + R + " 0 0 1 0 " + (H - R) + "V" + R + "A" + R + " " + R + " 0 0 1 " + R + " 0Z");
+      var m = q(".cm-mid").getBoundingClientRect(), wide = m.width > m.height * 1.15, r = wide ? 11 / 8.5 : 8.5 / 11, w = Math.min(m.width, m.height * r), f = q(".cm-f"); f.style.width = Math.floor(w) + "px"; f.style.height = Math.floor(w / r) + "px"; var W = Math.floor(w), H = Math.floor(w / r), R = 14; f.querySelector("svg").setAttribute("viewBox", "-2 -2 " + (W + 4) + " " + (H + 4)); f.querySelector(".cm-g").setAttribute("d", guides(W, H)); f.querySelector(".cm-v").setAttribute("d", "M" + W * 0.14 + " " + H / 2 + "H" + W * 0.86); f.querySelector(".cm-v").style.transformOrigin = W / 2 + "px " + H / 2 + "px"; f.querySelector(".cm-t").setAttribute("d", "M" + W / 2 + " 0H" + (W - R) + "A" + R + " " + R + " 0 0 1 " + W + " " + R + "V" + (H - R) + "A" + R + " " + R + " 0 0 1 " + (W - R) + " " + H + "H" + R + "A" + R + " " + R + " 0 0 1 0 " + (H - R) + "V" + R + "A" + R + " " + R + " 0 0 1 " + R + " 0Z");
     }
+    // Lines to line the page up with (2 Jan 2027, Alex: "can we add some lines so it makes it even easier to line up the photo?"): level ones for the staves, one down each side for the margins.
+    // The thick one in the middle turns with the page, like the level in a phone's own camera, and lies flat in gold when the page is straight.
+    function guides(W, H) { var d = ""; [1, 2, 4, 5].forEach(function (n) { d += "M0 " + Math.round(H * n / 6) + "H" + W; }); [0.07, 0.93].forEach(function (f) { d += "M" + Math.round(W * f) + " 0V" + H; }); return d; }
     function part(grow) {                                    // the piece of the camera's picture that is inside the frame
       var v = q("video"), b = v.getBoundingClientRect(), f = q(".cm-f").getBoundingClientRect(), W = v.videoWidth, H = v.videoHeight, k = Math.max(b.width / W, b.height / H), ox = (b.width - W * k) / 2, oy = (b.height - H * k) / 2, g = f.width * (grow || 0);
       var x = Math.max(0, (f.left - g - b.left - ox) / k), y = Math.max(0, (f.top - g - b.top - oy) / k), x1 = Math.min(W, (f.right + g - b.left - ox) / k), y1 = Math.min(H, (f.bottom + g - b.top - oy) / k); return [x, y, x1 - x, y1 - y];
@@ -78,7 +81,7 @@
     function open(o) {
       stop(); on = o; var me = o; box = document.createElement("div"); box.className = "cm"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Scan a page with the camera"); box.setAttribute("data-r", "cam");
       box.innerHTML = '<video playsinline muted autoplay></video><div class="cm-top"><button type="button" class="cm-x" aria-label="Close the camera">' + ic('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>', 20) + "</button><b>" + (o.n > 1 ? "Page " + o.n : "Scan a page") + '</b><button type="button" class="cm-l" aria-label="Light" aria-pressed="false" hidden>' + ic('<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>', 21) + '</button></div>' +
-        '<div class="cm-mid"><div class="cm-f"><svg aria-hidden="true"><path pathLength="100"/></svg><i></i><i></i><i></i><i></i></div></div><p class="cm-say" role="status"><span>Starting the camera\u2026</span></p>' +
+        '<div class="cm-mid"><div class="cm-f"><svg aria-hidden="true"><path class="cm-g"/><path class="cm-v"/><path class="cm-t" pathLength="100"/></svg><i></i><i></i><i></i><i></i></div></div><p class="cm-say" role="status"><span>Starting the camera\u2026</span></p>' +
         '<div class="cm-low"><button type="button" class="cm-p">' + ic('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>', 26) + '<span>Photos, PDF</span></button><button type="button" class="cm-s" aria-label="Take the picture"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38"/><circle class="go" cx="42" cy="42" r="38" pathLength="100" transform="rotate(-90 42 42)"/></svg><i></i></button><span class="cm-a">Automatic</span></div>';
       box.addEventListener("click", function (e) { e.stopPropagation(); }); o.root.appendChild(box); q(".cm-x").onclick = function () { stop(); o.close(); }; q(".cm-p").onclick = function () { stop(); o.pick(); }; q(".cm-s").onclick = function () { take(false); }; box.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); stop(); o.close(); } }); fit(); window.addEventListener("resize", fit); document.addEventListener("visibilitychange", away);
       return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } }).then(function (s) {
@@ -88,7 +91,7 @@
       }, function (e) { if (on === me) stop(); throw e; });
     }
     function watch(me) {
-      var last = null, good = 0, k = "", want = "", since = 0, t0 = Date.now(), seen = Date.now();
+      var last = null, tilt = 0, good = 0, k = "", want = "", since = 0, t0 = Date.now(), seen = Date.now();
       var step = function () {
         if (on !== me || me.busy) return; var v = q("video"), now = Date.now(), dt = Math.min(260, now - seen); seen = now; timer = setTimeout(step, 110); if (!v.videoWidth || v.readyState < 2) return;
         var p = part(0), r = PAGE.look(v, p[0], p[1], p[2], p[3], 1700), s = PAGE.say(r), calm = false; me.saw = r;
@@ -96,7 +99,8 @@
         if (s.k === "small" && Math.max(v.videoWidth, v.videoHeight) < 2000 && r.cover > 6 && r.gap > PAGE.GAP * 0.86) s = { k: "ok", t: "Perfect. Hold it there" };      // a small camera that already sees the whole page cannot do better
         if (s.k === "ok" && !calm) s = { k: "still", t: "Hold still" }; good = s.k === "ok" ? good + dt : Math.max(0, good - dt * 2);
         if (s.k !== want) { want = s.k; since = now; } if (s.k !== k && (s.k === "ok" || now - since > 260 || !k)) { k = s.k; q(".cm-say span").textContent = k !== "ok" && now - t0 > 14000 ? s.t + ", or press the button" : s.t; box.setAttribute("data-k", k); }
-        var f = Math.min(1, good / 900); q(".cm-s .go").style.strokeDashoffset = q(".cm-f path").style.strokeDashoffset = String(100 - 100 * f); if (f >= 1) take(true);
+        var V = q(".cm-v"), see = r.cover > 3 && r.ys.length > 4; tilt = see ? tilt + (r.turn - tilt) * 0.45 : tilt * 0.8; V.style.transform = "rotate(" + tilt.toFixed(2) + "deg)"; V.classList.toggle("on", see); V.classList.toggle("flat", see && Math.abs(r.turn) < 2.5);
+        var f = Math.min(1, good / 900); q(".cm-s .go").style.strokeDashoffset = q(".cm-t").style.strokeDashoffset = String(100 - 100 * f); if (f >= 1) take(true);
       }; step();
     }
     return { can: can, open: open, stop: stop, now: function () { return on && on.saw; } };
