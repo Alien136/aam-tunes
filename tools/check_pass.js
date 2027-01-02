@@ -105,6 +105,7 @@ const { wire, CODE } = require("./wire.js");
     await page.setInputFiles('#aam-play [data-r="first-cam-file"]', { name: "page.png", mimeType: "image/png", buffer: png }); await page.click('#aam-play [data-r="first-read"]');
     await page.waitForURL(/tune=/, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(3200);
     expect(/tune=/.test(page.url()) && /player=test/.test(page.url()), "the piece opens in the test player (" + page.url().split("/play/")[1] + ")");
+    expect(await page.isVisible("#aam-play .scd") && !(await page.$("#aam-play .tour")), "first \"Check your scan\", on its own"); await page.tap("#aam-play .scd-go"); await page.waitForTimeout(900);
     const tip = await page.evaluate(() => (document.querySelector('#aam-play .tour p') || {}).textContent || "");
     expect(/This is your piece/.test(tip), "the piece opens with its first pointer (" + tip.slice(0, 40) + ")");
     let seenTips = [tip]; for (let i = 0; i < 6; i++) { const nx = await page.$('#aam-play .tour [data-tour="next"]'); if (!nx) break; await nx.tap(); await page.waitForTimeout(150); const t = await page.evaluate(() => (document.querySelector('#aam-play .tour p') || {}).textContent || ""); if (t) seenTips.push(t); }

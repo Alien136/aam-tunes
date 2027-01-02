@@ -21,6 +21,9 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - Scan a page: blue lines on the camera to line the music up with, and a level that turns gold when the page is straight.
 - The scanner cleans up dark, shadowed and shaken photos before it reads them.
 - Scan a page asks how hard the scanner should try: Quick or Careful.
+- After a scan, a short window says to check it, names the bars whose beats don't add up, and opens the note editor.
+- Fix notes: a whole bar can be deleted, and Undo brings it back.
+- A top line with no notes in it can be left out of a scan with one tap.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
 - Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
 - Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
