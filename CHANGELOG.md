@@ -6,6 +6,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Added
 
+- My account: Your practice shows the week in the color of each app, a record with the level for every app, the gold records, and the tunes played most with their first notes.
 - Player: the list behind a tune's title shows the first notes of each piece of your own music, or the cover of the book, and is only as tall as what is in it.
 - My account, Theory, Ear training and Sight-reading: a Play circle opens the play-along, and its ring shows how far the week's playing homework is.
 - My account: the latest speed record is a trophy at the top of the page, with confetti the first time it is seen, and a tap shows them all: scales, tunes, sight-reading and ten theory answers in a row.
