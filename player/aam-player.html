@@ -8195,6 +8195,7 @@ function aamLibrary() {
   });
   // on a computer the panel under the bar shows one thing: the search ("find") or the ways to add music ("add"). On a phone it is one screen with both.
   function open(on, how) {
+    codeOpen(false); $("add-code").value = "";              // a code that was not entered does not wait: Add music starts with all its choices again (Alex, 2 Jan 2027)
     var m = $("lib-menu"); m.hidden = !on; m.classList.toggle("m-find", !!on && how === "find"); m.classList.toggle("m-add", !!on && how !== "find");
     $("lib-btn").setAttribute("aria-expanded", on && how !== "find" ? "true" : "false"); if ($("acct-menu")) { $("acct-menu").hidden = true; $("acct-btn").setAttribute("aria-expanded", "false"); }
     if (on) $("add-err").textContent = ""; else if ($("lib-q").value) { $("lib-q").value = ""; libFilter(); }

@@ -70,6 +70,7 @@ What students and teachers can do that they couldn't before, newest first. Versi
 
 ### Fixed
 
+- Player: Add music opens with all its choices again after Enter a code was left without a code.
 - Player: at a first ending, a repeat, a D.S. or a Coda the page turns to the line that is played next, with its bar number on the blue tab.
 - Player: a Coda shows while the band plays it, also after a line that is skipped.
 - Scanner: Photos, PDF in the camera goes to the scan page first, without the phone's own menu on top.
