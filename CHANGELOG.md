@@ -9,7 +9,8 @@ What students and teachers can do that they couldn't before, newest first. Versi
 - My account, Theory, Ear training and Sight-reading: a Play circle opens the play-along, and its ring shows how far the week's playing homework is.
 - My account: the latest speed record is a trophy at the top of the page, with confetti the first time it is seen, and a tap shows them all: scales, tunes, sight-reading and ten theory answers in a row.
 - My account: a homework cover shows the real music, written out: the scales it asks for, or the first lines of the tune or the student's own scan.
-- My account: the homework page shows the week at a glance, each line with its record and its seven days.
+- My account: the homework page shows the next thing to practice as one big card with a Start button, and says what to do on every other line.
+- My account: Start my homework opens the first thing that isn't done yet.
 - My music: See all lists every book, single tune and scan, and a book opens its contents.
 - Theory and Ear training: a right answer rings and throws confetti again, and the band still waits for the end of the round.
 - Theory and Ear training: four instruments join a band as the right answers add up, and the band plays a whole tune when the round is over.
