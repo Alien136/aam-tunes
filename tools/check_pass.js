@@ -1,5 +1,6 @@
 /* Free scanning passes (17 Dec 2026): the email option in the scan form, the mailed link (?pass=...), and what the reader is sent.
    Usage: AAM_CODE=<master code> node tools/check_pass.js      The reader service is stood in for: nothing is mailed and nothing is read. */
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const { chromium } = require("playwright");
 const { wire, CODE } = require("./wire.js");
 (async () => {
@@ -18,7 +19,7 @@ const { wire, CODE } = require("./wire.js");
   };
   const vis = (page, r) => page.evaluate(r => { const e = document.querySelector('#aam-play [data-r="' + r + '"]'); return !!e && e.offsetParent !== null; }, r);
   const txt = (page, r) => page.evaluate(r => (document.querySelector('#aam-play [data-r="' + r + '"]') || {}).textContent || "", r);
-  const showForm = async page => { if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await page.click('#aam-play [data-r="scan-btn"]'); await page.waitForTimeout(300); } };
+  const showForm = async page => { if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await tapIn(page, "scan-btn"); await page.waitForTimeout(300); } };
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
   { // a visitor with no code asks for a link

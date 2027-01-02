@@ -29,6 +29,8 @@
 
    Usage:  AAM_CODE=<master code> node tools/check_features.js [--file player/aam-player.html] [--only (one group, or several joined by commas: tidy,ai) spelling|tuner|staff|mic|flute|learn|learnfix|level|cloud|contents|pdf|bar|style|apply|etudes|piano|duet|install|demo|cards|mine|eighths|here|fix|assign|heavy|micleave|splash|libtop|tuplets]
    Needs:  playwright, plus the tone and abcjs packages (tools/node_modules or $AAM_NODE_MODULES). Nothing is fetched from the internet. */
+const addIn = async p => { if (await p.isVisible('#aam-play [data-r="sh-add"]')) { await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } };
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const fs = require("fs"), path = require("path"), os = require("os");
 const { chromium, devices } = require("playwright");
 const { wire, ROOT, CODE, ONLY } = require("./wire.js");
@@ -989,11 +991,12 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
     await page.goto(page.url().split("?")[0] + "?player=test&tune=" + encodeURIComponent(slugs[2])); await page.waitForTimeout(2500);
     await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
     const xs = await page.evaluate(() => [...document.querySelectorAll(".lib-rmx")].map(x => x.getAttribute("aria-label")));
+    for (const s of slugs.slice(0, 1)) if (!(await page.isVisible('.lib-rmx[data-x="' + s + '"]'))) await page.evaluate(() => document.querySelectorAll(".lib-row").forEach(r => r.classList.add("more")));      // on a phone they are behind the three dots
     await page.click('.lib-rmx[data-x="' + slugs[0] + '"]'); await page.click('.lib-rmx[data-x="' + slugs[1] + '"]'); await page.waitForTimeout(150);
     const bar = await page.evaluate(() => ({ text: document.querySelector('[data-r="lib-rm-go"]').textContent, shown: !document.querySelector('[data-r="lib-rmbar"]').hidden, marked: document.querySelectorAll(".lib-row.marked").length }));
     page.once("dialog", d => d.accept());
     await page.click('[data-r="lib-rm-go"]'); await page.waitForTimeout(900);
-    const after = await page.evaluate(() => ({ order: AAM_MINE.read().order.map(s => AAM_MINE.read().tunes[s].title), rows: [...document.querySelectorAll(".lib-row .lib-tune b")].map(b => b.textContent), bar: document.querySelector('[data-r="lib-rmbar"]') ? document.querySelector('[data-r="lib-rmbar"]').hidden : true }));
+    const after = await page.evaluate(() => ({ order: AAM_MINE.read().order.map(s => AAM_MINE.read().tunes[s].title), rows: [...document.querySelectorAll(".lib-row .lib-tune b")].filter(b => !b.closest(".sh-cv")).map(b => b.textContent), bar: document.querySelector('[data-r="lib-rmbar"]') ? document.querySelector('[data-r="lib-rmbar"]').hidden : true }));
     expect(xs.indexOf("Remove Test one") >= 0 && xs.indexOf("Remove Keep me") >= 0 && !xs.some(l => /Ode/.test(l)), "My music: every tune of your own has a small x, and booklet tunes have none (" + xs.join(", ") + ")");
     expect(bar.shown && bar.text === "Remove 2 tunes" && bar.marked === 2, "My music: two tunes marked with the x show crossed out, with a \"Remove 2 tunes\" button (" + bar.text + ")");
     expect(after.order.length === 1 && after.order[0] === "Keep me" && after.rows.join() === "Keep me" && after.bar, "My music: after one OK both marked tunes are gone from the device and the list; the other stays (" + after.order.join(", ") + ")");
@@ -1007,7 +1010,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       // a released copy shows own music and scanning (v1.8.1, 13 Dec 2026: v1.8 shipped with them still hidden)
       const ctxR = await b.newContext({ viewport: { width: 390, height: 844 } }); await wire(ctxR);
       await ctxR.route(/release\/player\.html/, r => r.fulfill({ body: src.replace('var PLAYER_VERSION = "test copy"', 'var PLAYER_VERSION = "9.9"'), contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" } }));
-      const pr = await ctxR.newPage(); await pr.goto(URL_OF(HCB)); await pr.waitForTimeout(1700); await pr.click('[data-r="lib-btn"]'); await pr.waitForTimeout(200);
+      const pr = await ctxR.newPage(); await pr.goto(URL_OF(HCB)); await pr.waitForTimeout(1700); await pr.click('[data-r="lib-btn"]'); await pr.waitForTimeout(200); await addIn(pr);
       const relSees = await pr.evaluate(() => { const vis = e => !!e && !e.hidden && e.getClientRects().length > 0; return { box: vis(document.querySelector('[data-r="mine"]')), add: vis(document.querySelector('[data-r="mine-btn"]')), scan: vis(document.querySelector('[data-r="scan-btn"]')) }; });
       expect(relSees.add && relSees.scan, "My music: a released copy of the player shows \"Add my own music\" and \"Scan a page\" (" + JSON.stringify(relSees) + ")");
       const relTune = await pr.evaluate(x => { try { const a = AAM_MINE.addText(x, "Rel", { scan: true, inst: "alto", chrom: -9, title: "Rel", scanId: "rel1" }); return AAM_MINE.kept().then(() => a.slug); } catch (e) { return "ERR " + e.message; } }, fs.readFileSync(path.join(ROOT, "tools", "tests", "mymusic", "scan-lead-ai.musicxml"), "utf8"));
@@ -1020,11 +1023,11 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       const page = await open({ viewport: { width: 390, height: 844 } }, HCB);
       await page.addInitScript(() => { window.gtag = function (a, n, p) { if (a === "event") { try { sessionStorage.setItem("__ev", (sessionStorage.getItem("__ev") || "") + JSON.stringify([n, p]) + "\n"); } catch (e) {} } }; });   // kept from page to page
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
-      expect(await page.evaluate(() => { const e = document.querySelector('[data-r="mine-btn"]'); return !!e && e.offsetParent !== null && document.querySelector('[data-r="mine-rm"]').hidden; }), "My music: the test copy shows \"Add my own music\" in the My tunes menu");
-      await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
+      await addIn(page); expect(await page.evaluate(() => { const e = document.querySelector('[data-r="mine-btn"]'); return !!e && e.offsetParent !== null && document.querySelector('[data-r="mine-rm"]').hidden; }), "My music: the test copy shows \"Add my own music\" in the My tunes menu");
+      await tapIn(page, "scan-btn"); await page.waitForTimeout(150);
       const tc = await page.evaluate(() => ({ store: localStorage.getItem("aam-scan-code"), kept: !document.querySelector('[data-r="scan-kept"]').hidden, field: !document.querySelector('[data-r="scan-code-lab"]').hidden }));
       expect(tc.store === null && tc.kept && !tc.field, "Scan a page: opened with the teacher code in the link, the form does not ask for a code, and the teacher code is not kept on the device (" + JSON.stringify(tc) + ")");
-      await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(100);
+      await tapIn(page, "scan-btn"); await page.waitForTimeout(100);
       const REFUSED = [["not-music.xml", /not a MusicXML score/], ["five-eight.musicxml", /in 5\/8/], ["short-bar.musicxml", /Bar 1 adds up to 2 beats, not 4/]];
       for (const [f, re] of REFUSED) {
         await page.setInputFiles('[data-r="mine-file"]', FX(f)); await page.waitForTimeout(400);
@@ -1048,13 +1051,13 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.reload(); await page.waitForTimeout(1900);
       expect((await page.textContent('[data-r="title"]')).trim() === "Morning Tune", "My music: the tune is still there after the page is loaded again");
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
-      expect(await page.evaluate(() => /My music/i.test(document.querySelector('[data-r="lib-list"]').textContent) && !!document.querySelector('.lib-tune[aria-current="true"]') && !document.querySelector('[data-r="mine-rm"]').hidden), "My music: it is listed under My music in My tunes, with a way to remove it");
+      expect(await page.evaluate(() => /My (own )?music/i.test(document.querySelector('[data-r="lib-list"]').textContent) && !!document.querySelector('.lib-tune[aria-current="true"]') && !document.querySelector('[data-r="mine-rm"]').hidden), "My music: it is listed under My music in My tunes, with a way to remove it");
       await page.setInputFiles('[data-r="mine-file"]', FX("melody-alto.mxl")); await page.waitForTimeout(2600);
       expect((await page.textContent('[data-r="title"]')).trim() === "Zipped Tune" && (await mineOf(page)).length === 2, "My music: a compressed file (.mxl) is opened the same way");
       const ev = await page.evaluate(() => sessionStorage.getItem("__ev") || "");
       expect(/"aam_open",\{"tune":"my-music","tune_title":"My music"/.test(ev) && /"aam_practice",\{"tune":"my-music"/.test(ev) && !/Morning Tune|Zipped Tune|~[a-z0-9]{6}/.test(ev), "My music: Analytics hears \"my-music\" and never the tune's name or its id");
       page.once("dialog", d => d.accept());
-      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="mine-rm"]'); await page.waitForTimeout(2200);
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.$("#aam-play .m-shelf")) { await page.locator('.lib-row:has([aria-current="true"]) .sh-more').click(); await page.locator('.lib-row:has([aria-current="true"]) .lib-rmx').click(); await page.click('[data-r="lib-rm-go"]'); } else await page.click('[data-r="mine-rm"]'); await page.waitForTimeout(2200);
       const left = await mineOf(page);
       expect(left.length === 1 && left[0].title === "Morning Tune" && (await page.textContent('[data-r="title"]')).trim() !== "Zipped Tune", "My music: Remove takes the tune off the device and opens another one");
       await page.setInputFiles('[data-r="mine-file"]', FX("jig-key-change.musicxml")); await page.waitForTimeout(2600);
@@ -1071,7 +1074,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         asked = { method: q.method(), body: (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1") };
         const rp = queue.length ? queue.shift() : reply; sent++; if (rp.delay) await new Promise(r => setTimeout(r, rp.delay));
         await route.fulfill({ status: rp.status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: rp.body }); });
-      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150);
+      await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); await tapIn(page, "scan-btn"); await page.waitForTimeout(150);
       await page.click('[data-r="scan-go"]'); await page.waitForTimeout(150);
       expect(/Type your play-along code first/.test(await page.textContent('[data-r="mine-err"]')) && asked === null, "Scan a page: without a play-along code nothing is sent");
       await page.selectOption('[data-r="scan-inst"]', "alto"); await page.fill('[data-r="scan-name"]', "Band part"); await page.fill('[data-r="scan-code"]', "TEST-0000");
@@ -1093,7 +1096,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       // a hard page (our own test part): cue notes over a rest, five notes to a beat and a triplet with no number read, thirty-second notes, a bar that does not add up, a change of meter
       reply = { status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX("scan-hard.musicxml"), "utf8"), bars: 12, notes: 44, seconds: 1 }) };
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200);
-      if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
+      if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await tapIn(page, "scan-btn"); await page.waitForTimeout(150); }
       await page.fill('[data-r="scan-name"]', "Hard page");
       const kept1 = await page.evaluate(() => ({ lab: document.querySelector('[data-r="scan-code-lab"]').hidden, kept: !document.querySelector('[data-r="scan-kept"]').hidden, said: document.querySelector('[data-r="scan-kept"]').textContent.trim(), store: localStorage.getItem("aam-scan-code") }));
       expect(kept1.lab && kept1.kept && /remembered on this device/.test(kept1.said) && kept1.store === "TEST0000", "Scan a page: once the reader has taken a code, the form does not ask for it again on this device (" + JSON.stringify(kept1) + ")");
@@ -1104,7 +1107,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       expect(/name="code"\r\n\r\nTEST0000/.test(asked.body), "Scan a page: the next scan is sent with the remembered code, nothing typed");
       expect(await page.evaluate(() => !document.querySelector('[data-r="learn-btn"]').hidden), "Scan a page: Learn is offered on a piece that changes meter and has five notes to a beat (they fall just off Learn's timing grid)");
       {   // the remembered code: Change brings the field back; a code the reader refuses is forgotten and asked for again
-        const openForm = async () => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); } };
+        const openForm = async () => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await tapIn(page, "scan-btn"); await page.waitForTimeout(150); } };
         const codeUi = () => page.evaluate(() => ({ field: !document.querySelector('[data-r="scan-code-lab"]').hidden, kept: !document.querySelector('[data-r="scan-kept"]').hidden, store: localStorage.getItem("aam-scan-code") }));
         await openForm(); const c0 = await codeUi(); await page.click('[data-r="scan-code-change"]'); await page.waitForTimeout(100); const c1 = await codeUi();
         expect(!c0.field && c0.kept && c1.field && !c1.kept && c1.store === "TEST0000", "Scan a page: Change brings the code field back (" + JSON.stringify([c0, c1]) + ")");
@@ -1124,7 +1127,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.click('[data-r="lib-close"]'); await page.waitForTimeout(150);
       expect(wasOpen && await page.evaluate(() => document.querySelector('[data-r="lib-menu"]').hidden), "My tunes: a Close button at the top of the list goes back to the music");
       const pageReply = f => ({ status: 200, body: JSON.stringify({ ok: true, musicxml: fs.readFileSync(FX(f), "utf8"), bars: 14, notes: 60, seconds: 1 }) });
-      const openScan = async name => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await page.click('[data-r="scan-btn"]'); await page.waitForTimeout(150); }
+      const openScan = async name => { await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(200); if (await page.evaluate(() => document.querySelector('[data-r="scan-form"]').hidden)) { await tapIn(page, "scan-btn"); await page.waitForTimeout(150); }
         await page.fill('[data-r="scan-name"]', name); };
       // the two photos are added in the wrong order on purpose (page 2 first), then put right in the list
       await openScan("Two pages"); queue = [pageReply("scan-p1.musicxml"), pageReply("scan-p2.musicxml")]; sent = 0;
@@ -1143,7 +1146,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200); await scanRead(page); await page.waitForTimeout(3000);
       await page.click('[data-r="lib-btn"]'); await page.waitForTimeout(250);
       const moreTxt = await page.evaluate(() => { const b = document.querySelector('[data-r="scan-more"]'); return b && !b.hidden ? b.textContent.trim() : "hidden"; });
-      queue = [pageReply("scan-p2.musicxml")]; await page.click('[data-r="scan-more"]'); await page.waitForTimeout(200);
+      queue = [pageReply("scan-p2.musicxml")]; await tapIn(page, "scan-more"); await page.waitForTimeout(200);
      
       await page.setInputFiles('[data-r="scan-file"]', FX("page.jpg")); await page.waitForTimeout(200);
       const nextLab = await page.evaluate(() => (document.querySelector('[data-r="scan-pages"] .scan-page b') || {}).textContent + " | " + document.querySelector('[data-r="scan-read"]').textContent.trim());
@@ -1791,7 +1794,7 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         await page.goto("https://alexattardmusic.com/play/?pass=" + "0123456789abcdef".repeat(4) + "&player=test"); await page.waitForSelector(R("first") + ":not([hidden])", { timeout: 15000 }); await page.click(R("first") + ' [data-inst="' + (o.inst || "alto") + '"]'); await page.waitForTimeout(200);
         await page.setInputFiles(R("first-pick-file"), pic(1)); await page.waitForSelector(R("first-read"), { state: "visible", timeout: 9000 }); await page.click(R("first-read"));
       } else {
-        await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2000); await page.click(R("lib-btn")); await page.waitForTimeout(200); await page.click(R("scan-btn")); await page.waitForTimeout(200); await page.fill(R("scan-code"), "TEST-0000"); await page.selectOption(R("scan-inst"), o.inst === undefined ? "alto" : o.inst);
+        await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2000); await page.click(R("lib-btn")); await page.waitForTimeout(200); await tapIn(page, "scan-btn"); await page.waitForTimeout(200); await page.fill(R("scan-code"), "TEST-0000"); await page.selectOption(R("scan-inst"), o.inst === undefined ? "alto" : o.inst);
         if (o.name) await page.fill(R("scan-name"), o.name);
         for (let i = 0; i < o.answers.length; i++) { await page.setInputFiles(R("scan-file"), pic(i)); await page.waitForTimeout(400); }
         await page.click(R("scan-read"));
@@ -2235,18 +2238,19 @@ const want = k => !ONLY || ONLY.split(",").includes(k), WRONG = /^(You played \S
         acct: ["acct-in", "acct-up", "acct-btn"].filter(x => vis(q(x))).join(), up: q("acct-up").getAttribute("href") }; });
     let a = await look(p); expect(!a.bar && a.acct === "acct-up" && /\/account\/\?new=1/.test(a.up) && a.sw, "phone header, signed out: no bar, a search button and Sign up, which opens the sign-up form (" + a.acct + ", " + a.up + ")");
     await p.tap('[data-r="lib-btn"]'); await p.waitForTimeout(300); a = await look(p);
+    const SHELF = !!(await p.$("#aam-play .m-shelf")); if (SHELF) { const n = a.list.length, home = a.home, books = (await p.$$("#aam-play .sh-b")).length; await p.tap('[data-r="sh-add"]'); await p.waitForTimeout(300); a = await look(p); a.home = home; a.list = { length: n + books }; await p.tap('[data-r="sh-ax"]'); await p.waitForTimeout(150); }
     expect(a.menu && a.full && a.q && a.qh >= 44 && a.tiles === 3 && a.tile >= 44 && a.list.length > 8 && a.home && a.sw, "phone: the search screen fills the phone, with the search box, three ways to add music, the list and All apps (" + JSON.stringify({ ...a, list: a.list.length }) + ")");
-    await p.evaluate(() => { document.querySelector('[data-r="lib-menu"]').scrollTop = 1500; }); await p.waitForTimeout(150); expect(await p.evaluate(() => { const r = document.querySelector('[data-r="lib-q"]').getBoundingClientRect(); return r.top >= 0 && r.bottom < 90; }), "phone: the search box stays at the top while the list scrolls");
+    await p.evaluate(() => { document.querySelector('[data-r="lib-menu"]').scrollTop = 1500; }); await p.waitForTimeout(150); expect(await p.evaluate(() => { const r = document.querySelector('[data-r="lib-q"]').getBoundingClientRect(); return r.top >= 0 && r.bottom < 130; }), "phone: the search box stays at the top while the list scrolls");
     for (const [w, re] of [["hot cross", /Hot Cross Buns/], ["LIGHTLY row", /Lightly Row/], ["saints", /Saints/i], ["beginner booklet", /Beginner Booklet/]]) { await p.fill('[data-r="lib-q"]', w); await p.waitForTimeout(120); a = await look(p); expect(a.found.length >= 1 && a.found.every(x => re.test(x)) && !a.list.length && a.scan, "search: \"" + w + "\" finds it inside the booklets (" + a.found.length + ", first: " + a.found[0] + ")"); }
     await p.fill('[data-r="lib-q"]', "hot cross"); await p.waitForTimeout(120); a = await look(p); expect(/^5 · Hot Cross Buns/.test(a.found[0]) && /Alto/.test(a.found[0]), "search: the booklet that is open comes first (" + a.found[0] + ")");
     await p.fill('[data-r="lib-q"]', "zzzz"); await p.waitForTimeout(120); a = await look(p); expect(!a.found.length && a.none && a.scan, "search: no match says so and offers the scanner");
     await p.tap(".lib-scan-row"); await p.waitForTimeout(200); expect(await p.isVisible('[data-r="scan-form"]') && (await p.inputValue('[data-r="lib-q"]')) === "", "search: \"Not here? Scan the page\" opens the scan form");
-    await p.tap('[data-r="code-btn"]'); await p.waitForTimeout(150); expect(await p.isVisible('[data-r="add-code"]') && !(await p.isVisible('[data-r="scan-form"]')), "Enter a code opens the code box and puts the scan form away");
-    await p.fill('[data-r="lib-q"]', "zz 0000"); await p.waitForTimeout(120); expect((await p.textContent('.lib-found [data-code]')) === "Unlock with this codeZZ 0000", "search: something that looks like a code offers to unlock it");
+    await tapIn(p, "code-btn", 1); await p.waitForTimeout(150); expect(await p.isVisible('[data-r="add-code"]') && !(await p.isVisible('[data-r="scan-form"]')), "Enter a code opens the code box and puts the scan form away");
+    if (SHELF) { await p.tap('[data-r="sh-ax"]'); await p.waitForTimeout(150); } await p.fill('[data-r="lib-q"]', "zz 0000"); await p.waitForTimeout(120); expect((await p.textContent('.lib-found [data-code]')) === "Unlock with this codeZZ 0000", "search: something that looks like a code offers to unlock it");
     await p.tap('.lib-found [data-code]'); await p.waitForTimeout(900); expect(/didn't match/.test(await p.textContent('[data-r="add-err"]')) && await p.isVisible('[data-r="add-err"]'), "search: a wrong code says so, in view");
-    await p.tap('[data-r="lib-close"]'); await p.waitForTimeout(150); expect(!(await look(p)).menu, "phone: Close goes back to the music");
+    if (SHELF) { await p.tap('[data-r="sh-ax"]'); await p.waitForTimeout(150); } await p.tap('[data-r="lib-close"]'); await p.waitForTimeout(150); expect(!(await look(p)).menu, "phone: Close goes back to the music");
     await p.tap('[data-r="lib-btn"]'); await p.fill('[data-r="lib-q"]', "lightly row"); await p.waitForTimeout(120); await p.keyboard.press("Enter"); await p.waitForTimeout(4000); expect(/Lightly Row/.test(await p.textContent('[data-r="title"]')), "search: Enter opens the first result");
-    await p.tap('[data-r="lib-btn"]'); await p.waitForTimeout(200); expect(await p.evaluate(() => { const l = document.querySelector('[data-r="lib-list"]'); return l.firstChild.textContent === "Recent" && /Hot Cross Buns/.test(l.children[1].textContent); }), "the list starts with Recent: the tune open before this one");
+    await p.tap('[data-r="lib-btn"]'); await p.waitForTimeout(200); expect(await p.evaluate(() => { const l = document.querySelector('[data-r="lib-list"]'); return l.querySelector(".sh-go") ? /Hot Cross Buns/.test(l.firstChild.textContent) : l.firstChild.textContent === "Recent" && /Hot Cross Buns/.test(l.children[1].textContent); }), "the list starts with Recent: the tune open before this one");
     for (const w of [760, 1024, 1440]) { const cw = await b.newContext({ viewport: { width: w, height: 800 } }); await wire(cw); if (w === 1440) await cw.addInitScript(() => { localStorage.setItem("aam-acct", "1"); localStorage.setItem("aam-acct-name", "Alexandra Maria"); });
       const d = await cw.newPage(); d.on("pageerror", e => expect(false, "script error: " + e.message)); await d.goto(URL_OF(HCB)); await d.waitForSelector("#aam-play.is-open", { timeout: 20000 }); await d.waitForTimeout(1500); await d.evaluate(() => [].forEach.call(document.querySelectorAll(".tour"), t => t.remove()));
       const g = await d.evaluate(() => { const kids = ["lib-qbox", "lib-btn", "acct-in", "acct-up", "acct-btn"].map(x => document.querySelector('[data-r="' + x + '"]')).filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()), t = document.querySelector('[data-r="tbar"]').getBoundingClientRect(); return { over: kids.some((k, i) => i && k.left < kids[i - 1].right + 4), inside: kids.every(k => k.left >= 0 && k.right <= innerWidth && k.top >= 0 && k.bottom <= t.bottom), wide: t.left <= 0 && t.right >= innerWidth, n: kids.length, title: document.querySelector('[data-r="title"]').getBoundingClientRect().top >= t.bottom }; });

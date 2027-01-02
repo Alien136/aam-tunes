@@ -1,5 +1,6 @@
 /* Choosing lines before a page is read (18 Dec 2026): the page is shown with each staff a button, and the chosen numbers go to the reader.
    Usage: AAM_CODE=<master code> node tools/check_lines.js [--shots DIR]      The reader service is stood in for: nothing is read. */
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const { chromium } = require("playwright");
 const { wire } = require("./wire.js");
 const fs = require("fs"), path = require("path");
@@ -78,7 +79,7 @@ const fs = require("fs"), path = require("path");
   { // the scan form on a computer: whole page, cancel, and the label on the page row
     const { ctx, page, calls } = await open(good, false);
     await page.click('#aam-play [data-r="first-skip"]').catch(() => {}); await page.waitForTimeout(200);
-    if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await page.click('#aam-play [data-r="scan-btn"]'); await page.waitForTimeout(300); }
+    if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await tapIn(page, "scan-btn"); await page.waitForTimeout(300); }
     await page.setInputFiles('#aam-play [data-r="scan-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.waitForTimeout(400);
     await page.click('#aam-play [data-r="scan-read"]'); await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
     expect(await pickOpen(page), "from the scan form, Read brings up the chooser");
@@ -194,7 +195,7 @@ const fs = require("fs"), path = require("path");
   { // nothing tapped in step two: the lines are read whole, as before
     const { ctx, page, calls } = await open(withBars, false, two(""));
     await page.click('#aam-play [data-r="first-skip"]').catch(() => {}); await page.waitForTimeout(200);
-    if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await page.click('#aam-play [data-r="scan-btn"]'); await page.waitForTimeout(300); }
+    if (!(await vis(page, "scan-form"))) { if (!(await vis(page, "scan-btn"))) await page.click('#aam-play [data-r="lib-btn"]').catch(() => {}); await page.waitForTimeout(300); if (!(await vis(page, "scan-form"))) await tapIn(page, "scan-btn"); await page.waitForTimeout(300); }
     await page.setInputFiles('#aam-play [data-r="scan-file"]', { name: "page.png", mimeType: "image/png", buffer: photo }); await page.waitForTimeout(400);
     await page.click('#aam-play [data-r="scan-read"]'); await page.waitForSelector('#aam-play [data-r="pick"]:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
     await page.click('#aam-play .pick-lines button[data-line="0"]'); await page.click('#aam-play .pick-lines button[data-line="1"]'); await page.click('#aam-play [data-r="pick-go"]'); await page.waitForTimeout(300);

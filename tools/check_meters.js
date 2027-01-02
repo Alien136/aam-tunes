@@ -1,5 +1,6 @@
 /* Scans in 5/4, 6/4, 7/4 and 3/2 (26 Dec 2026), and a scan that can't be added says so on the full screen. The reader service is stood in for.
    Usage: AAM_CODE=<master code> node tools/check_meters.js */
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const { chromium } = require("playwright");
 const { wire, CODE } = require("./wire.js");
 const fs = require("fs"), path = require("path"), FX = f => path.join(__dirname, "tests", "mymusic", f);
@@ -29,7 +30,7 @@ const fs = require("fs"), path = require("path"), FX = f => path.join(__dirname,
     const r = await add(score(sig, len), "", scan); expect(!r.err && r.bars === 4 && r.tune.subtitle.includes(sig) && r.tune.sections[0].rh.length === len * 8 && Math.abs(r.tune.sections[0].rh[len * 2][0] - len) < 0.01, (scan ? "a scan" : "a file") + " in " + sig + ": " + (r.err || r.tune.subtitle));
   }
   { // one that can't be added (5/8): said on the full screen, and OK puts it away
-    reply = score("5/8", 2.5); await page.click(A("lib-btn")); await page.waitForTimeout(200); await page.click(A("scan-btn")); await page.waitForTimeout(200); await page.fill(A("scan-code"), CODE); await page.setInputFiles(A("scan-file"), { name: "p.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(400); await page.click(A("scan-read"));
+    reply = score("5/8", 2.5); await page.click(A("lib-btn")); await page.waitForTimeout(200); await tapIn(page, "scan-btn"); await page.waitForTimeout(200); await page.fill(A("scan-code"), CODE); await page.setInputFiles(A("scan-file"), { name: "p.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(400); await page.click(A("scan-read"));
     await page.waitForSelector(A("scan-fail") + ":not([hidden])", { timeout: 15000 }).catch(() => {}); const f = await page.evaluate(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { on: !e.hidden && r.width >= innerWidth - 1 && r.height >= innerHeight - 1, t: e.textContent, wait: document.querySelector('#aam-play [data-r="scan-wait"]').hidden }; }, A("scan-fail"));
     expect(f.on && f.wait && /This music is in 5\/8/.test(f.t), "a scan that can't be added says why on the full screen: " + f.t); await page.screenshot({ path: "/tmp/shots/fail-phone.png" }).catch(() => {}); await page.click(A("scan-fail") + " button"); expect(await page.evaluate(q => document.querySelector(q).hidden, A("scan-fail")), "OK closes it");
   }

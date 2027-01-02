@@ -1,6 +1,7 @@
 /* PDFs in the scanner (26 Dec 2026): a PDF opens on the device, its pages are chosen, and each goes to the reader as a picture.
    Usage: AAM_CODE=<master code> node tools/check_pdf.js [--shots DIR] [--pdf FILE --out FILE.jpg]
    The reader service is stood in for: nothing is read. --pdf/--out only saves the picture the reader would be sent for page 1 of a real PDF. */
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const { chromium } = require("playwright");
 const { wire, CODE } = require("./wire.js");
 const fs = require("fs"), path = require("path");
@@ -22,7 +23,7 @@ const fs = require("fs"), path = require("path");
     });
     const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
     await page.goto("https://alexattardmusic.com/play/?" + (pass ? "pass=" + TOK + "&" : "") + "player=test"); await page.waitForTimeout(2400);
-    if (!pass) { await page.click(A("lib-btn")); await page.waitForTimeout(200); await page.click(A("scan-btn")); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE); }
+    if (!pass) { await page.click(A("lib-btn")); await page.waitForTimeout(200); await tapIn(page, "scan-btn"); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE); }
     return { ctx, page, calls, lib };
   };
   const jpg = c => { const i = c.buf.indexOf(Buffer.from([0xff, 0xd8, 0xff])), j = c.buf.lastIndexOf(Buffer.from([0xff, 0xd9])); return i < 0 ? null : c.buf.subarray(i, j + 2); };

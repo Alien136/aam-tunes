@@ -1,6 +1,7 @@
 /* What's on your page? (27 Dec 2026, Upgrade room card scanner-page-type): three picture buttons under the page list in the scan form.
    Usage: AAM_CODE=<master code> node tools/check_kind.js [--shots DIR] [--file COPY.html]
    The reader service is stood in for: nothing is read. */
+const tapIn = async (p, r, tap) => { const s = `#aam-play [data-r="${r}"]`; if (!(await p.isVisible(s)) && await p.$('#aam-play .m-shelf')) { if (await p.isVisible('#aam-play [data-r="sh-ax"]')) await p.click('#aam-play [data-r="sh-ax"]'); await p.click('#aam-play [data-r="sh-add"]'); await p.waitForTimeout(250); } await (tap ? p.tap(s) : p.click(s)); };      // on a phone the three ways to add music are behind the gold button (2 Jan 2027)
 const { chromium } = require("playwright");
 const { wire, CODE } = require("./wire.js");
 const fs = require("fs"), path = require("path");
@@ -23,7 +24,7 @@ const fs = require("fs"), path = require("path");
     const page = await ctx.newPage(); page.on("pageerror", e => expect(false, "script error: " + e.message));
     if (first) { await page.goto("https://alexattardmusic.com/play/?pass=" + "0123456789abcdef".repeat(4) + "&player=test"); return { ctx, page, calls }; }
     await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400);
-    await page.click(A("lib-btn")); await page.waitForTimeout(200); await page.click(A("scan-btn")); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE);
+    await page.click(A("lib-btn")); await page.waitForTimeout(200); await tapIn(page, "scan-btn"); await page.waitForTimeout(300); await page.fill(A("scan-code"), CODE);
     return { ctx, page, calls };
   };
   const state = page => page.evaluate(q => { const e = document.querySelector(q), vis = !!e && !e.hidden && e.getClientRects().length > 0; return { vis, on: e ? [...e.querySelectorAll('[aria-pressed="true"]')].map(x => x.getAttribute("data-kind")).join(",") : "", n: e ? e.querySelectorAll("[data-kind]").length : 0,
@@ -60,7 +61,7 @@ const fs = require("fs"), path = require("path");
     const e = await ev(page); expect(e.length === 1 && e[0].kind === "chords" && e[0].chosen === 1, "Analytics hears that it was chosen by hand (" + JSON.stringify(e) + ")");
     expect(await page.evaluate(() => localStorage.getItem("aam-scan-kind")) === "chords", "the device remembers it");
     await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400); await page.click(A("lib-btn")); await page.waitForTimeout(200);
-    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await page.click(A("scan-btn")); await page.waitForTimeout(300); }
+    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await tapIn(page, "scan-btn"); await page.waitForTimeout(300); }
     await addPhoto(page); expect((await state(page)).on === "chords", "the next scan on this device opens on Melody with chords");
     await ctx.close();
   }
@@ -71,7 +72,7 @@ const fs = require("fs"), path = require("path");
     await page.click(K("piano")); expect(await page.inputValue(A("scan-inst")) === "piano" && (await state(page)).on === "piano", "tapping Piano sets the part to piano");
     const c = await read(page, calls); expect(kindOf(c) === "piano", "the reader is told \"piano\" (" + kindOf(c) + ")");
     await page.goto("https://alexattardmusic.com/play/?player=test"); await page.waitForTimeout(2400); await page.click(A("lib-btn")); await page.waitForTimeout(200);
-    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await page.click(A("scan-btn")); await page.waitForTimeout(300); }
+    if (await page.evaluate(q => document.querySelector(q).hidden, A("scan-form"))) { await tapIn(page, "scan-btn"); await page.waitForTimeout(300); }
     await addPhoto(page); await page.click(K("line")); expect(await page.inputValue(A("scan-inst")) === "" && (await state(page)).on === "line", "on a piano part, tapping One line of music sets concert pitch: one staff is not both hands");
     await page.click(A("scan-pages") + ' [data-act="del"]'); await page.waitForTimeout(150); expect(!(await state(page)).vis, "with the page taken away the question goes too");
     await ctx.close();
